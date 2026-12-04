@@ -1,0 +1,43 @@
+namespace Markwardt.CultManager;
+
+internal sealed class SaveTests(Node testScene) : TestClass(testScene)
+{
+    [Test]
+    public async Task ASavedGameComesBackAsItWas()
+    {
+        GameRig rig = new();
+        ISaveStore saves = rig.Get<ISaveStore>();
+        rig.Cult.Money = 321;
+        rig.Cult.Tally(Counter.PamphletRuns);
+        rig.Cult.Relics.Add(Relic.BlackCodex);
+        rig.Get<IMissionBoard>().Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+
+        await saves.Write(rig.State);
+        GameState? read = await saves.Read();
+
+        read.ShouldNotBeNull();
+        read.Cult.Money.ShouldBe(321);
+        read.Cult.Count(Counter.PamphletRuns).ShouldBe(1);
+        read.Cult.Relics.ShouldContain(Relic.BlackCodex);
+        read.Missions.Count.ShouldBe(1);
+        read.People.Count.ShouldBe(rig.State.People.Count);
+        File.Delete(rig.Get<SaveOptions>().Path);
+
+        // The restored game must carry on and finish what was under way.
+        rig.Session.Restore(read);
+        rig.Run(900);
+        rig.State.Missions.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ABrokenSaveReadsAsNothing()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, "{ not json");
+
+        GameState? read = await new SaveStore(new SaveOptions { Path = path }).Read();
+
+        read.ShouldBeNull();
+        File.Delete(path);
+    }
+}

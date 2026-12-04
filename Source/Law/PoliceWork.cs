@@ -1,0 +1,125 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// How the police answer the heat the cult draws: investigations, arrests and raids.
+/// </summary>
+internal interface IPoliceWork
+{
+    /// <summary>
+    /// Weighs the day's heat at midnight.
+    /// </summary>
+    void Midnight();
+
+    /// <summary>
+    /// Decides whether to raid.
+    /// </summary>
+    /// <param name="hour">The hour that began.</param>
+    void Hour(int hour);
+}
+
+/// <inheritdoc />
+internal sealed class PoliceWork : IPoliceWork
+{
+    private readonly IGameSession session;
+    private readonly IFlock flock;
+    private readonly IBattlefield battlefield;
+    private readonly IJournal journal;
+    private readonly ISignals signals;
+    private readonly IDice dice;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PoliceWork"/> class.
+    /// </summary>
+    /// <param name="session">The game.</param>
+    /// <param name="flock">Followers.</param>
+    /// <param name="battlefield">Fights.</param>
+    /// <param name="journal">News.</param>
+    /// <param name="signals">Sights and sounds.</param>
+    /// <param name="dice">Chance.</param>
+    public PoliceWork(IGameSession session, IFlock flock, IBattlefield battlefield, IJournal journal, ISignals signals, IDice dice)
+    {
+        this.session = session;
+        this.flock = flock;
+        this.battlefield = battlefield;
+        this.journal = journal;
+        this.signals = signals;
+        this.dice = dice;
+        battlefield.Ended += Fought;
+    }
+
+    /// <inheritdoc />
+    public void Midnight()
+    {
+        GameState state = session.State;
+        if (state.Cult.Heat >= 50 && dice.Chance(0.5))
+        {
+            List<Person> suspects = [.. state.Followers.Where(flock.Free)];
+            if (suspects.Count > 0)
+            {
+                journal.Write("Detectives have been asking about your people.", Tone.Bad);
+                flock.Jail(suspects[dice.Range(0, suspects.Count - 1)], 2);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Hour(int hour)
+    {
+        GameState state = session.State;
+        CultState cult = state.Cult;
+        if (hour != 21 || cult.Heat < 75 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
+        {
+            return;
+        }
+
+        cult.LastRaidDay = state.Day;
+        signals.Play(Cue.Siren);
+        List<int> defenders = [.. state.People.Where(person => flock.Free(person)).OrderByDescending(person => person.Level(Skill.Muscle)).Take(12).Select(person => person.Id)];
+        if (cult.Relics.Contains(Relic.BlackCodex) && defenders.Count > 0)
+        {
+            journal.Write("The police are raiding your sanctum!", Tone.Bad);
+            int sanctum = session.Town.First(SiteKind.Headquarters).Id;
+            foreach (int id in defenders)
+            {
+                // Everyone able runs to the door.
+                state.People[id].Position = session.Town.Sites[sanctum].Entrance.Center;
+                state.People[id].Path.Clear();
+            }
+
+            battlefield.Start(0, sanctum, defenders, 6, cult.Stage >= 15 ? 2 : 0);
+            return;
+        }
+
+        Seize(2);
+    }
+
+    private void Fought(Skirmish skirmish, bool won)
+    {
+        if (skirmish.Mission != 0)
+        {
+            return;
+        }
+
+        if (won)
+        {
+            session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 35);
+        }
+        else
+        {
+            Seize(0);
+        }
+    }
+
+    private void Seize(int arrests)
+    {
+        CultState cult = session.State.Cult;
+        int taken = (int)(cult.Money * 0.25);
+        cult.Money -= taken;
+        cult.Heat = Math.Max(0, cult.Heat - 35);
+        journal.Write($"The police search your sanctum and seize ${taken}.", Tone.Bad);
+        foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
+        {
+            flock.Jail(person, 2);
+        }
+    }
+}

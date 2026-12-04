@@ -1,0 +1,15 @@
+# Town life
+
+`Routine`, `TownLife`, `PathFinder`, `Crowds` and `Roadway`: everyone's day, walking it and who can be seen where.
+
+## Routines
+
+A routine is a function of the person, their role and the time, so nothing about a schedule is saved. People on a mission, jailed or hurt are taken out of it.
+
+## Routes
+
+Routes follow a cached A* that prefers sidewalks and crossings over road. They are not saved: after loading, anyone on the way sets out again.
+
+## Presence
+
+People indoors are hidden but still counted at their site, which is what door knocking, burglary odds and crowds read.

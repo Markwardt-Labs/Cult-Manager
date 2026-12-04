@@ -1,0 +1,67 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Everything that is saved. The town itself is rebuilt from the seed.
+/// </summary>
+internal sealed class GameState
+{
+    /// <summary>Gets or sets the version of the save format.</summary>
+    public int Version { get; set; } = 1;
+
+    /// <summary>Gets or sets the seed the town was built from.</summary>
+    public int Seed { get; set; }
+
+    /// <summary>Gets or sets the game time in minutes since the first midnight.</summary>
+    public double Minutes { get; set; } = 8 * 60;
+
+    /// <summary>Gets or sets the cult.</summary>
+    public CultState Cult { get; set; } = new();
+
+    /// <summary>Gets or sets everybody, indexed by identifier, the prophet first.</summary>
+    public List<Person> People { get; set; } = [];
+
+    /// <summary>Gets or sets the missions under way.</summary>
+    public List<Mission> Missions { get; set; } = [];
+
+    /// <summary>Gets or sets the fights under way.</summary>
+    public List<Skirmish> Skirmishes { get; set; } = [];
+
+    /// <summary>Gets or sets the journal, oldest first.</summary>
+    public List<JournalEntry> Journal { get; set; } = [];
+
+    /// <summary>Gets or sets the identifier of the next mission.</summary>
+    public int NextMission { get; set; } = 1;
+
+    /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
+    public bool Finished { get; set; }
+
+    /// <summary>Gets the day, counted from 1.</summary>
+    [JsonIgnore]
+    public int Day => (int)(Minutes / 1440) + 1;
+
+    /// <summary>Gets the minute of the day.</summary>
+    [JsonIgnore]
+    public int Clock => (int)(Minutes % 1440);
+
+    /// <summary>Gets whether it is dark.</summary>
+    [JsonIgnore]
+    public bool IsNight => Clock >= 20 * 60 || Clock < 6 * 60;
+
+    /// <summary>Gets the player's character.</summary>
+    [JsonIgnore]
+    public Person Prophet => People[0];
+
+    /// <summary>Gets the members of the cult, not counting the prophet.</summary>
+    [JsonIgnore]
+    public IEnumerable<Person> Followers => People.Where(person => person.IsFollower);
+
+    /// <summary>
+    /// Gets how many officials do the cult's bidding, whether blackmailed or converted.
+    /// </summary>
+    [JsonIgnore]
+    public int OfficialsHeld => People.Count(person => person.Role is Role.Mayor or Role.Councillor && (person.IsFollower || Cult.Blackmailed.Contains(person.Id)));
+
+    /// <summary>Gets how much of the town believes, 0 to 100.</summary>
+    [JsonIgnore]
+    public double Support => People.Count <= 1 ? 0 : People.Skip(1).Average(person => person.IsFollower ? 100 : person.Conviction);
+}

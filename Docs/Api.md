@@ -1,0 +1,22 @@
+# API
+
+The game publishes no library API. This describes the surface the interface uses to drive the rules, all of it internal services resolved by injection.
+
+## Shape
+
+`IGameSession` holds the game: `State` (everything saved) and `Town` (rebuilt from the seed). `ISimulation.Tick` moves it forward. The interface only reads state, calls commands and listens for events.
+
+## Flow
+
+1. `IGameSession.New(seed)` or `Restore(state)` starts a game.
+2. Each frame the composition root calls `ISimulation.Tick` while the game scene is showing.
+3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and stage progress on, and moves traffic.
+4. Results surface as events: `IJournal.Written`, `ISignals`, `IProgression.Advanced` and `Won`.
+
+## Commands
+
+Commands that can be refused have a matching query returning the reason, or null (`IMissionBoard.Refusal` and `TargetRefusal`, `ISorcery.Refusal`, `IHeadquarters.ExpandRefusal` and `FitRefusal`), so a button can be disabled with its explanation.
+
+## Holding time
+
+Anything modal calls `ISimulation.Hold` and later `Release`; holds are counted.

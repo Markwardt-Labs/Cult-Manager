@@ -1,0 +1,67 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Things the rules want seen or heard. Views listen; no rule depends on anyone listening.
+/// </summary>
+internal interface ISignals
+{
+    /// <summary>
+    /// Raised when somebody should show a balloon.
+    /// </summary>
+    event Action<Person, Bubble>? Bubbled;
+
+    /// <summary>
+    /// Raised when an effect should play at a grid position.
+    /// </summary>
+    event Action<EffectKind, Vector2>? Effected;
+
+    /// <summary>
+    /// Raised when a sound should play.
+    /// </summary>
+    event Action<Cue>? Cued;
+
+    /// <summary>
+    /// Asks for a balloon.
+    /// </summary>
+    /// <param name="person">Over whom.</param>
+    /// <param name="bubble">What it shows.</param>
+    void Show(Person person, Bubble bubble);
+
+    /// <summary>
+    /// Asks for an effect.
+    /// </summary>
+    /// <param name="kind">Which.</param>
+    /// <param name="position">Where, in fractional cells.</param>
+    void Show(EffectKind kind, Vector2 position);
+
+    /// <summary>
+    /// Asks for a sound.
+    /// </summary>
+    /// <param name="cue">Which.</param>
+    void Play(Cue cue);
+}
+
+/// <inheritdoc />
+internal sealed class Signals : ISignals
+{
+    /// <inheritdoc />
+    public event Action<Person, Bubble>? Bubbled;
+
+    /// <inheritdoc />
+    public event Action<EffectKind, Vector2>? Effected;
+
+    /// <inheritdoc />
+    public event Action<Cue>? Cued;
+
+    /// <inheritdoc />
+    public void Show(Person person, Bubble bubble)
+        => Bubbled?.Invoke(person, bubble);
+
+    /// <inheritdoc />
+    public void Show(EffectKind kind, Vector2 position)
+        => Effected?.Invoke(kind, position);
+
+    /// <inheritdoc />
+    public void Play(Cue cue)
+        => Cued?.Invoke(cue);
+}

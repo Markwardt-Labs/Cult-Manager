@@ -1,0 +1,49 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The fixed facts of a kind of place.
+/// </summary>
+internal sealed record SiteType
+{
+    /// <summary>Gets the kind these facts describe.</summary>
+    public required SiteKind Kind { get; init; }
+
+    /// <summary>Gets the display name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the footprint size along X.</summary>
+    public required int Width { get; init; }
+
+    /// <summary>Gets the footprint size along Y.</summary>
+    public required int Depth { get; init; }
+
+    /// <summary>Gets the column of the main door within the footprint's +Y face.</summary>
+    public int Door { get; init; }
+
+    /// <summary>Gets whether this is open ground where visitors stay visible, rather than a building.</summary>
+    public bool Outdoor { get; init; }
+
+    /// <summary>Gets whether the public may walk in.</summary>
+    public bool Public { get; init; }
+
+    /// <summary>Gets how many people live here.</summary>
+    public int Residents { get; init; }
+
+    /// <summary>Gets the hour the doors open.</summary>
+    public int OpenHour { get; init; } = 8;
+
+    /// <summary>Gets the hour the doors close; less than the opening hour when open past midnight.</summary>
+    public int CloseHour { get; init; } = 18;
+
+    /// <summary>Gets what a day of protection money from this business is worth, or zero if it cannot be squeezed.</summary>
+    public int Protection { get; init; }
+
+    /// <summary>Gets what owning this business earns in a day, or zero if it cannot be owned.</summary>
+    public int Income { get; init; }
+
+    /// <summary>Gets the money needed to take the business over.</summary>
+    public int Price { get; init; }
+
+    /// <summary>Gets a short description.</summary>
+    public required string Blurb { get; init; }
+}

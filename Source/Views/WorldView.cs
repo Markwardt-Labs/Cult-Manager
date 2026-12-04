@@ -1,0 +1,354 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The pixel-art world: rendered into its own viewport at a whole-number zoom, with the camera and the
+/// clicks upon it.
+/// </summary>
+[ExcludeFromCodeCoverage]
+internal sealed partial class WorldView : TextureRect
+{
+    private readonly float panSpeed = 360f;
+    private SubViewport world = null!;
+    private Camera2D camera = null!;
+    private CanvasModulate tint = null!;
+    private SceneryView scenery = null!;
+    private ActorsView actors = null!;
+    private TrafficView traffic = null!;
+    private OverlayView overlay = null!;
+    private Vector2 focus;
+    private Vector2I lastWindow;
+    private int zoom;
+    private int follow = -1;
+    private bool dragging;
+
+    /// <summary>Gets the assets.</summary>
+    [Inject]
+    public required IShelf Shelf { get; init; }
+
+    /// <summary>Gets the game.</summary>
+    [Inject]
+    public required IGameSession Session { get; init; }
+
+    /// <summary>Gets the projection.</summary>
+    [Inject]
+    public required IIsometricProjection Projection { get; init; }
+
+    /// <summary>Gets the town planner, for its streets.</summary>
+    [Inject]
+    public required ITownPlanner Planner { get; init; }
+
+    /// <summary>Gets who is in view.</summary>
+    [Inject]
+    public required ICrowds Crowds { get; init; }
+
+    /// <summary>Gets the fights.</summary>
+    [Inject]
+    public required IBattlefield Battlefield { get; init; }
+
+    /// <summary>Gets the traffic.</summary>
+    [Inject]
+    public required IRoadway Roadway { get; init; }
+
+    /// <summary>Gets what the player is looking at.</summary>
+    [Inject]
+    public required IAttention Attention { get; init; }
+
+    /// <summary>Gets the sights asked for.</summary>
+    [Inject]
+    public required ISignals Signals { get; init; }
+
+    /// <summary>Gets the light of the day.</summary>
+    [Inject]
+    public required IDayLight Light { get; init; }
+
+    /// <summary>Gets the spells.</summary>
+    [Inject]
+    public required ISorcery Sorcery { get; init; }
+
+    /// <summary>Gets movement.</summary>
+    [Inject]
+    public required ITownLife Life { get; init; }
+
+    /// <summary>Gets the followers.</summary>
+    [Inject]
+    public required IFlock Flock { get; init; }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        TextureFilter = TextureFilterEnum.Nearest;
+        MouseFilter = MouseFilterEnum.Ignore;
+        ExpandMode = ExpandModeEnum.IgnoreSize;
+        world = new SubViewport { Disable3D = true, GuiDisableInput = true, Snap2DTransformsToPixel = true, Snap2DVerticesToPixel = true, CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest, RenderTargetUpdateMode = SubViewport.UpdateMode.Always };
+        AddChild(world);
+        Texture = world.GetTexture();
+        tint = new CanvasModulate();
+        world.AddChild(tint);
+        Node2D ground = new() { Name = "Ground" };
+        world.AddChild(ground);
+        Node2D floor = new() { Name = "Floor" };
+        world.AddChild(floor);
+        Node2D entities = new() { Name = "Entities", YSortEnabled = true };
+        world.AddChild(entities);
+
+        TownMap town = Session.Town;
+        int margin = 32;
+        for (int y = -margin; y < town.Height + margin; y += 16)
+        {
+            for (int x = -margin; x < town.Width + margin; x += 16)
+            {
+                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), town, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
+            }
+        }
+
+        scenery = new SceneryView(Shelf, Session, Projection, floor, entities);
+        Surround(entities, margin);
+        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities);
+        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, entities);
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, actors);
+        world.AddChild(overlay);
+        camera = new Camera2D();
+        world.AddChild(camera);
+        camera.MakeCurrent();
+
+        zoom = Math.Max(1, (int)MathF.Round(GetWindow().Size.Y / 360f));
+        focus = Projection.ToScreen(Session.State.Prophet.Position);
+        Attention.Looked += Look;
+        Battlefield.Began += Watch;
+        Layout();
+        Roadway.Update(0);
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree()
+    {
+        Attention.Looked -= Look;
+        Battlefield.Began -= Watch;
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        if (GetWindow().Size != lastWindow)
+        {
+            Layout();
+        }
+
+        Pan((float)delta);
+        Rect2 bounds = Bounds();
+        focus = focus.Clamp(bounds.Position, bounds.End);
+        camera.Position = focus.Round();
+
+        GameState state = Session.State;
+        Color light = Light.Tint(state.Clock);
+        tint.Color = light;
+        scenery.Update(Light.Darkness(state.Clock), light);
+        actors.Update(delta);
+        traffic.Update(delta);
+        List<Vector2> keepSeen = [];
+        if (Crowds.Visible(state.Prophet))
+        {
+            keepSeen.Add(actors.Feet(state.Prophet));
+        }
+
+        if (Attention.Person > 0 && Crowds.Visible(state.People[Attention.Person]))
+        {
+            keepSeen.Add(actors.Feet(state.People[Attention.Person]));
+        }
+
+        scenery.Reveal(keepSeen);
+        overlay.Pointer = ToWorld(GetViewport().GetMousePosition());
+    }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
+                Zoom(1);
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
+                Zoom(-1);
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle:
+                dragging = middle.Pressed;
+                break;
+            case InputEventMouseMotion motion when dragging:
+                focus -= motion.Relative * Stretch() / zoom;
+                follow = -1;
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } left:
+                Click(ToWorld(left.Position));
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } right:
+                Order(ToWorld(right.Position));
+                break;
+            default:
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Names what is under the pointer.
+    /// </summary>
+    /// <param name="pointer">The pointer in the interface's coordinates.</param>
+    /// <returns>The name, or nothing.</returns>
+    public string Describe(Vector2 pointer)
+    {
+        Vector2 point = ToWorld(pointer);
+        int person = actors.Pick(point);
+        if (person >= 0)
+        {
+            Person found = Session.State.People[person];
+            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{(found.IsFollower ? " (faithful)" : string.Empty)}";
+        }
+
+        int site = scenery.Pick(point);
+        if (site < 0)
+        {
+            site = Session.Town.SiteAt(GridCell.At(Projection.ToGrid(point))) is { Type.Outdoor: true } open ? open.Id : -1;
+        }
+
+        return site >= 0 ? Session.Town.Sites[site].Name : string.Empty;
+    }
+
+    private void Click(Vector2 point)
+    {
+        if (Attention.Aiming is SpellKind spell)
+        {
+            if (Sorcery.Cast(spell, Projection.ToGrid(point)))
+            {
+                Attention.Aim(null);
+            }
+
+            return;
+        }
+
+        int person = actors.Pick(point);
+        if (person >= 0)
+        {
+            Signals.Play(Cue.Click);
+            Attention.PickPerson(person);
+            return;
+        }
+
+        int site = scenery.Pick(point);
+        if (site < 0)
+        {
+            // Open ground has no picture of its own: the cell under the pointer names it.
+            site = Session.Town.SiteAt(GridCell.At(Projection.ToGrid(point))) is { Type.Outdoor: true } open ? open.Id : -1;
+        }
+
+        if (site >= 0)
+        {
+            Signals.Play(Cue.Click);
+            Attention.PickSite(site);
+        }
+        else if (Attention.Page != PageKind.Plan)
+        {
+            Attention.Close();
+        }
+    }
+
+    private void Order(Vector2 point)
+    {
+        if (Attention.Aiming is not null)
+        {
+            Attention.Aim(null);
+            return;
+        }
+
+        Person prophet = Session.State.Prophet;
+        GridCell cell = GridCell.At(Projection.ToGrid(point));
+        if (!Flock.Free(prophet) || !Session.Town.Has(cell))
+        {
+            return;
+        }
+
+        int site = scenery.Pick(point);
+        if (site >= 0 && !Session.Town.Sites[site].Type.Outdoor)
+        {
+            Life.Send(prophet, site, Activity.Waiting);
+        }
+        else if (Session.Town.Walkable(cell))
+        {
+            Life.Send(prophet, cell, Activity.Waiting);
+        }
+    }
+
+    private void Zoom(int step)
+    {
+        zoom = Math.Clamp(zoom + step, 1, 5);
+        Layout();
+    }
+
+    private void Layout()
+    {
+        lastWindow = GetWindow().Size;
+        world.Size = new Vector2I((int)MathF.Ceiling(lastWindow.X / (float)zoom), (int)MathF.Ceiling(lastWindow.Y / (float)zoom));
+        Position = Vector2.Zero;
+        Size = new Vector2(world.Size.X, world.Size.Y) * zoom / Stretch();
+    }
+
+    // The interface is stretched to the window; the world is not, so window pixels are converted by hand.
+    private Vector2 Stretch()
+        => GetViewport().GetFinalTransform().Scale;
+
+    private Vector2 ToWorld(Vector2 pointer)
+        => camera.Position + (pointer * Stretch() / zoom) - (new Vector2(world.Size.X, world.Size.Y) / 2f);
+
+    private Rect2 Bounds()
+    {
+        TownMap town = Session.Town;
+        return new Rect2(-town.Height * 14, 0, (town.Width + town.Height) * 14, (town.Width + town.Height) * 8);
+    }
+
+    private void Pan(float delta)
+    {
+        Vector2 direction = new(
+            (Held(Key.D, Key.Right) ? 1 : 0) - (Held(Key.A, Key.Left) ? 1 : 0),
+            (Held(Key.S, Key.Down) ? 1 : 0) - (Held(Key.W, Key.Up) ? 1 : 0));
+        if (direction != Vector2.Zero)
+        {
+            focus += direction.Normalized() * panSpeed * delta * 2f / zoom;
+            follow = -1;
+        }
+        else if (follow >= 0)
+        {
+            Person person = Session.State.People[follow];
+            focus = focus.Lerp(Projection.ToScreen(person.Position), Math.Min(1f, delta * 8f));
+        }
+    }
+
+    private bool Held(Key first, Key second)
+        => Input.IsPhysicalKeyPressed(first) || Input.IsPhysicalKeyPressed(second);
+
+    private void Look(int person, Vector2 position)
+    {
+        follow = person;
+        focus = Projection.ToScreen(person >= 0 ? Session.State.People[person].Position : position);
+    }
+
+    private void Watch(Skirmish skirmish)
+        => Look(-1, Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3));
+
+    private void Surround(Node entities, int margin)
+    {
+        // Woods past the edge of town, so the world does not simply stop.
+        Random random = new(Session.State.Seed + 9);
+        PropKind[] kinds = [PropKind.TreePine, PropKind.TreePine, PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeAutumn];
+        TownMap town = Session.Town;
+        for (int i = 0; i < 2600; i++)
+        {
+            GridCell cell = new(random.Next(-margin, town.Width + margin), random.Next(-margin, town.Height + margin));
+            if (town.Has(cell) || Planner.Streets.Any(street => (street.AlongX ? cell.Y : cell.X) >= street.Start - 1 && (street.AlongX ? cell.Y : cell.X) <= street.End))
+            {
+                continue;
+            }
+
+            Texture2D texture = Shelf.Get<Texture2D>(TextureKeys.Prop(kinds[random.Next(kinds.Length)]));
+            Strips.Add(entities, texture, Projection.FootprintAnchor(cell, 1, 1), 1);
+        }
+    }
+}

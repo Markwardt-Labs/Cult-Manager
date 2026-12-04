@@ -1,0 +1,25 @@
+# Architecture
+
+## Rules apart from scenes
+
+Rules are plain classes with no nodes, so tests (including a bot that plays the whole campaign) run them directly. Views draw state and forward clicks.
+
+## Town from a seed
+
+Only the seed is saved for the town; `TownPlanner` lays out the same streets, buildings and props from it. The layout is hand-placed with seeded variety, which keeps wide roads and large buildings readable where a free generator would not.
+
+## Pixel world, sharp interface
+
+The world is drawn into its own viewport at an integer zoom with nearest filtering, while the interface is drawn at window resolution. Scaling one canvas for both would blur one or the other.
+
+## Isometric sorting
+
+Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, each sorted by its own depth, so people pass correctly in front of and behind large buildings.
+
+## Generated assets
+
+Art and sound come from C# scripts in `Scripts/`, so style and sizes change in one place and nothing needs external licences.
+
+## One autoload
+
+`GameServices` builds the container, registers every asset and drives the simulation. Assets are loaded once at boot into the shelf, so drawing code never awaits.

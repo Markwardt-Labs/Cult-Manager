@@ -1,0 +1,29 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// A game holding only the state a test gives it. Written by hand because the mock generator cannot
+/// stand in for properties of internal types.
+/// </summary>
+/// <param name="state">The state.</param>
+internal sealed class FakeSession(GameState state) : IGameSession
+{
+    /// <inheritdoc />
+    public event Action? Started;
+
+    /// <inheritdoc />
+    public bool Active => true;
+
+    /// <inheritdoc />
+    public GameState State { get; private set; } = state;
+
+    /// <inheritdoc />
+    public TownMap Town { get; } = new TownPlanner(new SiteCatalog()).Plan(1);
+
+    /// <inheritdoc />
+    public void New(int seed)
+        => Started?.Invoke();
+
+    /// <inheritdoc />
+    public void Restore(GameState state)
+        => State = state;
+}

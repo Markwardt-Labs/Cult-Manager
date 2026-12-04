@@ -1,0 +1,111 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Weighs a team against a mission as things stand in town right now.
+/// </summary>
+internal interface IMissionOdds
+{
+    /// <summary>
+    /// Estimates the chance of success.
+    /// </summary>
+    /// <param name="mission">The mission.</param>
+    /// <param name="site">The target place, or -1.</param>
+    /// <param name="target">The target person, or -1.</param>
+    /// <param name="members">The team.</param>
+    /// <returns>The chance.</returns>
+    Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members);
+}
+
+/// <inheritdoc />
+internal sealed class MissionOdds(IGameSession session, ICrowds crowds) : IMissionOdds
+{
+    /// <inheritdoc />
+    public Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members)
+    {
+        GameState state = session.State;
+        if (mission.Certain)
+        {
+            return new Odds { Percent = 100, Factors = [] };
+        }
+
+        if (mission.Fight)
+        {
+            return new Odds { Percent = 0, Factors = [new Factor("Decided by the fight", 0)] };
+        }
+
+        if (mission.Kind == MissionKind.Election)
+        {
+            return Election(members);
+        }
+
+        List<Factor> factors = [new Factor("Base", 55)];
+        List<int> levels = [.. members.Select(id => state.People[id].Level(mission.Skill)).OrderDescending()];
+        double strength = levels.Count == 0 ? 0 : levels[0] + (levels.Skip(1).Sum() * 0.35);
+        factors.Add(new Factor($"Team {mission.Skill.ToString().ToLowerInvariant()}", (int)Math.Round((strength - mission.Difficulty) * 10)));
+        if (mission.Kind == MissionKind.HaveAWord && target >= 0)
+        {
+            factors.Add(new Factor("Their open mind", (int)Math.Round((state.People[target].Susceptibility - 0.8) * 40)));
+        }
+
+        if (site >= 0 && mission.Skill == Skill.Stealth && mission.Crime && state.IsNight)
+        {
+            factors.Add(new Factor("Cover of night", 12));
+        }
+
+        if (mission.Kind == MissionKind.Burglary && site >= 0)
+        {
+            int inside = crowds.Inside(site).Count(person => !person.IsFollower && !person.IsProphet);
+            factors.Add(inside == 0 ? new Factor("Nobody home", 18) : new Factor($"{inside} at home", -Math.Min(35, inside * 9)));
+        }
+
+        if (mission.Kind == MissionKind.Pickpocket && site >= 0)
+        {
+            int crowd = crowds.Near(site).Count(person => !person.IsFollower && !person.IsProphet);
+            factors.Add(new Factor($"Crowd of {crowd}", Math.Min(20, (crowd - 3) * 4)));
+        }
+
+        if (mission.Crime && site >= 0)
+        {
+            int officers = crowds.Near(site).Count(person => person.Role == Role.Officer && !person.IsFollower);
+            if (officers > 0 && mission.Kind != MissionKind.Jailbreak && mission.Kind != MissionKind.Curse)
+            {
+                factors.Add(new Factor("Police nearby", -Math.Min(30, officers * 15)));
+            }
+
+            if (state.Cult.Heat >= 50)
+            {
+                factors.Add(new Factor("The town is on edge", -10));
+            }
+        }
+
+        if (state.Cult.Patron == Patron.ManyEyed && mission.Skill == Skill.Stealth)
+        {
+            factors.Add(new Factor("The Many-Eyed watches", 8));
+        }
+
+        if (members.Any(id => state.People[id].Role == Role.Banker) && mission.Kind == MissionKind.BankJob)
+        {
+            factors.Add(new Factor("Inside man", 15));
+        }
+
+        if (members.Any(id => state.People[id].Role == Role.Librarian) && mission.Kind == MissionKind.StealCodex)
+        {
+            factors.Add(new Factor("A librarian's key", 20));
+        }
+
+        return new Odds { Percent = Math.Clamp(factors.Sum(factor => factor.Percent), 5, 97), Factors = factors };
+    }
+
+    private Odds Election(IReadOnlyList<int> members)
+    {
+        GameState state = session.State;
+        List<Factor> factors =
+        [
+            new Factor("Base", 10),
+            new Factor("Town support", (int)state.Support),
+            new Factor("Officials in your pocket", state.OfficialsHeld * 12),
+            new Factor("Campaign team", members.Sum(id => state.People[id].Level(Skill.Charm))),
+        ];
+        return new Odds { Percent = Math.Clamp(factors.Sum(factor => factor.Percent), 5, 97), Factors = factors };
+    }
+}

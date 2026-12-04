@@ -1,0 +1,37 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// A deed the cult's progress counts.
+/// </summary>
+internal enum Counter
+{
+    /// <summary>Pamphlet runs finished.</summary>
+    PamphletRuns,
+
+    /// <summary>Meetings held.</summary>
+    Meetings,
+
+    /// <summary>Petty crimes pulled off.</summary>
+    PettyCrimes,
+
+    /// <summary>Houses burgled.</summary>
+    Burglaries,
+
+    /// <summary>Midnight rites performed.</summary>
+    Rituals,
+
+    /// <summary>Curses laid.</summary>
+    Hexes,
+
+    /// <summary>Fights with the police won.</summary>
+    PoliceFightsWon,
+
+    /// <summary>Times the precinct was stormed.</summary>
+    PrecinctStormed,
+
+    /// <summary>Elections won.</summary>
+    Elections,
+
+    /// <summary>Final rites performed.</summary>
+    FinalRites,
+}

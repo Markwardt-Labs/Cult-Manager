@@ -1,0 +1,139 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Composition root autoload. Extends <see cref="ServiceManager"/>, which builds the application's
+/// service provider and fills in the <see cref="InjectAttribute"/> properties of every node that
+/// enters the tree, and drives the simulation each frame while the game is showing. In Debug builds,
+/// launching with <c>--run-tests</c> runs GoDotTest's tests instead.
+/// </summary>
+internal sealed partial class GameServices : ServiceManager
+{
+#if DEBUG
+    private static bool testsStarted;
+#endif
+
+    private ISimulation? simulation;
+
+    /// <summary>
+    /// Registers the options and every scene and asset of the project.
+    /// </summary>
+    /// <param name="services">The service collection to register into.</param>
+    protected override void Configure(IServiceCollection services)
+    {
+        string save = Godot.ProjectSettings.GlobalizePath("user://save.json");
+#if DEBUG
+        // The screenshot tour plays through days, and must not write over a real game.
+        save = Tour.Folder() is string folder ? Path.Combine(folder, "save.json") : save;
+#endif
+        services.AddSingleton(new SaveOptions { Path = save });
+        services.AddScene(SceneKeys.MainMenu, "res://Scenes/MainMenu.tscn");
+        services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
+
+        List<Func<IServiceProvider, Func<Task<(string Key, Resource Asset)>>>> shelved = [];
+        Shelve<Texture2D>(TextureKeys.Ground, "res://Assets/Tiles/Ground.png");
+        Shelve<Texture2D>(TextureKeys.People, "res://Assets/Characters/People.png");
+        Shelve<Texture2D>(TextureKeys.Cars, "res://Assets/Vehicles/Cars.png");
+        Shelve<Texture2D>(TextureKeys.Effects, "res://Assets/Effects/Effects.png");
+        Shelve<Texture2D>(TextureKeys.Bubbles, "res://Assets/Effects/Bubbles.png");
+        Shelve<Texture2D>(TextureKeys.Marker, "res://Assets/Effects/Marker.png");
+        Shelve<Texture2D>(TextureKeys.Icons, "res://Assets/Ui/Icons.png");
+        Shelve<Texture2D>(TextureKeys.MenuBackdrop, "res://Assets/Ui/MenuBackdrop.png");
+        foreach (SiteType site in new SiteCatalog().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
+        {
+            Shelve<Texture2D>(TextureKeys.Site(site.Kind), $"res://Assets/Buildings/{site.Kind}.png");
+        }
+
+        string[] sanctums = ["HqShack", "HqHouse", "HqCompound", "HqTemple"];
+        for (int level = 1; level <= sanctums.Length; level++)
+        {
+            Shelve<Texture2D>(TextureKeys.Sanctum(level), $"res://Assets/Buildings/{sanctums[level - 1]}.png");
+        }
+
+        foreach (PropKind prop in Enum.GetValues<PropKind>())
+        {
+            Shelve<Texture2D>(TextureKeys.Prop(prop), $"res://Assets/Props/{prop}.png");
+        }
+
+        Shelve<Shader>(OtherKeys.Windows, "res://Assets/Shaders/Windows.gdshader");
+        Shelve<Font>(OtherKeys.HeadingFont, "res://Assets/Ui/Fonts/Cinzel.ttf");
+        Shelve<Font>(OtherKeys.BodyFont, "res://Assets/Ui/Fonts/CrimsonPro.ttf");
+        Shelve<AudioStream>(OtherKeys.Music, "res://Assets/Audio/Music.wav");
+        foreach (Cue cue in Enum.GetValues<Cue>())
+        {
+            Shelve<AudioStream>(OtherKeys.Sound(cue), $"res://Assets/Audio/{cue}.wav");
+        }
+
+        services.AddSingleton<IShelf>(provider => new Shelf([.. shelved.Select(entry => entry(provider))]));
+
+        void Shelve<T>(string key, string path)
+            where T : Resource
+        {
+            services.AddAsset<T>(key, path);
+            shelved.Add(provider => async () => (key, await provider.GetRequiredKeyedService<IAsset<T>>(key).Load()));
+        }
+    }
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage]
+    public override void _Ready()
+    {
+#if DEBUG
+        if (IsTestLaunch())
+        {
+            return;
+        }
+#endif
+        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<ISoundSettings>()));
+        simulation = Provider.GetRequiredService<ISimulation>();
+        // The game is saved as each new day dawns.
+        IGameSession session = Provider.GetRequiredService<IGameSession>();
+        ISaveStore saves = Provider.GetRequiredService<ISaveStore>();
+        IJournal journal = Provider.GetRequiredService<IJournal>();
+        Provider.GetRequiredService<IGameClock>().DayPassed += async _ =>
+        {
+            try
+            {
+                await saves.Write(session.State);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
+            }
+        };
+    }
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage]
+    public override void _Process(double delta)
+    {
+        if (simulation is not null && GetTree().CurrentScene is GameView)
+        {
+            simulation.Tick(delta);
+        }
+    }
+
+#if DEBUG
+    /// <summary>
+    /// Recognizes a GoDotTest launch by the <c>--run-tests</c> argument. Only declared in Debug
+    /// builds, since GoDotTest is a Debug-only dependency.
+    /// </summary>
+    /// <returns>Whether the process was launched to run the tests.</returns>
+    [ExcludeFromCodeCoverage]
+    protected override bool IsTestLaunch()
+        => TestEnvironment.From(OS.GetCmdlineArgs()).ShouldRunTests;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// <see cref="testsStarted"/> guards against a test that constructs its own
+    /// <see cref="GameServices"/> re-triggering this branch when that instance enters the tree.
+    /// </remarks>
+    protected override void OnTestLaunch()
+    {
+        if (!testsStarted)
+        {
+            testsStarted = true;
+            _ = GoTest.RunTests(Assembly.GetExecutingAssembly(), this, TestEnvironment.From(OS.GetCmdlineArgs()));
+        }
+    }
+#endif
+}

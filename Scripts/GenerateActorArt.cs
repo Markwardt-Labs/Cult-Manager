@@ -1,0 +1,3182 @@
+#:property TreatWarningsAsErrors=true
+
+// Procedural isometric pixel art for what moves in Cult Manager and what frames it: people, cars, effects,
+// speech bubbles, the selection marker, interface icons and the menu backdrop. The town itself is drawn by
+// GenerateTownArt.cs. The drawing toolkit is adapted from City-Builder (same author, MIT).
+// Run from anywhere in the repo: dotnet run --file Scripts/GenerateActorArt.cs
+// Optional: dotnet run --file Scripts/GenerateActorArt.cs -- --preview <dir> writes enlarged previews.
+// Everything is drawn from code (seeded hashes, no external images), output is deterministic.
+
+using System.Buffers.Binary;
+using System.IO.Compression;
+
+string? entryPoint = AppContext.GetData("EntryPointFilePath") as string;
+string repoRoot = entryPoint is null
+    ? Directory.GetCurrentDirectory()
+    : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(entryPoint)!, ".."));
+string assets = Path.Combine(repoRoot, "Assets");
+string? previewDir = args.Length >= 2 && args[0] == "--preview" ? Path.GetFullPath(args[1]) : null;
+
+(string Path, Canvas Image, int PreviewScale)[] outputs =
+[
+    ("Characters/People.png", PeopleArt.Sheet(), 5),
+    ("Vehicles/Cars.png", CarArt.Sheet(), 4),
+    ("Effects/Effects.png", EffectArt.Sheet(), 5),
+    ("Effects/Bubbles.png", BubbleArt.Sheet(), 10),
+    ("Effects/Marker.png", BubbleArt.Marker(), 10),
+    ("Ui/Icons.png", IconArt.Sheet(), 3),
+    ("Ui/MenuBackdrop.png", BackdropArt.Paint(), 2),
+];
+
+int totalClipped = 0;
+foreach ((string relative, Canvas image, int scale) in outputs)
+{
+    string full = Path.Combine(assets, relative);
+    Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+    File.WriteAllBytes(full, image.ToPng());
+    totalClipped += image.Clipped;
+    string warning = image.Clipped > 0 ? $"  WARNING: {image.Clipped} pixels were clipped" : string.Empty;
+    Console.WriteLine($"Assets/{relative}: {image.Width}x{image.Height}{warning}");
+    if (previewDir is not null)
+    {
+        Directory.CreateDirectory(previewDir);
+        string name = Path.GetFileNameWithoutExtension(relative).ToLowerInvariant();
+        if (name == "people")
+        {
+            // The sheet is very tall, so its preview shows the appearances side by side in two columns.
+            File.WriteAllBytes(Path.Combine(previewDir, "people.png"), PeopleArt.Preview(image).ToPng());
+        }
+        else
+        {
+            File.WriteAllBytes(Path.Combine(previewDir, name + ".png"), Zoom.Of(image, scale).ToPng());
+        }
+    }
+}
+
+Console.WriteLine($"Done. Clipped pixels: {totalClipped}");
+return totalClipped == 0 ? 0 : 1;
+
+static class Pal
+{
+    // The two colours a shader lights at night by exact match; nothing here may use them.
+    public static readonly Rgb Window = Rgb.Of(45, 41, 47);
+    public static readonly Rgb Glow = Rgb.Of(46, 41, 48);
+    public static readonly Rgb Dark = Rgb.Of(44, 36, 40);
+    public static readonly Rgb Light = Rgb.Of(246, 236, 208);
+    public static readonly Rgb Outline = Rgb.Of(52, 40, 38);
+}
+
+readonly record struct Rgb(byte R, byte G, byte B)
+{
+    public static Rgb Of(int r, int g, int b) => new((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(b, 0, 255));
+
+    public static Rgb Hex(int hex) => new((byte)((hex >> 16) & 0xFF), (byte)((hex >> 8) & 0xFF), (byte)(hex & 0xFF));
+
+    public bool Reserved => this == Pal.Window || this == Pal.Glow;
+
+    /// <summary>Blends toward another colour, never landing on one of the two colours the night shader looks for.</summary>
+    public Rgb Mix(Rgb other, double t)
+    {
+        Rgb mixed = Of(
+            (int)Math.Round(R + ((other.R - R) * t)),
+            (int)Math.Round(G + ((other.G - G) * t)),
+            (int)Math.Round(B + ((other.B - B) * t)));
+        return mixed.Reserved ? Of(mixed.R, mixed.G + 1, mixed.B) : mixed;
+    }
+
+    public Rgb Darker(double t) => Mix(Pal.Dark, t);
+
+    public Rgb Lighter(double t) => Mix(Pal.Light, t);
+}
+
+readonly record struct Pt(double X, double Y);
+
+sealed class Canvas
+{
+    private readonly byte[] data;
+
+    public Canvas(int width, int height)
+    {
+        Width = width;
+        Height = height;
+        data = new byte[width * height * 4];
+    }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    public int Clipped { get; private set; }
+
+    public bool IsOpaque(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && data[(((y * Width) + x) * 4) + 3] != 0;
+
+    public Rgb Get(int x, int y)
+    {
+        int i = ((y * Width) + x) * 4;
+        return new Rgb(data[i], data[i + 1], data[i + 2]);
+    }
+
+    public void Set(int x, int y, Rgb color)
+    {
+        if (x < 0 || y < 0 || x >= Width || y >= Height)
+        {
+            Clipped++;
+            return;
+        }
+
+        int i = ((y * Width) + x) * 4;
+        data[i] = color.R;
+        data[i + 1] = color.G;
+        data[i + 2] = color.B;
+        data[i + 3] = 255;
+    }
+
+    public void Erase(int x, int y)
+    {
+        if (x >= 0 && y >= 0 && x < Width && y < Height)
+        {
+            data[(((y * Width) + x) * 4) + 3] = 0;
+        }
+    }
+
+    public void Lose(int pixels) => Clipped += pixels;
+
+    /// <summary>Fills every pixel whose centre is inside the polygon (even-odd rule), so edges are hard and never anti-aliased.</summary>
+    public void FillPolygon(Pt[] poly, Func<int, int, Rgb?> shader)
+    {
+        double minX = poly.Min(p => p.X);
+        double maxX = poly.Max(p => p.X);
+        double minY = poly.Min(p => p.Y);
+        double maxY = poly.Max(p => p.Y);
+        for (int y = (int)Math.Floor(minY); y <= (int)Math.Ceiling(maxY); y++)
+        {
+            for (int x = (int)Math.Floor(minX); x <= (int)Math.Ceiling(maxX); x++)
+            {
+                if (Contains(poly, x + 0.5, y + 0.5) && shader(x, y) is Rgb color)
+                {
+                    Set(x, y, color);
+                }
+            }
+        }
+    }
+
+    /// <summary>A hard one pixel line.</summary>
+    public void Line(Pt a, Pt b, Rgb color)
+    {
+        int x0 = (int)Math.Floor(a.X);
+        int y0 = (int)Math.Floor(a.Y);
+        int x1 = (int)Math.Floor(b.X);
+        int y1 = (int)Math.Floor(b.Y);
+        int dx = Math.Abs(x1 - x0);
+        int dy = -Math.Abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int error = dx + dy;
+        while (true)
+        {
+            Set(x0, y0, color);
+            if (x0 == x1 && y0 == y1)
+            {
+                return;
+            }
+
+            int twice = 2 * error;
+            if (twice >= dy)
+            {
+                error += dy;
+                x0 += sx;
+            }
+
+            if (twice <= dx)
+            {
+                error += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    public void Blit(Canvas source, int dx, int dy)
+    {
+        for (int y = 0; y < source.Height; y++)
+        {
+            for (int x = 0; x < source.Width; x++)
+            {
+                if (source.IsOpaque(x, y))
+                {
+                    Set(dx + x, dy + y, source.Get(x, y));
+                }
+            }
+        }
+    }
+
+    /// <summary>Darkens silhouette pixels (selective outline) so sprites read against any terrain without a black line.</summary>
+    public void SelectiveOutline(Rgb tint, double amount)
+    {
+        List<(int X, int Y)> edge = [];
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                // Things one pixel thick (rails, pickets, wires) would vanish into the outline, so they are left alone.
+                bool thin = (!IsOpaque(x - 1, y) && !IsOpaque(x + 1, y)) || (!IsOpaque(x, y - 1) && !IsOpaque(x, y + 1));
+                if (IsOpaque(x, y) && !thin && (!IsOpaque(x - 1, y) || !IsOpaque(x + 1, y) || !IsOpaque(x, y - 1) || (y < Height - 1 && !IsOpaque(x, y + 1))))
+                {
+                    edge.Add((x, y));
+                }
+            }
+        }
+
+        foreach ((int x, int y) in edge)
+        {
+            if (!Get(x, y).Reserved)
+            {
+                Set(x, y, Get(x, y).Mix(tint, amount));
+            }
+        }
+    }
+
+    public byte[] ToPng() => Png.Encode(Width, Height, data);
+
+    private static bool Contains(Pt[] poly, double px, double py)
+    {
+        bool inside = false;
+        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+        {
+            Pt a = poly[i];
+            Pt b = poly[j];
+            if ((a.Y > py) != (b.Y > py) && px < ((b.X - a.X) * (py - a.Y) / (b.Y - a.Y)) + a.X)
+            {
+                inside = !inside;
+            }
+        }
+
+        return inside;
+    }
+}
+
+static class Png
+{
+    private static readonly uint[] CrcTable = BuildCrcTable();
+
+    public static byte[] Encode(int width, int height, byte[] rgba)
+    {
+        using MemoryStream output = new();
+        output.Write([137, 80, 78, 71, 13, 10, 26, 10]);
+
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(0), (uint)width);
+        BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(4), (uint)height);
+        header[8] = 8; // bit depth
+        header[9] = 6; // RGBA
+        WriteChunk(output, "IHDR", header);
+
+        int stride = (width * 4) + 1;
+        byte[] raw = new byte[stride * height];
+        for (int y = 0; y < height; y++)
+        {
+            raw[y * stride] = 0; // filter type none
+            Buffer.BlockCopy(rgba, y * width * 4, raw, (y * stride) + 1, width * 4);
+        }
+
+        using MemoryStream compressed = new();
+        using (ZLibStream zlib = new(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            zlib.Write(raw);
+        }
+
+        WriteChunk(output, "IDAT", compressed.ToArray());
+        WriteChunk(output, "IEND", []);
+        return output.ToArray();
+    }
+
+    private static void WriteChunk(Stream output, string type, byte[] payload)
+    {
+        byte[] length = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(length, (uint)payload.Length);
+        output.Write(length);
+
+        byte[] typeBytes = [(byte)type[0], (byte)type[1], (byte)type[2], (byte)type[3]];
+        output.Write(typeBytes);
+        output.Write(payload);
+
+        uint crc = 0xFFFFFFFFu;
+        crc = UpdateCrc(crc, typeBytes);
+        crc = UpdateCrc(crc, payload);
+        byte[] crcBytes = new byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(crcBytes, crc ^ 0xFFFFFFFFu);
+        output.Write(crcBytes);
+    }
+
+    private static uint UpdateCrc(uint crc, byte[] bytes)
+    {
+        foreach (byte b in bytes)
+        {
+            crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        }
+
+        return crc;
+    }
+
+    private static uint[] BuildCrcTable()
+    {
+        uint[] table = new uint[256];
+        for (uint n = 0; n < 256; n++)
+        {
+            uint c = n;
+            for (int k = 0; k < 8; k++)
+            {
+                c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            }
+
+            table[n] = c;
+        }
+
+        return table;
+    }
+}
+
+static class Dither
+{
+    private static readonly int[] Blue = [143, 15, 159, 103, 67, 7, 237, 172, 125, 196, 253, 140, 208, 4, 41, 247, 202, 113, 217, 35, 198, 151, 80, 48, 96, 161, 17, 86, 222, 115, 163, 79, 21, 66, 177, 138, 240, 116, 219, 29, 242, 60, 183, 44, 155, 57, 231, 184, 100, 254, 3, 84, 51, 19, 182, 129, 203, 107, 227, 132, 194, 94, 25, 134, 207, 154, 121, 221, 192, 97, 158, 69, 0, 146, 32, 78, 8, 244, 175, 50, 235, 38, 173, 68, 145, 30, 251, 216, 88, 174, 249, 123, 213, 148, 110, 75, 142, 93, 18, 243, 106, 204, 55, 120, 40, 195, 64, 166, 37, 58, 199, 14, 118, 188, 214, 45, 133, 6, 170, 141, 234, 98, 20, 108, 238, 85, 169, 226, 56, 152, 77, 165, 233, 91, 190, 73, 11, 160, 209, 137, 185, 2, 130, 33, 89, 241, 24, 114, 63, 215, 34, 246, 112, 223, 46, 71, 220, 101, 252, 206, 10, 136, 200, 179, 16, 127, 150, 53, 168, 82, 144, 27, 156, 42, 65, 162, 105, 228, 39, 95, 255, 186, 99, 205, 22, 189, 250, 111, 201, 180, 124, 191, 49, 72, 167, 147, 47, 76, 9, 239, 122, 62, 5, 90, 236, 23, 81, 245, 117, 211, 1, 218, 119, 225, 164, 139, 87, 178, 210, 131, 54, 149, 12, 157, 31, 176, 128, 83, 26, 193, 59, 36, 232, 153, 43, 229, 171, 102, 224, 197, 92, 230, 52, 248, 181, 135, 104, 212, 13, 70, 109, 28, 74, 187, 126, 61];
+
+    public static double Threshold(int x, int y) => (Blue[((y & 15) * 16) + (x & 15)] + 0.5) / 256.0;
+
+    /// <summary>Picks from a dark-to-light ramp using a fractional index; the fraction is resolved with a blue noise dither.</summary>
+    public static Rgb Pick(Rgb[] ramp, double index, int x, int y)
+    {
+        double s = Math.Clamp(index, 0, ramp.Length - 1);
+        int lo = (int)Math.Floor(s);
+        if (lo >= ramp.Length - 1)
+        {
+            return ramp[^1];
+        }
+
+        return s - lo > Threshold(x, y) ? ramp[lo + 1] : ramp[lo];
+    }
+
+    public static uint Hash(int a, int b, int c)
+    {
+        unchecked
+        {
+            uint h = ((uint)a * 374761393u) + ((uint)b * 668265263u) + ((uint)c * 2246822519u);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return h ^ (h >> 16);
+        }
+    }
+
+    public static double Hash01(int a, int b, int c) => Hash(a, b, c) / 4294967296.0;
+}
+
+static class Zoom
+{
+    public static readonly Rgb Backdrop = Rgb.Of(106, 125, 74);
+
+    public static Canvas Of(Canvas source, int scale, Rgb? background = null)
+    {
+        Canvas result = new(source.Width * scale, source.Height * scale);
+        for (int y = 0; y < result.Height; y++)
+        {
+            for (int x = 0; x < result.Width; x++)
+            {
+                result.Set(x, y, source.IsOpaque(x / scale, y / scale) ? source.Get(x / scale, y / scale) : background ?? Backdrop);
+            }
+        }
+
+        return result;
+    }
+}
+
+/// <summary>People of the town, 12x20 to a cell, feet on the bottom row, centred.</summary>
+static class PeopleArt
+{
+    private const int CellW = 12;
+    private const int CellH = 20;
+    private const int Frames = 7;
+    private const int Looks = 23;
+
+    private enum Extra
+    {
+        None,
+        Cane,
+        Backpack,
+        Apron,
+        Police,
+        Collar,
+        Suit,
+        Coat,
+        Vest,
+        Trench,
+        Sash,
+        Priest,
+        Cultist,
+        Armband,
+        Riot,
+        Shade,
+    }
+
+    private sealed record Look(Rgb Skin, Rgb Hair, Rgb Shirt, Rgb Legs, Rgb Shoes, string Head)
+    {
+        public Extra Extra { get; init; }
+
+        public Rgb Accent { get; init; } = Rgb.Of(170, 50, 46);
+
+        public bool Skirt { get; init; }
+
+        public bool Short { get; init; }
+    }
+
+    private static readonly Rgb Fair = Rgb.Of(238, 196, 158);
+    private static readonly Rgb Peach = Rgb.Of(226, 178, 136);
+    private static readonly Rgb Tan = Rgb.Of(196, 142, 100);
+    private static readonly Rgb Brown = Rgb.Of(150, 102, 72);
+    private static readonly Rgb Deep = Rgb.Of(112, 74, 56);
+    private static readonly Rgb Black = Rgb.Of(52, 40, 40);
+    private static readonly Rgb Chestnut = Rgb.Of(100, 64, 42);
+    private static readonly Rgb Blonde = Rgb.Of(214, 174, 98);
+    private static readonly Rgb Ginger = Rgb.Of(180, 96, 48);
+    private static readonly Rgb Grey = Rgb.Of(178, 172, 164);
+    private static readonly Rgb Jeans = Rgb.Of(74, 94, 128);
+    private static readonly Rgb Khaki = Rgb.Of(160, 136, 94);
+    private static readonly Rgb Charcoal = Rgb.Of(70, 66, 72);
+    private static readonly Rgb Boot = Rgb.Of(58, 42, 36);
+    private static readonly Rgb Robe = Rgb.Of(58, 48, 62);
+    private static readonly Rgb Crimson = Rgb.Of(146, 34, 40);
+    private static readonly Rgb Gold = Rgb.Of(220, 176, 84);
+
+    private static readonly Look[] Wardrobe =
+    [
+        new(Fair, Chestnut, Rgb.Of(176, 70, 52), Jeans, Boot, "short"),
+        new(Fair, Blonde, Rgb.Of(66, 134, 130), Rgb.Of(64, 60, 84), Boot, "long") { Skirt = true },
+        new(Deep, Black, Rgb.Of(86, 124, 74), Khaki, Boot, "short"),
+        new(Tan, Chestnut, Rgb.Of(214, 164, 64), Jeans, Rgb.Of(120, 60, 46), "bob"),
+        new(Peach, Chestnut, Rgb.Of(76, 112, 168), Rgb.Of(120, 112, 104), Boot, "bald"),
+        new(Brown, Black, Rgb.Of(140, 70, 110), Rgb.Of(140, 70, 110), Rgb.Of(70, 40, 50), "tail") { Skirt = true },
+        new(Fair, Ginger, Rgb.Of(222, 214, 196), Rgb.Of(58, 70, 98), Boot, "beard"),
+        new(Peach, Ginger, Rgb.Of(206, 112, 56), Khaki, Boot, "long"),
+        new(Peach, Grey, Rgb.Of(134, 104, 80), Rgb.Of(104, 100, 100), Boot, "elder") { Extra = Extra.Cane },
+        new(Tan, Black, Rgb.Of(124, 90, 156), Jeans, Rgb.Of(220, 212, 200), "short") { Extra = Extra.Backpack, Short = true, Accent = Rgb.Of(188, 66, 52) },
+        new(Fair, Chestnut, Rgb.Of(214, 208, 192), Charcoal, Boot, "tail") { Extra = Extra.Apron, Accent = Rgb.Of(78, 122, 80) },
+        new(Peach, Black, Rgb.Of(52, 68, 112), Rgb.Of(42, 52, 86), Rgb.Of(34, 28, 34), "cap") { Extra = Extra.Police, Accent = Rgb.Of(46, 60, 102) },
+        new(Fair, Grey, Rgb.Of(48, 44, 52), Rgb.Of(42, 38, 46), Rgb.Of(32, 28, 32), "short") { Extra = Extra.Collar },
+        new(Peach, Rgb.Of(124, 112, 104), Rgb.Of(80, 86, 108), Rgb.Of(66, 70, 90), Rgb.Of(40, 32, 34), "short") { Extra = Extra.Suit },
+        new(Tan, Black, Rgb.Of(230, 228, 218), Rgb.Of(86, 150, 146), Rgb.Of(224, 220, 210), "tail") { Extra = Extra.Coat },
+        new(Brown, Black, Rgb.Of(116, 124, 138), Jeans, Rgb.Of(128, 90, 52), "hardhat") { Extra = Extra.Vest, Accent = Rgb.Of(232, 146, 42) },
+        new(Peach, Rgb.Of(140, 118, 96), Rgb.Of(122, 90, 60), Rgb.Of(86, 74, 62), Boot, "wild") { Extra = Extra.Trench, Accent = Rgb.Of(216, 192, 144) },
+        new(Peach, Chestnut, Robe, Robe, Boot, "beard") { Extra = Extra.Sash },
+        new(Peach, Chestnut, Rgb.Of(44, 32, 42), Rgb.Of(44, 32, 42), Boot, "highhood") { Extra = Extra.Priest, Accent = Crimson },
+        new(Tan, Black, Robe, Robe, Boot, "hood") { Extra = Extra.Cultist, Accent = Crimson },
+        new(Fair, Black, Rgb.Of(124, 108, 140), Rgb.Of(92, 82, 108), Boot, "bob") { Extra = Extra.Armband },
+        new(Peach, Black, Rgb.Of(56, 62, 76), Rgb.Of(46, 50, 62), Rgb.Of(30, 28, 34), "helmet") { Extra = Extra.Riot, Accent = Rgb.Of(50, 56, 70) },
+        new(Deep, Black, Black, Black, Black, "short") { Extra = Extra.Shade },
+    ];
+
+    // Heads are 8 wide and 7 tall, columns 2 to 9. H hair, L its light, D its shade, S skin, s its shade, e eye,
+    // B beard, b beard shade, C hat, c hat shade, g badge, R hood, r hood shade, F the dark within a hood,
+    // G gold trim, V glowing eye, X visor.
+    private static readonly Dictionary<string, (string[] Front, string[] Back)> Heads = new()
+    {
+        ["short"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHSSSS.", ".HDSeSe.", "..sSSSS.", "...sSS.."],
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHHHD.", ".HHHHDD.", "..sHHD..", "...sSs.."]),
+        ["bob"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHSSS.", ".HHSeSe.", ".HHSSSS.", ".HD.sS.."],
+            ["........", "..LHHH..", ".LHHHHH.", ".LHHHHD.", ".HHHHDD.", ".HHHHDD.", ".DD.sS.."]),
+        ["long"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHSSSH", ".HHSeSeD", ".HHSSSSD", ".HD.sS.."],
+            ["........", "..LHHH..", ".LHHHHH.", ".LHHHHD.", ".LHHHDD.", ".HHHHDD.", ".HHHHDD."]),
+        ["tail"] = (
+            [".LH.....", ".HHHHH..", ".LHHHHH.", "..HSSSS.", "..SSeSe.", "..sSSSS.", "...sSS.."],
+            ["..LH....", "..HHHH..", ".LHHHHD.", ".HHHHHD.", ".HHHHDD.", "..sHHs..", "...HDs.."]),
+        ["bald"] = (
+            ["........", "........", "..SSSS..", ".SSSSSS.", ".HSSeSe.", "..sSSSS.", "...sSS.."],
+            ["........", "........", "..SSSS..", ".SSSSSs.", ".HHSSss.", "..HHHs..", "...sSs.."]),
+        ["elder"] = (
+            ["........", "........", "..SSSS..", ".HSSSSS.", ".HHSeSe.", "..sSSSS.", "...sHH.."],
+            ["........", "........", "..SSSS..", ".HSSSSs.", ".HHHHHD.", "..HHHD..", "...sSs.."]),
+        ["beard"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHSSSS.", ".HHSeSe.", ".HBBsBB.", "..bBBBB."],
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHHHD.", ".HHHHDD.", "..HHHD..", "...sSs.."]),
+        ["wild"] = (
+            [".H..H..H", ".HLHHHH.", "HLHHHHHH", "HHHSSSSH", "HHDSeSeH", ".HBBsBBB", "HbBBBBBB"],
+            ["..H..H..", ".HLHHHH.", "HLHHHHHH", "HLHHDHHD", "HHHHHDHD", ".HHDHHD.", "H.HDsDH."]),
+        ["cap"] = (
+            ["........", "..CCCC..", ".CCCgCC.", ".ccccccc", ".HSSeSe.", "..sSSSS.", "...sSS.."],
+            ["........", "..CCCC..", ".CCCCCc.", ".cccccc.", ".HHHHHD.", "..sHHs..", "...sSs.."]),
+        ["hardhat"] = (
+            ["........", "..CCCC..", ".CgCCCc.", "cccccccc", ".HSSeSe.", "..sSSSS.", "...sSS.."],
+            ["........", "..CCCC..", ".CgCCCc.", "cccccccc", ".HHHHHD.", "..sHHs..", "...sSs.."]),
+        ["helmet"] = (
+            ["..CCCC..", ".CgCCCC.", ".CCCCCCc", ".CXXXXXX", ".cXSeSeX", "..cSSSc.", "...ccc.."],
+            ["..CCCC..", ".CgCCCC.", ".CCCCCCc", ".CCCCCcc", ".cCCCcc.", "..cccc..", "...ssS.."]),
+        ["hood"] = (
+            ["...RR...", "..RRRR..", ".RRRRRRr", ".RRFFFFr", ".RrFeFer", ".rrFSSFr", "..rrFFr."],
+            ["...RR...", "..RRRR..", ".RRRRRr.", ".RRRRRrr", ".RRRRrrr", ".RRRrrr.", "..RRrr.."]),
+        ["highhood"] = (
+            ["...GG...", "..RRRR..", ".RRGGGGr", ".RGFFFFG", ".RGFVFVG", ".rGFFFFG", "..rGFFG."],
+            ["...GG...", "..RRRR..", ".RRGRRr.", ".RRGRRrr", ".RRGRrrr", ".RRGrrr.", "..GGGG.."]),
+    };
+
+    private sealed class Cell
+    {
+        private readonly Rgb?[,] pixels = new Rgb?[CellW, CellH];
+
+        public void Set(int x, int y, Rgb color)
+        {
+            if (x >= 0 && y >= 0 && x < CellW && y < CellH)
+            {
+                pixels[x, y] = color;
+            }
+            else
+            {
+                Lost++;
+            }
+        }
+
+        public int Lost { get; private set; }
+
+        public bool Has(int x, int y) => x >= 0 && y >= 0 && x < CellW && y < CellH && pixels[x, y] is not null;
+
+        public void Rect(int x, int y, int w, int h, Rgb color)
+        {
+            for (int j = y; j < y + h; j++)
+            {
+                for (int i = x; i < x + w; i++)
+                {
+                    Set(i, j, color);
+                }
+            }
+        }
+
+        public void Stamp(Canvas target, int ox, int oy, bool mirror, bool outline)
+        {
+            for (int y = 0; y < CellH; y++)
+            {
+                for (int x = 0; x < CellW; x++)
+                {
+                    if (pixels[x, y] is not Rgb color)
+                    {
+                        continue;
+                    }
+
+                    // Selective outline: the silhouette is darkened, more on the shaded side than the lit one.
+                    if (outline)
+                    {
+                        bool shaded = !Has(x + 1, y) || (y < CellH - 1 && !Has(x, y + 1));
+                        bool lit = !Has(x - 1, y) || !Has(x, y - 1);
+                        color = shaded ? color.Mix(Pal.Outline, 0.38) : lit ? color.Mix(Pal.Outline, 0.16) : color;
+                    }
+
+                    target.Set(ox + (mirror ? CellW - 1 - x : x), oy + y, color);
+                }
+            }
+
+            target.Lose(Lost);
+        }
+    }
+
+    public static Canvas Sheet()
+    {
+        Canvas sheet = new(Frames * CellW, Looks * 4 * CellH);
+        for (int look = 0; look < Looks; look++)
+        {
+            // Directions: NE (from behind), SE (front), SW (front, mirrored), NW (behind, mirrored).
+            for (int direction = 0; direction < 4; direction++)
+            {
+                bool front = direction is 1 or 2;
+                bool mirror = direction >= 2;
+                for (int frame = 0; frame < Frames; frame++)
+                {
+                    Cell cell = new();
+                    Draw(cell, Wardrobe[look], front, frame);
+                    cell.Stamp(sheet, frame * CellW, ((look * 4) + direction) * CellH, mirror, Wardrobe[look].Extra != Extra.Shade);
+                }
+            }
+        }
+
+        return sheet;
+    }
+
+    public static Canvas Preview(Canvas sheet)
+    {
+        // Two columns of appearances, the front (SE) and back (NE) rows of each.
+        const int perColumn = 12;
+        Canvas page = new((Frames * CellW * 4) + 12, perColumn * CellH);
+        for (int look = 0; look < Looks; look++)
+        {
+            int column = look / perColumn;
+            int row = look % perColumn;
+            int left = column * ((Frames * CellW * 2) + 12);
+            foreach ((int direction, int at) in new[] { (1, 0), (0, 1) })
+            {
+                for (int y = 0; y < CellH; y++)
+                {
+                    for (int x = 0; x < Frames * CellW; x++)
+                    {
+                        int sy = (((look * 4) + direction) * CellH) + y;
+                        if (sheet.IsOpaque(x, sy))
+                        {
+                            page.Set(left + (at * Frames * CellW) + x, (row * CellH) + y, sheet.Get(x, sy));
+                        }
+                    }
+                }
+            }
+        }
+
+        return Zoom.Of(page, 5);
+    }
+
+    private static void Draw(Cell c, Look look, bool front, int frame)
+    {
+        if (look.Extra == Extra.Shade)
+        {
+            Shade(c, front, frame);
+            return;
+        }
+
+        if (frame == 6)
+        {
+            Lying(c, look);
+            return;
+        }
+
+        bool contact = frame is 1 or 3;
+        int bob = contact ? 1 : 0;
+        int small = look.Short ? 2 : 0;
+        int top = 1 + bob + small;
+        int torso = 8 + bob + small;
+        int hips = 14 + small;
+        bool robed = look.Extra is Extra.Sash or Extra.Priest or Extra.Cultist;
+
+        Rgb shirt = look.Shirt;
+        Rgb shirtLit = shirt.Lighter(0.14);
+        Rgb shirtDim = shirt.Darker(0.25);
+        Rgb legs = look.Legs;
+        Rgb legsDim = legs.Darker(0.28);
+
+        // Legs and feet.
+        if (!robed)
+        {
+            Legs(c, look, hips + bob, frame, legs, legsDim);
+        }
+
+        // Torso.
+        c.Rect(3, torso, 6, hips - torso + bob, shirt);
+        c.Rect(3, torso, 1, hips - torso + bob, shirtLit);
+        c.Rect(8, torso, 1, hips - torso + bob, shirtDim);
+        if (!robed)
+        {
+            c.Rect(3, hips - 1 + bob, 6, 1, legs.Darker(0.45));
+            if (front)
+            {
+                c.Set(6, hips - 1 + bob, Gold.Darker(0.2));
+            }
+        }
+
+        if (look.Skirt)
+        {
+            c.Rect(3, hips + bob, 6, 2, legs);
+            c.Rect(2, hips + bob + 2, 8, 1, legs);
+            c.Rect(8, hips + bob, 1, 2, legsDim);
+            c.Set(9, hips + bob + 2, legsDim);
+        }
+
+        if (robed)
+        {
+            Robes(c, look, torso, frame, front);
+        }
+
+        if (look.Extra == Extra.Trench)
+        {
+            // A ragged coat hanging to the knees.
+            int hem = 16 + bob;
+            c.Rect(3, torso, 6, hem - torso, shirt);
+            c.Rect(3, torso, 1, hem - torso, shirtLit);
+            c.Rect(8, torso, 1, hem - torso, shirtDim);
+            c.Rect(2, hem - 3, 1, 3, shirt);
+            c.Rect(9, hem - 3, 1, 3, shirtDim);
+            foreach (int x in new[] { 2, 4, 7, 9 })
+            {
+                c.Set(x, hem, shirtDim);
+            }
+
+            c.Set(4, torso + 5, Rgb.Of(86, 66, 50));
+            c.Set(7, torso + 2, Rgb.Of(150, 126, 90));
+            if (front)
+            {
+                c.Rect(5, torso, 2, 2, Rgb.Of(150, 140, 120));
+            }
+        }
+
+        // Arms, swinging against the legs; the near arm is raised to act.
+        Rgb sleeve = look.Extra == Extra.Vest ? look.Shirt.Darker(0.1) : shirt.Darker(0.14);
+        Rgb sleeveFar = shirt.Darker(0.32);
+        int swing = frame == 1 ? 1 : frame == 3 ? -1 : 0;
+        Arm(c, 2, torso, swing, sleeve.Lighter(0.06), look.Skin, -1);
+        if (frame != 5)
+        {
+            Arm(c, 9, torso, -swing, sleeveFar, look.Skin.Darker(0.12), 1);
+        }
+
+        Details(c, look, front, torso, hips + bob, frame);
+        Head(c, look, front, top);
+
+        if (frame == 5)
+        {
+            // Raised and reaching forward.
+            c.Set(9, torso + 1, sleeve);
+            c.Set(9, torso, sleeve);
+            c.Set(10, torso, sleeve);
+            c.Set(10, torso - 1, sleeve.Darker(0.1));
+            c.Set(10, torso + 1, sleeveFar);
+            c.Set(11, torso - 1, sleeveFar);
+            c.Set(11, torso - 2, look.Skin);
+            c.Set(10, torso - 2, look.Skin);
+            c.Set(11, torso - 3, look.Skin.Darker(0.12));
+            if (look.Extra == Extra.Priest)
+            {
+                c.Set(11, torso - 4, Rgb.Of(214, 156, 246));
+                c.Set(10, torso - 3, Rgb.Of(168, 98, 220));
+                c.Set(11, torso - 5, Rgb.Of(168, 98, 220));
+            }
+        }
+
+        if (look.Extra == Extra.Cane)
+        {
+            int hand = torso + 5;
+            c.Set(10, hand - 1, look.Skin);
+            c.Set(10, hand - 2, Rgb.Of(120, 84, 52));
+            for (int y = hand; y < CellH; y++)
+            {
+                c.Set(10, y, Rgb.Of(140, 100, 62));
+            }
+        }
+
+        if (look.Extra == Extra.Riot)
+        {
+            Shield(c, front, torso);
+        }
+    }
+
+    private static void Legs(Cell c, Look look, int hips, int frame, Rgb legs, Rgb legsDim)
+    {
+        Rgb shoe = look.Shoes;
+        c.Rect(3, hips, 6, 1, legs);
+        c.Rect(8, hips, 1, 1, legsDim);
+        if (look.Skirt)
+        {
+            legs = look.Skin;
+            legsDim = look.Skin.Darker(0.18);
+        }
+
+        void Leg(int x, int shift, int lift, Rgb color)
+        {
+            int foot = CellH - 1 - lift;
+            for (int y = hips + 1; y < foot; y++)
+            {
+                int dx = y >= hips + 3 ? shift : y >= hips + 2 ? shift / Math.Max(1, Math.Abs(shift)) : 0;
+                c.Set(x + dx, y, color);
+                c.Set(x + dx + 1, y, color.Darker(0.1));
+            }
+
+            c.Set(x + shift, foot, shoe);
+            c.Set(x + shift + 1, foot, shoe);
+        }
+
+        switch (frame)
+        {
+            case 1:
+                Leg(3, -1, 0, legsDim);
+                Leg(6, 1, 0, legs);
+                c.Set(10, CellH - 1, shoe);
+                break;
+            case 3:
+                Leg(6, 1, 0, legsDim);
+                Leg(3, -1, 0, legs);
+                c.Set(4, CellH - 1, shoe);
+                break;
+            case 2:
+                Leg(3, 1, 1, legsDim);
+                Leg(6, -1, 0, legs);
+                break;
+            case 4:
+                Leg(6, 0, 1, legsDim);
+                Leg(4, 0, 0, legs);
+                break;
+            default:
+                Leg(3, 0, 0, legs);
+                Leg(7, 0, 0, legsDim);
+                c.Set(5, CellH - 1, shoe);
+                c.Set(9, CellH - 1, shoe);
+                c.Set(5, hips + 1, legsDim);
+                c.Set(6, hips + 1, legsDim);
+                break;
+        }
+    }
+
+    private static void Arm(Cell c, int x, int torso, int swing, Rgb sleeve, Rgb skin, int side)
+    {
+        c.Rect(x, torso, 1, 3, sleeve);
+        int lower = x + (swing != 0 ? swing * side * -1 : 0);
+        lower = Math.Clamp(lower, 1, 10);
+        c.Rect(lower, torso + 3, 1, 2, sleeve);
+        c.Set(lower, torso + 5, skin);
+    }
+
+    private static void Robes(Cell c, Look look, int torso, int frame, bool front)
+    {
+        Rgb cloth = look.Shirt;
+        Rgb lit = cloth.Lighter(0.13);
+        Rgb dim = cloth.Darker(0.3);
+        int sway = frame == 1 ? 1 : frame == 3 ? -1 : 0;
+        for (int y = torso + 4; y < CellH - 1; y++)
+        {
+            int flare = y >= 16 ? 1 : 0;
+            int shift = y >= 16 ? sway : 0;
+            for (int x = 3 - flare + shift; x <= 8 + flare + shift; x++)
+            {
+                c.Set(x, y, x <= 3 - flare + shift ? lit : x >= 7 + flare + shift ? dim : (x == 5 + shift && y > torso + 6) ? cloth.Darker(0.16) : cloth);
+            }
+        }
+
+        int lift = frame is 2 or 4 ? 1 : 0;
+        c.Rect(3 + sway, CellH - 1, 2, 1, look.Shoes);
+        c.Rect(7 + sway - lift, CellH - 1, 2, 1, look.Shoes.Darker(0.2));
+
+        if (look.Extra == Extra.Cultist)
+        {
+            for (int x = 2 + sway; x <= 9 + sway; x++)
+            {
+                c.Set(x, CellH - 2, look.Accent);
+            }
+
+            if (front)
+            {
+                c.Rect(6, torso + 1, 1, 10 - (torso - 8), look.Accent);
+            }
+
+            c.Rect(3, torso + 5, 6, 1, look.Accent.Darker(0.2));
+        }
+
+        if (look.Extra == Extra.Priest)
+        {
+            for (int x = 2 + sway; x <= 9 + sway; x++)
+            {
+                c.Set(x, CellH - 2, Gold);
+            }
+
+            if (front)
+            {
+                for (int y = torso; y < CellH - 2; y++)
+                {
+                    c.Set(5, y, Crimson);
+                    c.Set(6, y, Crimson.Darker(0.15));
+                    c.Set(4, y, y % 2 == 0 ? Gold : Gold.Darker(0.15));
+                    c.Set(7, y, Gold.Darker(0.3));
+                }
+
+                c.Set(5, torso + 2, Gold.Lighter(0.4));
+                c.Set(6, torso + 2, Gold);
+            }
+            else
+            {
+                c.Rect(3, torso, 6, 10 - (torso - 8), Crimson.Darker(0.1));
+                c.Rect(3, torso, 1, 10 - (torso - 8), Gold.Darker(0.2));
+                c.Rect(8, torso, 1, 10 - (torso - 8), Gold.Darker(0.35));
+                c.Rect(5, torso + 3, 2, 3, Gold);
+                c.Rect(4, torso + 4, 4, 1, Gold);
+            }
+        }
+
+        if (look.Extra == Extra.Sash)
+        {
+            // A red sash from shoulder to hip and tied at the waist.
+            for (int n = 0; n < 6; n++)
+            {
+                int x = front ? 3 + n : 8 - n;
+                c.Set(x, torso + n, Crimson);
+                c.Set(x, torso + n + 1, Crimson.Darker(0.2));
+            }
+
+            c.Rect(3, torso + 6, 6, 1, Crimson);
+            c.Rect(front ? 7 : 4, torso + 7, 1, 3, Crimson.Darker(0.1));
+        }
+    }
+
+    private static void Details(Cell c, Look look, bool front, int torso, int hips, int frame)
+    {
+        switch (look.Extra)
+        {
+            case Extra.Backpack:
+                if (front)
+                {
+                    c.Rect(4, torso, 1, 4, look.Accent);
+                    c.Rect(1, torso + 1, 1, 4, look.Accent.Darker(0.2));
+                }
+                else
+                {
+                    c.Rect(3, torso, 6, 5, look.Accent);
+                    c.Rect(3, torso, 6, 1, look.Accent.Lighter(0.18));
+                    c.Rect(4, torso + 3, 4, 2, look.Accent.Darker(0.22));
+                    c.Rect(8, torso + 1, 1, 4, look.Accent.Darker(0.3));
+                }
+
+                break;
+            case Extra.Apron:
+                if (front)
+                {
+                    c.Rect(5, torso + 1, 3, 2, look.Accent);
+                    c.Rect(4, torso + 3, 5, 6, look.Accent);
+                    c.Rect(8, torso + 3, 1, 6, look.Accent.Darker(0.25));
+                    c.Set(4, torso, look.Accent);
+                    c.Set(8, torso, look.Accent.Darker(0.2));
+                    c.Rect(5, torso + 5, 3, 1, look.Accent.Darker(0.2));
+                }
+                else
+                {
+                    c.Rect(3, torso + 4, 6, 1, look.Accent);
+                    c.Set(5, torso + 5, look.Accent);
+                    c.Set(6, torso + 5, look.Accent.Darker(0.2));
+                }
+
+                break;
+            case Extra.Police:
+                if (front)
+                {
+                    c.Set(7, torso + 1, Gold);
+                    c.Set(5, torso, Rgb.Of(120, 140, 190));
+                    c.Set(6, torso, Rgb.Of(34, 30, 46));
+                    c.Rect(6, torso + 1, 1, 3, Rgb.Of(34, 30, 46));
+                }
+
+                c.Rect(3, hips - 1, 6, 1, Rgb.Of(34, 28, 34));
+                c.Set(3, hips, Rgb.Of(34, 28, 34));
+                c.Set(2, torso, Rgb.Of(110, 130, 180));
+                break;
+            case Extra.Collar:
+                if (front)
+                {
+                    c.Rect(5, torso, 3, 1, Rgb.Of(238, 234, 224));
+                    c.Set(6, torso + 3, Gold);
+                    c.Rect(5, torso + 4, 3, 1, Gold);
+                    c.Set(6, torso + 5, Gold.Darker(0.2));
+                }
+                else
+                {
+                    c.Rect(5, torso, 2, 1, Rgb.Of(200, 196, 190));
+                }
+
+                break;
+            case Extra.Suit:
+                if (front)
+                {
+                    c.Rect(5, torso, 3, 2, Rgb.Of(232, 228, 216));
+                    c.Set(6, torso + 2, Rgb.Of(232, 228, 216));
+                    c.Rect(6, torso, 1, 4, look.Accent);
+                    c.Set(4, torso + 1, look.Shirt.Darker(0.3));
+                    c.Set(8, torso + 1, look.Shirt.Darker(0.4));
+                    c.Set(6, torso + 4, Rgb.Of(200, 196, 180));
+                }
+                else
+                {
+                    c.Rect(5, torso, 2, 1, Rgb.Of(232, 228, 216));
+                    c.Rect(6, torso + 3, 1, 3, look.Shirt.Darker(0.25));
+                }
+
+                break;
+            case Extra.Coat:
+                {
+                    Rgb coat = look.Shirt;
+                    c.Rect(3, hips, 6, 2, coat);
+                    c.Rect(8, hips, 1, 2, coat.Darker(0.25));
+                    if (front)
+                    {
+                        c.Rect(6, torso, 1, 3, look.Legs);
+                        c.Set(5, torso, look.Legs);
+                        c.Rect(6, torso + 3, 1, hips + 2 - torso - 3, coat.Darker(0.22));
+                        c.Set(4, torso + 1, Rgb.Of(70, 70, 80));
+                        c.Set(4, torso + 2, Rgb.Of(70, 70, 80));
+                        c.Set(5, torso + 3, Rgb.Of(160, 170, 180));
+                        c.Set(7, torso + 1, Rgb.Of(190, 60, 50));
+                    }
+
+                    break;
+                }
+
+            case Extra.Vest:
+                c.Rect(3, torso, 6, 5, look.Accent);
+                c.Rect(3, torso, 1, 5, look.Accent.Lighter(0.2));
+                c.Rect(8, torso, 1, 5, look.Accent.Darker(0.22));
+                c.Rect(3, torso + 3, 6, 1, Rgb.Of(236, 232, 190));
+                if (front)
+                {
+                    c.Rect(6, torso, 1, 3, look.Shirt);
+                    c.Rect(5, torso, 1, 1, look.Shirt);
+                }
+
+                break;
+            case Extra.Trench:
+                {
+                    // The cardboard board hung about his neck, scrawled in red.
+                    Rgb card = look.Accent;
+                    c.Set(4, torso, Rgb.Of(80, 60, 44));
+                    c.Set(8, torso, Rgb.Of(80, 60, 44));
+                    c.Rect(3, torso + 2, 6, 6, card);
+                    c.Rect(8, torso + 2, 1, 6, card.Darker(0.2));
+                    if (front)
+                    {
+                        c.Rect(4, torso + 3, 4, 1, Crimson);
+                        c.Rect(5, torso + 5, 2, 1, Crimson);
+                        c.Set(4, torso + 5, Crimson.Lighter(0.3));
+                        c.Set(7, torso + 5, Crimson.Lighter(0.3));
+                        c.Set(4, torso + 7, Crimson.Darker(0.2));
+                        c.Set(6, torso + 7, Crimson.Darker(0.2));
+                        c.Set(7, torso + 7, Crimson.Darker(0.2));
+                    }
+                    else
+                    {
+                        c.Rect(4, torso + 3, 3, 1, Rgb.Of(80, 60, 50));
+                        c.Rect(4, torso + 5, 4, 1, Rgb.Of(80, 60, 50));
+                    }
+
+                    break;
+                }
+
+            case Extra.Armband:
+                c.Set(2, torso + 1, Crimson.Lighter(0.15));
+                c.Set(2, torso + 2, Crimson);
+                if (frame != 5)
+                {
+                    c.Set(9, torso + 1, Crimson);
+                    c.Set(9, torso + 2, Crimson.Darker(0.2));
+                }
+
+                if (front)
+                {
+                    c.Set(5, torso + 1, Crimson);
+                }
+
+                break;
+            case Extra.Riot:
+                c.Rect(3, torso + 1, 6, 3, Rgb.Of(78, 86, 102));
+                c.Rect(3, torso + 1, 6, 1, Rgb.Of(108, 118, 134));
+                if (front)
+                {
+                    c.Rect(5, torso + 2, 3, 1, Rgb.Of(210, 208, 196));
+                }
+                else
+                {
+                    c.Rect(4, torso + 2, 4, 1, Rgb.Of(210, 208, 196));
+                }
+
+                break;
+            default:
+                if (front && look.Extra == Extra.None && !look.Skirt)
+                {
+                    c.Rect(5, torso, 2, 1, look.Skin.Darker(0.1));
+                }
+
+                break;
+        }
+    }
+
+    private static void Head(Cell c, Look look, bool front, int top)
+    {
+        string[] rows = front ? Heads[look.Head].Front : Heads[look.Head].Back;
+        Rgb hair = look.Hair;
+        Rgb hat = look.Head switch
+        {
+            "hardhat" => Rgb.Of(232, 190, 62),
+            "cap" or "helmet" => look.Accent,
+            _ => hair,
+        };
+        Rgb hood = look.Extra == Extra.Priest ? Rgb.Of(112, 26, 36) : look.Shirt.Lighter(0.04);
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                Rgb? color = rows[y][x] switch
+                {
+                    'H' => hair,
+                    'L' => hair.Lighter(0.22),
+                    'D' => hair.Darker(0.3),
+                    'S' => look.Skin,
+                    's' => look.Skin.Darker(0.2),
+                    'e' => Rgb.Of(48, 34, 34),
+                    'B' => look.Head == "wild" ? hair.Lighter(0.22) : hair,
+                    'b' => look.Head == "wild" ? hair : hair.Darker(0.22),
+                    'C' => hat,
+                    'c' => hat.Darker(0.28),
+                    'g' => look.Head == "hardhat" ? hat.Lighter(0.4) : Gold,
+                    'X' => Rgb.Of(128, 166, 190),
+                    'R' => hood,
+                    'r' => hood.Darker(0.28),
+                    'F' => Rgb.Of(34, 24, 32),
+                    'G' => Gold,
+                    'V' => Rgb.Of(206, 130, 255),
+                    _ => null,
+                };
+                if (color is Rgb set)
+                {
+                    c.Set(x + 2, top + y, set);
+                }
+            }
+        }
+
+        // Long hair and beards fall over the shoulders.
+        if (look.Head == "long" && front)
+        {
+            c.Rect(3, top + 7, 1, 3, hair);
+        }
+        else if (look.Head == "long")
+        {
+            c.Rect(4, top + 7, 4, 2, hair);
+            c.Rect(7, top + 7, 1, 2, hair.Darker(0.3));
+        }
+        else if (look.Head == "wild" && front)
+        {
+            c.Rect(5, top + 7, 4, 1, hair.Lighter(0.22));
+            c.Rect(6, top + 8, 2, 1, hair);
+        }
+        else if (look.Head == "beard" && front)
+        {
+            c.Rect(5, top + 7, 3, 1, hair.Darker(0.15));
+        }
+    }
+
+    private static void Shield(Cell c, bool front, int torso)
+    {
+        Rgb rim = Rgb.Of(60, 68, 84);
+        Rgb face = Rgb.Of(112, 130, 148);
+        if (front)
+        {
+            // Carried before the body on the left of the picture.
+            c.Rect(0, torso, 5, 10 - (torso - 8), rim);
+            c.Rect(1, torso + 1, 3, 8 - (torso - 8), face);
+            c.Rect(1, torso + 1, 1, 4, face.Lighter(0.35));
+            c.Rect(1, torso + 4, 3, 2, Rgb.Of(214, 210, 198));
+        }
+        else
+        {
+            c.Rect(0, torso, 2, 9 - (torso - 8), rim);
+            c.Rect(1, torso + 1, 1, 7 - (torso - 8), face);
+        }
+    }
+
+    private static void Lying(Cell c, Look look)
+    {
+        bool robed = look.Extra is Extra.Sash or Extra.Priest or Extra.Cultist;
+        Rgb shirt = look.Extra == Extra.Vest ? look.Accent : look.Shirt;
+        Rgb legs = robed || look.Extra == Extra.Trench ? look.Shirt.Darker(0.12) : look.Legs;
+
+        // Head to the left, on its back.
+        c.Rect(0, 15, 4, 4, look.Skin);
+        c.Rect(0, 15, 2, 4, look.Hair);
+        c.Rect(1, 14, 2, 1, look.Hair);
+        c.Set(3, 16, Rgb.Of(48, 34, 34));
+        c.Set(3, 15, look.Skin.Lighter(0.1));
+        switch (look.Head)
+        {
+            case "cap":
+            case "helmet":
+                c.Rect(0, 15, 2, 4, look.Accent);
+                c.Rect(0, 14, 3, 1, look.Accent);
+                break;
+            case "hardhat":
+                c.Set(0, 19, Rgb.Of(232, 190, 62));
+                c.Rect(0, 14, 3, 2, Rgb.Of(232, 190, 62));
+                break;
+            case "hood":
+            case "highhood":
+                Rgb hood = look.Extra == Extra.Priest ? Rgb.Of(112, 26, 36) : look.Shirt;
+                c.Rect(0, 14, 3, 5, hood);
+                break;
+            case "beard":
+            case "wild":
+                c.Rect(3, 17, 2, 2, look.Hair);
+                break;
+            default:
+                break;
+        }
+
+        // Torso and legs along the ground, one arm flung out.
+        c.Rect(4, 15, 4, 4, shirt);
+        c.Rect(4, 15, 4, 1, shirt.Lighter(0.15));
+        c.Rect(4, 18, 4, 1, shirt.Darker(0.25));
+        c.Rect(8, 16, 3, 3, legs);
+        c.Rect(8, 18, 3, 1, legs.Darker(0.3));
+        c.Rect(11, 16, 1, 3, look.Shoes);
+        c.Set(9, 17, legs.Darker(0.3));
+        c.Set(10, 17, legs.Darker(0.3));
+        c.Rect(5, 18, 3, 1, shirt.Darker(0.38));
+        c.Set(8, 18, look.Skin);
+        c.Rect(2, 19, 9, 1, Rgb.Of(62, 52, 50));
+        if (look.Extra is Extra.Cultist or Extra.Sash or Extra.Priest)
+        {
+            c.Rect(7, 15, 1, 4, Crimson);
+        }
+        else if (look.Extra == Extra.Armband)
+        {
+            c.Rect(5, 17, 1, 2, Crimson);
+        }
+        else if (look.Extra == Extra.Riot)
+        {
+            c.Rect(6, 13, 5, 3, Rgb.Of(112, 130, 148));
+            c.Rect(6, 13, 5, 1, Rgb.Of(60, 68, 84));
+        }
+    }
+
+    /// <summary>A summoned thing of smoke with burning eyes; it has no feet, only a trailing tail.</summary>
+    private static void Shade(Cell c, bool front, int frame)
+    {
+        Rgb deep = Rgb.Of(26, 18, 36);
+        Rgb body = Rgb.Of(46, 30, 66);
+        Rgb edge = Rgb.Of(82, 52, 112);
+        Rgb wisp = Rgb.Of(122, 80, 164);
+        bool down = frame == 6;
+        double phase = frame * 1.6;
+        for (int y = down ? 13 : 2; y < CellH; y++)
+        {
+            double t = down ? (y - 13) / 6.0 : (y - 2) / 17.0;
+            double half = down ? 2.5 + (t * 3.5) : t < 0.25 ? 1.8 + (t * 6) : t < 0.6 ? 3.8 - ((t - 0.25) * 1.2) : 3.4 - ((t - 0.6) * 5);
+            double sway = down ? 0 : Math.Sin((y * 0.7) + phase) * Math.Max(0, t - 0.45) * 3.5;
+            for (int x = 0; x < CellW; x++)
+            {
+                double d = Math.Abs(x + 0.5 - 6 - sway) / Math.Max(half, 0.8);
+                if (d > 1.25)
+                {
+                    continue;
+                }
+
+                double noise = Dither.Threshold(x + (frame * 5), y + (frame * 3));
+                if (d > 0.95 && noise > 0.45)
+                {
+                    continue;
+                }
+
+                if (t > 0.78 && noise > 1.7 - t - (t - 0.78))
+                {
+                    continue;
+                }
+
+                c.Set(x, y, d > 0.85 ? (noise > 0.2 ? edge : wisp) : x < 6 && d > 0.45 ? body : d < 0.4 && y > 8 ? deep : body);
+            }
+        }
+
+        if (down)
+        {
+            c.Set(4, 16, wisp);
+            c.Set(7, 16, wisp);
+            return;
+        }
+
+        // Horn-like wisps, claws and eyes.
+        c.Set(3, 2 + (frame % 2), edge);
+        c.Set(8, 2 + ((frame + 1) % 2), edge);
+        c.Set(2, 1 + (frame % 2), wisp);
+        c.Set(9, 1 + ((frame + 1) % 2), wisp);
+        int reach = frame == 5 ? -3 : frame is 1 or 2 ? 1 : 0;
+        c.Set(1, 10 + (frame % 2), edge);
+        c.Set(1, 11 + (frame % 2), edge);
+        c.Set(0, 12 + (frame % 2), wisp);
+        c.Set(10, 10 + reach, edge);
+        c.Set(10, 11 + reach, edge);
+        c.Set(11, 12 + reach, wisp);
+        c.Set(11, 10 + reach, wisp);
+        if (front)
+        {
+            c.Set(5, 5, Rgb.Of(232, 190, 255));
+            c.Set(8, 5, Rgb.Of(232, 190, 255));
+            c.Set(5, 6, Rgb.Of(170, 92, 232));
+            c.Set(7, 5, Rgb.Of(170, 92, 232));
+            if (frame == 5)
+            {
+                c.Rect(5, 8, 3, 1, Rgb.Of(170, 92, 232));
+            }
+        }
+    }
+}
+
+/// <summary>Cars as little isometric solids, 64x48 to a cell, the middle of their footprint at (32, 34).</summary>
+static class CarArt
+{
+    private const int CellW = 64;
+    private const int CellH = 48;
+
+    private readonly record struct V(double A, double B, double Z);
+
+    /// <summary>A flat polygon of the car in its own coordinates (along, to the right, up) with what is painted on it.</summary>
+    private sealed record Panel(V[] Points, Rgb Color, V[][] Windows)
+    {
+        public Rgb? Glass { get; init; }
+    }
+
+    private static readonly Rgb GlassDim = Rgb.Of(70, 90, 112);
+    private static readonly Rgb GlassLit = Rgb.Of(104, 134, 156);
+    private static readonly Rgb Tyre = Rgb.Of(34, 30, 34);
+    private static readonly Rgb Hub = Rgb.Of(176, 176, 170);
+    private static readonly Rgb Chrome = Rgb.Of(164, 168, 170);
+    private static readonly Rgb Head = Rgb.Of(250, 236, 170);
+    private static readonly Rgb Tail = Rgb.Of(214, 52, 44);
+
+    private sealed class Car(Canvas canvas, int heading)
+    {
+        // Forward in the world for NE (-Y), SE (+X), SW (+Y) and NW (-X); the right-hand side is a quarter turn on.
+        private readonly (double X, double Y) forward = heading switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
+
+        private (double X, double Y) Right => (-forward.Y, forward.X);
+
+        private (double X, double Y, double Z) World(V v) => ((v.A * forward.X) + (v.B * Right.X), (v.A * forward.Y) + (v.B * Right.Y), v.Z);
+
+        private Pt Screen(V v)
+        {
+            (double x, double y, double z) = World(v);
+            return new Pt(32 + (16 * (x - y)), 34 + (8 * (x + y)) - z);
+        }
+
+        /// <summary>The outward normal of a face of a convex solid, in world terms, scaled so cells and pixels compare.</summary>
+        private (double X, double Y, double Z) Normal(V[] face, V centre)
+        {
+            (double X, double Y, double Z) p0 = World(face[0]);
+            (double X, double Y, double Z) p1 = World(face[1]);
+            (double X, double Y, double Z) p2 = World(face[2]);
+            (double X, double Y, double Z) e1 = (p1.X - p0.X, p1.Y - p0.Y, (p1.Z - p0.Z) / 16);
+            (double X, double Y, double Z) e2 = (p2.X - p0.X, p2.Y - p0.Y, (p2.Z - p0.Z) / 16);
+            (double X, double Y, double Z) n = ((e1.Y * e2.Z) - (e1.Z * e2.Y), (e1.Z * e2.X) - (e1.X * e2.Z), (e1.X * e2.Y) - (e1.Y * e2.X));
+            (double X, double Y, double Z) c = World(centre);
+            double outward = (n.X * (p0.X - c.X)) + (n.Y * (p0.Y - c.Y)) + (n.Z * ((p0.Z - c.Z) / 16));
+            double sign = outward < 0 ? -1 : 1;
+            double length = Math.Sqrt((n.X * n.X) + (n.Y * n.Y) + (n.Z * n.Z)) * sign;
+            return (n.X / length, n.Y / length, n.Z / length);
+        }
+
+        public bool Faces(double a, double b)
+        {
+            (double x, double y, double _) = World(new V(a, b, 0));
+            return x + y > 0.01;
+        }
+
+        public void Fill(V[] points, Rgb color) => canvas.FillPolygon([.. points.Select(Screen)], (_, _) => color);
+
+        public void Line(V a, V b, Rgb color) => canvas.Line(Screen(a), Screen(b), color);
+
+        public void Dot(V v, int dx, int dy, Rgb color)
+        {
+            Pt p = Screen(v);
+            canvas.Set((int)Math.Floor(p.X) + dx, (int)Math.Floor(p.Y) + dy, color);
+        }
+
+        /// <summary>
+        /// A solid between two rectangles along the car: the lower from a0 to a1 and the upper from a2 to a3,
+        /// each as wide as given. Only the faces turned to the viewer are drawn, lit from the left.
+        /// </summary>
+        public void Prism(double a0, double a1, double z0, double w0, double a2, double a3, double z1, double w1, Rgb color, V[][]? sideWindows = null, bool frontGlass = false, bool rearGlass = false)
+        {
+            V rl0 = new(a0, -w0, z0);
+            V rr0 = new(a0, w0, z0);
+            V fl0 = new(a1, -w0, z0);
+            V fr0 = new(a1, w0, z0);
+            V rl1 = new(a2, -w1, z1);
+            V rr1 = new(a2, w1, z1);
+            V fl1 = new(a3, -w1, z1);
+            V fr1 = new(a3, w1, z1);
+            V centre = new((a0 + a1 + a2 + a3) / 4, 0, (z0 + z1) / 2);
+            (V[] Points, int Kind)[] faces =
+            [
+                ([rl1, fl1, fr1, rr1], 0),
+                ([fr0, fl0, fl1, fr1], 1),
+                ([rl0, rr0, rr1, rl1], 2),
+                ([rr0, fr0, fr1, rr1], 3),
+                ([fl0, rl0, rl1, fl1], 4),
+            ];
+            foreach ((V[] points, int kind) in faces)
+            {
+                (double x, double y, double z) = Normal(points, centre);
+                if (x + y + z <= 0.05)
+                {
+                    continue;
+                }
+
+                double light = (z * 0.3) + (y * 0.02) - (x * 0.26);
+                Rgb shade = light >= 0 ? color.Lighter(Math.Min(0.4, light)) : color.Darker(Math.Min(0.4, -light));
+                Fill(points, shade);
+                Rgb glass = y > 0.5 ? GlassLit : GlassDim;
+                if ((kind == 1 && frontGlass) || (kind == 2 && rearGlass))
+                {
+                    V[] pane = Inset(points, 0.14);
+                    Fill(pane, glass);
+                    Line(Lerp(pane[0], pane[2], 0.15), Lerp(pane[0], pane[2], 0.45), GlassLit.Lighter(0.4));
+                }
+
+                if (kind is 3 or 4 && sideWindows is not null)
+                {
+                    double side = kind == 3 ? 1 : -1;
+                    foreach (V[] window in sideWindows)
+                    {
+                        // Window corners are given as (along, up) on the side; the side leans in as it rises.
+                        V[] pane = [.. window.Select(v => new V(v.A, side * (w0 + ((w1 - w0) * (v.Z - z0) / (z1 - z0))), v.Z))];
+                        Fill(pane, glass);
+                    }
+                }
+            }
+        }
+
+        private static V Lerp(V a, V b, double t) => new(a.A + ((b.A - a.A) * t), a.B + ((b.B - a.B) * t), a.Z + ((b.Z - a.Z) * t));
+
+        private static V[] Inset(V[] quad, double t)
+        {
+            V middle = new(quad.Average(v => v.A), quad.Average(v => v.B), quad.Average(v => v.Z));
+            return [.. quad.Select(v => Lerp(v, middle, t))];
+        }
+
+        /// <summary>A wheel standing in the plane of one side.</summary>
+        public void Wheel(double a, double b, double radius = 4.2)
+        {
+            Pt centre = Screen(new V(a, b, radius - 0.4));
+            Pt along = Screen(new V(a + 1, b, radius - 0.4));
+            double slope = (along.Y - centre.Y) / (along.X - centre.X);
+            for (int y = (int)(centre.Y - radius - 4); y <= (int)(centre.Y + radius + 4); y++)
+            {
+                for (int x = (int)(centre.X - radius - 1); x <= (int)(centre.X + radius + 1); x++)
+                {
+                    double dx = x + 0.5 - centre.X;
+                    double dy = y + 0.5 - centre.Y - (slope * dx);
+                    double r = Math.Sqrt((dx * dx / 0.8) + (dy * dy));
+                    if (r <= radius)
+                    {
+                        canvas.Set(x, y, r < 1.3 ? Hub.Darker(0.2) : r < 2.3 ? Hub : Tyre);
+                    }
+                }
+            }
+        }
+
+        public void Wheels(double rear, double front, double half, bool near)
+        {
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                if (Faces(0, side) == near)
+                {
+                    Wheel(rear, side * half);
+                    Wheel(front, side * half);
+                }
+            }
+        }
+
+        /// <summary>Head lamps and tail lamps on whichever end is in view.</summary>
+        public void Lamps(double front, double rear, double half, int z)
+        {
+            if (Faces(1, 0))
+            {
+                foreach (double side in new[] { -0.7, 0.7 })
+                {
+                    Fill([new V(front, (side * half) - 0.1, z), new V(front, (side * half) + 0.1, z), new V(front, (side * half) + 0.1, z + 2.4), new V(front, (side * half) - 0.1, z + 2.4)], Head);
+                }
+
+                Line(new V(front, -half, z - 2), new V(front, half, z - 2), Chrome);
+                Fill([new V(front, -half * 0.3, z), new V(front, half * 0.3, z), new V(front, half * 0.3, z + 2), new V(front, -half * 0.3, z + 2)], Tyre);
+            }
+
+            if (Faces(-1, 0))
+            {
+                foreach (double side in new[] { -0.75, 0.75 })
+                {
+                    Fill([new V(rear, (side * half) - 0.09, z), new V(rear, (side * half) + 0.09, z), new V(rear, (side * half) + 0.09, z + 2.6), new V(rear, (side * half) - 0.09, z + 2.6)], Tail);
+                }
+
+                Line(new V(rear, -half, z - 2), new V(rear, half, z - 2), Chrome);
+                Fill([new V(rear, -0.14, z - 1), new V(rear, 0.14, z - 1), new V(rear, 0.14, z + 1), new V(rear, -0.14, z + 1)], Rgb.Of(226, 222, 200));
+            }
+        }
+
+        /// <summary>A line drawn along both visible sides.</summary>
+        public void SideLine(double a0, double a1, double half, double z, Rgb color)
+        {
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                if (Faces(0, side))
+                {
+                    Line(new V(a0, side * half, z), new V(a1, side * half, z), color);
+                }
+            }
+        }
+
+        public void SidePatch(double a0, double a1, double half, double z0, double z1, Rgb color)
+        {
+            foreach (double side in new[] { -1.0, 1.0 })
+            {
+                if (Faces(0, side))
+                {
+                    Fill([new V(a0, side * half, z0), new V(a1, side * half, z0), new V(a1, side * half, z1), new V(a0, side * half, z1)], color);
+                }
+            }
+        }
+
+        public void Shadow(double a, double b)
+        {
+            Fill([new V(-a, -b, 0), new V(a, -b, 0), new V(a, b, 0), new V(-a, b, 0)], Rgb.Of(42, 36, 38));
+        }
+    }
+
+    private static V[] Pane(double a0, double a1, double b0, double b1, double z0, double z1) =>
+        [new V(a0, 0, z0), new V(a1, 0, z0), new V(b1, 0, z1), new V(b0, 0, z1)];
+
+    public static Canvas Sheet()
+    {
+        Canvas sheet = new(4 * CellW, 9 * CellH);
+        for (int model = 0; model < 9; model++)
+        {
+            for (int heading = 0; heading < 4; heading++)
+            {
+                Canvas cell = new(CellW, CellH);
+                Draw(new Car(cell, heading), model);
+                cell.SelectiveOutline(Pal.Outline, 0.5);
+                sheet.Blit(cell, heading * CellW, model * CellH);
+                sheet.Lose(cell.Clipped);
+            }
+        }
+
+        return sheet;
+    }
+
+    private static void Draw(Car car, int model)
+    {
+        Rgb red = Rgb.Of(172, 60, 50);
+        Rgb blue = Rgb.Of(70, 104, 152);
+        Rgb white = Rgb.Of(218, 212, 198);
+        Rgb green = Rgb.Of(84, 128, 88);
+        Rgb brown = Rgb.Of(138, 96, 62);
+        Rgb yellow = Rgb.Of(226, 174, 50);
+        Rgb black = Rgb.Of(56, 52, 62);
+
+        car.Shadow(1.12, 0.52);
+        car.Wheels(-0.7, 0.72, 0.5, near: false);
+        switch (model)
+        {
+            case 0:
+            case 1:
+            case 2:
+                Sedan(car, model == 0 ? red : model == 1 ? blue : white, null);
+                break;
+            case 3:
+                Hatchback(car, green);
+                break;
+            case 4:
+                Pickup(car, brown);
+                break;
+            case 5:
+                Van(car, white);
+                break;
+            case 6:
+                Bus(car, yellow);
+                break;
+            default:
+                Sedan(car, black, white);
+                LightBar(car, model == 7);
+                break;
+        }
+    }
+
+    private static void Sedan(Car car, Rgb paint, Rgb? doors)
+    {
+        car.Prism(-1.16, 1.16, 3, 0.55, -1.14, 1.12, 10, 0.55, paint);
+        if (doors is Rgb panel)
+        {
+            car.SidePatch(-0.5, 0.52, 0.55, 3.5, 10, panel);
+        }
+
+        car.Wheels(-0.72, 0.74, 0.57, near: true);
+        car.Prism(-0.84, 0.56, 10, 0.53, -0.56, 0.24, 17, 0.45, doors ?? paint,
+            [Pane(-0.66, -0.2, -0.5, -0.2, 11.2, 15.8), Pane(-0.08, 0.38, -0.08, 0.17, 11.2, 15.8)], frontGlass: true, rearGlass: true);
+        car.SideLine(-0.14, -0.14, 0.55, 8, paint.Darker(0.35));
+        car.SideLine(-0.45, -0.3, 0.55, 8.5, Chrome);
+        car.SideLine(0.1, 0.25, 0.55, 8.5, Chrome);
+        car.Lamps(1.16, -1.16, 0.55, 6);
+    }
+
+    private static void Hatchback(Car car, Rgb paint)
+    {
+        car.Prism(-1.02, 1.08, 3, 0.55, -1.02, 1.04, 10, 0.55, paint);
+        car.Wheels(-0.66, 0.7, 0.57, near: true);
+        car.Prism(-1.0, 0.5, 10, 0.53, -0.88, 0.14, 17.5, 0.45, paint,
+            [Pane(-0.78, -0.3, -0.74, -0.3, 11.2, 16.2), Pane(-0.18, 0.3, -0.18, 0.08, 11.2, 16.2)], frontGlass: true, rearGlass: true);
+        car.SideLine(-0.24, -0.1, 0.55, 8.5, Chrome);
+        car.Lamps(1.08, -1.02, 0.55, 6);
+    }
+
+    private static void Pickup(Car car, Rgb paint)
+    {
+        // The bed first or last, whichever is farther from the viewer.
+        void Bed()
+        {
+            car.Prism(-1.16, -0.2, 3, 0.55, -1.16, -0.2, 8, 0.55, paint);
+            car.Fill([new(-1.08, -0.46, 8), new(-0.28, -0.46, 8), new(-0.28, 0.46, 8), new(-1.08, 0.46, 8)], paint.Darker(0.45));
+            car.Prism(-1.16, -1.08, 8, 0.55, -1.16, -1.08, 11, 0.55, paint);
+            double far = car.Faces(0, 1) ? -1 : 1;
+            car.Prism(-1.08, -0.2, 8, 0.04, -1.08, -0.2, 8.5, 0.04, paint);
+            foreach (double side in new[] { far, -far })
+            {
+                car.Fill([new(-1.16, side * 0.55, 8), new(-0.2, side * 0.55, 8), new(-0.2, side * 0.55, 11), new(-1.16, side * 0.55, 11)], side == far ? paint.Darker(0.25) : paint);
+                car.Line(new(-1.16, side * 0.55, 11), new(-0.2, side * 0.55, 11), paint.Lighter(0.3));
+            }
+
+            // A load in the back.
+            car.Prism(-0.9, -0.5, 8, 0.24, -0.9, -0.5, 13, 0.24, Rgb.Of(170, 132, 86));
+        }
+
+        void Cab()
+        {
+            car.Prism(-0.2, 1.16, 3, 0.55, -0.2, 1.12, 11, 0.55, paint);
+            car.Prism(-0.2, 0.66, 11, 0.54, -0.18, 0.38, 19, 0.47, paint,
+                [Pane(-0.08, 0.48, -0.08, 0.3, 12.2, 17.6)], frontGlass: true, rearGlass: true);
+        }
+
+        if (car.Faces(1, 0))
+        {
+            Bed();
+            Cab();
+        }
+        else
+        {
+            Cab();
+            Bed();
+        }
+
+        car.Wheels(-0.72, 0.74, 0.57, near: true);
+        car.SideLine(0.0, 0.14, 0.55, 9, Chrome);
+        car.Lamps(1.16, -1.16, 0.55, 6);
+    }
+
+    private static void Van(Car car, Rgb paint)
+    {
+        void Nose() => car.Prism(0.66, 1.16, 3, 0.55, 0.66, 1.1, 11, 0.54, paint);
+        void Box() => car.Prism(-1.16, 0.66, 3, 0.57, -1.16, 0.66, 20, 0.55, paint);
+        void Screen() => car.Prism(0.5, 0.92, 11, 0.54, 0.5, 0.68, 18, 0.52, paint, [Pane(0.54, 0.8, 0.54, 0.68, 12, 16.6)], frontGlass: true);
+        if (car.Faces(1, 0))
+        {
+            Box();
+            Screen();
+            Nose();
+        }
+        else
+        {
+            Screen();
+            Nose();
+            Box();
+        }
+
+        car.Wheels(-0.72, 0.74, 0.58, near: true);
+        car.SidePatch(-1.1, 0.5, 0.56, 9, 11, Rgb.Of(74, 116, 150));
+        car.SideLine(-0.1, -0.1, 0.57, 18, paint.Darker(0.3));
+        car.SideLine(-0.8, -0.8, 0.57, 18, paint.Darker(0.3));
+        car.Lamps(1.16, -1.16, 0.55, 6);
+        if (car.Faces(-1, 0))
+        {
+            car.Line(new(-1.16, 0, 4), new(-1.16, 0, 19), paint.Darker(0.35));
+        }
+    }
+
+    private static void Bus(Car car, Rgb paint)
+    {
+        void Nose() => car.Prism(0.74, 1.18, 3, 0.54, 0.74, 1.16, 10, 0.52, paint);
+        void Body() => car.Prism(-1.18, 0.76, 3, 0.56, -1.18, 0.74, 20, 0.54, paint);
+        if (car.Faces(1, 0))
+        {
+            Body();
+            Nose();
+            car.Fill([new(0.76, -0.46, 11), new(0.76, 0.46, 11), new(0.75, 0.46, 17), new(0.75, -0.46, 17)], GlassLit);
+            car.Line(new(0.76, 0, 11), new(0.75, 0, 17), paint.Darker(0.3));
+        }
+        else
+        {
+            Nose();
+            Body();
+            car.Fill([new(-1.18, -0.4, 11), new(-1.18, 0.4, 11), new(-1.18, 0.4, 16), new(-1.18, -0.4, 16)], GlassDim);
+        }
+
+        for (double a = -1.08; a < 0.6; a += 0.28)
+        {
+            car.SidePatch(a, a + 0.2, 0.555, 11.5, 16.5, car.Faces(0, 1) ? GlassLit : GlassDim);
+        }
+
+        car.Wheels(-0.74, 0.8, 0.57, near: true);
+        car.SideLine(-1.18, 0.76, 0.565, 9, Rgb.Of(44, 38, 40));
+        car.SideLine(-1.18, 0.76, 0.565, 7, Rgb.Of(44, 38, 40));
+        car.Lamps(1.18, -1.18, 0.54, 6);
+        car.Dot(new V(0.6, 0, 20), 0, -1, Tail);
+        car.Dot(new V(-1.05, 0, 20), 0, -1, Tail);
+    }
+
+    private static void LightBar(Car car, bool redLit)
+    {
+        Rgb redOn = Rgb.Of(255, 84, 66);
+        Rgb redOff = Rgb.Of(112, 40, 40);
+        Rgb blueOn = Rgb.Of(90, 164, 255);
+        Rgb blueOff = Rgb.Of(40, 56, 108);
+        Rgb left = redLit ? redOn : redOff;
+        Rgb right = redLit ? blueOff : blueOn;
+        void Half(double b0, double b1, Rgb color)
+        {
+            double middle = (b0 + b1) / 2;
+            car.Fill([new(-0.3, b0, 19.6), new(-0.08, b0, 19.6), new(-0.08, b1, 19.6), new(-0.3, b1, 19.6)], color.Lighter(0.25));
+            foreach (double a in new[] { -0.3, -0.08 })
+            {
+                if (car.Faces(a > -0.2 ? 1 : -1, 0))
+                {
+                    car.Fill([new(a, b0, 17), new(a, b1, 17), new(a, b1, 19.6), new(a, b0, 19.6)], color);
+                }
+            }
+
+            foreach (double b in new[] { b0, b1 })
+            {
+                if (car.Faces(0, b > middle ? 1 : -1))
+                {
+                    car.Fill([new(-0.3, b, 17), new(-0.08, b, 17), new(-0.08, b, 19.6), new(-0.3, b, 19.6)], color.Darker(0.15));
+                }
+            }
+        }
+
+        bool rightNear = car.Faces(0, 1);
+        if (rightNear)
+        {
+            Half(-0.4, -0.02, left);
+            Half(0.02, 0.4, right);
+        }
+        else
+        {
+            Half(0.02, 0.4, right);
+            Half(-0.4, -0.02, left);
+        }
+
+        // A gleam over whichever lamp is lit.
+        car.Dot(new V(-0.19, redLit ? -0.22 : 0.22, 21), 0, -1, redLit ? redOn.Lighter(0.4) : blueOn.Lighter(0.4));
+        car.SidePatch(-0.3, 0.3, 0.552, 6, 8, Rgb.Of(206, 166, 72));
+    }
+}
+
+/// <summary>Spell effects, four frames each, centred in 32x32 cells.</summary>
+static class EffectArt
+{
+    private const int Size = 32;
+
+    private static readonly Rgb Deep = Rgb.Of(62, 32, 92);
+    private static readonly Rgb Purple = Rgb.Of(118, 64, 168);
+    private static readonly Rgb Violet = Rgb.Of(176, 112, 230);
+    private static readonly Rgb Pale = Rgb.Of(226, 188, 250);
+    private static readonly Rgb White = Rgb.Of(252, 244, 232);
+
+    public static Canvas Sheet()
+    {
+        Canvas sheet = new(4 * Size, 7 * Size);
+        for (int kind = 0; kind < 7; kind++)
+        {
+            for (int frame = 0; frame < 4; frame++)
+            {
+                Canvas cell = new(Size, Size);
+                Action<Canvas, int> paint = kind switch
+                {
+                    0 => Hex,
+                    1 => Dread,
+                    2 => Whisper,
+                    3 => Mend,
+                    4 => Portal,
+                    5 => Hit,
+                    _ => Smoke,
+                };
+                paint(cell, frame);
+                sheet.Blit(cell, frame * Size, kind * Size);
+                sheet.Lose(cell.Clipped);
+            }
+        }
+
+        return sheet;
+    }
+
+    private static void Each(Canvas c, Func<double, double, int, int, Rgb?> paint)
+    {
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                if (paint(x + 0.5 - 16, y + 0.5 - 16, x, y) is Rgb color)
+                {
+                    c.Set(x, y, color);
+                }
+            }
+        }
+    }
+
+    private static void Line(Canvas c, double x0, double y0, double x1, double y1, Rgb color) =>
+        c.Line(new Pt(16 + x0, 16 + y0), new Pt(16 + x1, 16 + y1), color);
+
+    private static void Spark(Canvas c, int x, int y, int arm, Rgb core, Rgb edge)
+    {
+        for (int i = 1; i <= arm; i++)
+        {
+            Rgb color = i == arm ? edge.Darker(0.2) : edge;
+            c.Set(x + i, y, color);
+            c.Set(x - i, y, color);
+            c.Set(x, y + i, color);
+            c.Set(x, y - i, color);
+        }
+
+        c.Set(x, y, core);
+    }
+
+    private static void Hex(Canvas c, int frame)
+    {
+        double radius = new[] { 5.0, 9.0, 12.0, 14.0 }[frame];
+        Pt[] hex = [.. Enumerable.Range(0, 6).Select(n => new Pt(Math.Cos((n * Math.PI / 3) + (frame * 0.25)) * radius, Math.Sin((n * Math.PI / 3) + (frame * 0.25)) * radius))];
+        if (frame < 2)
+        {
+            Each(c, (dx, dy, x, y) =>
+            {
+                double r = Math.Sqrt((dx * dx) + (dy * dy));
+                double core = frame == 0 ? 5 : 6.5;
+                return r < core * 0.4 ? White : r < core * 0.65 ? Pale : r < core && Dither.Threshold(x, y) > (r / core) - 0.4 ? Violet : null;
+            });
+        }
+
+        for (int n = 0; n < 6; n++)
+        {
+            Pt a = hex[n];
+            Pt b = hex[(n + 1) % 6];
+            if (frame == 3)
+            {
+                // Nothing left but straight shards flying outward.
+                Line(c, a.X * 0.72, a.Y * 0.72, a.X, a.Y, Purple);
+                Spark(c, 16 + (int)Math.Round((a.X + b.X) * 0.34), 16 + (int)Math.Round((a.Y + b.Y) * 0.34), 1, Pale, Violet);
+                continue;
+            }
+
+            Line(c, a.X, a.Y, b.X, b.Y, frame == 2 ? Purple : Violet);
+            Line(c, a.X * 0.86, a.Y * 0.86, b.X * 0.86, b.Y * 0.86, frame == 2 ? Deep : Purple);
+
+            // A bolt crackling out to each corner, kinked one way and then the other.
+            double angle = Math.Atan2(a.Y, a.X) + (n % 2 == 0 ? 0.24 : -0.24);
+            double mid = radius * 0.55;
+            Line(c, 0, 0, Math.Cos(angle) * mid, Math.Sin(angle) * mid, frame < 2 ? Pale : Violet);
+            Line(c, Math.Cos(angle) * mid, Math.Sin(angle) * mid, a.X, a.Y, frame < 2 ? Violet : Purple);
+            Spark(c, 16 + (int)Math.Round(a.X * 0.98), 16 + (int)Math.Round(a.Y * 0.98), 1, White, Violet);
+        }
+    }
+
+    private static void Cloud(Canvas c, (double X, double Y, double R)[] lumps, Rgb[] ramp, double fade, int seed)
+    {
+        Each(c, (dx, dy, x, y) =>
+        {
+            double best = -1;
+            double light = 0;
+            foreach ((double cx, double cy, double r) in lumps)
+            {
+                double d = 1 - (Math.Sqrt(Math.Pow(dx - cx, 2) + Math.Pow(dy - cy, 2)) / r);
+                if (d > best)
+                {
+                    best = d;
+                    light = (-(dx - cx) - ((dy - cy) * 1.4)) / r;
+                }
+            }
+
+            if (best <= 0 || Dither.Threshold(x + seed, y + (seed * 7)) < fade * (1.2 - best))
+            {
+                return null;
+            }
+
+            return Dither.Pick(ramp, 1.2 + (light * 1.1) + (best < 0.18 ? -0.8 : 0), x, y);
+        });
+    }
+
+    private static void Dread(Canvas c, int frame)
+    {
+        double grow = new[] { 0.65, 0.9, 1.0, 1.08 }[frame];
+        double turn = frame * 0.9;
+        Rgb[] ramp = [Rgb.Of(34, 22, 44), Rgb.Of(54, 34, 70), Rgb.Of(82, 52, 100), Rgb.Of(112, 76, 130)];
+        (double X, double Y, double R)[] lumps = [(0, -1, 10 * grow), .. Enumerable.Range(0, 6).Select(n => (Math.Cos(turn + n) * 8 * grow, Math.Sin(turn + n) * 7 * grow, 5.5 * grow))];
+        Cloud(c, lumps, ramp, frame == 3 ? 0.65 : 0.03, frame * 3);
+
+        // The death's head in it.
+        Rgb bone = frame == 3 ? Violet : Rgb.Of(214, 196, 220);
+        Rgb hollow = Rgb.Of(22, 14, 28);
+        string[] skull = ["..bbbbb..", ".bbbbbbb.", "bbbbbbbbb", "bhhbbbhhb", "bhhbbbhhb", "bbbbhbbbb", ".bbbbbbb.", "..bhbhb..", "..bhbhb.."];
+        int open = frame % 2;
+        for (int r = 0; r < skull.Length; r++)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                if (skull[r][i] != '.' && (frame != 0 || r is 3 or 4))
+                {
+                    int y = 10 + r + (r > 6 ? open : 0);
+                    c.Set(12 + i, y, skull[r][i] == 'h' ? hollow : frame == 0 ? Violet : r > 5 || i > 6 ? bone.Darker(0.25) : bone);
+                }
+            }
+        }
+    }
+
+    private static void Whisper(Canvas c, int frame)
+    {
+        for (int arm = 0; arm < 3; arm++)
+        {
+            double phase = (arm * 2 * Math.PI / 3) + (frame * Math.PI / 6);
+            for (int n = 0; n < 26; n++)
+            {
+                double t = n / 25.0;
+                double angle = phase + (t * 3.4);
+                double radius = 3 + (t * 10);
+                int x = 16 + (int)Math.Round(Math.Cos(angle) * radius);
+                int y = 16 + (int)Math.Round((Math.Sin(angle) * radius * 0.7) - (t * 3) + 1.5);
+                Rgb color = t > 0.8 ? Pale : t > 0.5 ? Violet : t > 0.25 ? Purple : Deep;
+                c.Set(x, y, color);
+                if (t is > 0.3 and < 0.85)
+                {
+                    c.Set(x, y + 1, color.Darker(0.3));
+                }
+
+                if (n == 25)
+                {
+                    Spark(c, x, y, 1, White, Pale);
+                }
+            }
+        }
+
+        Spark(c, 16, 16, 1 + (frame % 2), White, Violet);
+    }
+
+    private static void Mend(Canvas c, int frame)
+    {
+        Rgb green = Rgb.Of(112, 200, 112);
+        Rgb gold = Rgb.Of(236, 196, 80);
+        (int X, int Y, int Phase)[] sparks = [(16, 22, 0), (9, 19, 1), (23, 20, 2), (13, 13, 3), (21, 11, 1), (7, 10, 2), (17, 7, 0), (26, 14, 3), (11, 25, 2), (21, 26, 1)];
+        foreach ((int x, int y, int phase) in sparks)
+        {
+            int step = (frame + phase) % 4;
+            int up = y - (frame * 2);
+            int arm = new[] { 0, 1, 2, 1 }[step];
+            Rgb color = phase % 2 == 0 ? green : gold;
+            Spark(c, x, Math.Max(3, up), arm, White, color);
+        }
+
+        // A soft ring on the ground beneath.
+        Each(c, (dx, dy, x, y) =>
+        {
+            double r = Math.Sqrt((dx * dx) + Math.Pow((dy - 9) * 2, 2));
+            double ring = 6 + (frame * 2);
+            return Math.Abs(r - ring) < 1.2 && Dither.Threshold(x, y) > frame * 0.18 ? (r > ring ? green : gold) : null;
+        });
+    }
+
+    private static void Portal(Canvas c, int frame)
+    {
+        double rx = new[] { 7.0, 11.0, 14.0, 14.5 }[frame];
+        double ry = rx / 2;
+        Each(c, (dx, dy, x, y) =>
+        {
+            double r = Math.Sqrt(Math.Pow(dx / rx, 2) + Math.Pow(dy / ry, 2));
+            if (r > 1.15)
+            {
+                return null;
+            }
+
+            if (r > 0.95)
+            {
+                return Dither.Threshold(x + frame, y) > (r - 0.95) * 4 ? Violet : null;
+            }
+
+            double swirl = Math.Sin((Math.Atan2(dy * 2, dx) * 3) + (r * 9) - (frame * 1.7));
+            return r > 0.76 ? Purple : swirl > 0.5 && r > 0.25 ? Deep : Rgb.Of(18, 10, 26);
+        });
+
+        // Tongues of violet fire rising from the rim.
+        if (frame > 0)
+        {
+            for (int n = 0; n < 9; n++)
+            {
+                double a = (n * 2 * Math.PI / 9) + (frame * 0.4);
+                int x = 16 + (int)Math.Round(Math.Cos(a) * rx * 0.95);
+                int y = 16 + (int)Math.Round(Math.Sin(a) * ry * 0.95);
+                int tall = 2 + (int)(Dither.Hash(n, frame, 5) % (uint)(2 + (frame * 2)));
+                for (int up = 0; up < tall; up++)
+                {
+                    c.Set(x + (up > 2 ? (n % 2 == 0 ? 1 : -1) : 0), y - up, up > tall - 2 ? Pale : up > tall / 2 ? Violet : Purple);
+                }
+            }
+        }
+    }
+
+    private static void Hit(Canvas c, int frame)
+    {
+        double radius = new[] { 7.0, 12.0, 13.5, 14.5 }[frame];
+        double inner = new[] { 0.0, 3.0, 7.0, 11.0 }[frame];
+        Rgb yellow = Rgb.Of(250, 214, 96);
+        Rgb orange = Rgb.Of(226, 134, 54);
+        Each(c, (dx, dy, x, y) =>
+        {
+            double r = Math.Sqrt((dx * dx) + (dy * dy));
+            double angle = Math.Atan2(dy, dx);
+            double spike = radius * (0.42 + (0.58 * Math.Pow(Math.Abs(Math.Cos(angle * 4)), 6)));
+            if (r > spike || r < inner)
+            {
+                return null;
+            }
+
+            if (frame == 3 && Dither.Threshold(x, y) > 0.55)
+            {
+                return null;
+            }
+
+            return r < radius * 0.28 ? White : r < radius * 0.55 ? yellow : orange;
+        });
+        if (frame >= 2)
+        {
+            foreach ((int x, int y) in new[] { (7, 8), (25, 10), (9, 24), (23, 23) })
+            {
+                Spark(c, x, y, 1, White, yellow);
+            }
+        }
+    }
+
+    private static void Smoke(Canvas c, int frame)
+    {
+        double grow = new[] { 0.55, 0.85, 1.05, 1.15 }[frame];
+        double rise = frame * 1.6;
+        Rgb[] ramp = [Rgb.Of(92, 86, 88), Rgb.Of(122, 116, 114), Rgb.Of(156, 150, 144), Rgb.Of(192, 186, 176)];
+        Cloud(c, [(0, 3 - rise, 8 * grow), (-6 * grow, 5 - rise, 5.5 * grow), (6 * grow, 4 - rise, 6 * grow), (-2 * grow, -3 - rise, 5.5 * grow), (4 * grow, -2 - rise, 4.5 * grow)], ramp, new[] { 0.0, 0.12, 0.5, 0.9 }[frame], 11);
+    }
+}
+
+static class BubbleArt
+{
+    // Icons are 7 wide and 6 tall: k dark, r red, b blue, w white, y gold, a grey.
+    private static readonly string[][] Marks =
+    [
+        ["...r...", "..rrr..", "..rrr..", "...r...", ".......", "...r..."],
+        ["..bbb..", ".b...b.", "....bb.", "...b...", ".......", "...b..."],
+        [".rr.rr.", "rwrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."],
+        [".kkkk..", ".kwwkk.", ".krrwk.", ".kwwwk.", ".kaawk.", ".kkkkk."],
+        ["..rrr..", ".rwkwr.", "rwrkrwr", ".rwkwr.", "..rrr..", "......."],
+        ["kkkk...", "..k....", ".k.....", "kkkkbbb", ".....b.", "....bbb"],
+        ["...g...", "..gggg.", ".gg....", "..ggg..", "....gg.", ".gggg.."],
+        ["..r.r..", "rrr.rrr", ".......", "rrr.rrr", "..r.r..", "......."],
+    ];
+
+    public static Canvas Sheet()
+    {
+        Canvas sheet = new(8 * 11, 11);
+        Rgb edge = Rgb.Of(58, 44, 44);
+        Rgb paper = Rgb.Of(244, 236, 214);
+        string[] bubble = ["..eeeeeee..", ".ewwwwwwwe.", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", ".ewwwwwwwe.", "..eewweee..", "...ewe.....", "....e......"];
+        for (int n = 0; n < 8; n++)
+        {
+            for (int y = 0; y < 11; y++)
+            {
+                for (int x = 0; x < 11; x++)
+                {
+                    if (bubble[y][x] != '.')
+                    {
+                        sheet.Set((n * 11) + x, y, bubble[y][x] == 'e' ? edge : y >= 7 ? paper.Darker(0.1) : paper);
+                    }
+                }
+            }
+
+            for (int y = 0; y < 6; y++)
+            {
+                for (int x = 0; x < 7; x++)
+                {
+                    Rgb? color = Marks[n][y][x] switch
+                    {
+                        'k' => Rgb.Of(60, 48, 54),
+                        'r' => Rgb.Of(190, 46, 44),
+                        'b' => Rgb.Of(60, 100, 160),
+                        'w' => Rgb.Of(250, 240, 220),
+                        'y' => Rgb.Of(206, 156, 54),
+                        'g' => Rgb.Of(70, 128, 70),
+                        'a' => Rgb.Of(150, 136, 120),
+                        _ => null,
+                    };
+                    if (color is Rgb set)
+                    {
+                        sheet.Set((n * 11) + 2 + x, 2 + y, set);
+                    }
+                }
+            }
+        }
+
+        return sheet;
+    }
+
+    /// <summary>A gold diamond to ring whatever is selected.</summary>
+    public static Canvas Marker()
+    {
+        Canvas marker = new(32, 16);
+        static bool Inside(int x, int y)
+        {
+            if (x < 0 || x >= 32 || y < 0 || y >= 16)
+            {
+                return false;
+            }
+
+            int half = y < 8 ? 2 * (y + 1) : 2 * (16 - y);
+            return x >= 16 - half && x < 16 + half;
+        }
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                if (!Inside(x, y))
+                {
+                    continue;
+                }
+
+                bool rim = !Inside(x - 2, y) || !Inside(x + 2, y) || !Inside(x, y - 1) || !Inside(x, y + 1);
+                bool second = !Inside(x - 4, y) || !Inside(x + 4, y) || !Inside(x, y - 2) || !Inside(x, y + 2);
+                if (rim)
+                {
+                    marker.Set(x, y, y < 8 ? Rgb.Of(250, 220, 120) : Rgb.Of(226, 180, 72));
+                }
+                else if (second)
+                {
+                    marker.Set(x, y, Rgb.Of(146, 104, 44));
+                }
+            }
+        }
+
+        return marker;
+    }
+}
+
+/// <summary>Interface icons: drawn on a 14x14 field inside a 16x16 grid, outlined, then doubled to 32x32.</summary>
+static class IconArt
+{
+    private static readonly string[] Names =
+    [
+        "Money", "Followers", "Supplies", "Pamphlets", "Essence", "Heat", "Support", "Relic",
+        "Sun", "Moon", "Pause", "Play", "Fast", "Fastest", "Missions", "Flock",
+        "Sanctum", "Town", "Spells", "Log", "Help", "Menu", "Whisper", "Veil",
+        "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
+        "Business", "Police", "Jail", "Warning", "Check", "Lock", "Sigil", "Prophet",
+    ];
+
+    // w cream, y gold, o orange, r red, g green, b blue, v violet, p pale violet, n tan, s skin, a grey,
+    // d dark; a capital is the shaded tone of the same colour.
+    private static readonly string[][] Grids =
+    [
+        // Money
+        [
+            "....yyyyyy....", "..yyyyyyyyyy..",
+            ".yyyyywwyyyyY.", ".yyywwwwwwyyY.",
+            "yyywwYwwYwyyYY", "yyywwYwwyyyyYY",
+            "yyyywwwwwyyyYY", "yyyyyywwwwyyYY",
+            "yyyyyYwwYwwyYY", "yyywYYwwYwwyYY",
+            ".yyywwwwwwyYY.", ".yyyyyYwwyyYY.",
+            "..YyyyyyyyYY..", "....YYYYYY....",
+        ],
+        // Followers
+        [
+            "..............", ".....wwww.....",
+            ".....wwww.....", ".....wwww.....",
+            ".ss...ww...ss.", "ssss......ssss",
+            "ssss.wwww.ssss", ".ss.wwwwww.ss.",
+            "...wwwwwwww...", "bbbwwwwwwwwggg",
+            "bbbwwwwwwwwggg", "bbbwwwwwwwwggg",
+            "bbbWWWWWWWWggg", "..............",
+        ],
+        // Supplies
+        [
+            "..............", "nnnnnnnnnnnnnn",
+            "nnnnnnnnnnnnnn", "nnNNNNNNNNNNnn",
+            "nnnnNNNNNNNNnn", "nnNnnnNNNNNNnn",
+            "nnNNnnnNNNNNnn", "nnNNNNnnnNNNnn",
+            "nnNNNNNnnnNNnn", "nnNNNNNNnnnNnn",
+            "nnNNNNNNNNnnnn", "nnnnnnnnnnnnnn",
+            "nnnnnnnnnnnnnn", "..............",
+        ],
+        // Pamphlets
+        [
+            "...wwwwwwwww..", "...wwwwwwwwwW.",
+            "..wwwwwwwwwwW.", "..wrrrrrrrwwW.",
+            "..wwwwwwwwwwW.", ".wwaaaaaaawwW.",
+            ".wwwwwwwwwwwW.", ".wwaaaaawwwwW.",
+            ".wwwwwwwwwwW..", ".wwaaaaaaawW..",
+            ".wwwwwwwwwwW..", ".wwwwrrwwwwW..",
+            ".wwwwwwwwwW...", "..............",
+        ],
+        // Essence
+        [
+            "......p.......", "......pp......",
+            ".....vpp......", ".....vppv..v..",
+            "..v..vppvv.v..", "..vv.vpppvvv..",
+            "..vvvvpwppvv..", ".vvvvppwwppvv.",
+            ".vvvppwwwppvv.", ".vvvppwwwwpvv.",
+            ".VvvppwwwppvV.", "..VvvpwwwpvV..",
+            "...VvvpppvVV..", ".....VVVVV....",
+        ],
+        // Heat
+        [
+            "......yy......", ".y....yy....y.",
+            "..y........y..", "...y.rrbb.y...",
+            "....rrrbbb....", "...rwrrbbbb...",
+            "...rwrrbbbb...", "...rwrrbbbb...",
+            "...rrrrbbbb...", "...rrrrbbbb...",
+            "..aaaaaaaaaa..", ".aaaaaaaaaaaa.",
+            ".AAAAAAAAAAAA.", "..............",
+        ],
+        // Support
+        [
+            "......yy......", ".s.s.yyyy.s.s.",
+            ".s.ss.yy.ss.s.", ".ssss.yy.ssss.",
+            ".sssss..sssss.", "ssssss..ssssss",
+            ".ssss....ssss.", "..sss....sss..",
+            "..sss....sss..", "..SSS....SSS..",
+            "..bbb....ggg..", ".bbbb....gggg.",
+            ".bbbb....gggg.", ".BBBB....GGGG.",
+        ],
+        // Relic
+        [
+            "..............", ".NNNNNNNNNNN..",
+            ".NnnnnnnnnnNw.", ".NnynnnnnynNw.",
+            ".NnnnnyynnnNw.", ".NnnnyrrynnNw.",
+            ".NnnyrddrynNw.", ".NnnnyrrynnNw.",
+            ".NnnnnyynnnNw.", ".NnynnnnnynNw.",
+            ".NnnnnnnnnnNw.", ".NNNNNNNNNNNw.",
+            "..Wwwwwwwwwww.", "..............",
+        ],
+        // Sun
+        [
+            "......oo......", "......oo......",
+            "..o........o..", "...o.yyyy.o...",
+            "....yywwyy....", "...yywwyyyy...",
+            "oo.yywyyyyy.oo", "oo.yyyyyyyy.oo",
+            "...yyyyyyyy...", "....yyyyyy....",
+            "...o.yyyy.o...", "..o........o..",
+            "......oo......", "......oo......",
+        ],
+        // Moon
+        [
+            ".....wwww.....", "...wwwww...y..",
+            "..wwwww...yyy.", ".wwwww.....y..",
+            ".wwww.........", "wwwww.........",
+            "wwwww.........", "wwwwww........",
+            "wwwwwww.......", ".wwwwwwww...w.",
+            ".Wwwwwwwwwwww.", "..WWwwwwwwww..",
+            "...WWWWwwww...", ".....WWWW.....",
+        ],
+        // Pause
+        [
+            "..............", "..wwww..wwww..",
+            "..wwwW..wwwW..", "..wwwW..wwwW..",
+            "..wwwW..wwwW..", "..wwwW..wwwW..",
+            "..wwwW..wwwW..", "..wwwW..wwwW..",
+            "..wwwW..wwwW..", "..wwwW..wwwW..",
+            "..wwwW..wwwW..", "..wwwW..wwwW..",
+            "..WWWW..WWWW..", "..............",
+        ],
+        // Play
+        [
+            "..............", "...ww.........",
+            "...wwww.......", "...wwwwww.....",
+            "...wwwwwwww...", "...wwwwwwwwww.",
+            "...wwwwwwwwwww", "...wwwwwwwwwWW",
+            "...wwwwwwwWW..", "...wwwwwWW....",
+            "...wwwWW......", "...wWW........",
+            "...WW.........", "..............",
+        ],
+        // Fast
+        [
+            "..............", "..............",
+            ".ww....ww.....", ".wwww..wwww...",
+            ".wwwww.wwwww..", ".wwwwwwwwwwww.",
+            ".wwwwwwwwwwwww", ".wwwwwwwwwwwWW",
+            ".wwwwW.wwwwW..", ".wwWW..wwWW...",
+            ".WW....WW.....", "..............",
+            "..............", "..............",
+        ],
+        // Fastest
+        [
+            "..............", "..............",
+            "w....w....w...", "ww...ww...ww..",
+            "www..www..www.", "wwww.wwww.wwww",
+            "wwww.wwww.wwww", "wwww.wwww.wwww",
+            "wwW..wwW..wwW.", "wW...wW...wW..",
+            "W....W....W...", "..............",
+            "..............", "..............",
+        ],
+        // Missions
+        [
+            "..nwwwwwwwwn..", ".nnwwwwwwwwnn.",
+            "...wwrrrrww...", "...wrwwwwrw...",
+            "...wrwrrwrw...", "...wrwrrwrw...",
+            "...wrwwwwrw...", "...wwrrrrww...",
+            "...wwwwwwww...", "...waaaaaaw...",
+            "...wwwwwwww...", ".nnwwwwwwwwnn.",
+            "..nWWWWWWWWn..", "..............",
+        ],
+        // Flock
+        [
+            "..............", ".....vvvv.....",
+            "....vvvvvv....", "....vddddv....",
+            "....vdssdv....", ".VV.vdssdv.VV.",
+            "VVVV.vddv.VVVV", "VddV..vv..VddV",
+            "VssV.vvvv.VssV", ".VV.vvrrvv.VV.",
+            "VVVVvvrrvvVVVV", "VVVVvvrrvvVVVV",
+            "VVVVvvvvvvVVVV", "..............",
+        ],
+        // Sanctum
+        [
+            "......yy......", ".....wwww.....",
+            "...wwwrrwww...", ".wwwwrddrwwww.",
+            "wwwwwwrrwwwwww", "WWWWWWWWWWWWWW",
+            ".ww.ww..ww.ww.", ".ww.ww..ww.ww.",
+            ".ww.ww..ww.ww.", ".ww.ww..ww.ww.",
+            ".ww.ww..ww.ww.", "WWWWWWWWWWWWWW",
+            "wwwwwwwwwwwwww", "..............",
+        ],
+        // Town
+        [
+            ".......bbbbb..", ".......bybyb..",
+            ".......bbbbb..", "...r...bybyb..",
+            "..rrr..bbbbb..", ".rrrrr.bybyb..",
+            "rrrrrrrbbbbb..", ".wwwww.bybybgg",
+            ".wywyw.bbbbbgg", ".wwwww.bybybgG",
+            ".wwnww.bbbbbgg", ".wwnww.bbnbbgG",
+            ".wwnww.bbnbbgg", "..............",
+        ],
+        // Spells
+        [
+            "......p.......", "..p..ppp..p...",
+            "...pppwppp....", ".....ppp......",
+            "..p...p...p...", "..............",
+            "...........ss.", "ss.......sss..",
+            "sssssss.ssss..", "sssssssssss...",
+            "ssssssssss....", "bbSSSSSSS.....",
+            "bbbSSS........", "bbbb..........",
+        ],
+        // Log
+        [
+            "..............", "...rrrrrrrrr..",
+            ".aarwwwwwwwr..", "...rwaaaaawr..",
+            ".aarwwwwwwwr..", "...rwaaaawwr..",
+            ".aarwwwwwwwr..", "...rwaaaaawr..",
+            ".aarwwwwwwwr..", "...rwaaawwwr..",
+            ".aarwwwwwwwr..", "...rrrrrrrrr..",
+            "...RRRRRRRRR..", "..............",
+        ],
+        // Help
+        [
+            "....wwwwww....", "..wwwwwwwwww..",
+            "..wwww..wwww..", ".wwww....wwww.",
+            ".wwww....wwww.", ".........wwww.",
+            ".......wwwww..", "......wwww....",
+            ".....wwww.....", ".....WWWW.....",
+            "..............", ".....wwww.....",
+            ".....wwww.....", ".....WWWW.....",
+        ],
+        // Menu
+        [
+            "..............", "wwwwwwwwwwwwww",
+            "wwwwwwwwwwwwww", "WWWWWWWWWWWWWW",
+            "..............", "wwwwwwwwwwwwww",
+            "wwwwwwwwwwwwww", "WWWWWWWWWWWWWW",
+            "..............", "wwwwwwwwwwwwww",
+            "wwwwwwwwwwwwww", "WWWWWWWWWWWWWW",
+            "..............", "..............",
+        ],
+        // Whisper
+        [
+            "..nnnn........", ".nnnnnn.....v.",
+            ".nnsssss.....v", ".nssdsss..p..v",
+            ".nsssssss..p.v", ".nssssss.p.p.v",
+            "..sssrr...pp.v", "..ssss...p.p.v",
+            "..sssss....p.v", "..ssss....p..v",
+            ".bbbbbb.....v.", "bbbbbbbb......",
+            "..............", "..............",
+        ],
+        // Veil
+        [
+            "yyyyyyyyyyyyyy", ".vpvVvpvVvpvV.",
+            ".vpvVvpvVvpvV.", ".vpvVvpvVvpvV.",
+            ".vpvwwwwwwpvV.", ".vpwwwrrwwwvV.",
+            ".vpvwwwwwwpvV.", ".vpvVvpvVvpvV.",
+            ".vpvVvpvVvpvV.", ".vpvVvpvVvpvV.",
+            ".vpvVvpvVvpvV.", ".vp.Vv.vV.pvV.",
+            ".v...v..V..v..", "..............",
+        ],
+        // Hex
+        [
+            ".p.....ppppp..", "......ppppv...",
+            "..p..ppppv....", "....ppppv.....",
+            "...ppppv....p.", "..ppppvvvvv...",
+            "..pwwwwppv....", ".....pwwv..p..",
+            "....pwwv......", "...pwpv.......",
+            "...ppv....p...", "..ppv.........",
+            "..pv..........", "..v...........",
+        ],
+        // Dread
+        [
+            "....wwwwww....", "..wwwwwwwwww..",
+            ".wwwwwwwwwwwW.", ".wwwwwwwwwwwW.",
+            ".wddwwwwwddwW.", ".wdddwwwdddwW.",
+            ".wddvwwwvddwW.", ".wwwwwdwwwwwW.",
+            "..wwwdddwwwW..", "...wwwwwwwW...",
+            "...wdwdwdwW...", "...wdwdwdwW...",
+            "....WWWWWW....", "..............",
+        ],
+        // Mend
+        [
+            "..............", "..ggg....ggg..",
+            ".ggggg..ggggg.", "gggggggggggggg",
+            "gggggwwwwggggg", "gggggwwwwggggg",
+            "gggwwwwwwwwggg", "gggwwwwwwwwggG",
+            ".ggggwwwwgggG.", "..gggwwwwggG..",
+            "...ggggggGG...", "....ggggGG....",
+            ".....ggGG.....", "......GG......",
+        ],
+        // Shade
+        [
+            "..v........v..", "..vv......vv..",
+            "...vvvvvvvv...", "..vvvvvvvvvv..",
+            "..vppvvvvppv..", "..vwpvvvvpwv..",
+            "..vvvvvvvvvv..", "v.vvvvvvvvvv.v",
+            "vvvvVVVVVVvvvv", ".vvvvvvvvvvvv.",
+            "...vvvvvvvv...", "...vvvVVvvv...",
+            "..v.vv.vv.v...", "..V..v..V.....",
+        ],
+        // Charm
+        [
+            "...yyyyyyyy...", ".yyyyyyyyyyyy.",
+            "yyyyyyyyyyyyyy", "yyyddyyyyddyyy",
+            "yyyddyyyyddyyy", "yoyyyyyyyyyyoy",
+            "yydyyyyyyyydyy", "yyyddddddddyyy",
+            "yyyyyyyyyyyyyy", ".yyyyyyyyyyyy.",
+            "...YYYYYYYY...", "...YYY........",
+            "..YY..........", "..Y...........",
+        ],
+        // Stealth
+        [
+            "..............", "..............",
+            ".vvvv....vvvv.", "vppvvvvvvvvvvv",
+            "vvvvvvvvvvvvvv", "vvddddvvddddvv",
+            "vvdwwdvvdwwdvv", "vvvddvvvvddvvv",
+            ".vvvvvv.vvvvv.", "..VVVV...VVV..",
+            "..............", "..............",
+            "..............", "..............",
+        ],
+        // Muscle
+        [
+            "..............", "..ss.ss.ss....",
+            ".ssssssssssss.", ".sSssSssSssss.",
+            ".sSssSssSssss.", ".sSssSssSssss.",
+            ".ssssssssssss.", "sSSSSSSSsssss.",
+            "sssssssSSssss.", ".sssssssssss..",
+            "..ssssssssS...", "...SSSSSSSS...",
+            "...bbbbbbbb...", "...BBBBBBBB...",
+        ],
+        // Occult
+        [
+            "......vv......", ".....vppv.....",
+            ".....p..p.....", "....vp..pv....",
+            "....p.ww.p....", "...vpwwwwpv...",
+            "...pwwrrwwp...", "..vpwrddrwpv..",
+            "..p.wwrrww.p..", ".vp..wwww..pv.",
+            ".p..........p.", "vppppppppppppv",
+            "vvvvvvvvvvvvvv", "..............",
+        ],
+        // Business
+        [
+            "..............", ".NNNNNNNNNNNN.",
+            "rrwwrrwwrrwwrr", "rrwwrrwwrrwwrr",
+            "rrwwrrwwrrwwrr", ".r.w.r.w.r.w..",
+            ".aaaaaaaaaaaa.", ".abbbbbaannna.",
+            ".abwbbbaannna.", ".abbbbbaanyna.",
+            ".abbbbbaannna.", ".aaaaaaaannna.",
+            "AAAAAAAAAAAAAA", "..............",
+        ],
+        // Police
+        [
+            "..yy..yy..yy..", ".yyyyyyyyyyyy.",
+            ".yyyyyyyyyyyY.", ".yyyyywwyyyyY.",
+            ".yyyyywwyyyyY.", ".ywwwwwwwwwwY.",
+            ".yyywwwwwwyyY.", ".yyyywwwwyyyY.",
+            ".yyywwyywwyyY.", "..yywyyyywyY..",
+            "..yyyyyyyyyY..", "...YyyyyyyY...",
+            ".....YyyY.....", "......YY......",
+        ],
+        // Jail
+        [
+            "aaaaaaaaaaaaaa", "AAAAAAAAAAAAAA",
+            "aA..aA..aA..aA", "aA..aA..aA..aA",
+            "aA..aA..aA..aA", "aA..aA..aA..aA",
+            "aA..aAyyaA..aA", "aA..aAyyaA..aA",
+            "aA..aA..aA..aA", "aA..aA..aA..aA",
+            "aA..aA..aA..aA", "aA..aA..aA..aA",
+            "aaaaaaaaaaaaaa", "AAAAAAAAAAAAAA",
+        ],
+        // Warning
+        [
+            "......yy......", ".....yyyy.....",
+            ".....yyyy.....", "....yyddyy....",
+            "....yyddyy....", "...yyyddyyy...",
+            "...yyyddyyy...", "..yyyyddyyyy..",
+            "..yyyyddyyyy..", ".yyyyyyyyyyyy.",
+            ".yyyyyddyyyyy.", "yyyyyyddyyyyyy",
+            "YYYYYYYYYYYYYY", "..............",
+        ],
+        // Check
+        [
+            "..............", "...........gg.",
+            "..........ggg.", ".........gggG.",
+            "........gggG..", ".......gggG...",
+            "gg....gggG....", "ggg..gggG.....",
+            ".gggggggG.....", "..gggggG......",
+            "...gggG.......", "....gG........",
+            "..............", "..............",
+        ],
+        // Lock
+        [
+            "....aaaaaa....", "...aaaaaaaa...",
+            "..aaa....aaa..", "..aa......aA..",
+            "..aa......aA..", "..aa......aA..",
+            ".yyyyyyyyyyyy.", ".yyyyyyyyyyyy.",
+            ".yyyyyddyyyyY.", ".yyyyddddyyyY.",
+            ".yyyyyddyyyyY.", ".yyyyyddyyyyY.",
+            ".yyyyyyyyyyYY.", ".YYYYYYYYYYYY.",
+        ],
+        // Sigil
+        [
+            "......rr......", "..r...rr...r..",
+            "...r..rr..r...", "....rrrrrr....",
+            "..rrRRrrRRrr..", ".rrRwwyywwRrr.",
+            "rrRwwyddywwRrr", "rrRwwyddywwRrr",
+            ".rrRwwyywwRrr.", "..rrRRRRRRrr..",
+            "....rrrrrr....", "......rr......",
+            ".....rrrr.....", "......rr......",
+        ],
+        // Prophet
+        [
+            "...nnnnnnnn...", "..nnnnnnnnnn..",
+            ".nnnssssssnnn.", ".nnsssssssssn.",
+            ".nsnnssssnnsn.", ".nsddssssddsn.",
+            ".nsssssSsssSn.", ".nssssSSssssn.",
+            ".nnnnnnnnnnnn.", ".nnnnnddnnnnn.",
+            "..nnnnnnnnnn..", "...nnnnnnnn...",
+            "....nnnnnn....", "......nn......",
+        ],
+    ];
+
+    public static Canvas Sheet()
+    {
+        if (Grids.Length != Names.Length)
+        {
+            throw new InvalidOperationException("Every icon needs a grid.");
+        }
+
+        Canvas sheet = new(Grids.Length * 32, 32);
+        Rgb outline = Rgb.Of(36, 26, 34);
+        for (int n = 0; n < Grids.Length; n++)
+        {
+            Rgb?[,] cell = new Rgb?[16, 16];
+            for (int y = 0; y < 14; y++)
+            {
+                for (int x = 0; x < 14; x++)
+                {
+                    cell[x + 1, y + 1] = Colour(Grids[n][y][x], Names[n]);
+                }
+            }
+
+            for (int y = 0; y < 16; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    Rgb? color = cell[x, y];
+                    if (color is null)
+                    {
+                        bool touches = (x > 0 && cell[x - 1, y] is not null) || (x < 15 && cell[x + 1, y] is not null)
+                            || (y > 0 && cell[x, y - 1] is not null) || (y < 15 && cell[x, y + 1] is not null);
+                        color = touches ? outline : null;
+                    }
+
+                    if (color is Rgb set)
+                    {
+                        for (int dy = 0; dy < 2; dy++)
+                        {
+                            for (int dx = 0; dx < 2; dx++)
+                            {
+                                sheet.Set((n * 32) + (x * 2) + dx, (y * 2) + dy, set);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return sheet;
+    }
+
+    private static Rgb? Colour(char key, string name) => key switch
+    {
+        '.' => null,
+        'w' => Rgb.Of(246, 234, 206),
+        'W' => Rgb.Of(200, 180, 150),
+        'y' => Rgb.Of(242, 196, 82),
+        'Y' => Rgb.Of(190, 138, 50),
+        'o' => Rgb.Of(236, 140, 58),
+        'r' => Rgb.Of(214, 72, 62),
+        'R' => Rgb.Of(150, 40, 46),
+        'g' => Rgb.Of(122, 196, 100),
+        'G' => Rgb.Of(72, 138, 72),
+        'b' => Rgb.Of(104, 154, 214),
+        'B' => Rgb.Of(66, 100, 156),
+        'v' => Rgb.Of(158, 104, 212),
+        'V' => Rgb.Of(108, 70, 156),
+        'p' => Rgb.Of(214, 174, 246),
+        'n' => Rgb.Of(184, 130, 82),
+        'N' => Rgb.Of(122, 80, 54),
+        's' => Rgb.Of(240, 196, 156),
+        'S' => Rgb.Of(196, 142, 108),
+        'a' => Rgb.Of(176, 176, 182),
+        'A' => Rgb.Of(116, 114, 128),
+        'd' => Rgb.Of(52, 34, 46),
+        _ => throw new InvalidOperationException($"Icon {name} uses the unknown colour '{key}'."),
+    };
+}
+
+/// <summary>The town at night seen from a hill, with something opening its eye above it.</summary>
+static class BackdropArt
+{
+    private const int W = 640;
+    private const int H = 360;
+
+    // Warm lamplight; deliberately not one of the two colours the night shader looks for.
+    private static readonly Rgb Lit = Rgb.Of(240, 196, 104);
+    private static readonly Rgb LitDim = Rgb.Of(176, 122, 72);
+
+    public static Canvas Paint()
+    {
+        Canvas c = new(W, H);
+        Sky(c);
+        Eye(c);
+        Clouds(c);
+        Hills(c);
+        Town(c);
+        Foreground(c);
+        Figure(c);
+        return c;
+    }
+
+    private static double Noise(double x, double y, int seed)
+    {
+        int ix = (int)Math.Floor(x);
+        int iy = (int)Math.Floor(y);
+        double fx = x - ix;
+        double fy = y - iy;
+        fx = fx * fx * (3 - (2 * fx));
+        fy = fy * fy * (3 - (2 * fy));
+        double a = Dither.Hash01(ix, iy, seed);
+        double b = Dither.Hash01(ix + 1, iy, seed);
+        double d = Dither.Hash01(ix, iy + 1, seed);
+        double e = Dither.Hash01(ix + 1, iy + 1, seed);
+        return ((a + ((b - a) * fx)) * (1 - fy)) + ((d + ((e - d) * fx)) * fy);
+    }
+
+    private static double Fractal(double x, double y, int seed) =>
+        (Noise(x, y, seed) * 0.55) + (Noise(x * 2.1, y * 2.1, seed + 1) * 0.3) + (Noise(x * 4.3, y * 4.3, seed + 2) * 0.15);
+
+    private static void Rect(Canvas c, int x, int y, int w, int h, Rgb color)
+    {
+        for (int j = Math.Max(0, y); j < Math.Min(H, y + h); j++)
+        {
+            for (int i = Math.Max(0, x); i < Math.Min(W, x + w); i++)
+            {
+                c.Set(i, j, color);
+            }
+        }
+    }
+
+    private static readonly Rgb[] SkyRamp =
+    [
+        Rgb.Of(19, 15, 32), Rgb.Of(23, 18, 38), Rgb.Of(28, 21, 44), Rgb.Of(34, 25, 50), Rgb.Of(42, 29, 55),
+        Rgb.Of(51, 33, 59), Rgb.Of(62, 38, 62), Rgb.Of(75, 44, 63), Rgb.Of(90, 52, 64), Rgb.Of(108, 62, 64),
+    ];
+
+    private static void Sky(Canvas c)
+    {
+        for (int y = 0; y < H; y++)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                double t = Math.Clamp(y / 245.0, 0, 1);
+                c.Set(x, y, Dither.Pick(SkyRamp, Math.Pow(t, 1.35) * (SkyRamp.Length - 1), x, y));
+            }
+        }
+
+        for (int n = 0; n < 420; n++)
+        {
+            int x = (int)(Dither.Hash(n, 1, 71) % W);
+            int y = (int)(Dither.Hash(n, 2, 71) % 190);
+            double bright = Dither.Hash01(n, 3, 71) * (1 - (y / 230.0));
+            Rgb star = c.Get(x, y).Mix(Rgb.Of(236, 226, 214), 0.2 + (bright * 0.75));
+            c.Set(x, y, star);
+            if (bright > 0.82)
+            {
+                foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    if (x + dx >= 0 && x + dx < W && y + dy >= 0)
+                    {
+                        c.Set(x + dx, y + dy, c.Get(x + dx, y + dy).Mix(star, 0.35));
+                    }
+                }
+            }
+        }
+    }
+
+    private static void Eye(Canvas c)
+    {
+        const double cx = 436;
+        const double cy = 82;
+        const double halfW = 116;
+        const double halfH = 40;
+        Rgb[] glow = [Rgb.Of(70, 24, 46), Rgb.Of(104, 30, 48), Rgb.Of(142, 40, 48), Rgb.Of(182, 62, 52), Rgb.Of(214, 108, 66)];
+        for (int y = 0; y < 170; y++)
+        {
+            for (int x = 280; x < 600; x++)
+            {
+                double dx = (x + 0.5 - cx) / halfW;
+                double dy = y + 0.5 - cy;
+                Rgb sky = c.Get(x, y);
+
+                // A haze about the whole of it.
+                double halo = 1 - Math.Sqrt((dx * dx * 0.7) + Math.Pow(dy / (halfH * 1.7), 2));
+                if (halo > 0 && halo * 1.1 > Dither.Threshold(x, y))
+                {
+                    sky = sky.Mix(Rgb.Of(112, 28, 52), 0.16);
+                }
+
+                double lid = Math.Abs(dx) < 1 ? halfH * Math.Pow(1 - (dx * dx), 0.9) : -1;
+                if (lid > 0 && Math.Abs(dy) <= lid)
+                {
+                    double depth = 1 - (Math.Abs(dy) / lid);
+                    sky = sky.Mix(Rgb.Of(122, 36, 50), 0.14 + (Dither.Threshold(x + 3, y + 5) < depth ? 0.2 : 0.08));
+                    double r = Math.Sqrt(Math.Pow(x + 0.5 - cx, 2) + (dy * dy));
+                    if (r < 34)
+                    {
+                        double slit = Math.Abs(x + 0.5 - cx) / (7.5 * Math.Max(0.05, 1 - Math.Pow(dy / 34, 2)));
+                        if (slit < 1)
+                        {
+                            sky = Rgb.Of(30, 12, 28);
+                        }
+                        else
+                        {
+                            double ray = Noise(Math.Atan2(dy, x + 0.5 - cx) * 14, r * 0.08, 9);
+                            double level = 3.6 - (r / 11) + ((ray - 0.5) * 2.4) + (slit < 1.6 ? 1.2 : 0);
+                            sky = sky.Mix(Dither.Pick(glow, level, x, y), r > 31 ? 0.32 : 0.6);
+                        }
+                    }
+                }
+
+                if (lid > 0)
+                {
+                    double upper = Math.Abs(dy + lid);
+                    double under = Math.Abs(dy - lid);
+                    if (upper < 1.6 || under < 1.1)
+                    {
+                        sky = sky.Mix(Rgb.Of(206, 84, 66), 0.36 * (1 - Math.Pow(Math.Abs(dx), 4)));
+                    }
+                    else if (Math.Abs(dy + lid + 8) < 1)
+                    {
+                        sky = sky.Mix(Rgb.Of(156, 52, 60), 0.35 * (1 - (dx * dx)));
+                    }
+                }
+
+                c.Set(x, y, sky);
+            }
+        }
+    }
+
+    private static void Clouds(Canvas c)
+    {
+        for (int y = 0; y < 232; y++)
+        {
+            for (int x = 0; x < W; x++)
+            {
+                // Long banks of cloud that part around the eye and stay thin where the menu sits.
+                double n = Fractal(x / 74.0, y / 21.0, 31);
+                double ex = (x - 436) / 120.0;
+                double ey = (y - 82) / 46.0;
+                double clear = Math.Clamp(1.25 - Math.Sqrt((ex * ex) + (ey * ey)), 0, 1);
+                double calm = x is > 90 and < 310 && y is > 70 and < 225 ? 0.07 : 0;
+                double density = n - 0.55 - (clear * 0.14) - calm;
+                if (density <= 0)
+                {
+                    continue;
+                }
+
+                if (Dither.Threshold(x, y) > density * 9)
+                {
+                    continue;
+                }
+
+                // Their undersides catch a little of the town's light, those near the eye a little red.
+                bool under = Fractal(x / 74.0, (y + 5) / 21.0, 31) - 0.55 < density - 0.015;
+                Rgb cloud = c.Get(x, y).Mix(Rgb.Of(12, 10, 24), density > 0.08 ? 0.42 : 0.26);
+                if (under)
+                {
+                    cloud = c.Get(x, y).Mix(clear > 0.05 ? Rgb.Of(170, 54, 60) : Rgb.Of(120, 84, 102), 0.28);
+                }
+
+                c.Set(x, y, cloud);
+            }
+        }
+    }
+
+    private static void Hills(Canvas c)
+    {
+        for (int x = 0; x < W; x++)
+        {
+            int far = (int)(218 + (Fractal(x / 120.0, 0.3, 5) * 34) - (x > 480 ? (x - 480) * 0.04 : 0));
+            Rect(c, x, far, 1, H - far, Rgb.Of(54, 36, 56));
+            int near = (int)(238 + (Fractal(x / 80.0, 0.7, 6) * 24));
+            Rect(c, x, near, 1, H - near, Rgb.Of(42, 30, 48));
+
+            // Pine tops along the nearer ridge.
+            if (Dither.Hash(x, 1, 13) % 5 == 0)
+            {
+                int tall = 3 + (int)(Dither.Hash(x, 2, 13) % 6);
+                for (int up = 0; up < tall; up++)
+                {
+                    int half = (tall - up) / 3;
+                    Rect(c, x - half, near - up, (half * 2) + 1, 1, Rgb.Of(42, 30, 48));
+                }
+            }
+        }
+    }
+
+    private static void Windows(Canvas c, int x, int y, int w, int h, int seed, double share)
+    {
+        for (int wy = y + 4; wy < y + h - 5; wy += 7)
+        {
+            for (int wx = x + 3; wx < x + w - 3; wx += 6)
+            {
+                double roll = Dither.Hash01(wx, wy, seed);
+                if (roll < share)
+                {
+                    Rect(c, wx, wy, 2, 3, roll < share * 0.6 ? Lit : LitDim);
+                }
+                else if (roll > 0.72)
+                {
+                    Rect(c, wx, wy, 2, 3, Rgb.Of(40, 34, 56));
+                }
+            }
+        }
+    }
+
+    private static void House(Canvas c, int x, int ground, int w, int h, bool gable, Rgb wall, int seed, double share)
+    {
+        int top = ground - h;
+        Rect(c, x, top, w, h, wall);
+        Rect(c, x, top, 1, h, wall.Mix(Rgb.Of(120, 70, 96), 0.28));
+        if (gable)
+        {
+            int rise = Math.Max(5, w / 3);
+            for (int up = 1; up <= rise; up++)
+            {
+                int inset = (up * (w / 2)) / rise;
+                Rect(c, x - 1 + inset, top - up, w + 2 - (inset * 2), 1, wall.Mix(Rgb.Of(14, 10, 22), 0.25));
+                c.Set(Math.Clamp(x - 1 + inset, 0, W - 1), top - up, wall.Mix(Rgb.Of(150, 86, 104), 0.42));
+            }
+
+            Rect(c, x + (w * 3 / 4), top - rise + 1, 3, rise / 2, wall);
+        }
+        else
+        {
+            Rect(c, x - 1, top - 2, w + 2, 2, wall.Mix(Rgb.Of(150, 86, 104), 0.28));
+            if (Dither.Hash(x, w, seed) % 2 == 0)
+            {
+                Rect(c, x + 3, top - 5, 6, 3, wall);
+            }
+        }
+
+        Windows(c, x, top, w, h, seed, share);
+    }
+
+    private static void Town(Canvas c)
+    {
+        // A back row, then a front row, each of houses and flat-roofed blocks.
+        (int Base, Rgb Wall, int Seed, double Share)[] rows =
+        [
+            (270, Rgb.Of(36, 26, 44), 101, 0.11),
+            (292, Rgb.Of(29, 22, 38), 202, 0.13),
+            (316, Rgb.Of(23, 18, 32), 303, 0.12),
+        ];
+        foreach ((int ground, Rgb wall, int seed, double share) in rows)
+        {
+            int x = -6;
+            int n = 0;
+            while (x < W)
+            {
+                int w = 16 + (int)(Dither.Hash(n, 1, seed) % 22);
+                bool gable = Dither.Hash(n, 2, seed) % 3 != 0;
+                int h = 11 + (int)(Dither.Hash(n, 3, seed) % (gable ? 9u : 22u));
+                int drop = (int)(Fractal(x / 90.0, seed, seed) * 14) - 7;
+                House(c, x, ground + drop, w, h, gable, wall, seed, share);
+                Rect(c, x - 1, ground + drop, w + 2, H - ground - drop, wall);
+                x += w + 1 + (int)(Dither.Hash(n, 4, seed) % 9);
+                n++;
+            }
+
+            if (ground == 270)
+            {
+                WaterTower(c, 74, 276);
+                Church(c, 352, 282);
+                Mast(c, 590, 282);
+            }
+
+            // Street lamps strung between this row and the next.
+            for (int lamp = 14; lamp < W; lamp += 43)
+            {
+                int lx = lamp + (int)(Dither.Hash(lamp, 5, seed) % 17);
+                int ly = ground + 4 + (int)(Dither.Hash(lamp, 6, seed) % 3);
+                if (lx < W - 2 && ground < 300)
+                {
+                    Rect(c, lx, ly - 5, 1, 7, Rgb.Of(18, 14, 26));
+                    Rect(c, lx - 1, ly - 6, 3, 2, Lit);
+                    for (int dy = -9; dy <= 1; dy++)
+                    {
+                        for (int dx = -5; dx <= 5; dx++)
+                        {
+                            int px = lx + dx;
+                            int py = ly - 5 + dy + 3;
+                            double r = Math.Sqrt((dx * dx) + (dy * dy * 0.8));
+                            if (px >= 0 && px < W && r is > 1.5 and < 6 && Dither.Threshold(px, py) > r / 6)
+                            {
+                                c.Set(px, py, c.Get(px, py).Mix(Lit, 0.25));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void Church(Canvas c, int x, int ground)
+    {
+        Rgb wall = Rgb.Of(31, 23, 40);
+        Rgb rim = Rgb.Of(104, 62, 90);
+
+        // Nave with a steep roof, then the tower and its spire.
+        House(c, x + 18, ground, 46, 28, true, wall, 404, 0);
+        for (int wx = x + 26; wx < x + 60; wx += 10)
+        {
+            Rect(c, wx, ground - 20, 3, 9, Lit);
+            c.Set(wx + 1, ground - 21, Lit);
+            Rect(c, wx + 1, ground - 20, 1, 9, LitDim);
+        }
+
+        Rect(c, x, ground - 62, 20, 62, wall);
+        Rect(c, x, ground - 62, 1, 62, rim);
+        Rect(c, x - 2, ground - 64, 24, 2, rim);
+        for (int up = 0; up < 44; up++)
+        {
+            int half = (int)Math.Round(9.0 * (1 - (up / 44.0)));
+            Rect(c, x + 10 - half, ground - 65 - up, (half * 2) + 1, 1, wall);
+            c.Set(x + 10 - half, ground - 65 - up, rim);
+        }
+
+        Rect(c, x + 10, ground - 120, 1, 12, Rgb.Of(150, 100, 110));
+        Rect(c, x + 7, ground - 117, 7, 1, Rgb.Of(150, 100, 110));
+
+        // Clock and belfry opening.
+        for (int dy = -4; dy <= 4; dy++)
+        {
+            for (int dx = -4; dx <= 4; dx++)
+            {
+                if ((dx * dx) + (dy * dy) <= 17)
+                {
+                    c.Set(x + 10 + dx, ground - 52 + dy, Lit);
+                }
+            }
+        }
+
+        Rect(c, x + 10, ground - 55, 1, 4, wall);
+        Rect(c, x + 10, ground - 52, 3, 1, wall);
+        Rect(c, x + 7, ground - 40, 7, 9, Rgb.Of(16, 12, 24));
+        Rect(c, x + 8, ground - 42, 5, 2, Rgb.Of(16, 12, 24));
+    }
+
+    private static void WaterTower(Canvas c, int x, int ground)
+    {
+        Rgb steel = Rgb.Of(34, 25, 44);
+        Rgb rim = Rgb.Of(96, 58, 86);
+        foreach (int leg in new[] { -11, 0, 11 })
+        {
+            c.Line(new Pt(x + (leg * 0.8), ground - 48), new Pt(x + (leg * 1.25), ground), steel);
+            c.Line(new Pt(x + (leg * 0.8) + 1, ground - 48), new Pt(x + (leg * 1.25) + 1, ground), steel);
+        }
+
+        c.Line(new Pt(x - 10, ground - 40), new Pt(x + 12, ground - 14), steel);
+        c.Line(new Pt(x + 10, ground - 40), new Pt(x - 12, ground - 14), steel);
+        Rect(c, x - 13, ground - 68, 27, 20, steel);
+        Rect(c, x - 13, ground - 68, 1, 20, rim);
+        Rect(c, x - 14, ground - 49, 29, 2, rim);
+        for (int up = 0; up < 8; up++)
+        {
+            Rect(c, x - 13 + (up * 13 / 8), ground - 69 - up, 27 - (2 * (up * 13 / 8)), 1, steel);
+            c.Set(x - 13 + (up * 13 / 8), ground - 69 - up, rim);
+        }
+    }
+
+    private static void Mast(Canvas c, int x, int ground)
+    {
+        Rgb steel = Rgb.Of(24, 18, 34);
+        const int tall = 150;
+        c.Line(new Pt(x, ground - tall), new Pt(x - 34, ground), Rgb.Of(60, 42, 66));
+        c.Line(new Pt(x, ground - tall + 40), new Pt(x + 30, ground), Rgb.Of(60, 42, 66));
+        c.Line(new Pt(x - 9, ground), new Pt(x - 1, ground - tall), steel);
+        c.Line(new Pt(x + 9, ground), new Pt(x + 1, ground - tall), steel);
+        for (int h = 0; h < tall - 8; h += 12)
+        {
+            double a = 9 - (8.0 * h / tall);
+            double b = 9 - (8.0 * (h + 12) / tall);
+            c.Line(new Pt(x - a, ground - h), new Pt(x + b, ground - h - 12), steel);
+            c.Line(new Pt(x + a, ground - h), new Pt(x - b, ground - h - 12), steel);
+            c.Line(new Pt(x - b, ground - h - 12), new Pt(x + b, ground - h - 12), steel);
+        }
+
+        Rect(c, x, ground - tall - 8, 1, 9, steel);
+        foreach (int y in new[] { ground - tall - 9, ground - 76 })
+        {
+            for (int dy = -5; dy <= 5; dy++)
+            {
+                for (int dx = -5; dx <= 5; dx++)
+                {
+                    double r = Math.Sqrt((dx * dx) + (dy * dy));
+                    if (r < 5.5 && Dither.Threshold(x + dx, y + dy) > r / 5.5)
+                    {
+                        c.Set(x + dx, y + dy, c.Get(x + dx, y + dy).Mix(Rgb.Of(240, 70, 60), 0.45));
+                    }
+                }
+            }
+
+            Rect(c, x - 1, y - 1, 3, 3, Rgb.Of(244, 84, 70));
+        }
+    }
+
+    private static int Ridge(int x) =>
+        (int)(331 + (Math.Sin(x / 97.0) * 5) + (Fractal(x / 31.0, 2.5, 17) * 7) - (24 * Math.Exp(-Math.Pow((x - 502) / 92.0, 2))) - (22 * Math.Exp(-Math.Pow((x - 10) / 70.0, 2))));
+
+    private static void Foreground(Canvas c)
+    {
+        Rgb earth = Rgb.Of(15, 11, 20);
+        Rgb grass = Rgb.Of(62, 40, 62);
+        for (int x = 0; x < W; x++)
+        {
+            int top = Ridge(x);
+            Rect(c, x, top, 1, H - top, earth);
+            c.Set(x, top, grass);
+            for (int y = top + 2; y < H; y++)
+            {
+                if (Dither.Hash(x, y, 41) % 23 == 0)
+                {
+                    Rect(c, x, y, 1, 2, Rgb.Of(27, 20, 34));
+                }
+            }
+
+            if (Dither.Hash(x, 3, 19) % 3 == 0)
+            {
+                int tall = 2 + (int)(Dither.Hash(x, 4, 19) % 6);
+                int lean = (int)(Dither.Hash(x, 5, 19) % 3) - 1;
+                for (int up = 0; up < tall; up++)
+                {
+                    int px = x + (up > tall / 2 ? lean : 0);
+                    if (px >= 0 && px < W)
+                    {
+                        c.Set(px, top - up, up == tall - 1 ? grass : earth);
+                    }
+                }
+            }
+        }
+
+        // A dead tree leaning in from the left.
+        void Branch(double x, double y, double angle, double length, int width, int depth)
+        {
+            double ex = x + (Math.Cos(angle) * length);
+            double ey = y + (Math.Sin(angle) * length);
+            for (int w = 0; w < width; w++)
+            {
+                c.Line(new Pt(Math.Max(0, x + w - (width / 2.0)), y), new Pt(Math.Max(0, ex + w - (width / 2.0)), ey), earth);
+            }
+
+            if (depth > 0)
+            {
+                double jitter = Dither.Hash01((int)ex, (int)ey, depth) - 0.5;
+                Branch(ex, ey, angle - 0.55 + (jitter * 0.5), length * 0.74, Math.Max(1, width - 2), depth - 1);
+                Branch(ex, ey, angle + 0.5 + (jitter * 0.4), length * 0.66, Math.Max(1, width - 2), depth - 1);
+            }
+        }
+
+        Branch(26, Ridge(26) + 6, -1.5, 46, 9, 5);
+    }
+
+    private static void Figure(Canvas c)
+    {
+        const int x = 502;
+        int ground = Ridge(x) + 5;
+        Rgb cloak = Rgb.Of(18, 11, 20);
+        Rgb fold = Rgb.Of(30, 16, 28);
+        Rgb deep = Rgb.Of(10, 7, 14);
+        Rgb trim = Rgb.Of(120, 30, 40);
+        Rgb rim = Rgb.Of(168, 62, 62);
+
+        Pt[] Shape(params (int X, int Y)[] points) => [.. points.Select(p => new Pt(x + p.X, ground + p.Y))];
+
+        Pt[] body = Shape((-34, 0), (-27, -30), (-25, -62), (-27, -80), (-19, -90), (-9, -94), (9, -94), (20, -90), (29, -78), (27, -58), (31, -30), (40, 0), (28, 3), (12, 0), (-6, 4), (-20, 0));
+        Pt[] hood = Shape((-13, -88), (-17, -101), (-15, -113), (-8, -122), (2, -128), (8, -121), (15, -112), (16, -100), (12, -88), (0, -83));
+        c.FillPolygon(body, (px, py) => cloak);
+        c.FillPolygon(Shape((-19, 0), (-13, -50), (-15, -82), (-8, -52), (-6, 2)), (px, py) => fold);
+        c.FillPolygon(Shape((8, 0), (10, -48), (17, -80), (19, -40), (27, 1)), (px, py) => deep);
+        c.FillPolygon(Shape((-2, 2), (1, -66), (5, -30), (5, 1)), (px, py) => fold);
+        c.FillPolygon(hood, (px, py) => cloak);
+        c.FillPolygon(Shape((-6, -90), (-11, -104), (-6, -117), (1, -124), (-1, -104), (2, -88)), (px, py) => fold);
+
+        // Red trim at the hem and the foot of the hood.
+        for (int n = -33; n < 39; n++)
+        {
+            int y = ground - 4 + (int)Math.Round(Math.Sin(n / 7.0) * 1.2);
+            Rect(c, x + n, y, 1, 2, n % 6 == 0 ? rim : trim);
+        }
+
+        c.Line(new Pt(x - 13, ground - 88), new Pt(x, ground - 79), trim);
+        c.Line(new Pt(x, ground - 79), new Pt(x + 12, ground - 88), trim);
+        c.Line(new Pt(x - 13, ground - 87), new Pt(x, ground - 78), trim);
+        c.Line(new Pt(x, ground - 78), new Pt(x + 12, ground - 87), trim);
+
+        // The light of the eye along the upper edges.
+        Pt[] edge = Shape((-25, -50), (-27, -80), (-19, -90), (-13, -92), (-17, -101), (-15, -113), (-8, -122), (2, -128), (8, -121), (15, -112), (16, -100), (13, -92), (20, -90), (29, -78), (27, -60));
+        for (int n = 0; n + 1 < edge.Length; n++)
+        {
+            c.Line(edge[n], edge[n + 1], n is >= 5 and <= 10 ? rim : trim);
+        }
+
+        // An arm held out with a lantern.
+        c.FillPolygon(Shape((-20, -78), (-40, -62), (-48, -58), (-47, -50), (-37, -51), (-24, -56)), (px, py) => cloak);
+        c.Line(new Pt(x - 20, ground - 78), new Pt(x - 48, ground - 58), trim);
+        Rect(c, x - 51, ground - 57, 4, 4, Rgb.Of(150, 104, 90));
+        int lx = x - 50;
+        int ly = ground - 40;
+        for (int dy = -26; dy <= 26; dy++)
+        {
+            for (int dx = -26; dx <= 26; dx++)
+            {
+                double r = Math.Sqrt((dx * dx) + (dy * dy));
+                if (r < 26 && Dither.Threshold(lx + dx, ly + dy) > r / 26)
+                {
+                    c.Set(lx + dx, ly + dy, c.Get(lx + dx, ly + dy).Mix(Lit, r < 11 ? 0.3 : 0.14));
+                }
+            }
+        }
+
+        Rect(c, lx, ground - 53, 1, 7, deep);
+        Rect(c, lx - 4, ground - 46, 9, 2, deep);
+        Rect(c, lx - 3, ground - 44, 7, 9, Lit);
+        Rect(c, lx - 1, ground - 42, 3, 5, Rgb.Of(255, 236, 170));
+        Rect(c, lx - 3, ground - 44, 1, 9, deep);
+        Rect(c, lx + 3, ground - 44, 1, 9, deep);
+        Rect(c, lx - 4, ground - 35, 9, 2, deep);
+    }
+}

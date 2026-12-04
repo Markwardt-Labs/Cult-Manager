@@ -1,0 +1,164 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The cars on the streets.
+/// </summary>
+internal interface IRoadway
+{
+    /// <summary>
+    /// Gets the cars.
+    /// </summary>
+    IReadOnlyList<Car> Cars { get; }
+
+    /// <summary>
+    /// Drives on.
+    /// </summary>
+    /// <param name="seconds">Seconds of driving.</param>
+    void Update(double seconds);
+
+    /// <summary>
+    /// Gets where a car is, in fractional cells.
+    /// </summary>
+    /// <param name="car">The car.</param>
+    /// <returns>Its position.</returns>
+    Vector2 PositionOf(Car car);
+
+    /// <summary>
+    /// Gets the way a car points.
+    /// </summary>
+    /// <param name="car">The car.</param>
+    /// <returns>Its heading.</returns>
+    Facing FacingOf(Car car);
+}
+
+/// <inheritdoc />
+internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoadway
+{
+    private readonly List<Car> cars = [];
+    private readonly Random random = new(5);
+    private readonly int busy = 20;
+    private readonly int quiet = 7;
+    private TownMap? town;
+
+    /// <inheritdoc />
+    public IReadOnlyList<Car> Cars => cars;
+
+    /// <inheritdoc />
+    public void Update(double seconds)
+    {
+        if (town != session.Town)
+        {
+            town = session.Town;
+            cars.Clear();
+        }
+
+        int wanted = session.State.IsNight ? quiet : busy;
+        while (cars.Count < wanted)
+        {
+            cars.Add(Spawn(cars.Count));
+        }
+
+        for (int i = cars.Count - 1; i >= 0; i--)
+        {
+            Drive(cars[i], (float)seconds);
+            // The roads empty one car at a time, as each leaves town.
+            if (Left(cars[i]))
+            {
+                if (cars.Count > wanted)
+                {
+                    cars.RemoveAt(i);
+                }
+                else
+                {
+                    cars[i] = Spawn(i);
+                    cars[i].Along = cars[i].Direction > 0 ? -2 : Length(cars[i]) + 2;
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public Vector2 PositionOf(Car car)
+    {
+        Street street = planner.Streets[car.Street];
+        float lane = Lane(street, car.Direction);
+        return street.AlongX ? new Vector2(car.Along, lane) : new Vector2(lane, car.Along);
+    }
+
+    /// <inheritdoc />
+    public Facing FacingOf(Car car)
+        => planner.Streets[car.Street].AlongX
+            ? car.Direction > 0 ? Facing.SouthEast : Facing.NorthWest
+            : car.Direction > 0 ? Facing.SouthWest : Facing.NorthEast;
+
+    // Traffic keeps to the right: heading +X on the +Y half, heading +Y on the -X half.
+    private float Lane(Street street, int direction)
+    {
+        bool far = street.AlongX == direction > 0;
+        return street.Road + (street.Lanes * (far ? 0.75f : 0.25f)) - 0.5f;
+    }
+
+    private Car Spawn(int index)
+    {
+        int street = random.Next(planner.Streets.Count);
+        Car car = new()
+        {
+            Kind = index < 2 ? 7 : random.Next(7),
+            Street = street,
+            Direction = random.Next(2) == 0 ? 1 : -1,
+            Speed = 5f + (float)(random.NextDouble() * 2.5),
+        };
+        car.Along = random.Next((int)Length(car));
+        return car;
+    }
+
+    private float Length(Car car)
+        => planner.Streets[car.Street].AlongX ? session.Town.Width : session.Town.Height;
+
+    private bool Left(Car car)
+        => car.Along < -3 || car.Along > Length(car) + 3;
+
+    private void Drive(Car car, float seconds)
+    {
+        float speed = car.Speed;
+        foreach (Car other in cars)
+        {
+            if (other != car && other.Street == car.Street && other.Direction == car.Direction)
+            {
+                float gap = (other.Along - car.Along) * car.Direction;
+                if (gap is > 0 and < 4.5f)
+                {
+                    speed = Math.Min(speed, gap < 3.2f ? 0f : other.Speed * 0.8f);
+                }
+            }
+        }
+
+        float before = car.Along;
+        car.Along += speed * seconds * car.Direction;
+        Street street = planner.Streets[car.Street];
+        for (int i = 0; i < planner.Streets.Count; i++)
+        {
+            Street cross = planner.Streets[i];
+            if (cross.AlongX == street.AlongX || car.Junction == i)
+            {
+                continue;
+            }
+
+            int direction = random.Next(2) == 0 ? 1 : -1;
+            float turn = Lane(cross, direction);
+            if ((before - turn) * (car.Along - turn) <= 0f && before != car.Along)
+            {
+                car.Junction = i;
+                if (random.NextDouble() < 0.25)
+                {
+                    float position = Lane(street, car.Direction);
+                    car.Junction = car.Street;
+                    car.Street = i;
+                    car.Direction = direction;
+                    car.Along = position;
+                    return;
+                }
+            }
+        }
+    }
+}

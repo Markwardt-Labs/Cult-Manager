@@ -1,0 +1,288 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Fights the skirmishes between the faithful and the police.
+/// </summary>
+internal interface IBattlefield
+{
+    /// <summary>
+    /// Raised when a fight is over, with whether the cult won.
+    /// </summary>
+    event Action<Skirmish, bool>? Ended;
+
+    /// <summary>
+    /// Raised when a fight begins.
+    /// </summary>
+    event Action<Skirmish>? Began;
+
+    /// <summary>
+    /// Gets the fight under way, or null.
+    /// </summary>
+    Skirmish? Current { get; }
+
+    /// <summary>
+    /// Starts a fight.
+    /// </summary>
+    /// <param name="mission">The mission behind it, or 0.</param>
+    /// <param name="site">Where.</param>
+    /// <param name="members">The cult members taking part.</param>
+    /// <param name="officers">How many officers answer.</param>
+    /// <param name="riot">How many riot police join them.</param>
+    void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot);
+
+    /// <summary>
+    /// Fights on.
+    /// </summary>
+    /// <param name="seconds">Seconds of fighting.</param>
+    void Update(double seconds);
+
+    /// <summary>
+    /// Harms the sturdiest officer standing.
+    /// </summary>
+    /// <param name="damage">The harm.</param>
+    /// <returns>Where it struck, or null if there is no fight.</returns>
+    Vector2? Strike(double damage);
+
+    /// <summary>
+    /// Freezes every officer in fear.
+    /// </summary>
+    /// <param name="seconds">For how long.</param>
+    void Terrify(double seconds);
+
+    /// <summary>
+    /// Heals every cult fighter, raising the fallen.
+    /// </summary>
+    /// <param name="health">The health restored.</param>
+    void Mend(double health);
+
+    /// <summary>
+    /// Calls a shade to fight for the cult.
+    /// </summary>
+    void Summon();
+}
+
+/// <inheritdoc />
+internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal journal, ISignals signals, IDice dice) : IBattlefield
+{
+    private readonly float reach = 1.3f;
+    private readonly float pace = 2.4f;
+    private readonly double limit = 150;
+
+    /// <inheritdoc />
+    public event Action<Skirmish, bool>? Ended;
+
+    /// <inheritdoc />
+    public event Action<Skirmish>? Began;
+
+    /// <inheritdoc />
+    public Skirmish? Current => session.State.Skirmishes.Count > 0 ? session.State.Skirmishes[0] : null;
+
+    /// <inheritdoc />
+    public void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot)
+    {
+        Site place = session.Town.Sites[site];
+        Vector2 front = place.Entrance.Center;
+        Skirmish skirmish = new() { Mission = mission, Site = site };
+        for (int i = 0; i < members.Count; i++)
+        {
+            skirmish.Fighters.Add(Faithful(session.State.People[members[i]], front + new Vector2(((i % 7) - 3) * 1.1f, 6f + (i / 7))));
+        }
+
+        for (int i = 0; i < officers + riot; i++)
+        {
+            bool armoured = i >= officers;
+            double weaken = session.State.Cult.Campaign == Campaign.Fear ? 0.8 : 1;
+            skirmish.Fighters.Add(new Fighter
+            {
+                Police = true,
+                Look = armoured ? 21 : 11,
+                Health = armoured ? 95 : 55,
+                MaxHealth = armoured ? 95 : 55,
+                Power = (armoured ? 10 : 7) * weaken,
+                Position = front + new Vector2(((i % 6) - 2.5f) * 1.2f, i / 6),
+                Facing = Facing.SouthWest,
+            });
+        }
+
+        session.State.Skirmishes.Add(skirmish);
+        signals.Play(Cue.Siren);
+        journal.Write($"A fight breaks out at {place.Name}!", Tone.Bad);
+        Began?.Invoke(skirmish);
+    }
+
+    /// <inheritdoc />
+    public void Update(double seconds)
+    {
+        if (Current is not Skirmish skirmish || seconds <= 0)
+        {
+            return;
+        }
+
+        skirmish.Elapsed += seconds;
+        foreach (Fighter fighter in skirmish.Fighters)
+        {
+            Act(skirmish, fighter, seconds);
+        }
+
+        bool policeStanding = skirmish.Fighters.Any(fighter => fighter.Police && !fighter.Down);
+        bool cultStanding = skirmish.Fighters.Any(fighter => !fighter.Police && !fighter.Down);
+        if (!policeStanding)
+        {
+            Finish(skirmish, true);
+        }
+        else if (!cultStanding || skirmish.Elapsed >= limit)
+        {
+            Finish(skirmish, false);
+        }
+    }
+
+    /// <inheritdoc />
+    public Vector2? Strike(double damage)
+    {
+        Fighter? target = Current?.Fighters.Where(fighter => fighter.Police && !fighter.Down).MaxBy(fighter => fighter.Health);
+        if (target is null)
+        {
+            return null;
+        }
+
+        target.Health -= damage;
+        return target.Position;
+    }
+
+    /// <inheritdoc />
+    public void Terrify(double seconds)
+    {
+        foreach (Fighter fighter in Current?.Fighters.Where(fighter => fighter.Police && !fighter.Down) ?? [])
+        {
+            fighter.Stunned = seconds;
+            signals.Show(EffectKind.Dread, fighter.Position);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Mend(double health)
+    {
+        foreach (Fighter fighter in Current?.Fighters.Where(fighter => !fighter.Police) ?? [])
+        {
+            fighter.Health = Math.Min(fighter.MaxHealth, Math.Max(0, fighter.Health) + health);
+            signals.Show(EffectKind.Mend, fighter.Position);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Summon()
+    {
+        if (Current is not Skirmish skirmish)
+        {
+            return;
+        }
+
+        Vector2 spot = session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2((float)(dice.Roll() * 4) - 2, 3);
+        skirmish.Fighters.Add(new Fighter { Look = 22, Health = 100, MaxHealth = 100, Power = 13, Position = spot, Facing = Facing.NorthEast });
+        signals.Show(EffectKind.Summon, spot);
+    }
+
+    private Fighter Faithful(Person person, Vector2 position)
+    {
+        CultState cult = session.State.Cult;
+        double health = person.IsProphet ? 100 + (cult.Stage * 4) : 35 + (person.Level(Skill.Muscle) * 10);
+        double power = person.IsProphet ? 8 + (cult.Stage * 0.4) : 3 + (person.Level(Skill.Muscle) * 1.4);
+        if (cult.Upgrades.Contains(Upgrade.TrainingYard))
+        {
+            health *= 1.15;
+            power *= 1.15;
+        }
+
+        if (cult.Upgrades.Contains(Upgrade.Armory))
+        {
+            power *= 1.33;
+        }
+
+        power *= cult.Patron == Patron.HollowKing ? 1.2 : 1;
+        health *= cult.Patron == Patron.DrownedMother ? 1.2 : 1;
+        int look = person.IsProphet ? person.Look : 19;
+        return new Fighter { Person = person.Id, Look = look, Health = health, MaxHealth = health, Power = power, Position = position, Facing = Facing.NorthEast };
+    }
+
+    private void Act(Skirmish skirmish, Fighter fighter, double seconds)
+    {
+        fighter.Advancing = false;
+        if (fighter.Down)
+        {
+            return;
+        }
+
+        if (fighter.Stunned > 0)
+        {
+            fighter.Stunned -= seconds;
+            return;
+        }
+
+        Fighter? foe = skirmish.Fighters.Where(other => other.Police != fighter.Police && !other.Down).MinBy(other => other.Position.DistanceSquaredTo(fighter.Position));
+        if (foe is null)
+        {
+            return;
+        }
+
+        Vector2 toward = foe.Position - fighter.Position;
+        fighter.Facing = toward.ToFacing();
+        fighter.Cooldown -= seconds;
+        if (toward.Length() > reach)
+        {
+            fighter.Advancing = true;
+            fighter.Position += toward.Normalized() * (float)Math.Min(pace * seconds, toward.Length() - reach);
+        }
+        else if (fighter.Cooldown <= 0)
+        {
+            fighter.Cooldown = 0.8 + (dice.Roll() * 0.4);
+            foe.Health -= fighter.Power * (0.6 + (dice.Roll() * 0.8));
+            signals.Show(EffectKind.Hit, foe.Position);
+            signals.Play(Cue.Hit);
+        }
+    }
+
+    private void Finish(Skirmish skirmish, bool won)
+    {
+        session.State.Skirmishes.Remove(skirmish);
+        foreach (Fighter fighter in skirmish.Fighters.Where(fighter => fighter.Person >= 0))
+        {
+            Person person = session.State.People[fighter.Person];
+            person.Position = fighter.Position;
+            person.At = -1;
+            person.Goal = -1;
+            if (!won)
+            {
+                if (person.IsProphet)
+                {
+                    flock.Jail(person, 0.4);
+                }
+                else if (dice.Chance(0.4))
+                {
+                    flock.Jail(person, 2);
+                }
+                else
+                {
+                    flock.Hurt(person, 12);
+                }
+            }
+            else if (fighter.Down)
+            {
+                flock.Hurt(person, 6);
+            }
+        }
+
+        if (won)
+        {
+            session.State.Cult.Tally(Counter.PoliceFightsWon);
+            journal.Write("The officers break and run. The faithful hold the ground.", Tone.Good);
+            signals.Play(Cue.Success);
+        }
+        else
+        {
+            journal.Write("The law overwhelms your people.", Tone.Bad);
+            signals.Play(Cue.Failure);
+        }
+
+        Ended?.Invoke(skirmish, won);
+    }
+}

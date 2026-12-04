@@ -1,0 +1,70 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The fixed facts of one kind of mission.
+/// </summary>
+internal sealed record MissionDefinition
+{
+    /// <summary>Gets the kind.</summary>
+    public required MissionKind Kind { get; init; }
+
+    /// <summary>Gets the name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets what the player is told it does.</summary>
+    public required string Description { get; init; }
+
+    /// <summary>Gets the stage that unlocks it.</summary>
+    public required int Stage { get; init; }
+
+    /// <summary>Gets the kinds of place it can be aimed at; empty when aimed at a person.</summary>
+    public IReadOnlyList<SiteKind> Targets { get; init; } = [];
+
+    /// <summary>Gets whether it is aimed at a person.</summary>
+    public bool AtPerson { get; init; }
+
+    /// <summary>Gets the fewest who can go.</summary>
+    public int MinTeam { get; init; } = 1;
+
+    /// <summary>Gets the most who can go.</summary>
+    public int MaxTeam { get; init; } = 1;
+
+    /// <summary>Gets the game minutes of work once there.</summary>
+    public required int Duration { get; init; }
+
+    /// <summary>Gets the money it costs.</summary>
+    public int Money { get; init; }
+
+    /// <summary>Gets the supplies it costs.</summary>
+    public int Supplies { get; init; }
+
+    /// <summary>Gets the pamphlets it costs.</summary>
+    public int Pamphlets { get; init; }
+
+    /// <summary>Gets the essence it costs.</summary>
+    public int Essence { get; init; }
+
+    /// <summary>Gets the talent that matters.</summary>
+    public Skill Skill { get; init; } = Skill.Charm;
+
+    /// <summary>Gets how much talent it asks; higher is harder.</summary>
+    public int Difficulty { get; init; } = 2;
+
+    /// <summary>Gets the police attention success draws; failure draws twice as much.</summary>
+    public int Heat { get; init; }
+
+    /// <summary>Gets when it may start.</summary>
+    public Timing Timing { get; init; }
+
+    /// <summary>Gets whether the prophet must lead it.</summary>
+    public bool NeedsProphet { get; init; }
+
+    /// <summary>Gets whether it cannot fail.</summary>
+    public bool Certain { get; init; }
+
+    /// <summary>Gets whether it is a fight.</summary>
+    public bool Fight { get; init; }
+
+    /// <summary>Gets whether it breaks the law.</summary>
+    public bool Crime => Heat > 0;
+}

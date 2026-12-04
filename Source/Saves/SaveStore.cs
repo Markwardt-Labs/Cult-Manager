@@ -1,0 +1,74 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Keeps the saved game on disk.
+/// </summary>
+internal interface ISaveStore
+{
+    /// <summary>
+    /// Gets whether there is a saved game.
+    /// </summary>
+    bool Exists { get; }
+
+    /// <summary>
+    /// Writes a game.
+    /// </summary>
+    /// <param name="state">The game.</param>
+    /// <param name="cancellation">Stops the write.</param>
+    /// <returns>Completes when written.</returns>
+    Task Write(GameState state, CancellationToken cancellation = default);
+
+    /// <summary>
+    /// Reads the saved game.
+    /// </summary>
+    /// <param name="cancellation">Stops the read.</param>
+    /// <returns>The game, or null if there is none that can be used.</returns>
+    Task<GameState?> Read(CancellationToken cancellation = default);
+}
+
+/// <inheritdoc />
+internal sealed class SaveStore(SaveOptions options) : ISaveStore
+{
+    private readonly JsonSerializerOptions format = new() { Converters = { new JsonStringEnumConverter() } };
+    private readonly SemaphoreSlim gate = new(1, 1);
+
+    /// <inheritdoc />
+    public bool Exists => File.Exists(options.Path);
+
+    /// <inheritdoc />
+    public async Task Write(GameState state, CancellationToken cancellation = default)
+    {
+        // Serialized before anything is awaited, so the game cannot change halfway through.
+        string text = JsonSerializer.Serialize(state, format);
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            string draft = options.Path + ".new";
+            await File.WriteAllTextAsync(draft, text, cancellation);
+            File.Move(draft, options.Path, true);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<GameState?> Read(CancellationToken cancellation = default)
+    {
+        if (!Exists)
+        {
+            return null;
+        }
+
+        try
+        {
+            GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(options.Path, cancellation), format);
+            return state is { Version: 1, People.Count: > 0 } ? state : null;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+}

@@ -1,0 +1,194 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Casting the dark arts.
+/// </summary>
+internal interface ISorcery
+{
+    /// <summary>
+    /// Gets every spell.
+    /// </summary>
+    IReadOnlyList<SpellDefinition> All { get; }
+
+    /// <summary>
+    /// Tells why a spell cannot be cast now.
+    /// </summary>
+    /// <param name="kind">The spell.</param>
+    /// <returns>The reason, or null if it can.</returns>
+    string? Refusal(SpellKind kind);
+
+    /// <summary>
+    /// Casts a spell.
+    /// </summary>
+    /// <param name="kind">The spell.</param>
+    /// <param name="aim">The spot it is aimed at, for spells that need one outside a fight.</param>
+    /// <returns>Whether it took.</returns>
+    bool Cast(SpellKind kind, Vector2 aim = default);
+}
+
+/// <inheritdoc />
+internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals) : ISorcery
+{
+    private readonly float whisperReach = 10f;
+    private readonly float aimReach = 3f;
+
+    /// <inheritdoc />
+    public IReadOnlyList<SpellDefinition> All { get; } =
+    [
+        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose hears the voices and is drawn toward you.", Stage = 12, Cost = 12, Cooldown = 120, Aimed = true },
+        new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Stage = 12, Cost = 15, Cooldown = 360 },
+        new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Stage = 13, Cost = 8, Cooldown = 8, Aimed = true },
+        new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Stage = 13, Cost = 10, Cooldown = 16 },
+        new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Stage = 14, Cost = 15, Cooldown = 30, CombatOnly = true },
+        new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Stage = 15, Cost = 25, Cooldown = 40, CombatOnly = true },
+    ];
+
+    /// <inheritdoc />
+    public string? Refusal(SpellKind kind)
+    {
+        SpellDefinition spell = All.First(candidate => candidate.Kind == kind);
+        GameState state = session.State;
+        if (state.Cult.Stage < spell.Stage || !state.Cult.Relics.Contains(Relic.BlackCodex))
+        {
+            return "Not yet learned.";
+        }
+
+        if (state.Cult.Essence < spell.Cost)
+        {
+            return $"Needs {spell.Cost} essence.";
+        }
+
+        if (state.Cult.SpellReady.GetValueOrDefault(kind.ToString()) > state.Minutes)
+        {
+            return "Still gathering.";
+        }
+
+        return spell.CombatOnly && battlefield.Current is null ? "Only in a fight." : null;
+    }
+
+    /// <inheritdoc />
+    public bool Cast(SpellKind kind, Vector2 aim = default)
+    {
+        if (Refusal(kind) is not null)
+        {
+            return false;
+        }
+
+        GameState state = session.State;
+        bool took = kind switch
+        {
+            SpellKind.Whisper => Whisper(aim),
+            SpellKind.Veil => Veil(),
+            SpellKind.Hex => Hex(aim),
+            SpellKind.Mend => Mend(),
+            SpellKind.Dread => Dread(),
+            SpellKind.Shade => Shade(),
+            _ => false,
+        };
+        if (!took)
+        {
+            return false;
+        }
+
+        SpellDefinition spell = All.First(candidate => candidate.Kind == kind);
+        state.Cult.Essence -= spell.Cost;
+        state.Cult.SpellReady[kind.ToString()] = state.Minutes + spell.Cooldown;
+        signals.Play(Cue.Spell);
+        return true;
+    }
+
+    private bool Whisper(Vector2 aim)
+    {
+        signals.Show(EffectKind.Whisper, aim);
+        List<Person> heard =
+        [
+            .. session.State.People.Where(person => !person.IsFollower && !person.IsProphet
+                && (crowds.Visible(person) ? person.Position : session.Town.Sites[Math.Max(0, person.At)].Entrance.Center).DistanceTo(aim) <= whisperReach),
+        ];
+        foreach (Person person in heard)
+        {
+            flock.Sway(person, 20);
+            signals.Show(person, Bubble.Eye);
+        }
+
+        journal.Write($"Whispers coil around {heard.Count} souls.", Tone.Omen);
+        return true;
+    }
+
+    private bool Veil()
+    {
+        session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 20);
+        signals.Show(EffectKind.Smoke, session.State.Prophet.Position);
+        journal.Write("A veil falls. Witnesses cannot recall what they saw.", Tone.Omen);
+        return true;
+    }
+
+    private bool Hex(Vector2 aim)
+    {
+        if (battlefield.Current is not null)
+        {
+            if (battlefield.Strike(38) is not Vector2 struck)
+            {
+                return false;
+            }
+
+            signals.Show(EffectKind.Hex, struck);
+            session.State.Cult.Tally(Counter.Hexes);
+            return true;
+        }
+
+        Person? victim = session.State.People
+            .Where(person => !person.IsFollower && !person.IsProphet && crowds.Visible(person) && person.HurtUntil <= session.State.Minutes && person.Position.DistanceTo(aim) <= aimReach)
+            .MinBy(person => person.Position.DistanceSquaredTo(aim));
+        if (victim is null)
+        {
+            return false;
+        }
+
+        flock.Hurt(victim, 48);
+        signals.Show(EffectKind.Hex, victim.Position);
+        session.State.Cult.Tally(Counter.Hexes);
+        if (victim.Role == Role.Officer)
+        {
+            session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 6);
+        }
+
+        journal.Write($"{victim.Name} is struck by a wasting hex.", Tone.Omen);
+        return true;
+    }
+
+    private bool Mend()
+    {
+        if (battlefield.Current is not null)
+        {
+            battlefield.Mend(28);
+            return true;
+        }
+
+        List<Person> hurt = [.. session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes)];
+        foreach (Person person in hurt)
+        {
+            person.HurtUntil = 0;
+            person.Goal = -1;
+        }
+
+        if (hurt.Count > 0)
+        {
+            journal.Write($"{hurt.Count} of the faithful rise, whole again.", Tone.Omen);
+        }
+
+        return hurt.Count > 0;
+    }
+
+    private bool Dread()
+    {
+        battlefield.Terrify(6);
+        return true;
+    }
+
+    private bool Shade()
+    {
+        battlefield.Summon();
+        return true;
+    }
+}

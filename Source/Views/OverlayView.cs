@@ -1,0 +1,195 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// What is drawn over the world: balloons, effects, fights, mission pins and the marks of what is picked.
+/// </summary>
+[ExcludeFromCodeCoverage]
+internal sealed partial class OverlayView : Node2D
+{
+    private readonly List<Burst> bursts = [];
+    private readonly List<Sprite2D> fighters = [];
+    private readonly IShelf shelf;
+    private readonly IGameSession session;
+    private readonly IIsometricProjection projection;
+    private readonly IBattlefield battlefield;
+    private readonly IAttention attention;
+    private readonly ISignals signals;
+    private readonly ICrowds crowds;
+    private readonly ActorsView actors;
+    private double time;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OverlayView"/> class.
+    /// </summary>
+    /// <param name="shelf">Assets.</param>
+    /// <param name="session">The game.</param>
+    /// <param name="projection">The projection.</param>
+    /// <param name="battlefield">Fights.</param>
+    /// <param name="attention">What is picked.</param>
+    /// <param name="signals">Sights asked for.</param>
+    /// <param name="crowds">Who is in view.</param>
+    /// <param name="actors">Where people are drawn.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, ActorsView actors)
+    {
+        this.shelf = shelf;
+        this.session = session;
+        this.projection = projection;
+        this.battlefield = battlefield;
+        this.attention = attention;
+        this.signals = signals;
+        this.crowds = crowds;
+        this.actors = actors;
+        ZIndex = 100;
+    }
+
+    /// <summary>Gets or sets the world pixel under the pointer, for aiming.</summary>
+    public Vector2 Pointer { get; set; }
+
+    /// <inheritdoc />
+    public override void _EnterTree()
+    {
+        signals.Bubbled += Balloon;
+        signals.Effected += Effect;
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree()
+    {
+        signals.Bubbled -= Balloon;
+        signals.Effected -= Effect;
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        time += delta;
+        for (int i = bursts.Count - 1; i >= 0; i--)
+        {
+            Burst burst = bursts[i];
+            burst.Age += delta;
+            if (burst.Age >= burst.Life)
+            {
+                burst.Sprite.QueueFree();
+                bursts.RemoveAt(i);
+                continue;
+            }
+
+            if (burst.Over is Person person)
+            {
+                burst.Sprite.Position = actors.Feet(person) - new Vector2(0, 28);
+                burst.Sprite.Visible = crowds.Visible(person);
+            }
+            else
+            {
+                burst.Sprite.RegionRect = burst.Sprite.RegionRect with { Position = new Vector2((int)(burst.Age / burst.Life * 4) * 32, burst.Sprite.RegionRect.Position.Y) };
+            }
+        }
+
+        Fight();
+        QueueRedraw();
+    }
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        GameState state = session.State;
+        foreach (Mission mission in state.Missions)
+        {
+            if (mission.Site >= 0)
+            {
+                Site site = session.Town.Sites[mission.Site];
+                Vector2 pin = projection.ToScreen(site.Entrance.Center) - new Vector2(5, 40 + (MathF.Sin((float)time * 4f) > 0 ? 1 : 0));
+                DrawTextureRectRegion(shelf.Get<Texture2D>(TextureKeys.Bubbles), new Rect2(pin.Round(), new Vector2(11, 11)), new Rect2((int)Bubble.Eye * 11, 0, 11, 11));
+            }
+        }
+
+        if (attention.Person >= 0 && crowds.Visible(state.People[attention.Person]))
+        {
+            DrawTexture(shelf.Get<Texture2D>(TextureKeys.Marker), actors.Feet(state.People[attention.Person]) - new Vector2(16, 8));
+        }
+
+        if (crowds.Visible(state.Prophet) && battlefield.Current?.Fighters.Any(fighter => fighter.Person == 0) != true)
+        {
+            // A small golden arrow marks the player's own figure.
+            Vector2 above = (actors.Feet(state.Prophet) - new Vector2(0, 25 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0))).Round();
+            DrawColoredPolygon([above + new Vector2(-4, -5), above + new Vector2(4, -5), above], new Color(1f, 0.82f, 0.35f));
+        }
+
+        if (attention.Site >= 0)
+        {
+            Outline(session.Town.Sites[attention.Site], new Color(1f, 0.85f, 0.4f));
+        }
+
+        foreach (Fighter fighter in battlefield.Current?.Fighters.Where(fighter => !fighter.Down) ?? [])
+        {
+            Vector2 at = (projection.ToScreen(fighter.Position) - new Vector2(7, 25)).Round();
+            DrawRect(new Rect2(at, new Vector2(14, 2)), new Color(0.08f, 0.05f, 0.08f));
+            DrawRect(new Rect2(at, new Vector2(MathF.Ceiling(14 * (float)(fighter.Health / fighter.MaxHealth)), 2)), fighter.Police ? new Color(0.35f, 0.6f, 1f) : new Color(0.9f, 0.25f, 0.3f));
+        }
+
+        if (attention.Aiming is not null)
+        {
+            Vector2[] ring = [.. Enumerable.Range(0, 33).Select(i => Pointer + new Vector2(MathF.Cos(i / 32f * MathF.Tau) * 90f, MathF.Sin(i / 32f * MathF.Tau) * 45f))];
+            DrawPolyline(ring, new Color(0.75f, 0.45f, 1f), 1f);
+        }
+    }
+
+    private void Outline(Site site, Color color)
+    {
+        Vector2 low = new(site.Origin.X - 0.5f, site.Origin.Y - 0.5f);
+        Vector2 size = new(site.Type.Width, site.Type.Depth);
+        DrawPolyline(
+        [
+            projection.ToScreen(low),
+            projection.ToScreen(low + new Vector2(size.X, 0)),
+            projection.ToScreen(low + size),
+            projection.ToScreen(low + new Vector2(0, size.Y)),
+            projection.ToScreen(low),
+        ], color, 1f);
+    }
+
+    private void Balloon(Person person, Bubble bubble)
+    {
+        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Bubbles), RegionEnabled = true, RegionRect = new Rect2((int)bubble * 11, 0, 11, 11), Visible = false };
+        AddChild(sprite);
+        bursts.Add(new Burst { Sprite = sprite, Over = person, Life = 1.8 });
+    }
+
+    private void Effect(EffectKind kind, Vector2 position)
+    {
+        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Effects), RegionEnabled = true, RegionRect = new Rect2(0, (int)kind * 32, 32, 32), Position = (projection.ToScreen(position) - new Vector2(0, 10)).Round() };
+        if (kind is EffectKind.Whisper or EffectKind.Summon)
+        {
+            sprite.Scale = new Vector2(2, 2);
+        }
+
+        AddChild(sprite);
+        bursts.Add(new Burst { Sprite = sprite, Life = kind == EffectKind.Hit ? 0.3 : 0.9 });
+    }
+
+    private void Fight()
+    {
+        IReadOnlyList<Fighter> now = battlefield.Current?.Fighters ?? [];
+        while (fighters.Count < now.Count)
+        {
+            Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.People), RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
+            AddChild(sprite);
+            fighters.Add(sprite);
+        }
+
+        for (int i = 0; i < fighters.Count; i++)
+        {
+            fighters[i].Visible = i < now.Count;
+            if (!fighters[i].Visible)
+            {
+                continue;
+            }
+
+            Fighter fighter = now[i];
+            int column = fighter.Down ? 6 : fighter.Advancing ? 1 + ((int)(time * 7) % 4) : fighter.Cooldown > 0.7 ? 5 : 0;
+            fighters[i].RegionRect = new Rect2(column * 12, ((fighter.Look * 4) + (int)fighter.Facing) * 20, 12, 20);
+            fighters[i].Position = projection.ToScreen(fighter.Position).Round();
+            fighters[i].Modulate = fighter.Stunned > 0 ? new Color(0.7f, 0.6f, 1f) : Colors.White;
+        }
+    }
+}

@@ -1,0 +1,119 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Drives the whole game forward, in a fixed order.
+/// </summary>
+internal interface ISimulation
+{
+    /// <summary>
+    /// Gets whether something on screen is holding time still.
+    /// </summary>
+    bool Held { get; }
+
+    /// <summary>
+    /// Holds time still until released; holds are counted.
+    /// </summary>
+    void Hold();
+
+    /// <summary>
+    /// Releases one hold.
+    /// </summary>
+    void Release();
+
+    /// <summary>
+    /// Clears every hold, for a new screen.
+    /// </summary>
+    void Reset();
+
+    /// <summary>
+    /// Moves the game on.
+    /// </summary>
+    /// <param name="seconds">Real seconds that passed.</param>
+    void Tick(double seconds);
+}
+
+/// <inheritdoc />
+internal sealed class Simulation : ISimulation
+{
+    private readonly IGameSession session;
+    private readonly IGameClock clock;
+    private readonly ITownLife life;
+    private readonly IMissionBoard board;
+    private readonly IBattlefield battlefield;
+    private readonly IProgression progression;
+    private readonly IRoadway roadway;
+    private int holds;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Simulation"/> class.
+    /// </summary>
+    /// <param name="session">The game.</param>
+    /// <param name="clock">Time.</param>
+    /// <param name="life">Movement.</param>
+    /// <param name="board">Missions.</param>
+    /// <param name="battlefield">Fights.</param>
+    /// <param name="progression">Stages.</param>
+    /// <param name="roadway">Traffic.</param>
+    /// <param name="daily">Accounts.</param>
+    /// <param name="police">The law.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police)
+    {
+        this.session = session;
+        this.clock = clock;
+        this.life = life;
+        this.board = board;
+        this.battlefield = battlefield;
+        this.progression = progression;
+        this.roadway = roadway;
+        clock.DayPassed += _ =>
+        {
+            daily.Midnight();
+            police.Midnight();
+        };
+        clock.HourPassed += hour =>
+        {
+            daily.Hour();
+            police.Hour(hour);
+        };
+    }
+
+    /// <inheritdoc />
+    public bool Held => holds > 0;
+
+    /// <inheritdoc />
+    public void Hold()
+        => holds++;
+
+    /// <inheritdoc />
+    public void Release()
+        => holds = Math.Max(0, holds - 1);
+
+    /// <inheritdoc />
+    public void Reset()
+        => holds = 0;
+
+    /// <inheritdoc />
+    public void Tick(double seconds)
+    {
+        if (!session.Active || Held || clock.Speed == 0)
+        {
+            return;
+        }
+
+        // A fight is watched at its own pace, however fast time was running.
+        int speed = clock.Speed;
+        if (battlefield.Current is not null)
+        {
+            clock.Speed = 1;
+        }
+
+        double step = Math.Min(seconds, 0.1);
+        double minutes = clock.Advance(step);
+        life.Update(minutes);
+        board.Update(minutes);
+        battlefield.Update(step * clock.Speed);
+        progression.Check();
+        roadway.Update(step * Math.Min(clock.Speed, 3));
+        clock.Speed = speed;
+    }
+}

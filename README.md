@@ -1,0 +1,29 @@
+# Cult Manager
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Coverage](.github/badges/badge_linecoverage.svg)
+
+An isometric management game about a secret cult in a modern small town. Start as a man on a street corner with a stack of pamphlets; recruit followers, build a syndicate, wake something old and take the town over twenty stages. Built with Godot 4 and C# on [Markwardt.GodotServices](https://github.com/Markwardt-Labs/Godot-Services); third-party licenses are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## Requirements
+
+Windows or Linux (x64). To build from source: Godot 4.7.2 (.NET edition) on `PATH` as `godot`, and the .NET 10 SDK.
+
+## Installing
+
+Download the `.zip` for your platform from a release, extract it and run the executable inside. From source:
+
+```sh
+dotnet run --file Scripts/Run.cs
+```
+
+## Documentation
+
+| File | Covers |
+| --- | --- |
+| [Docs/Concept.md](Docs/Concept.md) | Game design |
+| [Docs/Usage.md](Docs/Usage.md) | Controls and how to play |
+| [Docs/Architecture.md](Docs/Architecture.md) | Design decisions |
+| [Docs/Api.md](Docs/Api.md) | How the interface drives the rules |
+| [Docs/Project.md](Docs/Project.md) | Scripts, publishing, workflows |
+| [Docs/Components/](Docs/Components) | Missions and town life |

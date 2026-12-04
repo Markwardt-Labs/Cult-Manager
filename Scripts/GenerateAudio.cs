@@ -1,0 +1,93 @@
+// Synthesizes every sound effect and the music loop into Assets/Audio.
+// Run from the repository root: dotnet run --file Scripts/GenerateAudio.cs
+using System.Runtime.CompilerServices;
+
+const int Rate = 22050;
+string output = Path.Combine(Path.GetDirectoryName(ScriptPath())!, "..", "Assets", "Audio");
+Directory.CreateDirectory(output);
+Random random = new(7);
+
+Save("Click", Render(0.06, t => Square(900, t) * Decay(t, 60) * 0.25));
+Save("Coin", Render(0.28, t => Sine(t < 0.07 ? 1318 : 1760, t) * Decay(t < 0.07 ? t : t - 0.07, 14) * 0.5));
+Save("Join", Render(0.7, t => Notes(t, 0.14, 392, 494, 587, 784) * 0.45));
+Save("Success", Render(0.6, t => Notes(t, 0.12, 523, 659, 784) * 0.45));
+Save("Failure", Render(0.6, t => Notes(t, 0.18, 311, 262, 196) * 0.5));
+Save("Siren", Render(1.4, t => Sine(700 + (200 * Math.Sin(t * Math.Tau * 1.6)), t) * Math.Min(1, (1.4 - t) * 4) * 0.25));
+Save("Spell", Render(1.1, t => (Sine(110 + (330 * t), t) + (0.6 * Sine(113 + (495 * t), t)) + (0.15 * Noise())) * Math.Sin(Math.Min(1, t / 1.1) * Math.PI) * 0.3));
+Save("Hit", Render(0.12, t => ((Noise() * 0.6) + Sine(90, t)) * Decay(t, 35) * 0.45));
+Save("Stage", Render(1.8, t => (Sine(196, t) + Sine(293.7, t) + Sine(392, t) + (0.5 * Sine(466, t))) * Math.Min(1, t * 8) * Decay(t, 1.8) * 0.22));
+
+// A slow drone with a few distant bell notes, every part periodic over the loop so it repeats without a seam.
+const double Length = 24;
+double[] bells = [220, 261.6, 207.7, 329.6, 246.9, 174.6];
+Save("Music", Render(Length, t =>
+{
+    double swell = 0.6 + (0.4 * Math.Sin(t / Length * Math.Tau * 3));
+    double drone = (Sine(55, t) * 0.5) + (Sine(82.5, t) * 0.3 * swell) + (Sine(110.25, t) * 0.15);
+    int index = (int)(t / 4);
+    double since = t - (index * 4);
+    double bell = (Sine(bells[index], since) + (0.4 * Sine(bells[index] * 2.76, since))) * Decay(since, 1.6) * Math.Min(1, since * 60) * 0.18;
+    return (drone * 0.55) + bell;
+}), loop: true);
+
+double[] Render(double seconds, Func<double, double> wave)
+    => [.. Enumerable.Range(0, (int)(seconds * Rate)).Select(i => wave((double)i / Rate))];
+
+double Sine(double frequency, double t)
+    => Math.Sin(t * frequency * Math.Tau);
+
+double Square(double frequency, double t)
+    => Sine(frequency, t) >= 0 ? 1 : -1;
+
+double Decay(double t, double speed)
+    => Math.Exp(-t * speed);
+
+double Noise()
+    => (random.NextDouble() * 2) - 1;
+
+double Notes(double t, double step, params double[] frequencies)
+{
+    int index = Math.Min(frequencies.Length - 1, (int)(t / step));
+    double since = t - (index * step);
+    return Sine(frequencies[index], since) * Decay(since, index == frequencies.Length - 1 ? 6 : 10) * Math.Min(1, since * 200);
+}
+
+void Save(string name, double[] samples, bool loop = false)
+{
+    using BinaryWriter writer = new(File.Create(Path.Combine(output, $"{name}.wav")));
+    int data = samples.Length * 2;
+    int sampler = loop ? 68 : 0;
+    writer.Write("RIFF"u8);
+    writer.Write(36 + data + sampler);
+    writer.Write("WAVEfmt "u8);
+    writer.Write(16);
+    writer.Write((short)1);
+    writer.Write((short)1);
+    writer.Write(Rate);
+    writer.Write(Rate * 2);
+    writer.Write((short)2);
+    writer.Write((short)16);
+    writer.Write("data"u8);
+    writer.Write(data);
+    foreach (double sample in samples)
+    {
+        writer.Write((short)(Math.Clamp(sample, -1, 1) * short.MaxValue));
+    }
+
+    if (loop)
+    {
+        // A sampler chunk with one forward loop over everything, which the importer reads.
+        writer.Write("smpl"u8);
+        writer.Write(60);
+        int[] header = [0, 0, 1_000_000_000 / Rate, 60, 0, 0, 0, 1, 0, 0, 0, 0, samples.Length - 1, 0, 0];
+        foreach (int value in header)
+        {
+            writer.Write(value);
+        }
+    }
+
+    Console.WriteLine($"{name}.wav");
+}
+
+static string ScriptPath([CallerFilePath] string path = "")
+    => path;
