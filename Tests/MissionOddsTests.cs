@@ -24,10 +24,10 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
     public void AnEmptyHouseIsEasierToRob()
     {
         int house = session.Town.First(SiteKind.House1).Id;
-        int empty = odds.Estimate(catalog.Get(MissionKind.Burglary), house, -1, [0]).Percent;
+        int empty = odds.Estimate(catalog.Get(MissionKind.Burglary), house, [0]).Percent;
         crowds.Setup(c => c.Inside(The<int>.IsAnyValue)).Returns(() => [new Person { Id = 1, Name = "R", Role = Role.Retiree, Home = house }]);
 
-        int occupied = odds.Estimate(catalog.Get(MissionKind.Burglary), house, -1, [0]).Percent;
+        int occupied = odds.Estimate(catalog.Get(MissionKind.Burglary), house, [0]).Percent;
 
         empty.ShouldBeGreaterThan(occupied);
     }
@@ -35,29 +35,29 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RainAndFogHelpThieves()
     {
-        int shop = session.Town.First(SiteKind.Supermarket).Id;
-        int dry = odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent;
-        int sermon = odds.Estimate(catalog.Get(MissionKind.Sermon), shop, -1, [0]).Percent;
+        int shop = session.Town.First(SiteKind.House1).Id;
+        int dry = odds.Estimate(catalog.Get(MissionKind.Burglary), shop, [0]).Percent;
+        int billboard = odds.Estimate(catalog.Get(MissionKind.RaiseBillboard), shop, [0]).Percent;
 
         weather.Now = Sky.Rain;
-        odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent.ShouldBe(dry + 8);
+        odds.Estimate(catalog.Get(MissionKind.Burglary), shop, [0]).Percent.ShouldBe(dry + 8);
         weather.Now = Sky.Fog;
-        odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent.ShouldBe(dry + 12);
-        odds.Estimate(catalog.Get(MissionKind.Sermon), shop, -1, [0]).Percent.ShouldBe(sermon);
+        odds.Estimate(catalog.Get(MissionKind.Burglary), shop, [0]).Percent.ShouldBe(dry + 12);
+        odds.Estimate(catalog.Get(MissionKind.RaiseBillboard), shop, [0]).Percent.ShouldBe(billboard);
     }
 
     [Test]
     public void CertainMissionsAreCertain()
-        => odds.Estimate(catalog.Get(MissionKind.Meeting), 0, -1, [0]).Percent.ShouldBe(100);
+        => odds.Estimate(catalog.Get(MissionKind.Meeting), 0, [0]).Percent.ShouldBe(100);
 
     [Test]
     public void TheNightHidesThieves()
     {
         int shop = session.Town.First(SiteKind.Supermarket).Id;
-        int day = odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent;
+        int day = odds.Estimate(catalog.Get(MissionKind.Burglary), shop, [0]).Percent;
         session.State.Minutes = 23 * 60;
 
-        int night = odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent;
+        int night = odds.Estimate(catalog.Get(MissionKind.Burglary), shop, [0]).Percent;
 
         night.ShouldBeGreaterThan(day);
     }

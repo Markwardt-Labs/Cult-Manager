@@ -69,7 +69,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
             {
                 column = 1 + ((int)(walked * 4.5f) % 4);
             }
-            else if (person.Mission != 0 && (person.IsFollower || person.IsProphet) && (int)((time * 1.6) + person.Id) % 2 == 0)
+            else if ((person.Mission != 0 || (person.Doing is not null && person.Activity == Activity.Mission)) && (person.IsFollower || person.IsProphet) && (int)((time * 1.6) + person.Id) % 2 == 0)
             {
                 column = 5;
             }

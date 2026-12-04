@@ -11,11 +11,6 @@ internal interface IMissionBoard
     event Action? Changed;
 
     /// <summary>
-    /// Gets how many townsfolk are ready for a rite, or 0 while none can be held.
-    /// </summary>
-    int RitesWaiting { get; }
-
-    /// <summary>
     /// Tells why no mission of a kind can be started now, whatever its target.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -27,9 +22,8 @@ internal interface IMissionBoard
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <param name="site">The target place, or -1.</param>
-    /// <param name="person">The target person, or -1.</param>
     /// <returns>The reason, or null.</returns>
-    string? TargetRefusal(MissionKind kind, int site, int person);
+    string? TargetRefusal(MissionKind kind, int site);
 
     /// <summary>
     /// Gets the places a mission can be aimed at now.
@@ -57,18 +51,16 @@ internal interface IMissionBoard
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <param name="site">The target place, or -1 to choose the nearest.</param>
-    /// <param name="person">The target person, or -1.</param>
     /// <returns>The reason, or null.</returns>
-    string? OrderRefusal(MissionKind kind, int site = -1, int person = -1);
+    string? OrderRefusal(MissionKind kind, int site = -1);
 
     /// <summary>
     /// Gives a one-click order to whoever is best placed.
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <param name="site">The target place, or -1 to choose the nearest.</param>
-    /// <param name="person">The target person, or -1.</param>
     /// <returns>Why it could not start, or null if it did.</returns>
-    string? Order(MissionKind kind, int site = -1, int person = -1);
+    string? Order(MissionKind kind, int site = -1);
 
     /// <summary>
     /// Tells why chosen followers cannot be led to the offering now.
@@ -126,11 +118,9 @@ internal interface IMissionBoard
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <param name="site">The target place, or -1.</param>
-    /// <param name="person">The target person, or -1.</param>
     /// <param name="members">The team.</param>
-    /// <param name="standing">Whether it is a standing duty, taken up without an order.</param>
     /// <returns>Why it could not start, or null if it did.</returns>
-    string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing = false);
+    string? Launch(MissionKind kind, int site, IReadOnlyList<int> members);
 
     /// <summary>
     /// Calls a team back, abandoning their mission.
@@ -149,8 +139,6 @@ internal interface IMissionBoard
 internal sealed class MissionBoard : IMissionBoard
 {
     private readonly double patience = 480;
-    private readonly double breather = 120;
-    private readonly double calledBack = 180;
     private readonly IGameSession session;
     private readonly IMissionCatalog catalog;
     private readonly IMissionOdds odds;
@@ -164,7 +152,6 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly IRecruiting recruiting;
     private readonly IHoldings holdings;
     private readonly IDarkArts arts;
-    private readonly INeeds needs;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MissionBoard"/> class.
@@ -182,8 +169,7 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="recruiting">Winning people.</param>
     /// <param name="holdings">What the cult controls.</param>
     /// <param name="arts">The dark magic.</param>
-    /// <param name="needs">What people lack.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, INeeds needs)
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts)
     {
         this.session = session;
         this.catalog = catalog;
@@ -198,7 +184,6 @@ internal sealed class MissionBoard : IMissionBoard
         this.recruiting = recruiting;
         this.holdings = holdings;
         this.arts = arts;
-        this.needs = needs;
         battlefield.Ended += Fought;
     }
 
@@ -206,14 +191,8 @@ internal sealed class MissionBoard : IMissionBoard
     public event Action? Changed;
 
     /// <inheritdoc />
-    public int RitesWaiting
-        => Refusal(MissionKind.Ritual) is null && Volunteer(MissionKind.Ritual) >= 0
-            ? session.State.People.Count(person => person.Known && !person.IsFollower && TargetRefusal(MissionKind.Ritual, -1, person.Id) is null)
-            : 0;
-
-    /// <inheritdoc />
     public int Cost(MissionKind kind)
-        => kind is MissionKind.GiftCoffee or MissionKind.GiftMeal && holdings.Controls(SiteKind.Diner) ? 0 : catalog.Get(kind).Money;
+        => catalog.Get(kind).Money;
 
     /// <inheritdoc />
     public int Expected(MissionKind kind, int members)
@@ -238,11 +217,6 @@ internal sealed class MissionBoard : IMissionBoard
         if (cult.Supplies < definition.Supplies)
         {
             return $"Needs {definition.Supplies} supplies.";
-        }
-
-        if (cult.Pamphlets < definition.Pamphlets)
-        {
-            return $"Needs {definition.Pamphlets} pamphlets.";
         }
 
         if (cult.Essence < definition.Essence)
@@ -305,14 +279,9 @@ internal sealed class MissionBoard : IMissionBoard
     }
 
     /// <inheritdoc />
-    public string? TargetRefusal(MissionKind kind, int site, int person)
+    public string? TargetRefusal(MissionKind kind, int site)
     {
         MissionDefinition definition = catalog.Get(kind);
-        if (definition.ForPerson)
-        {
-            return PersonRefusal(kind, person);
-        }
-
         GameState state = session.State;
         CultState cult = state.Cult;
         if (site < 0 || !Fits(definition, session.Town.Sites[site]))
@@ -328,7 +297,6 @@ internal sealed class MissionBoard : IMissionBoard
 
         return kind switch
         {
-            MissionKind.Print when place.Kind != SiteKind.PrintShop && !cult.Upgrades.Contains(Upgrade.PrintingPress) => "Your home has no press.",
             MissionKind.Racket when cult.Protected.Contains(site) || state.Controlled.Contains(site) => "They already answer to you.",
             MissionKind.RaiseBillboard when cult.Billboards.Contains(site) => "Already carries your message.",
             _ => null,
@@ -337,7 +305,7 @@ internal sealed class MissionBoard : IMissionBoard
 
     /// <inheritdoc />
     public IReadOnlyList<Site> Targets(MissionKind kind)
-        => [.. session.Town.Sites.Where(site => Fits(catalog.Get(kind), site) && TargetRefusal(kind, site.Id, -1) is null)];
+        => [.. session.Town.Sites.Where(site => Fits(catalog.Get(kind), site) && TargetRefusal(kind, site.Id) is null)];
 
     /// <inheritdoc />
     public IReadOnlyList<int> Suggest(MissionKind kind)
@@ -373,9 +341,8 @@ internal sealed class MissionBoard : IMissionBoard
     {
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
-        // Errands go to followers, leaving the prophet free to win people; winning people goes to them first.
-        // Printing is filed under recruiting, but anyone can mind a press.
-        bool errand = definition.Group != MissionGroup.Recruiting || kind == MissionKind.Print;
+        // Errands go to followers, leaving the prophet free; winning people goes to the prophet first.
+        bool errand = definition.Group != MissionGroup.Recruiting;
         return state.People
             .Where(flock.Free)
             .Where(person => definition.Leader switch
@@ -384,8 +351,8 @@ internal sealed class MissionBoard : IMissionBoard
                 Leader.Trusted => Trusted(person),
                 _ => true,
             })
-            .OrderBy(person => person.IsProphet == errand)
-            .ThenBy(person => person.Duty is not null)
+            .OrderBy(person => person.Doing is not null)
+            .ThenBy(person => person.IsProphet == errand)
             .ThenByDescending(person => person.Level(definition.Skill))
             .Select(person => person.Id)
             .DefaultIfEmpty(-1)
@@ -393,45 +360,37 @@ internal sealed class MissionBoard : IMissionBoard
     }
 
     /// <inheritdoc />
-    public string? OrderRefusal(MissionKind kind, int site = -1, int person = -1)
+    public string? OrderRefusal(MissionKind kind, int site = -1)
     {
         if (Refusal(kind) is string refusal)
         {
             return refusal;
         }
 
-        int volunteer = Volunteer(kind);
-        if (volunteer < 0)
+        if (Volunteer(kind) < 0)
         {
             return "Nobody is free.";
         }
 
-        MissionDefinition definition = catalog.Get(kind);
-        if (definition.ForPerson)
-        {
-            return PersonRefusal(kind, person);
-        }
-
-        return site >= 0 ? TargetRefusal(kind, site, -1) : Targets(kind).Count == 0 ? "There is nowhere to do it." : null;
+        return site >= 0 ? TargetRefusal(kind, site) : Targets(kind).Count == 0 ? "There is nowhere to do it." : null;
     }
 
     /// <inheritdoc />
-    public string? Order(MissionKind kind, int site = -1, int person = -1)
+    public string? Order(MissionKind kind, int site = -1)
     {
-        if (OrderRefusal(kind, site, person) is string refusal)
+        if (OrderRefusal(kind, site) is string refusal)
         {
             return refusal;
         }
 
         int volunteer = Volunteer(kind);
-        MissionDefinition definition = catalog.Get(kind);
-        if (!definition.ForPerson && site < 0)
+        if (site < 0)
         {
             Vector2 from = session.State.People[volunteer].Position;
             site = Targets(kind).MinBy(target => target.Entrance.Center.DistanceSquaredTo(from))!.Id;
         }
 
-        return Launch(kind, site, person, [volunteer]);
+        return Launch(kind, site, [volunteer]);
     }
 
     /// <inheritdoc />
@@ -448,7 +407,7 @@ internal sealed class MissionBoard : IMissionBoard
             return refusal;
         }
 
-        Mission mission = Begin(MissionKind.Offering, Home.Id, -1, [0]);
+        Mission mission = Begin(MissionKind.Offering, Home.Id, [0]);
         mission.Guests = [.. victims];
         Summon(mission);
         signals.Play(Cue.Click);
@@ -467,7 +426,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         MissionDefinition definition = catalog.Get(kind);
         int site = last.AtHome ? Home.Id : last.Site;
-        if (TargetRefusal(kind, site, -1) is not null)
+        if (TargetRefusal(kind, site) is not null)
         {
             // The nearest place that will still do.
             Vector2 from = session.Town.Sites[site].Center;
@@ -503,26 +462,21 @@ internal sealed class MissionBoard : IMissionBoard
 
     /// <inheritdoc />
     public string? RepeatRefusal(MissionKind kind)
-        => Refusal(kind) ?? (Next(kind) is Outing next ? TargetRefusal(kind, next.Site, -1) ?? TeamRefusal(catalog.Get(kind), next.Members) : "There is nowhere to do it.");
+        => Refusal(kind) ?? (Next(kind) is Outing next ? TargetRefusal(kind, next.Site) ?? TeamRefusal(catalog.Get(kind), next.Members) : "There is nowhere to do it.");
 
     /// <inheritdoc />
     public string? Repeat(MissionKind kind)
-        => RepeatRefusal(kind) ?? (Next(kind) is Outing next ? Send(kind, next.Site, -1, next.Members, false, false) : null);
+        => RepeatRefusal(kind) ?? (Next(kind) is Outing next ? Send(kind, next.Site, next.Members, false) : null);
 
     /// <inheritdoc />
-    public string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing = false)
-        => Send(kind, site, person, members, standing, !standing);
+    public string? Launch(MissionKind kind, int site, IReadOnlyList<int> members)
+        => Send(kind, site, members, true);
 
-    private string? Send(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing, bool remember)
+    private string? Send(MissionKind kind, int site, IReadOnlyList<int> members, bool remember)
     {
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
-        if (definition.Visits)
-        {
-            site = Home.Id;
-        }
-
-        if ((Refusal(kind) ?? TargetRefusal(kind, site, person)) is string refusal)
+        if ((Refusal(kind) ?? TargetRefusal(kind, site)) is string refusal)
         {
             return refusal;
         }
@@ -536,7 +490,6 @@ internal sealed class MissionBoard : IMissionBoard
         CultState cult = state.Cult;
         cult.Money -= Cost(kind);
         cult.Supplies -= definition.Supplies;
-        cult.Pamphlets -= definition.Pamphlets;
         cult.Essence -= definition.Essence;
         switch (kind)
         {
@@ -553,35 +506,25 @@ internal sealed class MissionBoard : IMissionBoard
                 break;
         }
 
-        Mission mission = Begin(kind, definition.AtPerson ? -1 : site, definition.ForPerson ? person : -1, team);
-        mission.Standing = standing;
+        Mission mission = Begin(kind, site, team);
         // Only what was planned by hand is worth remembering; the rest is one click already.
-        if (remember && !definition.Direct && !definition.ForPerson)
+        if (remember && !definition.Direct)
         {
             state.Outings[kind] = new() { Site = site, Members = [.. team], AtHome = definition.AtHome && site == Home.Id };
         }
 
-        if (definition.Visits)
-        {
-            mission.Guests = [person];
-            Summon(mission);
-        }
-        else if (kind is MissionKind.Meeting or MissionKind.Rally or MissionKind.Vigil)
+        if (kind is MissionKind.Meeting or MissionKind.Rally or MissionKind.Vigil)
         {
             Invite(mission);
         }
 
-        if (!standing)
-        {
-            signals.Play(Cue.Click);
-        }
-
+        signals.Play(Cue.Click);
         Changed?.Invoke();
         return null;
     }
 
     private IEnumerable<Person> Ranked(MissionDefinition definition)
-        => session.State.Followers.Where(flock.Free).OrderByDescending(person => person.Level(definition.Skill)).ThenByDescending(person => person.Loyalty);
+        => session.State.Followers.Where(flock.Free).OrderByDescending(person => person.Doing is null).ThenByDescending(person => person.Level(definition.Skill)).ThenByDescending(person => person.Loyalty);
 
     private string? TeamRefusal(MissionDefinition definition, IReadOnlyList<int> team)
     {
@@ -601,8 +544,6 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
-        // Somebody called back from a duty stays within reach for a while.
-        Rest(mission, calledBack);
         Abandon(mission);
     }
 
@@ -633,8 +574,7 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         // Nobody is given up who has already walked away.
-        if (mission.Members.Count == 0 || (definition.AtPerson && state.People[mission.Target].IsFollower)
-            || (mission.Kind == MissionKind.Offering && mission.Guests.Any(id => !state.People[id].IsFollower)))
+        if (mission.Members.Count == 0 || (mission.Kind == MissionKind.Offering && mission.Guests.Any(id => !state.People[id].IsFollower)))
         {
             Abandon(mission);
             return;
@@ -655,45 +595,24 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
-        Finish(mission, dice.Chance(odds.Estimate(definition, mission.Site, mission.Target, mission.Members).Percent / 100.0));
+        Finish(mission, dice.Chance(odds.Estimate(definition, mission.Site, mission.Members).Percent / 100.0));
     }
 
     private void Gather(Mission mission, MissionDefinition definition)
     {
         GameState state = session.State;
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
-        bool ready;
-        if (definition.AtPerson)
+        // Anyone who set out before a save was loaded must be sent again.
+        foreach (Person member in team.Where(member => member.Goal != mission.Site))
         {
-            Person target = state.People[mission.Target];
-            ready = team.All(member => (member.At >= 0 && member.At == target.At) || member.Position.DistanceTo(target.Position) <= 2.5f);
-            // Somebody who has wandered well away from where a member is heading is headed for afresh.
-            foreach (Person member in team.Where(member => !ready && (!member.IsMoving || member.Path.Last().Center.DistanceTo(target.Position) > 3f)))
-            {
-                Approach(member, target);
-            }
-
-            if (ready)
-            {
-                target.Mission = mission.Id;
-                target.Path.Clear();
-                signals.Show(target, Bubble.Question);
-            }
+            life.Send(member, mission.Site, Activity.Mission);
         }
-        else
-        {
-            // Anyone who set out before a save was loaded must be sent again.
-            foreach (Person member in team.Where(member => member.Goal != mission.Site))
-            {
-                life.Send(member, mission.Site, Activity.Mission);
-            }
 
-            Escort(mission);
+        Escort(mission);
 
-            // A rally starts without the stragglers; anything held at home waits for those expected.
-            ready = team.All(member => !member.IsMoving && member.At == mission.Site)
-                && (mission.Kind == MissionKind.Rally || mission.Guests.All(id => !state.People[id].IsMoving && state.People[id].At == mission.Site));
-        }
+        // A rally starts without the stragglers; anything held at home waits for those expected.
+        bool ready = team.All(member => !member.IsMoving && member.At == mission.Site)
+            && (mission.Kind == MissionKind.Rally || mission.Guests.All(id => !state.People[id].IsMoving && state.People[id].At == mission.Site));
 
         if (!ready && mission.Elapsed < patience)
         {
@@ -701,7 +620,7 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         // After waiting long enough, whatever the team can do without the late arrivals goes ahead.
-        if (!ready && (definition.ForPerson || !team.All(member => member.At == mission.Site)))
+        if (!ready && !team.All(member => member.At == mission.Site))
         {
             Abandon(mission);
             return;
@@ -740,10 +659,8 @@ internal sealed class MissionBoard : IMissionBoard
 
         signals.Show(member, mission.Kind switch
         {
-            MissionKind.Pamphlets => Bubble.Pamphlet,
-            MissionKind.Beg or MissionKind.BakeSale or MissionKind.OddJobs => Bubble.Money,
-            MissionKind.Sermon or MissionKind.Rally or MissionKind.Talk or MissionKind.Chat => Bubble.Exclaim,
-            MissionKind.GiftCoffee or MissionKind.GiftMeal or MissionKind.GiftPresent or MissionKind.GiftLavish => Bubble.Heart,
+            MissionKind.Collection => Bubble.Money,
+            MissionKind.Rally or MissionKind.Meeting => Bubble.Exclaim,
             _ => Bubble.Eye,
         });
         if (mission.Kind is MissionKind.MidnightRite or MissionKind.FinalRite)
@@ -757,18 +674,6 @@ internal sealed class MissionBoard : IMissionBoard
         foreach (Person guest in mission.Guests.Select(id => session.State.People[id]).Where(guest => guest.Mission == mission.Id && guest.Goal != mission.Site))
         {
             life.Send(guest, mission.Site, Activity.Gathering);
-        }
-    }
-
-    private void Approach(Person member, Person target)
-    {
-        if (target.At >= 0 && !target.IsMoving && !session.Town.Sites[target.At].Type.Outdoor)
-        {
-            life.Send(member, target.At, Activity.Mission);
-        }
-        else
-        {
-            life.Send(member, GridCell.At(target.Position), Activity.Mission);
         }
     }
 
@@ -801,8 +706,7 @@ internal sealed class MissionBoard : IMissionBoard
     {
         GameState state = session.State;
         IEnumerable<Person> open = state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Mission == 0
-            && person.Activity is not (Activity.Sleeping or Activity.Jailed or Activity.Recovering) && recruiting.Reluctance(person) is null
-            && !state.Missions.Any(mission => mission.Target == person.Id));
+            && person.Activity is not (Activity.Sleeping or Activity.Jailed or Activity.Recovering) && !person.Attending && recruiting.Reluctance(person) is null);
         return kind switch
         {
             MissionKind.Vigil => open.Where(person => person.Confidence >= recruiting.Trust && person.NextRitual <= state.Minutes),
@@ -820,97 +724,20 @@ internal sealed class MissionBoard : IMissionBoard
         }
     }
 
-    private Mission Begin(MissionKind kind, int site, int person, List<int> team)
+    private Mission Begin(MissionKind kind, int site, List<int> team)
     {
-        MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
-        Mission mission = new() { Id = state.NextMission++, Kind = kind, Site = site, Target = person, Members = team };
+        Mission mission = new() { Id = state.NextMission++, Kind = kind, Site = site, Members = team };
         state.Missions.Add(mission);
         foreach (int id in team)
         {
             Person member = state.People[id];
             member.Mission = mission.Id;
             Robe(member, true);
-            if (definition.AtPerson)
-            {
-                Approach(member, state.People[person]);
-            }
-            else
-            {
-                life.Send(member, site, Activity.Mission);
-            }
+            life.Send(member, site, Activity.Mission);
         }
 
         return mission;
-    }
-
-    private string? PersonRefusal(MissionKind kind, int person)
-    {
-        if (person < 0)
-        {
-            return "Click a person in town.";
-        }
-
-        GameState state = session.State;
-        Person target = state.People[person];
-        if (target.IsProphet || target.IsFollower)
-        {
-            return "Already yours.";
-        }
-
-        if (target.Gone || target.JailedUntil > state.Minutes || target.Mission != 0 || state.Missions.Any(mission => mission.Target == person))
-        {
-            return "They are occupied just now.";
-        }
-
-        if (kind == MissionKind.Talk)
-        {
-            return target.Known ? "You know them already." : null;
-        }
-
-        if (!target.Known)
-        {
-            return "Talk to them first.";
-        }
-
-        string? reluctance = recruiting.Reluctance(target);
-        if (kind == MissionKind.Ritual)
-        {
-            if (reluctance is not null)
-            {
-                return reluctance;
-            }
-
-            if (target.Confidence < recruiting.Trust)
-            {
-                return $"They must trust you more ({(int)target.Confidence} of {recruiting.Trust}).";
-            }
-
-            if (flock.Count >= flock.Capacity)
-            {
-                return "No room for another. Find a bigger home, or cast somebody out.";
-            }
-
-            return target.NextRitual > state.Minutes ? Wait(target.NextRitual) : null;
-        }
-
-        if (reluctance is not null && target.Confidence >= 30)
-        {
-            return reluctance;
-        }
-
-        if (kind == MissionKind.Chat)
-        {
-            return target.Confidence >= needs.Chatter(target) ? "Chatting will take you no further. Bring a gift." : target.NextChat > state.Minutes ? Wait(target.NextChat) : null;
-        }
-
-        return target.Confidence >= 100 ? "They already trust you completely." : target.NextGift > state.Minutes ? Wait(target.NextGift) : null;
-    }
-
-    private string Wait(double until)
-    {
-        double hours = Math.Max(1, Math.Ceiling((until - session.State.Minutes) / 60));
-        return $"Give them {hours:0} more {(hours <= 1 ? "hour" : "hours")}.";
     }
 
     private Site Home => session.Town.Base(session.State.Cult.SanctumLevel);
@@ -935,12 +762,8 @@ internal sealed class MissionBoard : IMissionBoard
     private void Finish(Mission mission, bool success)
     {
         outcomes.Apply(mission, success);
-        Rest(mission, breather);
         Release(mission);
-        if (!mission.Standing)
-        {
-            signals.Complete();
-        }
+        signals.Complete();
         Changed?.Invoke();
     }
 
@@ -966,34 +789,15 @@ internal sealed class MissionBoard : IMissionBoard
         Changed?.Invoke();
     }
 
-    private void Rest(Mission mission, double minutes)
-    {
-        if (!mission.Standing)
-        {
-            return;
-        }
-
-        foreach (int id in mission.Members)
-        {
-            session.State.People[id].DutyResumes = session.State.Minutes + minutes;
-        }
-    }
-
     private void Release(Mission mission)
     {
         GameState state = session.State;
-        IEnumerable<int> everyone = mission.Members.Concat(mission.Guests);
-        if (mission.Target >= 0)
-        {
-            everyone = everyone.Append(mission.Target);
-        }
-
-        foreach (Person person in everyone.Select(id => state.People[id]).Where(person => person.Mission == mission.Id))
+        foreach (Person person in mission.Members.Concat(mission.Guests).Select(id => state.People[id]).Where(person => person.Mission == mission.Id))
         {
             person.Mission = 0;
             person.Activity = Activity.Waiting;
             Robe(person, false);
-            // Townsfolk pick their day back up; the prophet stays where they were left.
+            // Townsfolk pick their day back up; the prophet stays where they were left, and duties find their own way.
             if (!person.IsProphet)
             {
                 person.Goal = person.At >= 0 && !person.IsMoving ? person.At : -1;

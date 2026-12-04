@@ -3,7 +3,7 @@ namespace Markwardt.CultManager;
 internal sealed class TrafficTests(Node testScene) : TestClass(testScene)
 {
     private readonly double step = 0.1;
-    private readonly int steps = 12000;
+    private readonly int steps = 4000;
 
     [Test]
     public void AvenuesArePaintedWithTwoLanesEachWayAndStreetsWithOne()

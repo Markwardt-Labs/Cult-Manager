@@ -17,7 +17,7 @@ internal enum Feature
     /// <summary>Somewhere to live, and moving up from it.</summary>
     Home,
 
-    /// <summary>The list of followers, who can now be sent on errands.</summary>
+    /// <summary>The list of followers.</summary>
     Followers,
 
     /// <summary>The journal and the nightly accounts.</summary>
@@ -38,7 +38,7 @@ internal enum Feature
     /// <summary>Supplies, which followers also eat.</summary>
     Supplies,
 
-    /// <summary>Work that followers take up by themselves.</summary>
+    /// <summary>The panel of duties followers can be kept at.</summary>
     Duties,
 
     /// <summary>Police attention.</summary>

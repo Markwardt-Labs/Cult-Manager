@@ -25,7 +25,8 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed]);
         rig.Cult.Money.ShouldBe(0);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Park).Id);
-        new MissionCatalog().All.Where(mission => mission.Stage <= 1).Select(mission => mission.Kind).ShouldBe([MissionKind.Beg]);
+        new MissionCatalog().All.Where(mission => mission.Stage <= 1).ShouldBeEmpty();
+        rig.Get<IDuties>().Offered.ShouldBe([DutyKind.Beg]);
     }
 
     [Test]
@@ -33,31 +34,12 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         => new MissionCatalog().All.Select(mission => mission.Kind).ShouldBe(Enum.GetValues<MissionKind>(), ignoreOrder: true);
 
     [Test]
-    public void BeggingBringsInMoney()
+    public void EveryDutyAndApproachIsDefined()
     {
-        GameRig rig = new();
+        DutyCatalog catalog = new();
 
-        rig.Get<IMissionBoard>().Order(MissionKind.Beg).ShouldBeNull();
-        rig.Run(600);
-
-        rig.Cult.Count(Counter.Begs).ShouldBe(1);
-        rig.Cult.Money.ShouldBeGreaterThan(0);
-        rig.State.Prophet.Mission.ShouldBe(0);
-    }
-
-    [Test]
-    public void TalkingLearnsWhoSomebodyIs()
-    {
-        GameRig rig = new();
-        rig.Cult.Stage = 2;
-        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
-
-        rig.Get<IMissionBoard>().Order(MissionKind.Talk, -1, drifter.Id).ShouldBeNull();
-        rig.Run(900);
-
-        drifter.Known.ShouldBeTrue();
-        drifter.Confidence.ShouldBeGreaterThan(0);
-        rig.Cult.Count(Counter.Talks).ShouldBe(1);
+        catalog.All.Select(duty => duty.Kind).ShouldBe(Enum.GetValues<DutyKind>(), ignoreOrder: true);
+        Enum.GetValues<Approach>().Select(approach => catalog.Get(approach).Approach).ShouldBe(Enum.GetValues<Approach>());
     }
 
     [Test]
@@ -105,30 +87,27 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LaunchingPaysTheCostAndBusiesTheTeam()
     {
-        GameRig rig = Pamphleteer();
+        GameRig rig = Gatherer();
         IMissionBoard board = rig.Get<IMissionBoard>();
+        Site home = rig.Get<IHeadquarters>().Base;
 
-        string? refusal = board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+        string? refusal = board.Launch(MissionKind.Meeting, home.Id, [0]);
 
         refusal.ShouldBeNull();
-        rig.Cult.Pamphlets.ShouldBe(10);
+        rig.Cult.Supplies.ShouldBe(18);
         rig.State.Prophet.Mission.ShouldNotBe(0);
-        board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.Park).Id, -1, [0]).ShouldNotBeNull();
+        board.Launch(MissionKind.Meeting, home.Id, [0]).ShouldNotBeNull();
     }
 
     [Test]
-    public void LaterMissionsAreNotYetLearned()
-        => new GameRig().Get<IMissionBoard>().Refusal(MissionKind.BankJob).ShouldNotBeNull();
-
-    [Test]
-    public void APamphletRunFinishesAndCounts()
+    public void AMeetingFinishesAndCounts()
     {
-        GameRig rig = Pamphleteer();
-        rig.Get<IMissionBoard>().Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+        GameRig rig = Gatherer();
+        rig.Get<IMissionBoard>().Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
 
         rig.Run(900);
 
-        rig.Cult.Count(Counter.PamphletRuns).ShouldBe(1);
+        rig.Cult.Count(Counter.Meetings).ShouldBe(1);
         rig.State.Missions.ShouldBeEmpty();
         rig.State.Prophet.Mission.ShouldBe(0);
     }
@@ -136,9 +115,9 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RecallingFreesTheTeam()
     {
-        GameRig rig = Pamphleteer();
+        GameRig rig = Gatherer();
         IMissionBoard board = rig.Get<IMissionBoard>();
-        board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
 
         board.Recall(rig.State.Missions[0]);
 
@@ -215,18 +194,27 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
 
         rig.Run(300);
         int atWork = rig.State.People.Count(person => person.Work >= 0 && person.Goal == person.Work);
-        rig.Run((1440 * 2) + (3 * 60) - rig.State.Minutes);
+        rig.Run(1440 + (3 * 60) - rig.State.Minutes);
         int atHome = rig.State.People.Count(person => !person.IsProphet && person.Goal == person.Home);
 
         atWork.ShouldBeGreaterThan(30);
         atHome.ShouldBeGreaterThan(rig.State.People.Count * 3 / 4);
     }
 
-    private GameRig Pamphleteer()
+    // Six in the evening with an acquaintance to invite.
+    private GameRig Gatherer()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 7;
-        rig.Cult.Pamphlets = 20;
+        rig.Cult.Stage = 8;
+        rig.Cult.SanctumLevel = 2;
+        rig.Cult.Money = 100;
+        rig.Cult.Supplies = 20;
+        rig.State.Minutes = 18 * 60;
+        rig.State.NextHappening = 1e12;
+        Person acquaintance = rig.State.People.First(person => person.Role == Role.Retiree);
+        acquaintance.Known = true;
+        acquaintance.Confidence = 20;
+        acquaintance.Activity = Activity.Relaxing;
         return rig;
     }
 }

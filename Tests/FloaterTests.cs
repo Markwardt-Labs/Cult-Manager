@@ -17,27 +17,26 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TrustWonRisesFromWhoeverGaveIt()
+    public void TrustWonRisesFromWhoeverIsBeingWonNowAndThen()
     {
-        Apply(MissionKind.GiftMeal, [0], drifter.Id);
+        rig.Cult.Stage = 3;
+        Person prophet = rig.State.Prophet;
+        rig.Get<IDuties>().Assign(prophet, DutyKind.Befriend, drifter.Id);
+        drifter.Path.Clear();
+        prophet.Position = drifter.Position;
+        prophet.At = drifter.At;
 
-        floated.ShouldContain(floater => floater.Over == drifter && floater.Words == $"+{(int)Math.Round(drifter.Confidence)} trust");
+        rig.Get<IDutyWork>().Update(60);
+
+        floated.ShouldContain(floater => floater.Over == drifter && floater.Words.EndsWith(" trust"));
     }
 
     [Test]
     public void MoneyBroughtInRisesFromWhoeverWentForIt()
     {
-        Apply(MissionKind.Beg, [0], -1);
+        Apply(MissionKind.Smuggling, [0]);
 
         floated.ShouldContain(floater => floater.Over.IsProphet && floater.Words == $"+${rig.Cult.Money}" && floater.Tone == Tone.Good);
-    }
-
-    [Test]
-    public void AStandingDutyStaysQuiet()
-    {
-        rig.Get<IMissionOutcomes>().Apply(new Mission { Id = 1, Kind = MissionKind.Beg, Site = 0, Members = [0], Standing = true }, true);
-
-        floated.ShouldBeEmpty();
     }
 
     [Test]
@@ -49,6 +48,6 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
         floated.Select(floater => floater.Words).ShouldBe(["Joined!", "Arrested"]);
     }
 
-    private void Apply(MissionKind kind, List<int> members, int target)
-        => rig.Get<IMissionOutcomes>().Apply(new Mission { Id = 1, Kind = kind, Site = target < 0 ? 0 : -1, Target = target, Members = members }, true);
+    private void Apply(MissionKind kind, List<int> members)
+        => rig.Get<IMissionOutcomes>().Apply(new Mission { Id = 1, Kind = kind, Site = 0, Members = members }, true);
 }

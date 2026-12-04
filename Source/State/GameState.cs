@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal sealed class GameState
 {
     /// <summary>Gets or sets the version of the save format.</summary>
-    public int Version { get; set; } = 2;
+    public int Version { get; set; } = 3;
 
     /// <summary>Gets or sets the seed the town was built from.</summary>
     public int Seed { get; set; }
@@ -47,7 +47,7 @@ internal sealed class GameState
     /// <summary>Gets or sets the last few things that happened, oldest first, so that they do not come round at once.</summary>
     public List<HappeningKind> RecentHappenings { get; set; } = [];
 
-    /// <summary>Gets or sets what standing duties have brought in since the last report.</summary>
+    /// <summary>Gets or sets what duties have brought in since the last report.</summary>
     public DutyTake DutyTake { get; set; } = new();
 
     /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>

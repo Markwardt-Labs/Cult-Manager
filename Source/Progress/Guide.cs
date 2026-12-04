@@ -27,7 +27,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
         Vector2 from = session.State.Prophet.Position;
         return session.State.People
             .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && crowds.Visible(person) && recruiting.Reluctance(person) is null
-                && !session.State.Missions.Any(mission => mission.Target == person.Id))
+                && !session.State.People.Any(other => other.Subject == person.Id))
             .MinBy(person => person.Position.DistanceSquaredTo(from));
     }
 
@@ -38,7 +38,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
         attention.Close();
         if (lead.Plan is MissionKind mission)
         {
-            attention.Prepare(mission, -1, -1, board.Suggest(mission));
+            attention.Prepare(mission, -1, board.Suggest(mission));
         }
         else if (Sought(lead) is Person person)
         {

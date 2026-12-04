@@ -7,20 +7,20 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IMissionCatalog catalog, IDailyRound daily) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily) : IFlockPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Duty}{person.Loyalty < flock.Shaky}"))}|{duties.Offered.Count}|{daily.Spirits().Change}";
+        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, duties.Words(person))}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}"))}|{duties.Idle}|{daily.Spirits().Change}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
         into.Heading($"The Faithful: {flock.Count} of {flock.Capacity}");
-        into.Text("Followers keep their jobs and pay tithes each night. The idle ones run your errands.", "Faint");
+        into.Text("Followers keep their jobs and pay tithes each night, and keep at whatever duty you give them.", "Faint");
         if (flock.Count >= flock.Capacity)
         {
             into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
@@ -60,10 +60,10 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
                 words.Text(string.Join(", ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
             }
 
-            words.Text(person.Status(session.State.Minutes), "Faint");
-            if (person.Duty is MissionKind duty)
+            Label doing = words.Text(person.Status(session.State.Minutes, duties.Words(person)), "Faint");
+            if (person.Doing is not null)
             {
-                words.Text($"Duty: {catalog.Get(duty).Name}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+                doing.AddThemeColorOverride("font_color", Palette.Gold);
             }
 
             row.Action("Find", () =>
@@ -76,24 +76,14 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
 
     private void Orders(VBoxContainer into)
     {
-        if (duties.Offered.Count == 0 || !session.State.Followers.Any())
+        if (!unlocks.Has(Feature.Duties) || !session.State.Followers.Any())
         {
             return;
         }
 
         VBoxContainer card = into.Card();
-        int idle = session.State.Followers.Count(person => person.Duty is null);
-        card.Text(idle == 0 ? "Everyone has a standing duty." : $"Give those with no duty ({idle}):");
-        GridContainer choices = new() { Columns = 2 };
-        card.AddChild(choices);
-        foreach (MissionKind kind in duties.Offered)
-        {
-            MissionKind duty = kind;
-            Button button = choices.Action(catalog.Get(kind).Name, () => duties.AssignRest(duty), idle == 0 ? "Everyone has a duty." : null, catalog.Get(kind).Description);
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
-
-        card.Action("Stand everyone down", duties.StandDown, idle == session.State.Followers.Count() ? "Nobody has a duty." : null);
+        card.Text(duties.Idle == 0 ? "Every follower has a duty." : $"Followers with no duty: {duties.Idle}.");
+        card.Action("Open duties", () => attention.Toggle(PageKind.Duties));
     }
 
     private IEnumerable<Person> Members()

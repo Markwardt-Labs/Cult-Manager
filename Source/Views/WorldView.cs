@@ -23,6 +23,10 @@ internal sealed partial class WorldView : TextureRect
     private int follow = -1;
     private bool dragging;
 
+    /// <summary>Gets what everybody is kept at.</summary>
+    [Inject]
+    public required IDuties Duties { get; init; }
+
     /// <summary>Gets the assets.</summary>
     [Inject]
     public required IShelf Shelf { get; init; }
@@ -317,10 +321,16 @@ internal sealed partial class WorldView : TextureRect
             Signals.Play(Cue.Failure);
             string why = prophet.JailedUntil > Session.State.Minutes ? "You are in jail."
                 : prophet.HurtUntil > Session.State.Minutes ? "You are laid up."
-                : prophet.Mission != 0 ? "You are busy with an errand."
+                : prophet.Mission != 0 ? "You are away on a mission."
                 : "You are in a fight.";
             Signals.Say(why);
             return;
+        }
+
+        // Walking off is leaving off.
+        if (prophet.Doing is not null)
+        {
+            Duties.Stop(prophet);
         }
 
         int site = scenery.Pick(point);

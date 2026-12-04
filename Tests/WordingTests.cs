@@ -21,19 +21,16 @@ internal sealed class WordingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void WhatIsFoundInTheTrashReadsAsASentence()
+    public void TheDaysDutiesReadAsASentence()
     {
         GameRig rig = new();
         rig.Cult.Stage = 8;
-        int written = rig.State.Journal.Count;
+        rig.State.DutyTake.Money = 4;
+        rig.State.DutyTake.Supplies = 1;
 
-        rig.Get<IMissionBoard>().Order(MissionKind.Dig).ShouldBeNull();
-        rig.Run(180);
+        rig.Get<IDuties>().Hour(22);
 
-        string report = rig.State.Journal.Skip(written).First(entry => entry.Text.Contains('$')).Text;
-        report.ShouldContain(" and ");
-        report.ShouldNotContain(". and");
-        report.ShouldNotContain("1 supplies");
+        rig.State.Journal[^1].Text.ShouldBe("The day's duties brought $4, 1 supply.");
     }
 
     private double Under(GameRig rig, Sky sky)

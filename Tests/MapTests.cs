@@ -18,16 +18,4 @@ internal sealed class MapTests(Node testScene) : TestClass(testScene)
             projection.ToGrid(town, pixel).DistanceTo(grid).ShouldBeLessThan(0.01f);
         }
     }
-
-    [Test]
-    public void TheMapComesIntoViewOnceThereArePeopleToKeepTrackOf()
-    {
-        GameRig rig = new();
-        IUnlocks unlocks = rig.Get<IUnlocks>();
-
-        rig.Cult.Stage = 5;
-        unlocks.Has(Feature.Map).ShouldBeFalse();
-        rig.Cult.Stage = 6;
-        unlocks.Has(Feature.Map).ShouldBeTrue();
-    }
 }

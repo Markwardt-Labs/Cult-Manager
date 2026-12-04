@@ -21,6 +21,7 @@ internal sealed partial class Hud : CanvasLayer
     [
         (PageKind.Prospects, Icon.Charm, Key.P, "Prospects (P)", Feature.Prospects),
         (PageKind.Flock, Icon.Flock, Key.F, "The faithful (F)", Feature.Followers),
+        (PageKind.Duties, Icon.Duties, Key.U, "Duties (U)", Feature.Duties),
         (PageKind.Sanctum, Icon.Sanctum, Key.H, "Home (H)", Feature.Home),
         (PageKind.Journal, Icon.Journal, Key.J, "Journal (J)", Feature.Journal),
         (PageKind.Missions, Icon.Missions, Key.M, "Missions (M)", Feature.Missions),
@@ -194,6 +195,18 @@ internal sealed partial class Hud : CanvasLayer
     [Inject(SceneKeys.MainMenu)]
     public required ISceneAsset MenuScene { get; init; }
 
+    /// <summary>Gets the duties page.</summary>
+    [Inject]
+    public required IDutiesPage DutiesPage { get; init; }
+
+    /// <summary>Gets what everybody is kept at.</summary>
+    [Inject]
+    public required IDuties Duties { get; init; }
+
+    /// <summary>Gets the kinds of duty.</summary>
+    [Inject]
+    public required IDutyCatalog DutyKinds { get; init; }
+
     /// <summary>Gets the missions page.</summary>
     [Inject]
     public required IMissionsPage MissionsPage { get; init; }
@@ -241,7 +254,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage, DutiesPage })
         {
             pages[page.Kind] = page;
         }
@@ -682,7 +695,7 @@ internal sealed partial class Hud : CanvasLayer
     // A count on the prospects button, so that nobody ready for a rite is kept waiting unnoticed.
     private void RiteBadge()
     {
-        int waiting = Unlocks.Has(Feature.Faithful) ? Board.RitesWaiting : 0;
+        int waiting = Unlocks.Has(Feature.Faithful) ? Duties.Ready.Count : 0;
         ready.Visible = waiting > 0;
         ready.Text = $"{waiting}";
         string tip = waiting > 0 ? $"Prospects (P)\n{waiting} ready for a rite" : "Prospects (P)";
@@ -775,10 +788,8 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         missionsPanel.Visible = state.Missions.Count > 0;
-        // Standing duties are only counted, so that what was ordered stays in sight.
-        List<Mission> ordered = [.. state.Missions.Where(mission => !mission.Standing)];
-        int standing = state.Missions.Count - ordered.Count;
-        string signature = $"{standing}|{string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"))}";
+        List<Mission> ordered = state.Missions;
+        string signature = string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"));
         if (signature != missionSignature)
         {
             missionSignature = signature;
@@ -790,7 +801,7 @@ internal sealed partial class Hud : CanvasLayer
                 Mission current = mission;
                 VBoxContainer card = missionList.Card();
                 HBoxContainer row = card.Row();
-                string where = mission.Target >= 0 ? state.People[mission.Target].Name : Headquarters.NameOf(Session.Town.Sites[mission.Site]);
+                string where = Headquarters.NameOf(Session.Town.Sites[mission.Site]);
                 Button name = row.Action($"{Missions.Get(mission.Kind).Name} ({mission.Members.Count})", () =>
                 {
                     if (current.Members.Count > 0)
@@ -811,11 +822,6 @@ internal sealed partial class Hud : CanvasLayer
             {
                 missionList.Text($"And {ordered.Count - 4} more.", "Faint");
             }
-
-            if (standing > 0)
-            {
-                missionList.Text($"{standing} out on standing duties.", "Faint");
-            }
         }
 
         foreach (Mission mission in state.Missions)
@@ -823,7 +829,7 @@ internal sealed partial class Hud : CanvasLayer
             if (progress.TryGetValue(mission.Id, out (Label Status, ProgressBar Bar) shown))
             {
                 int duration = Missions.Get(mission.Kind).Duration;
-                string where = mission.Target >= 0 ? state.People[mission.Target].Name : Headquarters.NameOf(Session.Town.Sites[mission.Site]);
+                string where = Headquarters.NameOf(Session.Town.Sites[mission.Site]);
                 string doing = mission.Phase switch
                 {
                     MissionPhase.Gathering => "on the way",
@@ -838,11 +844,13 @@ internal sealed partial class Hud : CanvasLayer
 
     private void ActionBox()
     {
-        int stage = Session.State.Cult.Stage;
-        List<MissionKind> errands = [.. new[] { MissionKind.Beg, MissionKind.Dig }.Where(kind => Missions.Get(kind).Stage <= stage)];
+        Person prophet = Session.State.Prophet;
+        List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).Stage <= Session.State.Cult.Stage)];
         bool seeking = Unlocks.Has(Feature.Prospects);
         Person? stranger = seeking ? Guide.Stranger() : null;
-        string signature = $"{stage}|{stranger is null}|{string.Join(',', errands.Select(kind => $"{Board.OrderRefusal(kind)}{Board.Volunteer(kind)}"))}";
+        string? words = Duties.Words(prophet);
+        string? waiting = Duties.Waiting(prophet);
+        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}";
         if (signature == actionSignature)
         {
             return;
@@ -850,6 +858,22 @@ internal sealed partial class Hud : CanvasLayer
 
         actionSignature = signature;
         actionList.Clear();
+        if (words is not null)
+        {
+            Label doing = actionList.Text($"You: {words}", "Faint");
+            doing.AddThemeColorOverride("font_color", Palette.Gold);
+            if (waiting is not null)
+            {
+                actionList.Text(waiting, "Faint");
+            }
+
+            // The two duties with buttons of their own are stopped from those.
+            if (prophet.Doing is DutyKind held && !errands.Contains(held))
+            {
+                actionList.Action("Stop", () => Duties.Stop(prophet));
+            }
+        }
+
         if (seeking)
         {
             actionList.Action("Find someone to talk to", () =>
@@ -863,12 +887,23 @@ internal sealed partial class Hud : CanvasLayer
             }, stranger is null ? "Nobody new is out and about just now." : null, "Shows the nearest stranger who might listen.");
         }
 
-        foreach (MissionKind kind in errands)
+        foreach (DutyKind kind in errands)
         {
-            MissionKind errand = kind;
-            int volunteer = Board.Volunteer(kind);
-            string who = volunteer > 0 ? $" ({Session.State.People[volunteer].Name.Split(' ')[0]})" : string.Empty;
-            Button button = actionList.Action(Missions.Get(kind).Name + who, () => Board.Order(errand), Board.OrderRefusal(kind), Missions.Get(kind).Description);
+            DutyKind errand = kind;
+            DutyDefinition duty = DutyKinds.Get(kind);
+            bool held = prophet.Doing == kind;
+            string name = kind == DutyKind.Beg ? "Beg" : duty.Name;
+            Button button = actionList.Action(held ? $"Stop {duty.Doing.ToLowerInvariant()}" : name, () =>
+            {
+                if (prophet.Doing == errand)
+                {
+                    Duties.Stop(prophet);
+                }
+                else
+                {
+                    Duties.Assign(prophet, errand);
+                }
+            }, held ? null : Duties.Refusal(prophet, kind), held ? "Leave off." : $"{duty.Description} You keep at it until you stop.");
             button.ClipText = true;
         }
     }
@@ -1130,14 +1165,14 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Prospects => "Prospects (P): everyone you have met.",
             Feature.Faithful => "Rites, and a count of your followers.",
             Feature.Home => "Home (H): where you live and what it costs.",
-            Feature.Followers => "The faithful (F). Your followers can run errands.",
+            Feature.Followers => "The faithful (F).",
             Feature.Journal => "Journal (J).",
             Feature.Map => "The town map (N), top right.",
             Feature.Missions => "Missions (M).",
             Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
             Feature.Pamphlets => "Pamphlets.",
             Feature.Supplies => "Supplies. Searching the trash turns them up, and followers eat them.",
-            Feature.Duties => "Standing duties, from a follower's page or the faithful (F).",
+            Feature.Duties => "Duties (U): what your followers keep at until told otherwise.",
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
             Feature.DarkArts => "Dark Arts (G) and essence.",
@@ -1198,6 +1233,7 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add("A follower who shares a roof or a workplace with someone vouches for you there: their trust and your rites go further.");
         }
 
+        lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The objectives at the top left lead you on.");
         dialogs.Ask("How to Play", string.Join("\n\n", lines));

@@ -20,7 +20,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     {
         Settle();
         CultState cult = session.State.Cult;
-        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
+        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
     }
 
     /// <inheritdoc />
@@ -33,7 +33,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             into.Text("You have only words and candles. The real thing is written in a book under Carnegie Library.", "Faint");
             if (catalog.Get(MissionKind.StealCodex).Stage <= cult.Stage)
             {
-                into.Action("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
+                into.Action("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
             }
 
             return;
@@ -85,7 +85,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         foreach (Person person in Eligible())
         {
             string rank = person.Rank == Rank.Follower ? string.Empty : person.Rank == Rank.Acolyte ? ", Acolyte" : ", High Priest";
-            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes).ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             int id = person.Id;
             box.Toggled += on =>
             {

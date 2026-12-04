@@ -16,6 +16,11 @@ internal interface IRecruiting
     int SmallTalk { get; }
 
     /// <summary>
+    /// Gets the trust that somebody reluctant can still be brought to.
+    /// </summary>
+    int Doubtful { get; }
+
+    /// <summary>
     /// Tells why somebody will not yet take the prophet seriously.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -56,12 +61,14 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
 {
     private readonly int[] homeNeeded = [0, 1, 3, 4, 5];
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
-    private readonly double doubtful = 30;
     private int fullNoticeDay;
     private GameState? fullNoticeGame;
 
     /// <inheritdoc />
     public int Trust { get; } = 70;
+
+    /// <inheritdoc />
+    public int Doubtful { get; } = 30;
 
     /// <inheritdoc />
     public int SmallTalk { get; } = 45;
@@ -88,7 +95,7 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
         CultState cult = session.State.Cult;
         double bonus = (cult.DarkLevel >= 2 ? 1.5 : 1) * (Controls(SiteKind.Nightclub) ? 1.15 : 1) * (cult.Patron == Patron.DrownedMother ? 1.1 : 1);
         double gain = amount * Openness(person) / resistance[person.Tier] * bonus * circles.Sway(person);
-        double ceiling = Math.Min(limit, Reluctance(person) is null ? 100 : doubtful);
+        double ceiling = Math.Min(limit, Reluctance(person) is null ? 100 : Doubtful);
         double before = person.Confidence;
         // A weak effort never undoes what a stronger one built.
         person.Confidence = Math.Max(before, Math.Min(ceiling, before + gain));
@@ -132,12 +139,13 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     /// <inheritdoc />
     public void Fade()
     {
-        // Trust was judged when they were asked, so it holds until what they were asked to is over.
-        HashSet<int> awaited = [.. session.State.Missions.SelectMany(mission => mission.Guests.Append(mission.Target))];
+        // Nobody cools while somebody is at work on them, or on the way to what they were asked to.
+        HashSet<int> tended = [.. session.State.Missions.SelectMany(mission => mission.Guests), .. session.State.People.Where(person => person.Subject >= 0).Select(person => person.Subject)];
         foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
         {
-            person.Confidence = Math.Max(0, person.Confidence - (awaited.Contains(person.Id) ? 0 : 3));
-            person.Brainwash = Math.Max(0, person.Brainwash - 2);
+            bool kept = tended.Contains(person.Id);
+            person.Confidence = Math.Max(0, person.Confidence - (kept ? 0 : 3));
+            person.Brainwash = Math.Max(0, person.Brainwash - (kept ? 0 : 2));
             person.Opinion = Math.Max(0, person.Opinion - 1);
         }
     }

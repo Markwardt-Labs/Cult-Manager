@@ -95,10 +95,11 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TrustDoesNotFadeUnderSomebodyBeingWaitedOn()
+    public void NothingFadesUnderSomebodyBeingWorkedOn()
     {
         drifter.Confidence = 70;
-        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Ritual, Target = drifter.Id, Members = [0] });
+        rig.State.Prophet.Doing = DutyKind.Befriend;
+        rig.State.Prophet.Subject = drifter.Id;
 
         recruiting.Fade();
 

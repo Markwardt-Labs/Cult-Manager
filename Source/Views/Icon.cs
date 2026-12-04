@@ -133,4 +133,7 @@ internal enum Icon
 
     /// <summary>Fog.</summary>
     Fog,
+
+    /// <summary>Duties.</summary>
+    Duties,
 }

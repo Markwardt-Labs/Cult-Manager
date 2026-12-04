@@ -218,7 +218,7 @@ internal sealed partial class MapPanel : Control
 
         foreach (Mission mission in state.Missions)
         {
-            Vector2 at = mission.Target >= 0 ? state.People[mission.Target].Position : town.Sites[mission.Site].Entrance.Center;
+            Vector2 at = town.Sites[mission.Site].Entrance.Center;
             Diamond(town, at, Palette.Bad, 6f);
         }
 

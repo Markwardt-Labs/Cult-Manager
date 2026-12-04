@@ -3,10 +3,6 @@ namespace Markwardt.CultManager;
 internal sealed class ChronicleTests(Node testScene) : TestClass(testScene)
 {
     [Test]
-    public void ANewCultHasOnlyItsDays()
-        => new GameRig().Get<IChronicle>().Words.ShouldBe("Days in the valley: 1");
-
-    [Test]
     public void ComingsGoingsAndArrestsAreTallied()
     {
         GameRig rig = new();

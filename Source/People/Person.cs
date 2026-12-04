@@ -53,17 +53,7 @@ internal sealed class Person
     public double Brainwash { get; set; }
 
     /// <summary>
-    /// Gets or sets the game minute from which they will listen to small talk again.
-    /// </summary>
-    public double NextChat { get; set; }
-
-    /// <summary>
-    /// Gets or sets the game minute from which another gift will mean something.
-    /// </summary>
-    public double NextGift { get; set; }
-
-    /// <summary>
-    /// Gets or sets the game minute from which they can sit through another rite.
+    /// Gets or sets the game minute from which they can keep another vigil.
     /// </summary>
     public double NextRitual { get; set; }
 
@@ -114,11 +104,23 @@ internal sealed class Person
     /// <summary>Gets or sets the mission that holds them, or 0.</summary>
     public int Mission { get; set; }
 
-    /// <summary>Gets or sets the work a follower takes up unasked, or null.</summary>
-    public MissionKind? Duty { get; set; }
+    /// <summary>Gets or sets what the prophet or a follower keeps at until told otherwise, or null.</summary>
+    public DutyKind? Doing { get; set; }
 
-    /// <summary>Gets or sets the game minute from which they will take their duty up again.</summary>
-    public double DutyResumes { get; set; }
+    /// <summary>Gets or sets who their duty is about, or -1.</summary>
+    public int Subject { get; set; } = -1;
+
+    /// <summary>Gets or sets how they are winning that person's trust.</summary>
+    public Approach Approach { get; set; }
+
+    /// <summary>Gets or sets the place they were told to do their duty at, or -1 to choose for themselves.</summary>
+    public int Post { get; set; } = -1;
+
+    /// <summary>Gets or sets how far they have got with their duty.</summary>
+    public Labor Labor { get; set; } = new();
+
+    /// <summary>Gets or sets whether they are at the cult's home sitting through rites.</summary>
+    public bool Attending { get; set; }
 
     /// <summary>Gets or sets the game minute they are released from jail.</summary>
     public double JailedUntil { get; set; }

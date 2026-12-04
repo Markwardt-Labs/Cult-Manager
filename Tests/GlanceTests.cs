@@ -24,7 +24,7 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
         rig.Get<IFlock>().Join(person);
         JournalEntry joined = rig.State.Journal.First(entry => entry.Text.Contains("has joined"));
         // A plan under way must not take them as its target.
-        attention.Prepare(MissionKind.Pamphlets, -1, -1, [0]);
+        attention.Prepare(MissionKind.Meeting, -1, [0]);
 
         glance.Leads(joined).ShouldBeTrue();
         glance.Follow(joined);

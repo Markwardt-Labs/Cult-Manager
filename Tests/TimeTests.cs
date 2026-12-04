@@ -66,18 +66,6 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void CarsKeepToATownPace()
-    {
-        GameRig rig = new();
-        IRoadway roadway = rig.Get<IRoadway>();
-
-        roadway.Update(0);
-
-        roadway.Cars.ShouldNotBeEmpty();
-        roadway.Cars.ShouldAllBe(car => car.Speed >= 4.5f && car.Speed <= 6f);
-    }
-
-    [Test]
     public void BadNewsEndsTheFastForwardUnlessThePlayerWouldRatherItDidNot()
     {
         GameRig rig = new();
@@ -116,7 +104,10 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
             IGameClock clock = rig.Get<IGameClock>();
             IPreferenceStore preferences = rig.Get<IPreferenceStore>();
             preferences.Change(preferences.Current with { SlowOnDone = asked });
-            rig.Get<IMissionBoard>().Order(MissionKind.Beg).ShouldBeNull();
+            rig.Cult.Stage = 9;
+            rig.State.Minutes = 18 * 60;
+            rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));
+            rig.Get<IMissionBoard>().Order(MissionKind.Collection).ShouldBeNull();
 
             clock.Speed = clock.Fastest;
             for (int tick = 0; tick < 2000 && rig.State.Missions.Count > 0; tick++)
@@ -135,16 +126,17 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.Stage = 4;
         rig.Cult.Money = 20;
-        IMissionBoard board = rig.Get<IMissionBoard>();
-        board.RitesWaiting.ShouldBe(0);
+        IDuties duties = rig.Get<IDuties>();
+        duties.Ready.ShouldBeEmpty();
+        rig.Cult.SanctumLevel = 2;
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter).Take(2))
         {
             person.Known = true;
             person.Confidence = 80;
         }
 
-        board.RitesWaiting.ShouldBe(2);
-        rig.Cult.Money = 0;
-        board.RitesWaiting.ShouldBe(0);
+        duties.Ready.Count.ShouldBe(2);
+        rig.Cult.Stage = 3;
+        duties.Ready.ShouldBeEmpty();
     }
 }

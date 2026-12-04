@@ -11,10 +11,10 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         board = rig.Get<IMissionBoard>();
-        rig.Cult.Stage = 8;
+        rig.Cult.Stage = 12;
         rig.Cult.SanctumLevel = 3;
         rig.Cult.Money = 100;
-        rig.Cult.Pamphlets = 60;
+        rig.Cult.Supplies = 20;
         followers = [.. rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4)];
         foreach (Person person in followers)
         {
@@ -25,9 +25,9 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WhatWasNeverPlannedCannotBeSentAgain()
     {
-        board.Next(MissionKind.Pamphlets).ShouldBeNull();
-        board.RepeatRefusal(MissionKind.Pamphlets).ShouldNotBeNull();
-        board.Repeat(MissionKind.Pamphlets).ShouldNotBeNull();
+        board.Next(MissionKind.Burglary).ShouldBeNull();
+        board.RepeatRefusal(MissionKind.Burglary).ShouldNotBeNull();
+        board.Repeat(MissionKind.Burglary).ShouldNotBeNull();
         rig.State.Missions.ShouldBeEmpty();
     }
 
@@ -36,7 +36,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     {
         Outing sent = Planned();
 
-        board.Repeat(MissionKind.Pamphlets).ShouldBeNull();
+        board.Repeat(MissionKind.Burglary).ShouldBeNull();
 
         Mission again = rig.State.Missions.Single();
         again.Site.ShouldBe(sent.Site);
@@ -49,29 +49,29 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
         Outing sent = Planned();
         rig.State.People[sent.Members[0]].JailedUntil = rig.State.Minutes + 600;
 
-        Outing next = board.Next(MissionKind.Pamphlets)!;
+        Outing next = board.Next(MissionKind.Burglary)!;
 
         next.Members.Count.ShouldBe(sent.Members.Count);
         next.Members.ShouldNotContain(sent.Members[0]);
         next.Members.ShouldContain(sent.Members[1]);
-        board.RepeatRefusal(MissionKind.Pamphlets).ShouldBeNull();
+        board.RepeatRefusal(MissionKind.Burglary).ShouldBeNull();
     }
 
     [Test]
     public void AStandInDoesNotTakeAnybodysPlaceForGood()
     {
         List<int> team = [followers[0].Id, followers[1].Id, followers[2].Id];
-        board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.Park).Id, -1, team).ShouldBeNull();
+        board.Launch(MissionKind.Burglary, rig.Session.Town.First(SiteKind.House1).Id, team).ShouldBeNull();
         board.Recall(rig.State.Missions.Single());
         followers[2].JailedUntil = rig.State.Minutes + 600;
 
-        board.Repeat(MissionKind.Pamphlets).ShouldBeNull();
+        board.Repeat(MissionKind.Burglary).ShouldBeNull();
 
         rig.State.Missions.Single().Members.ShouldBe([followers[0].Id, followers[1].Id, followers[3].Id], ignoreOrder: true);
-        rig.State.Outings[MissionKind.Pamphlets].Members.ShouldBe(team);
+        rig.State.Outings[MissionKind.Burglary].Members.ShouldBe(team);
         board.Recall(rig.State.Missions.Single());
         followers[2].JailedUntil = 0;
-        board.Next(MissionKind.Pamphlets)!.Members.ShouldBe(team);
+        board.Next(MissionKind.Burglary)!.Members.ShouldBe(team);
     }
 
     [Test]
@@ -83,7 +83,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
         rig.State.Minutes = 22 * 60;
         rig.Cult.SanctumLevel = 2;
         int old = rig.Session.Town.Base(rig.Cult.SanctumLevel).Id;
-        board.Launch(MissionKind.MidnightRite, old, -1, [0, followers[0].Id, followers[1].Id]).ShouldBeNull();
+        board.Launch(MissionKind.MidnightRite, old, [0, followers[0].Id, followers[1].Id]).ShouldBeNull();
         board.Recall(rig.State.Missions.Single());
 
         rig.Cult.SanctumLevel = 3;
@@ -96,21 +96,26 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WhatCannotBePaidForIsRefused()
     {
-        Planned();
-        rig.Cult.Pamphlets = 0;
+        rig.State.Minutes = 18 * 60;
+        Person acquaintance = rig.State.People.First(person => !person.IsFollower && person.Role == Role.Retiree);
+        acquaintance.Known = true;
+        acquaintance.Activity = Activity.Waiting;
+        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
+        board.Recall(rig.State.Missions.Single());
+        rig.Cult.Supplies = 0;
 
-        board.RepeatRefusal(MissionKind.Pamphlets).ShouldNotBeNull();
-        board.Repeat(MissionKind.Pamphlets);
+        board.RepeatRefusal(MissionKind.Meeting).ShouldNotBeNull();
+        board.Repeat(MissionKind.Meeting);
 
         rig.State.Missions.ShouldBeEmpty();
     }
 
     [Test]
-    public void DirectOrdersAndDutiesAreNotRemembered()
+    public void DirectOrdersAreNotRemembered()
     {
-        board.Order(MissionKind.Beg).ShouldBeNull();
-        Person idle = followers.First(rig.Get<IFlock>().Free);
-        board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [idle.Id], standing: true).ShouldBeNull();
+        rig.State.Minutes = 18 * 60;
+
+        board.Order(MissionKind.Collection).ShouldBeNull();
 
         rig.State.Outings.ShouldBeEmpty();
     }
@@ -123,8 +128,8 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
         await rig.Get<ISaveStore>().Write(rig.State);
         GameState read = (await rig.Get<ISaveStore>().Read())!;
 
-        read.Outings[MissionKind.Pamphlets].Site.ShouldBe(sent.Site);
-        read.Outings[MissionKind.Pamphlets].Members.ShouldBe(sent.Members);
+        read.Outings[MissionKind.Burglary].Site.ShouldBe(sent.Site);
+        read.Outings[MissionKind.Burglary].Members.ShouldBe(sent.Members);
         File.Delete(rig.Get<SaveOptions>().Path);
     }
 
@@ -132,8 +137,8 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     private Outing Planned()
     {
         List<int> team = [followers[0].Id, followers[1].Id];
-        board.Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.Park).Id, -1, team).ShouldBeNull();
+        board.Launch(MissionKind.Burglary, rig.Session.Town.First(SiteKind.House1).Id, team).ShouldBeNull();
         board.Recall(rig.State.Missions.Single());
-        return rig.State.Outings[MissionKind.Pamphlets];
+        return rig.State.Outings[MissionKind.Burglary];
     }
 }

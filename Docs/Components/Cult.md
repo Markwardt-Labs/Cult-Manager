@@ -4,11 +4,11 @@
 
 ## Winning somebody
 
-A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Chat, pamphlets and sermons can only raise trust part of the way, so money for gifts always matters. Unused trust fades each night, though not under somebody already being worked on or on their way to a gathering, or a rite that ran past midnight would find them no longer willing. Cooldowns per person make it worth working on several at once.
+A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Each is continuous work by one person, so followers who can lead it let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering, or a rite that ran past midnight would find them no longer willing.
 
 ## Needs
 
-A need is not stored: it follows from the town's seed and who the person is, so it is the same on every load. Drifters, retirees, students and the wealthy each draw from the needs that suit them. The approach that meets it goes half as far again, or far more for a coffee, which would otherwise still lose to an ordinary meal; for company it also lets small talk build more trust. A vigil counts as a rite. It is not told until that approach has been learned, or it would be advice nobody could take.
+A need is not stored: it follows from the town's seed and who the person is, so it is the same on every load. Drifters, retirees, students and the wealthy each draw from the needs that suit them. The approach that meets it goes half as far again, or far more for coffee, which would otherwise still lose to ordinary meals; for company it also lets small talk build more trust. Rites and vigils meet the need for meaning. It is not told until that approach has been learned, or it would be advice nobody could take.
 
 ## Circles
 
@@ -30,7 +30,7 @@ The heads of places and elected officials cannot be sacrificed: they would be mi
 
 ## Not free
 
-Somebody on a mission, jailed, hurt or in a fight cannot be ordered, sacrificed or cast out. A raid has no mission behind it, so the fight itself is what holds its defenders.
+Somebody on a mission, jailed, hurt or in a fight cannot be sent on a mission, sacrificed or cast out. A raid has no mission behind it, so the fight itself is what holds its defenders.
 
 ## Loyalty
 

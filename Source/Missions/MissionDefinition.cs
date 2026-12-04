@@ -20,11 +20,8 @@ internal sealed record MissionDefinition
     /// <summary>Gets the stage that unlocks it.</summary>
     public required int Stage { get; init; }
 
-    /// <summary>Gets the kinds of place it can be aimed at; empty when aimed at a person.</summary>
+    /// <summary>Gets the kinds of place it can be aimed at.</summary>
     public IReadOnlyList<SiteKind> Targets { get; init; } = [];
-
-    /// <summary>Gets whether it is aimed at a person.</summary>
-    public bool AtPerson { get; init; }
 
     /// <summary>Gets the fewest who can go.</summary>
     public int MinTeam { get; init; } = 1;
@@ -40,9 +37,6 @@ internal sealed record MissionDefinition
 
     /// <summary>Gets the supplies it costs.</summary>
     public int Supplies { get; init; }
-
-    /// <summary>Gets the pamphlets it costs.</summary>
-    public int Pamphlets { get; init; }
 
     /// <summary>Gets the essence it costs.</summary>
     public int Essence { get; init; }
@@ -77,20 +71,11 @@ internal sealed record MissionDefinition
     /// <summary>Gets whether it can be done where the cult lives.</summary>
     public bool AtHome { get; init; }
 
-    /// <summary>Gets whether the chosen person comes home with the cult for it.</summary>
-    public bool Visits { get; init; }
-
     /// <summary>Gets whether it is ordered with one click, sending whoever is best placed.</summary>
     public bool Direct { get; init; }
 
     /// <summary>Gets whether it is ordered from somewhere other than the list of missions.</summary>
     public bool Hidden { get; init; }
-
-    /// <summary>Gets how strongly it works on a person, where it does.</summary>
-    public int Strength { get; init; }
-
-    /// <summary>Gets whether it is aimed at a person.</summary>
-    public bool ForPerson => AtPerson || Visits;
 }
 
 /// <summary>
@@ -116,11 +101,6 @@ internal static class MissionDefinitionExtensions
             if (mission.Supplies > 0)
             {
                 parts.Add($"{mission.Supplies} supplies");
-            }
-
-            if (mission.Pamphlets > 0)
-            {
-                parts.Add($"{mission.Pamphlets} pamphlets");
             }
 
             if (mission.Essence > 0)

@@ -9,11 +9,11 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | WASD / arrows, middle drag | Pan |
 | Mouse wheel | Zoom |
 | Left click | Inspect a person or building; pick a mission target |
-| Right click | Walk the prophet there |
+| Right click | Walk the prophet there, ending their duty |
 | C | Find the prophet |
 | N | Town map |
 | F11 | Full screen |
-| P, F, H, J, M, T, G | Prospects, followers, home, journal, missions, town, dark arts |
+| P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
 | Esc | Close the panel, map or screen on top, or open the pause menu |
 
@@ -25,7 +25,7 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
 
 ## What people lack
 
@@ -33,7 +33,7 @@ From the third stage a prospect's page says what they lack, once there is someth
 
 ## What changed
 
-What a mission brings in or draws, trust and brainwashing won from one person, new talents, joins and arrests rise briefly where they happened. Standing duties stay quiet.
+What missions and duties bring in, police attention a mission draws, trust and brainwashing won, new talents, joins and arrests rise briefly where they happened.
 
 ## News
 
@@ -51,9 +51,16 @@ Once the journal appears, hover over the follower count to see what midnight wil
 
 The journal keeps a tally of what the cult has done, repeated on the last screen of the game.
 
-## Standing duties
+## Duties
 
-Once learned, give a follower a duty from their page, or give everyone without one the same from the faithful (F). They do it each day unasked; Call back on their page brings one home early.
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further.
+
+- Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
+- Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
+- At one place: Duties here on a building's panel.
+- On a person: choose talk, a treat or rites on their page; Who picks the one to send.
+
+The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need.
 
 ## Accounts
 
@@ -77,7 +84,7 @@ The top bar names the weekday and shows the sky; hover over it to see what today
 
 ## Time savers
 
-A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when something you ordered is done.
+A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when a mission ends, or work on somebody ends or gets them ready for rites.
 
 ## Town map
 
@@ -104,4 +111,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version: one from the version before is upgraded, losing errands under way and standing duties, and any other is not loaded.

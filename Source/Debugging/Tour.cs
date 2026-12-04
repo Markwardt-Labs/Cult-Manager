@@ -47,6 +47,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IAttention Attention { get; init; }
 
+    /// <summary>Gets what everybody is kept at.</summary>
+    [Inject]
+    public required IDuties Duties { get; init; }
+
     /// <summary>Gets the followers.</summary>
     [Inject]
     public required IFlock Flock { get; init; }
@@ -208,15 +212,17 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         Expect(VisibleTabs() == 1, "a new game shows no panels, only the button that finds the prophet");
-        await Press("Beg for Change");
-        Expect(Session.State.Missions.Count == 1, "begging can be ordered");
+        await Press("Beg");
+        Person prophet = Session.State.Prophet;
+        Expect(prophet.Doing == DutyKind.Beg, "begging can be taken up");
+        await Wait(0.5);
         await Shot("04-begging");
         await Until(() => cult.Count(Counter.Begs) >= 1);
         await Wait(0.3);
         Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith("+$", StringComparison.Ordinal)), "what was begged rises over the prophet");
         await Shot("04b-gains");
-        await Press("Beg for Change");
         await Until(() => cult.Count(Counter.Begs) >= 2);
+        Expect(prophet.Doing == DutyKind.Beg, "begging carries on by itself");
         cult.Money = Math.Max(cult.Money, 8);
         await Until(() => cult.Stage >= 2);
         await Wait(0.5);
@@ -251,10 +257,33 @@ internal sealed partial class Tour : Node
         Attention.PickPerson(target.Id);
         Attention.Watch(target.Id);
         await Wait(0.8);
-        Expect(Board.RitesWaiting > 0, "somebody ready for a rite is counted");
+        Expect(Duties.Ready.Count > 0, "somebody ready for a rite is counted");
         Expect(Needs.Read(target) is not null, "what somebody lacks is told");
         await Shot("08-rite-ready");
         await Page(PageKind.Prospects, "09-prospects");
+        Attention.Close();
+        Attention.PickPerson(target.Id);
+        await Press("Coffee");
+        Person prophet2 = Session.State.Prophet;
+        Expect(prophet2 is { Doing: DutyKind.Befriend, Approach: Approach.Coffee }, "somebody can be kept company");
+        double trusted = target.Confidence;
+        await Until(() => target.Confidence > trusted + 5);
+        await Dismiss();
+        Attention.Watch(target.Id);
+        await Wait(0.6);
+        await Shot("09b-coffee");
+        Attention.Close();
+        Attention.PickPerson(target.Id);
+        await Press("Hold Rites");
+        Expect(prophet2.Doing == DutyKind.Rite, "rites can be started");
+        double washed = target.Brainwash;
+        await Until(() => target.Brainwash > washed + 5 || target.IsFollower);
+        await Dismiss();
+        Attention.Watch(0);
+        await Wait(0.6);
+        await Shot("09c-rite");
+        await Page(PageKind.Prospects, "09d-prospects-rite");
+        Duties.Stop(prophet2);
         Attention.Close();
     }
 
@@ -281,7 +310,7 @@ internal sealed partial class Tour : Node
         Attention.Close();
         await Map();
         await Happening();
-        await Duties();
+        await DutyPanel();
         await Tooltip();
         await Faithful();
         await Skies();
@@ -295,24 +324,26 @@ internal sealed partial class Tour : Node
             person.Confidence = 20;
         }
 
-        Attention.Prepare(MissionKind.Meeting, Headquarters.Base.Id, -1, [0]);
+        Session.State.Minutes = (Session.State.Day * 1440) + 1080;
+        cult.LastMeetingDay = 0;
+        Attention.Prepare(MissionKind.Meeting, Headquarters.Base.Id, [0]);
         await Wait(0.6);
         Expect(Board.Expected(MissionKind.Meeting, 1) > 0, "a meeting says who would come");
         await Shot("14b-plan-meeting");
-        Attention.Close();
-        Attention.Prepare(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
-        await Wait(0.6);
-        await Shot("15-plan");
-        Board.Launch(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
-        Attention.Close();
+        await Press("Begin");
+        Expect(Session.State.Missions.Count == 1, "a planned mission goes ahead");
         Clock.Speed = Clock.Fastest;
-        await Wait(3);
-        await Shot("15b-under-way");
-        await Wait(7);
-        await Dismiss();
-        await Shot("16-pamphlets");
+        await Wait(1.5);
         Clock.Speed = 1;
+        await Shot("15b-under-way");
+        foreach (Mission mission in Session.State.Missions.ToList())
+        {
+            Board.Recall(mission);
+        }
+
+        await Dismiss();
         await Again();
+        await Street();
 
         Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
         await Wheel(MouseButton.WheelDown, 3);
@@ -338,9 +369,10 @@ internal sealed partial class Tour : Node
         await Shot("20-empty-lot");
     }
 
-    // What was just planned and done is sent out again with one click.
+    // What was just planned is sent out again with one click.
     private async Task Again()
     {
+        Session.State.Cult.LastMeetingDay = 0;
         await Page(PageKind.Missions, "16b-again");
         Button? again = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => button.Text == "Again" && button.IsVisibleInTree());
         Expect(again is not null, "a planned mission can be sent again");
@@ -352,13 +384,34 @@ internal sealed partial class Tour : Node
             int under = Session.State.Missions.Count;
             await Press("Again");
             Expect(Session.State.Missions.Count == under + 1, "it goes out again as it went before");
-            foreach (Mission mission in Session.State.Missions.Where(mission => mission.Kind == MissionKind.Pamphlets).ToList())
+            foreach (Mission mission in Session.State.Missions.ToList())
             {
                 Board.Recall(mission);
             }
         }
 
         Attention.Close();
+    }
+
+    // Followers are set to hand out paper in the street, and watched at it.
+    private async Task Street()
+    {
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        Session.State.Cult.Pamphlets = 40;
+        Site square = Session.Town.First(SiteKind.TownSquare);
+        foreach (Person person in Session.State.Followers)
+        {
+            Duties.Assign(person, DutyKind.Pamphlets, post: square.Id);
+        }
+
+        Attention.Watch(square.Center);
+        Clock.Speed = Clock.Fastest;
+        await Wait(6);
+        Clock.Speed = 1;
+        await Dismiss();
+        await Shot("16-pamphlets");
+        Expect(Session.State.Cult.Pamphlets < 40, "paper is handed out as long as they are at it");
+        Duties.StopAll();
     }
 
     // The map is opened with its key, looked at and clicked, which should look there.
@@ -392,32 +445,41 @@ internal sealed partial class Tour : Node
         await Press("Draw the curtains");
     }
 
-    // Everyone is given the same standing duty from the faithful, which they should set out on at once.
-    private async Task Duties()
+    // Followers are given duties from the panel, one is relieved from their own page, and all are called off.
+    private async Task DutyPanel()
     {
         CultState cult = Session.State.Cult;
         cult.Stage = 9;
+        cult.Money = Math.Max(cult.Money, 200);
         Session.State.Minutes = (Session.State.Day * 1440) + 600;
-        await Page(PageKind.Flock, "13e-duties");
-        await Press(button => button.Text == "Beg for Change", "Beg for Change as a duty");
-        await Wait(0.8);
-        Expect(Session.State.Followers.All(person => person.Duty == MissionKind.Beg), "everyone is given the duty");
-        Expect(Session.State.Missions.Any(mission => mission.Standing), "they set out on it");
-        await Shot("13f-duties-given");
+        await Page(PageKind.Duties, "13e-duties");
+        await Press(button => button.Text.StartsWith("All idle followers", StringComparison.Ordinal), "all idle followers");
+        Expect(Session.State.Followers.All(person => person.Doing == DutyKind.Beg), "everyone is given the duty");
+        Clock.Speed = Clock.Fastest;
+        await Wait(5);
+        Clock.Speed = 1;
+        await Dismiss();
+        await Page(PageKind.Duties, "13f-duties-given");
         Person bound = Session.State.Followers.First();
         Attention.Close();
         Attention.PickPerson(bound.Id);
-        await Wait(0.6);
+        Attention.Watch(bound.Id);
+        await Wait(0.8);
         await Shot("13g-duty-page");
-        await Press("Call back");
-        Expect(bound.Mission == 0, "somebody on a duty can be called back");
-        await Page(PageKind.Flock, "13h-duties-after");
-        await Press("Stand everyone down");
-        foreach (Mission mission in Session.State.Missions.Where(mission => mission.Standing).ToList())
-        {
-            Board.Recall(mission);
-        }
-
+        await Press(button => button.Text == "None", "None");
+        Expect(bound.Doing is null, "somebody can be relieved of a duty");
+        await Page(PageKind.Duties, "13h-duties-after");
+        await Press(button => button.Text == "+", "one more");
+        Expect(Duties.Doing(DutyKind.Beg).Count == Session.State.Followers.Count(), "an idle follower is added");
+        // The objectives box has a button of the same face.
+        await Press(button => button.Text == "-" && button.TooltipText == "Take one follower off it.", "one fewer");
+        Expect(Duties.Idle == 1, "and taken off again");
+        await Press("Stop all followers");
+        Expect(Duties.Idle == Session.State.Followers.Count(), "everybody can be called off at once");
+        Attention.Close();
+        Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
+        await Wait(0.6);
+        await Shot("13h2-duties-here");
         Attention.Close();
         cult.Stage = 8;
     }
@@ -587,6 +649,7 @@ internal sealed partial class Tour : Node
         await Page(PageKind.Town, "24-town");
         await Page(PageKind.Spells, "25-dark-arts");
         await Page(PageKind.Missions, "26-late-missions");
+        await Page(PageKind.Duties, "26b-late-duties");
         Attention.Close();
         Attention.PickSite(Session.Town.First(SiteKind.Diner).Id);
         await Wait(0.6);

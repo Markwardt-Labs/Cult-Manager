@@ -32,8 +32,9 @@ internal static class PersonWords
         /// Says what keeps them busy.
         /// </summary>
         /// <param name="minutes">The game time.</param>
+        /// <param name="duty">Their duty in words, or null if they have none.</param>
         /// <returns>The words.</returns>
-        public string Status(double minutes)
+        public string Status(double minutes, string? duty = null)
         {
             if (person.JailedUntil > minutes)
             {
@@ -48,6 +49,16 @@ internal static class PersonWords
             if (person.Mission != 0)
             {
                 return "On a mission";
+            }
+
+            if (duty is not null)
+            {
+                return duty;
+            }
+
+            if (person.Attending)
+            {
+                return "Sitting through rites";
             }
 
             string activity = person.Activity switch

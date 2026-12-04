@@ -10,17 +10,16 @@ internal interface IMissionOdds
     /// </summary>
     /// <param name="mission">The mission.</param>
     /// <param name="site">The target place, or -1.</param>
-    /// <param name="target">The target person, or -1.</param>
     /// <param name="members">The team.</param>
     /// <returns>The chance.</returns>
-    Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members);
+    Odds Estimate(MissionDefinition mission, int site, IReadOnlyList<int> members);
 }
 
 /// <inheritdoc />
 internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings, IWeather weather) : IMissionOdds
 {
     /// <inheritdoc />
-    public Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members)
+    public Odds Estimate(MissionDefinition mission, int site, IReadOnlyList<int> members)
     {
         GameState state = session.State;
         if (mission.Certain)
@@ -56,12 +55,6 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
         {
             int inside = crowds.Inside(site).Count(person => !person.IsFollower && !person.IsProphet);
             factors.Add(inside == 0 ? new Factor("Nobody home", 18) : new Factor($"{inside} at home", -Math.Min(35, inside * 9)));
-        }
-
-        if (mission.Kind == MissionKind.Pickpocket && site >= 0)
-        {
-            int crowd = crowds.Near(site).Count(person => !person.IsFollower && !person.IsProphet);
-            factors.Add(new Factor($"Crowd of {crowd}", Math.Min(20, (crowd - 3) * 4)));
         }
 
         if (mission.Crime && site >= 0)

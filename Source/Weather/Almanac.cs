@@ -24,7 +24,7 @@ internal interface IAlmanac
 }
 
 /// <inheritdoc />
-internal sealed class Almanac(IGameSession session, IWeather weather, IMissionCatalog catalog) : IAlmanac
+internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatalog catalog) : IAlmanac
 {
     private readonly int opens = 9 * 60;
     private readonly int closes = 15 * 60;
@@ -43,8 +43,8 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IMissionCa
             Sky sky = weather.Now;
             double until = weather.Changes % 1440;
             string clear = $"{(int)until / 60:00}:{(int)until % 60:00}";
-            bool baking = catalog.Get(MissionKind.BakeSale).Stage <= state.Cult.Stage;
-            bool thieving = catalog.Get(MissionKind.Shoplift).Stage <= state.Cult.Stage;
+            bool baking = catalog.Get(DutyKind.BakeSale).Stage <= state.Cult.Stage;
+            bool thieving = catalog.Get(DutyKind.Shoplift).Stage <= state.Cult.Stage;
             string takings = baking ? "begging and bake sales" : "begging";
             List<string> lines = [$"{state.Weekday}. {sky switch { Sky.Rain => $"Rain until {clear}.", Sky.Fog => $"Fog until {clear}.", _ => "Clear." }}"];
             if (sky == Sky.Rain)
@@ -58,7 +58,7 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IMissionCa
 
             if (Market)
             {
-                lines.Add($"Market in the square until {closes / 60}:00: {takings} finished there by then {(baking ? "bring" : "brings")} half as much again.");
+                lines.Add($"Market in the square until {closes / 60}:00: {takings} there until then {(baking ? "bring" : "brings")} half as much again.");
             }
             else if (state.Weekday == Weekday.Saturday && state.Clock < opens)
             {

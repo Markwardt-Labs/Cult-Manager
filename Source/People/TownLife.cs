@@ -77,7 +77,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                         Send(person, person.Home, Activity.Recovering);
                     }
                 }
-                else if (!person.IsProphet)
+                else if (!person.IsProphet && person.Doing is null && !person.Attending)
                 {
                     ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
                     if (step.Site != person.Goal)
@@ -91,12 +91,12 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
                 else if (person.Activity is Activity.Jailed or Activity.Recovering)
                 {
-                    // The prophet keeps no routine to take them out of it.
+                    // Whoever keeps no routine needs taking out of it.
                     person.Activity = Activity.Waiting;
                 }
             }
 
-            Walk(person, seconds * (person.Mission != 0 || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
+            Walk(person, seconds * (person.Mission != 0 || person.Doing is not null || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
         }
     }
 

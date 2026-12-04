@@ -13,7 +13,7 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
         rig.Get<IFlock>().Join(owner);
 
         holdings.Controls(SiteKind.Diner).ShouldBeTrue();
-        rig.Get<IMissionBoard>().Cost(MissionKind.GiftMeal).ShouldBe(0);
+        rig.Get<IDutyRules>().Price(Approach.Meal).ShouldBe(0);
         rig.Get<IDailyRound>().Forecast().Business.ShouldBe(rig.Session.Town.First(SiteKind.Diner).Type.Income);
     }
 

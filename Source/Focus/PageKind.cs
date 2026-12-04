@@ -17,6 +17,9 @@ internal enum PageKind
     /// <summary>The followers.</summary>
     Flock,
 
+    /// <summary>What everybody is kept at.</summary>
+    Duties,
+
     /// <summary>The headquarters.</summary>
     Sanctum,
 

@@ -84,6 +84,8 @@ internal sealed class PoliceWork : IPoliceWork
                 // Everyone able runs to the door.
                 state.People[id].Position = session.Town.Sites[sanctum].Entrance.Center;
                 state.People[id].Path.Clear();
+                state.People[id].Goal = -1;
+                state.People[id].At = -1;
             }
 
             battlefield.Start(0, sanctum, defenders, 6, cult.Stage >= 22 ? 2 : 0);

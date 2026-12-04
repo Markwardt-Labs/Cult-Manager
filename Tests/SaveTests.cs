@@ -14,7 +14,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         rig.State.People[3].Confidence = 55;
         rig.Cult.Tally(Counter.PamphletRuns);
         rig.Cult.Relics.Add(Relic.BlackCodex);
-        rig.Get<IMissionBoard>().Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Meeting, Site = 0, Members = [0] });
+        rig.State.Prophet.Mission = 1;
 
         await saves.Write(rig.State);
         GameState? read = await saves.Read();

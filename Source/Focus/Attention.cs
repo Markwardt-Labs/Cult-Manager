@@ -52,7 +52,7 @@ internal interface IAttention
     void Close();
 
     /// <summary>
-    /// Picks a person: shows them, or makes them the target of the plan.
+    /// Picks a person: shows them, unless a mission is being planned.
     /// </summary>
     /// <param name="person">Who.</param>
     void PickPerson(int person);
@@ -68,9 +68,8 @@ internal interface IAttention
     /// </summary>
     /// <param name="mission">The mission.</param>
     /// <param name="site">A target already chosen, or -1.</param>
-    /// <param name="person">A target already chosen, or -1.</param>
     /// <param name="team">The team to start with.</param>
-    void Prepare(MissionKind mission, int site, int person, IEnumerable<int> team);
+    void Prepare(MissionKind mission, int site, IEnumerable<int> team);
 
     /// <summary>
     /// Sets or clears the spell being aimed.
@@ -156,12 +155,12 @@ internal sealed class Attention : IAttention
     }
 
     /// <inheritdoc />
-    public void Prepare(MissionKind mission, int site, int person, IEnumerable<int> team)
+    public void Prepare(MissionKind mission, int site, IEnumerable<int> team)
     {
         Page = PageKind.Plan;
         Plan = mission;
         Site = site;
-        Person = person;
+        Person = -1;
         Team.Clear();
         Team.UnionWith(team);
     }

@@ -8,21 +8,28 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.Stage = 5;
 
-        rig.Run(5 * 1440);
+        for (int day = 0; day < 5; day++)
+        {
+            rig.State.Minutes = (day * 1440) + (12 * 60);
+            rig.Get<IHappenings>().Hour(12);
+        }
 
         rig.State.Happening.ShouldBeNull();
         rig.State.NextHappening.ShouldBe(0);
     }
 
     [Test]
-    public void SomethingHappensWithinADayOrSoAndWaitsForAnAnswer()
+    public void SomethingIsDueWithinADayAndThenWaitsForAnAnswer()
     {
         GameRig rig = new();
         rig.Cult.Stage = 7;
         int arose = 0;
         rig.Get<IHappenings>().Arose += () => arose++;
 
-        rig.Run(2 * 1440);
+        rig.Run(60);
+        (rig.State.NextHappening - rig.State.Minutes).ShouldBeInRange(8 * 60, 20 * 60);
+        rig.State.NextHappening = rig.State.Minutes + 30;
+        rig.Run(3 * 60);
 
         arose.ShouldBe(1);
         rig.Get<IHappenings>().Waiting.ShouldNotBeNull();

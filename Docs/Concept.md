@@ -10,9 +10,9 @@ The player names the cult and its prophet, a man or a woman, and chooses its sym
 
 1. **Find.** Talk to people to learn how vulnerable they are.
 2. **Earn.** Beg and search the trash; later, work, collect and steal.
-3. **Befriend.** Chat and give gifts until they trust the prophet.
+3. **Befriend.** Stay with them, talking and treating them, until they trust the prophet.
 4. **Brainwash.** Hold rites until they join.
-5. **Grow.** Followers pay tithes, run errands and make bigger ways of doing all of the above possible. A better home holds more of them.
+5. **Grow.** Followers pay tithes, take up duties and make bigger ways of doing all of the above possible. A better home holds more of them.
 
 ## Learning curve
 
@@ -31,7 +31,7 @@ Twenty-six stages in four acts. A stage ends when all its objectives are met.
 
 ## What people lack
 
-Everybody who can be won lacks one thing: company, warmth, a meal, to be noticed or meaning. Giving them that (a chat, a coffee, a hot meal, a present, a rite) goes much further, so people are worth learning about rather than all treated alike.
+Everybody who can be won lacks one thing: company, warmth, a meal, to be noticed or meaning. Giving them that (talk, coffee, hot meals, presents, rites) goes much further, so people are worth learning about rather than all treated alike.
 
 ## Who knows whom
 
@@ -61,7 +61,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Resources
 
-- **Money** pays for gifts, missions, homes and upkeep.
+- **Money** pays for treats, duties, missions, homes and upkeep.
 - **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
 - **Essence** pays for spells and promotions.
@@ -70,15 +70,15 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Time
 
-A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Missions, waits and cooldowns are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and many go better when the town's routine leaves a place empty or crowded.
+A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Duties, missions and waits are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and much work goes better when the town's routine leaves a place empty or crowded.
 
-## Standing duties
+## Duties and missions
 
-Early on every errand is ordered by hand. Once the cult is a small crowd, followers can be given harmless work to repeat daily, trading the growth and goodwill of a personal order for not having to give it.
+The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, recruiting, petty crime, or staying with one person until they trust the cult or join it. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken.
 
 ## Weather and the week
 
-The town's week and weather move its people about, so the best place and time for an errand changes: markets draw crowds, rain drives them indoors, nights out fill the bars.
+The town's week and weather move its people about, so the best place and time for work changes: markets draw crowds, rain drives them indoors, nights out fill the bars.
 
 ## Happenings
 

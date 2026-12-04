@@ -1,190 +1,423 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Work that followers take up by themselves, day after day.
+/// Who is at what: things the prophet and followers keep at until told otherwise.
 /// </summary>
 internal interface IDuties
 {
     /// <summary>
-    /// Gets the work that can be made a duty at the present stage, or nothing before duties are learned.
+    /// Gets the general duties learned at the present stage.
     /// </summary>
-    IReadOnlyList<MissionKind> Offered { get; }
+    IReadOnlyList<DutyKind> Offered { get; }
 
     /// <summary>
-    /// Gives a follower a duty, or takes it away. Anything they are already out doing is finished first.
+    /// Gets the ways of winning trust learned at the present stage.
     /// </summary>
-    /// <param name="person">The follower.</param>
-    /// <param name="duty">The work, or null for none.</param>
-    void Assign(Person person, MissionKind? duty);
+    IReadOnlyList<ApproachDefinition> Approaches { get; }
 
     /// <summary>
-    /// Gives the same duty to every follower who has none.
+    /// Gets the townsfolk who could sit through rites now and have nobody holding them.
     /// </summary>
-    /// <param name="duty">The work.</param>
-    void AssignRest(MissionKind duty);
+    IReadOnlyList<Person> Ready { get; }
 
     /// <summary>
-    /// Takes every duty away.
+    /// Gets how many followers have no duty.
     /// </summary>
-    void StandDown();
+    int Idle { get; }
 
     /// <summary>
-    /// Tells why somebody with a duty is not out doing it.
+    /// Gets who is working on somebody.
     /// </summary>
-    /// <param name="person">The follower.</param>
-    /// <returns>The reason, or null if there is no duty or they are busy with something.</returns>
-    string? Waiting(Person person);
+    /// <param name="subject">The person worked on.</param>
+    /// <returns>The prophet or follower, or null.</returns>
+    Person? Worker(int subject);
 
     /// <summary>
-    /// Sends out whoever is due, and in the evening reports what the day's duties brought.
+    /// Gets who has a duty.
+    /// </summary>
+    /// <param name="kind">Which.</param>
+    /// <returns>Them.</returns>
+    IReadOnlyList<Person> Doing(DutyKind kind);
+
+    /// <summary>
+    /// Tells why somebody cannot be given a duty.
+    /// </summary>
+    /// <param name="worker">The prophet or a follower.</param>
+    /// <param name="kind">The duty.</param>
+    /// <param name="subject">Who it is about, or -1.</param>
+    /// <param name="approach">How their trust is to be won, where it is that.</param>
+    /// <returns>The reason, or null.</returns>
+    string? Refusal(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk);
+
+    /// <summary>
+    /// Gives somebody a duty in place of any they had.
+    /// </summary>
+    /// <param name="worker">The prophet or a follower.</param>
+    /// <param name="kind">The duty.</param>
+    /// <param name="subject">Who it is about, or -1.</param>
+    /// <param name="approach">How their trust is to be won, where it is that.</param>
+    /// <param name="post">The place to do it at, or -1 to let them choose.</param>
+    /// <returns>Why not, or null if they have it.</returns>
+    string? Assign(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk, int post = -1);
+
+    /// <summary>
+    /// Takes somebody's duty away.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    void Stop(Person worker);
+
+    /// <summary>
+    /// Picks who would best take a duty: somebody with nothing to do before somebody busy.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="subject">Who it is about, or -1.</param>
+    /// <param name="approach">How their trust is to be won, where it is that.</param>
+    /// <returns>Them, or null if nobody can.</returns>
+    Person? Best(DutyKind kind, int subject = -1, Approach approach = Approach.Talk);
+
+    /// <summary>
+    /// Gives a duty to one more follower who has none.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <returns>Why not, or null if somebody took it up.</returns>
+    string? Add(DutyKind kind);
+
+    /// <summary>
+    /// Takes a duty from one follower who has it.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    void Remove(DutyKind kind);
+
+    /// <summary>
+    /// Gives a duty to every follower who has none.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    void AssignRest(DutyKind kind);
+
+    /// <summary>
+    /// Takes every follower's duty away.
+    /// </summary>
+    void StopAll();
+
+    /// <summary>
+    /// Gets what somebody's duty is, in words.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <returns>The words, or null if they have none.</returns>
+    string? Words(Person worker);
+
+    /// <summary>
+    /// Tells why somebody with a duty is not getting on with it.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <returns>The reason, or null if they are or have none.</returns>
+    string? Waiting(Person worker);
+
+    /// <summary>
+    /// Gets roughly what every general duty together brings in an hour, less what it uses up.
+    /// </summary>
+    /// <returns>The amounts that are not nothing.</returns>
+    IReadOnlyDictionary<Goods, double> Hourly();
+
+    /// <summary>
+    /// Gets the police attention every duty together draws in an hour.
+    /// </summary>
+    /// <returns>The attention.</returns>
+    double Notice();
+
+    /// <summary>
+    /// In the evening reports what the day's duties brought.
     /// </summary>
     /// <param name="hour">The hour that began.</param>
     void Hour(int hour);
 }
 
 /// <inheritdoc />
-internal sealed class Duties(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IFlock flock, ICrowds crowds, IUnlocks unlocks, IDailyRound daily, IJournal journal) : IDuties
+internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IJournal journal, ISignals signals) : IDuties
 {
-    private readonly MissionKind[] suitable = [MissionKind.Beg, MissionKind.Dig, MissionKind.OddJobs, MissionKind.Pamphlets, MissionKind.Print, MissionKind.DoorKnocking, MissionKind.Scavenge];
-    private readonly int firstHour = 8;
-    private readonly int lastHour = 17;
     private readonly int reportHour = 22;
-    private readonly int enoughPamphlets = 60;
 
     /// <inheritdoc />
-    public IReadOnlyList<MissionKind> Offered
-        => unlocks.Has(Feature.Duties) ? [.. suitable.Where(kind => catalog.Get(kind).Stage <= session.State.Cult.Stage)] : [];
+    public IReadOnlyList<DutyKind> Offered
+        => [.. catalog.All.Where(duty => !duty.ForPerson && duty.Stage <= session.State.Cult.Stage).Select(duty => duty.Kind)];
 
     /// <inheritdoc />
-    public void Assign(Person person, MissionKind? duty)
+    public IReadOnlyList<ApproachDefinition> Approaches
+        => [.. catalog.Approaches.Where(approach => approach.Stage <= session.State.Cult.Stage)];
+
+    /// <inheritdoc />
+    public IReadOnlyList<Person> Ready
+        => catalog.Get(DutyKind.Rite).Stage > session.State.Cult.Stage
+            ? []
+            : [.. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && person.Known && Worker(person.Id) is null
+                && person.Confidence >= recruiting.Trust && RiteRefusal(person) is null)];
+
+    /// <inheritdoc />
+    public int Idle => session.State.Followers.Count(person => person.Doing is null);
+
+    /// <inheritdoc />
+    public Person? Worker(int subject)
+        => session.State.People.FirstOrDefault(person => person.Subject == subject && person.Doing is DutyKind kind && catalog.Get(kind).ForPerson);
+
+    /// <inheritdoc />
+    public IReadOnlyList<Person> Doing(DutyKind kind)
+        => [.. session.State.People.Where(person => person.Doing == kind)];
+
+    /// <inheritdoc />
+    public string? Refusal(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk)
     {
-        if (!person.IsFollower || (duty is MissionKind asked && !Offered.Contains(asked)))
+        if (!worker.IsFollower && !worker.IsProphet)
         {
-            return;
+            return "Not one of yours.";
         }
 
-        person.Duty = duty;
-        person.DutyResumes = 0;
-        if (Daytime(session.State.Clock / 60))
+        DutyDefinition duty = catalog.Get(kind);
+        if (session.State.Cult.Stage < duty.Stage)
         {
-            Start(person);
+            return "Not yet learned.";
         }
+
+        if (duty.Leader == Leader.Trusted && !rules.Trusted(worker))
+        {
+            return "You or an Acolyte must lead this.";
+        }
+
+        if (!duty.ForPerson)
+        {
+            return rules.Places(kind).Count == 0 ? "There is nowhere to do it." : null;
+        }
+
+        if (subject < 0)
+        {
+            return "Click a person in town.";
+        }
+
+        Person target = session.State.People[subject];
+        if (target.IsProphet || target.IsFollower)
+        {
+            return "Already yours.";
+        }
+
+        if (target.Gone || target.JailedUntil > session.State.Minutes)
+        {
+            return "They are occupied just now.";
+        }
+
+        if (Worker(subject) is Person other && other != worker)
+        {
+            return other.IsProphet ? "You are already at work on them." : $"{other.Name} is already at work on them.";
+        }
+
+        return kind == DutyKind.Rite ? RiteRefusal(target) : TrustRefusal(worker, target, approach);
     }
 
     /// <inheritdoc />
-    public void AssignRest(MissionKind duty)
+    public string? Assign(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk, int post = -1)
     {
-        foreach (Person person in session.State.Followers.Where(person => person.Duty is null).ToList())
+        if (Refusal(worker, kind, subject, approach) is string refusal)
         {
-            Assign(person, duty);
+            return refusal;
         }
-    }
 
-    /// <inheritdoc />
-    public void StandDown()
-    {
-        foreach (Person person in session.State.People)
+        if (!catalog.Get(kind).ForPerson)
         {
-            person.Duty = null;
+            subject = -1;
         }
-    }
 
-    /// <inheritdoc />
-    public string? Waiting(Person person)
-    {
-        if (person.Duty is not MissionKind duty || !flock.Free(person))
+        if (worker.Doing == kind && worker.Subject == subject && worker.Approach == approach && worker.Post == post)
         {
             return null;
         }
 
-        // Duties are taken up on the hour, so it is the next one that counts.
-        if (!Daytime((session.State.Clock / 60) + 1))
-        {
-            return "Resting until morning.";
-        }
-
-        if (person.DutyResumes > session.State.Minutes)
-        {
-            return "Resting a while.";
-        }
-
-        return Obstacle(duty) ?? (Destination(duty, person) is null ? "There is nowhere to do it just now." : "Setting out on the hour.");
+        Stop(worker);
+        worker.Doing = kind;
+        worker.Subject = subject;
+        worker.Approach = approach;
+        worker.Post = post;
+        signals.Play(Cue.Click);
+        return null;
     }
+
+    /// <inheritdoc />
+    public void Stop(Person worker)
+    {
+        if (worker.Doing is null)
+        {
+            return;
+        }
+
+        worker.Doing = null;
+        worker.Subject = -1;
+        worker.Approach = Approach.Talk;
+        worker.Post = -1;
+        worker.Labor = new();
+        if (worker.Mission != 0)
+        {
+            return;
+        }
+
+        // Followers pick their day back up; the prophet stays where they were left.
+        if (worker.IsProphet)
+        {
+            worker.Activity = Activity.Waiting;
+        }
+        else
+        {
+            worker.Goal = worker.At >= 0 && !worker.IsMoving ? worker.At : -1;
+        }
+    }
+
+    /// <inheritdoc />
+    public Person? Best(DutyKind kind, int subject = -1, Approach approach = Approach.Talk)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        GameState state = session.State;
+        // Winning people goes to the prophet first; errands go to followers, leaving the prophet free.
+        return state.People
+            .Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil <= state.Minutes && person.HurtUntil <= state.Minutes)
+            .Where(person => Refusal(person, kind, subject, approach) is null)
+            .OrderByDescending(person => person.Doing is null)
+            .ThenBy(person => person.Doing is DutyKind other && catalog.Get(other).ForPerson)
+            .ThenByDescending(person => person.IsProphet == duty.ForPerson)
+            .ThenByDescending(flock.Free)
+            .ThenByDescending(person => person.Level(duty.Skill))
+            .FirstOrDefault();
+    }
+
+    /// <inheritdoc />
+    public string? Add(DutyKind kind)
+    {
+        Person? free = session.State.Followers
+            .Where(person => person.Doing is null && Refusal(person, kind) is null)
+            .OrderByDescending(flock.Free)
+            .ThenByDescending(person => person.Level(catalog.Get(kind).Skill))
+            .FirstOrDefault();
+        return free is not null ? Assign(free, kind)
+            : Idle == 0 ? "No follower is idle."
+            : catalog.Get(kind).Leader == Leader.Trusted ? "Only an Acolyte can take this."
+            : "Nobody can take this.";
+    }
+
+    /// <inheritdoc />
+    public void Remove(DutyKind kind)
+    {
+        Person? least = session.State.Followers
+            .Where(person => person.Doing == kind)
+            .OrderBy(flock.Free)
+            .ThenBy(person => person.Level(catalog.Get(kind).Skill))
+            .FirstOrDefault();
+        if (least is not null)
+        {
+            Stop(least);
+        }
+    }
+
+    /// <inheritdoc />
+    public void AssignRest(DutyKind kind)
+    {
+        foreach (Person person in session.State.Followers.Where(person => person.Doing is null).ToList())
+        {
+            Assign(person, kind);
+        }
+    }
+
+    /// <inheritdoc />
+    public void StopAll()
+    {
+        foreach (Person person in session.State.Followers.ToList())
+        {
+            Stop(person);
+        }
+    }
+
+    /// <inheritdoc />
+    public string? Words(Person worker)
+    {
+        if (worker.Doing is not DutyKind kind)
+        {
+            return null;
+        }
+
+        DutyDefinition duty = catalog.Get(kind);
+        if (!duty.ForPerson)
+        {
+            return duty.Doing;
+        }
+
+        string name = session.State.People[worker.Subject].Name;
+        return kind == DutyKind.Rite ? $"Holding rites for {name}" : $"{duty.Doing} {name} ({catalog.Get(worker.Approach).Name.ToLowerInvariant()})";
+    }
+
+    /// <inheritdoc />
+    public string? Waiting(Person worker)
+    {
+        if (worker.Doing is not DutyKind kind)
+        {
+            return null;
+        }
+
+        if (worker.Mission != 0)
+        {
+            return "Away on a mission.";
+        }
+
+        if (worker.JailedUntil > session.State.Minutes)
+        {
+            return "In a cell.";
+        }
+
+        if (worker.HurtUntil > session.State.Minutes)
+        {
+            return "Recovering.";
+        }
+
+        if (rules.Obstacle(worker) is string obstacle)
+        {
+            return obstacle;
+        }
+
+        if (kind == DutyKind.Rite && session.State.People[worker.Subject] is { Attending: false, Mission: not 0 })
+        {
+            return "They are occupied just now.";
+        }
+
+        return worker.Labor.Idle;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<Goods, double> Hourly()
+    {
+        Dictionary<Goods, double> totals = [];
+        foreach (Person person in session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null))
+        {
+            DutyKind kind = person.Doing!.Value;
+            if (!catalog.Get(kind).ForPerson)
+            {
+                foreach ((Goods good, double amount) in rules.Yields(kind, person, person.Labor.Site))
+                {
+                    totals[good] = totals.GetValueOrDefault(good) + amount;
+                }
+            }
+
+            foreach ((Goods good, double amount) in rules.Uses(kind, person.Approach))
+            {
+                totals[good] = totals.GetValueOrDefault(good) - amount;
+            }
+        }
+
+        return totals.Where(total => Math.Abs(total.Value) >= 0.05).ToDictionary(total => total.Key, total => total.Value);
+    }
+
+    /// <inheritdoc />
+    public double Notice()
+        => session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null)
+            .Sum(person => catalog.Get(person.Doing!.Value).Heat);
 
     /// <inheritdoc />
     public void Hour(int hour)
     {
-        if (Daytime(hour))
-        {
-            foreach (Person person in session.State.Followers.Where(person => person.Duty is not null).ToList())
-            {
-                Start(person);
-            }
-        }
-        else if (hour == reportHour)
-        {
-            Report();
-        }
-    }
-
-    private bool Daytime(int hour)
-        => hour >= firstHour && hour <= lastHour;
-
-    private void Start(Person person)
-    {
-        if (person.Duty is MissionKind duty && flock.Free(person) && person.DutyResumes <= session.State.Minutes
-            && Obstacle(duty) is null && Destination(duty, person) is Site site)
-        {
-            board.Launch(duty, site.Id, -1, [person.Id], true);
-        }
-    }
-
-    // A duty never spends what the cult would miss: money kept back for rent, or paper nobody needs.
-    private string? Obstacle(MissionKind duty)
-    {
-        CultState cult = session.State.Cult;
-        if (duty == MissionKind.Print)
-        {
-            if (cult.Pamphlets >= enoughPamphlets)
-            {
-                return "There are pamphlets enough.";
-            }
-
-            if (session.State.Missions.Any(mission => mission.Kind == MissionKind.Print))
-            {
-                return "Somebody is already printing.";
-            }
-
-            if (cult.Money - board.Cost(duty) < daily.Forecast().Upkeep)
-            {
-                return "The money is being kept for the rent.";
-            }
-        }
-
-        return board.Refusal(duty);
-    }
-
-    // Paper and knocking go where the people are; other work goes to the nearest place for it.
-    private Site? Destination(MissionKind duty, Person person)
-    {
-        IEnumerable<Site> places = board.Targets(duty).OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
-        if (duty is not (MissionKind.Pamphlets or MissionKind.DoorKnocking))
-        {
-            return places.FirstOrDefault();
-        }
-
-        return places
-            .Select(site => (Site: site, Listeners: crowds.Inside(site.Id).Count(other => !other.IsFollower && !other.IsProphet)))
-            .Where(place => place.Listeners > 0)
-            .OrderByDescending(place => place.Listeners)
-            .Select(place => place.Site)
-            .FirstOrDefault();
-    }
-
-    private void Report()
-    {
         DutyTake take = session.State.DutyTake;
-        if (take.Errands == 0)
+        if (hour != reportHour)
         {
             return;
         }
@@ -205,8 +438,72 @@ internal sealed class Duties(IGameSession session, IMissionCatalog catalog, IMis
             brought.Add($"{take.Pamphlets} pamphlets printed");
         }
 
-        string result = brought.Count > 0 ? string.Join(", ", brought) : "nothing to count";
-        journal.Write($"The day's duties ({take.Errands} {(take.Errands == 1 ? "errand" : "errands")}): {result}.", Tone.Good);
-        session.State.DutyTake = new();
+        if (take.Essence > 0)
+        {
+            brought.Add($"{take.Essence} essence");
+        }
+
+        if (brought.Count > 0)
+        {
+            journal.Write($"The day's duties brought {string.Join(", ", brought)}.", Tone.Good);
+            session.State.DutyTake = new();
+        }
+    }
+
+    private string? TrustRefusal(Person worker, Person target, Approach approach)
+    {
+        ApproachDefinition way = catalog.Get(approach);
+        if (session.State.Cult.Stage < way.Stage)
+        {
+            return "Not yet learned.";
+        }
+
+        if (way.Leader == Leader.Trusted && !rules.Trusted(worker))
+        {
+            return "Only you or an Acolyte can bring gifts.";
+        }
+
+        if (!target.Known)
+        {
+            return approach == Approach.Talk ? null : "Talk to them first.";
+        }
+
+        // Until the cult knows how to build on it, there is no more to a stranger than finding out who they are.
+        if (catalog.Get(Approach.Coffee).Stage > session.State.Cult.Stage)
+        {
+            return "You know them already.";
+        }
+
+        if (recruiting.Reluctance(target) is string reluctance && target.Confidence >= recruiting.Doubtful)
+        {
+            return reluctance;
+        }
+
+        if (approach == Approach.Talk && target.Confidence >= needs.Chatter(target))
+        {
+            return "Talk will take you no further. Bring a gift.";
+        }
+
+        return target.Confidence >= 100 ? "They already trust you completely." : null;
+    }
+
+    private string? RiteRefusal(Person target)
+    {
+        if (!target.Known)
+        {
+            return "Talk to them first.";
+        }
+
+        if (recruiting.Reluctance(target) is string reluctance)
+        {
+            return reluctance;
+        }
+
+        if (target.Confidence < recruiting.Trust)
+        {
+            return $"They must trust you more ({(int)target.Confidence} of {recruiting.Trust}).";
+        }
+
+        return flock.Count >= flock.Capacity ? "No room for another. Find a bigger home, or cast somebody out." : null;
     }
 }

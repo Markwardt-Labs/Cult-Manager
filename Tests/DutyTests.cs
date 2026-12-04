@@ -2,127 +2,109 @@ namespace Markwardt.CultManager;
 
 internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 {
-    [Test]
-    public void ThereAreNoDutiesBeforeTheyAreLearned()
+    private GameRig rig = null!;
+    private IDuties duties = null!;
+
+    [Setup]
+    public void Setup()
     {
-        GameRig rig = new();
-        rig.Cult.Stage = 8;
-        Person follower = Follower(rig);
+        // Nine in the morning of the first day, with the duties panel just learned.
+        rig = new GameRig();
+        duties = rig.Get<IDuties>();
+        rig.Cult.Stage = 9;
+        rig.Cult.SanctumLevel = 2;
+        rig.Cult.Money = 200;
+        rig.State.Minutes = 9 * 60;
+        // Nothing happens by chance while a test watches the money.
+        rig.State.NextHappening = 1e12;
+    }
 
-        rig.Get<IDuties>().Offered.ShouldBeEmpty();
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
+    [Test]
+    public void OnlyDutiesAlreadyLearnedAreOffered()
+    {
+        rig.Cult.Stage = 1;
 
-        follower.Duty.ShouldBeNull();
+        duties.Offered.ShouldBe([DutyKind.Beg]);
+        duties.Assign(rig.State.Prophet, DutyKind.Shoplift).ShouldBe("Not yet learned.");
+        rig.State.Prophet.Doing.ShouldBeNull();
+
+        rig.Cult.Stage = 26;
+        duties.Offered.ShouldContain(DutyKind.Shoplift);
+        duties.Offered.ShouldNotContain(DutyKind.Befriend);
+        duties.Offered.ShouldNotContain(DutyKind.Rite);
+    }
+
+    [Test]
+    public void BeggingCarriesOnByDayAndNightWithoutBeingAskedAgain()
+    {
+        Person prophet = rig.State.Prophet;
+        rig.Cult.Money = 0;
+
+        duties.Assign(prophet, DutyKind.Beg).ShouldBeNull();
+        rig.Run(3 * 60);
+        int morning = rig.Cult.Money;
+        // The small hours, past the rent falling due.
+        rig.State.Minutes = 1440 + 60;
+        rig.Run(3 * 60);
+
+        morning.ShouldBeGreaterThan(5);
+        rig.Cult.Money.ShouldBeGreaterThan(morning + 5);
+        prophet.Doing.ShouldBe(DutyKind.Beg);
+        rig.Cult.Count(Counter.Begs).ShouldBeGreaterThanOrEqualTo(4);
         rig.State.Missions.ShouldBeEmpty();
     }
 
     [Test]
-    public void OnlyHarmlessWorkAlreadyLearnedIsOffered()
+    public void MoneyComesInALittleAtATime()
     {
-        GameRig rig = Settled();
-        MissionCatalog catalog = new();
+        Person prophet = rig.State.Prophet;
+        Place(prophet, SiteKind.TownSquare);
+        duties.Assign(prophet, DutyKind.Beg, post: rig.Session.Town.First(SiteKind.TownSquare).Id);
+        rig.Cult.Money = 0;
+        IDutyWork work = rig.Get<IDutyWork>();
 
-        rig.Get<IDuties>().Offered.ShouldBe([MissionKind.Beg, MissionKind.Dig, MissionKind.OddJobs, MissionKind.Pamphlets, MissionKind.Print, MissionKind.DoorKnocking]);
-        rig.Cult.Stage = 26;
-        rig.Get<IDuties>().Offered.ShouldAllBe(kind => !catalog.Get(kind).Crime);
-        rig.Get<IDuties>().Assign(Follower(rig), MissionKind.Shoplift);
+        work.Update(30);
+        int half = rig.Cult.Money;
+        work.Update(30);
 
-        rig.State.Followers.ShouldAllBe(person => person.Duty == null);
+        half.ShouldBeGreaterThan(0);
+        rig.Cult.Money.ShouldBeGreaterThan(half);
     }
 
     [Test]
-    public void ADutyIsTakenUpAtOnceByDayAndAgainAfterARest()
+    public void TheDaysDutiesAreReportedTogetherInTheEvening()
     {
-        GameRig rig = Settled();
-        Person follower = Follower(rig);
-
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
-
-        Mission mission = rig.State.Missions.ShouldHaveSingleItem();
-        mission.Standing.ShouldBeTrue();
-        mission.Members.ShouldBe([follower.Id]);
-
-        rig.Run(10 * 60);
-
-        rig.State.DutyTake.Errands.ShouldBeGreaterThanOrEqualTo(2);
-        rig.State.DutyTake.Money.ShouldBeGreaterThan(0);
-        follower.Duty.ShouldBe(MissionKind.Beg);
-    }
-
-    [Test]
-    public void DutiesTeachAndStirNothingAndAreReportedTogetherInTheEvening()
-    {
-        GameRig rig = Settled();
-        Person follower = Follower(rig);
-        double loyalty = follower.Loyalty;
-        int written = rig.State.Journal.Count;
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
-
-        rig.Run(6 * 60);
-
-        follower.Loyalty.ShouldBe(loyalty);
-        follower.Experience.ShouldBe(0);
-        rig.State.Journal.Skip(written).ShouldNotContain(entry => entry.Text.StartsWith("Beg"));
+        rig.State.Minutes = 20 * 60;
+        duties.Assign(Follower(), DutyKind.Beg);
 
         rig.Run((22 * 60) + 30 - rig.State.Clock);
 
         rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith("The day's duties"));
-        rig.State.DutyTake.Errands.ShouldBe(0);
+        rig.State.DutyTake.Money.ShouldBeLessThan(10);
     }
 
     [Test]
-    public void NobodySetsOutOnADutyAtNight()
+    public void WhoeverIsAwayOrLockedUpGoesBackToTheirDutyAfterwards()
     {
-        GameRig rig = Settled();
-        rig.State.Minutes = 23 * 60;
-        Person follower = Follower(rig);
+        Person follower = Follower();
+        duties.Assign(follower, DutyKind.Beg);
+        rig.Get<IFlock>().Jail(follower, 0.1);
 
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
+        duties.Waiting(follower).ShouldBe("In a cell.");
+        rig.Run(3 * 60);
 
-        rig.State.Missions.ShouldBeEmpty();
-        rig.Get<IDuties>().Waiting(follower).ShouldBe("Resting until morning.");
-        rig.Run((9 * 60) + 30);
-        rig.State.Missions.ShouldContain(mission => mission.Standing);
-    }
-
-    [Test]
-    public void SomebodyCalledBackStaysWithinReachForAWhile()
-    {
-        GameRig rig = Settled();
-        Person follower = Follower(rig);
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
-
-        rig.Get<IMissionBoard>().Recall(rig.State.Missions[0]);
-        rig.Get<IDuties>().Hour(9);
-
-        rig.State.Missions.ShouldBeEmpty();
-        rig.Get<IFlock>().Free(follower).ShouldBeTrue();
-        rig.Get<IDuties>().Waiting(follower).ShouldBe("Resting a while.");
-    }
-
-    [Test]
-    public void ErrandsGoFirstToThoseWithNoDuty()
-    {
-        GameRig rig = Settled();
-        rig.State.Minutes = 23 * 60;
-        Person bound = Follower(rig);
-        Person idle = Follower(rig);
-        rig.Get<IDuties>().Assign(bound, MissionKind.Beg);
-
-        rig.Get<IMissionBoard>().Volunteer(MissionKind.Beg).ShouldBe(idle.Id);
+        follower.Doing.ShouldBe(DutyKind.Beg);
+        duties.Waiting(follower).ShouldBeNull();
     }
 
     [Test]
     public void PrintingKeepsTheRentBackAndStopsWhenThereIsPaperEnough()
     {
-        GameRig rig = Settled();
-        IDuties duties = rig.Get<IDuties>();
-        Person follower = Follower(rig);
-        rig.Cult.Money = 15;
+        Person follower = Follower();
+        rig.Cult.Money = rig.Get<IDailyRound>().Forecast().Upkeep;
 
-        duties.Assign(follower, MissionKind.Print);
+        duties.Assign(follower, DutyKind.Print).ShouldBeNull();
 
-        rig.State.Missions.ShouldBeEmpty();
         duties.Waiting(follower).ShouldBe("The money is being kept for the rent.");
 
         rig.Cult.Money = 500;
@@ -130,72 +112,373 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Waiting(follower).ShouldBe("There are pamphlets enough.");
 
         rig.Cult.Pamphlets = 0;
-        duties.Hour(9);
-        rig.State.Missions.ShouldHaveSingleItem().Kind.ShouldBe(MissionKind.Print);
+        rig.Run(5 * 60);
+
+        rig.Cult.Pamphlets.ShouldBeInRange(20, 60);
+        rig.Cult.Money.ShouldBeLessThan(500);
     }
 
     [Test]
-    public void EveryoneWithoutADutyCanBeGivenOneAndAllStoodDown()
+    public void PaperIsHandedOutUntilThereIsNone()
     {
-        GameRig rig = Settled();
-        IDuties duties = rig.Get<IDuties>();
-        Person first = Follower(rig);
-        Person second = Follower(rig);
-        duties.Assign(first, MissionKind.Dig);
+        Person follower = Follower();
+        rig.Cult.Pamphlets = 6;
+        rig.State.Minutes = 12 * 60;
 
-        duties.AssignRest(MissionKind.Beg);
+        duties.Assign(follower, DutyKind.Pamphlets);
+        rig.Run(5 * 60);
 
-        first.Duty.ShouldBe(MissionKind.Dig);
-        second.Duty.ShouldBe(MissionKind.Beg);
-        rig.State.Prophet.Duty.ShouldBeNull();
+        rig.Cult.Pamphlets.ShouldBe(0);
+        duties.Waiting(follower).ShouldBe("There are no pamphlets left.");
+        rig.State.People.Count(person => person.Known && !person.IsFollower).ShouldBeGreaterThan(0);
+    }
 
-        duties.StandDown();
+    [Test]
+    public void CrimeDrawsAttentionForAsLongAsItGoesOn()
+    {
+        rig.Cult.Stage = 11;
+        Person follower = Follower();
+        follower.Skills[(int)Skill.Stealth] = 8;
 
-        rig.State.People.ShouldAllBe(person => person.Duty == null);
+        duties.Assign(follower, DutyKind.Shoplift).ShouldBeNull();
+        rig.Run(4 * 60);
+
+        rig.Cult.Heat.ShouldBeGreaterThan(0);
+        duties.Notice().ShouldBeGreaterThan(0);
+    }
+
+    [Test]
+    public void FollowersCanBeAddedAndTakenOffOneByOne()
+    {
+        Person first = Follower();
+        Person second = Follower();
+
+        duties.Add(DutyKind.Beg).ShouldBeNull();
+        duties.Doing(DutyKind.Beg).Count.ShouldBe(1);
+        duties.Add(DutyKind.Beg).ShouldBeNull();
+        duties.Add(DutyKind.Beg).ShouldBe("No follower is idle.");
+        duties.Remove(DutyKind.Beg);
+
+        duties.Idle.ShouldBe(1);
+        new[] { first.Doing, second.Doing }.ShouldBe([DutyKind.Beg, null], ignoreOrder: true);
+        rig.State.Prophet.Doing.ShouldBeNull();
+    }
+
+    [Test]
+    public void EveryoneWithoutADutyCanBeGivenOneAndAllCalledOff()
+    {
+        Person first = Follower();
+        Person second = Follower();
+        duties.Assign(first, DutyKind.Dig);
+
+        duties.AssignRest(DutyKind.Beg);
+
+        first.Doing.ShouldBe(DutyKind.Dig);
+        second.Doing.ShouldBe(DutyKind.Beg);
+        rig.State.Prophet.Doing.ShouldBeNull();
+
+        duties.StopAll();
+
+        rig.State.People.ShouldAllBe(person => person.Doing == null);
     }
 
     [Test]
     public void LeavingTheCultEndsTheDuty()
     {
-        GameRig rig = Settled();
-        Person follower = Follower(rig);
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
+        Person follower = Follower();
+        duties.Assign(follower, DutyKind.Beg);
 
         rig.Get<IFlock>().Lose(follower, "Gone.");
 
-        follower.Duty.ShouldBeNull();
+        follower.Doing.ShouldBeNull();
+    }
+
+    [Test]
+    public void ErrandsGoFirstToThoseWithNoDuty()
+    {
+        Person bound = Follower();
+        Person idle = Follower();
+        duties.Assign(bound, DutyKind.Beg);
+        rig.State.Minutes = 18 * 60;
+
+        rig.Get<IMissionBoard>().Volunteer(MissionKind.Collection).ShouldBe(idle.Id);
+    }
+
+    [Test]
+    public void TalkLearnsWhoSomebodyIsAndThenBuildsTrustGradually()
+    {
+        Person drifter = Stranger();
+        Person prophet = rig.State.Prophet;
+
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
+        Beside(prophet, drifter);
+        IDutyWork work = rig.Get<IDutyWork>();
+        work.Update(15);
+        drifter.Known.ShouldBeFalse();
+        work.Update(10);
+        drifter.Known.ShouldBeTrue();
+        rig.Cult.Count(Counter.Talks).ShouldBe(1);
+        work.Update(60);
+        double early = drifter.Confidence;
+        Beside(prophet, drifter);
+        work.Update(60);
+
+        early.ShouldBeGreaterThan(0);
+        drifter.Confidence.ShouldBeGreaterThan(early);
+        prophet.Doing.ShouldBe(DutyKind.Befriend);
+    }
+
+    [Test]
+    public void BeforeTrustCanBeBuiltTalkingOnlyFindsOut()
+    {
+        rig.Cult.Stage = 2;
+        Person drifter = Stranger();
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
+        Beside(prophet, drifter);
+
+        rig.Get<IDutyWork>().Update(25);
+
+        drifter.Known.ShouldBeTrue();
+        prophet.Doing.ShouldBeNull();
+    }
+
+    [Test]
+    public void TalkEndsByItselfWhereSmallTalkEnds()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Susceptibility = 1.5;
+        drifter.Confidence = rig.Get<INeeds>().Chatter(drifter) - 5;
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id);
+
+        rig.Run(4 * 60);
+
+        prophet.Doing.ShouldBeNull();
+        drifter.Confidence.ShouldBe(rig.Get<INeeds>().Chatter(drifter), 0.5);
+        duties.Refusal(prophet, DutyKind.Befriend, drifter.Id).ShouldBe("Talk will take you no further. Bring a gift.");
+    }
+
+    [Test]
+    public void TreatingSomebodyIsPaidForAsItGoes()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
+        Beside(prophet, drifter);
+
+        rig.Get<IDutyWork>().Update(120);
+
+        rig.Cult.Money.ShouldBeInRange(185, 187);
+        drifter.Confidence.ShouldBeGreaterThan(10);
+        rig.Cult.Count(Counter.Gifts).ShouldBe(1);
+    }
+
+    [Test]
+    public void OnlyTheTrustedBringGiftsAndNobodyIsWorkedOnTwice()
+    {
+        Person drifter = Stranger();
+        Person follower = Follower();
+
+        duties.Refusal(follower, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBe("Only you or an Acolyte can bring gifts.");
+        duties.Refusal(rig.State.Prophet, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBe("Talk to them first.");
+        duties.Assign(follower, DutyKind.Befriend, drifter.Id).ShouldBeNull();
+
+        duties.Worker(drifter.Id).ShouldBe(follower);
+        duties.Refusal(rig.State.Prophet, DutyKind.Befriend, drifter.Id).ShouldBe($"{follower.Name} is already at work on them.");
+    }
+
+    [Test]
+    public void RitesBringThemHomeAndHoldThemUntilTheyJoin()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = 80;
+        drifter.Brainwash = 85;
+        Person prophet = rig.State.Prophet;
+        duties.Ready.ShouldContain(drifter);
+
+        duties.Assign(prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
+        rig.Run(60);
+
+        drifter.Attending.ShouldBeTrue();
+        drifter.Goal.ShouldBe(rig.Get<IHeadquarters>().Base.Id);
+
+        rig.Run(5 * 60);
+
+        drifter.IsFollower.ShouldBeTrue();
+        drifter.Attending.ShouldBeFalse();
+        prophet.Doing.ShouldBeNull();
+    }
+
+    [Test]
+    public void ARiteCalledOffLetsThemGoHome()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = 80;
+        duties.Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id);
+        rig.Run(60);
+
+        duties.Stop(rig.State.Prophet);
+        rig.Run(5);
+
+        drifter.Attending.ShouldBeFalse();
+    }
+
+    [Test]
+    public void NobodyIsKeptAtTheDoorForARiteThatCannotBePaidFor()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = 80;
+        duties.Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id);
+        rig.Run(30);
+        drifter.Attending.ShouldBeTrue();
+
+        rig.Cult.Money = 0;
+        rig.State.Prophet.Labor.Prepaid.Clear();
+        rig.Run(5);
+
+        drifter.Attending.ShouldBeFalse();
+        duties.Waiting(rig.State.Prophet).ShouldBe("There is no money for it.");
+    }
+
+    [Test]
+    public void NoRiteIsStartedWithNoRoom()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = 80;
+        rig.Cult.SanctumLevel = 0;
+        rig.Cult.Stage = 4;
+        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));
+
+        duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Find a bigger home, or cast somebody out.");
+        duties.Ready.ShouldBeEmpty();
     }
 
     [Test]
     public async Task DutiesAreKeptInTheSavedGame()
     {
-        GameRig rig = Settled();
-        Person follower = Follower(rig);
-        rig.Get<IDuties>().Assign(follower, MissionKind.Beg);
+        Person follower = Follower();
+        duties.Assign(follower, DutyKind.Beg);
+        rig.Run(90);
 
         await rig.Get<ISaveStore>().Write(rig.State);
-        GameState? read = await rig.Get<ISaveStore>().Read();
+        GameState read = (await rig.Get<ISaveStore>().Read())!;
 
-        read!.People[follower.Id].Duty.ShouldBe(MissionKind.Beg);
-        read.Missions.ShouldHaveSingleItem().Standing.ShouldBeTrue();
-        read.Summary.ShouldBe($"{rig.State.Identity.Name}, day 1, stage 9");
+        read.People[follower.Id].Doing.ShouldBe(DutyKind.Beg);
+        read.People[follower.Id].Labor.Worked.ShouldBe(follower.Labor.Worked);
         File.Delete(rig.Get<SaveOptions>().Path);
     }
 
-    // Nine in the morning of the first day, with duties just learned.
-    private GameRig Settled()
+    [Test]
+    public async Task AGameSavedBeforeDutiesRanByThemselvesStillOpens()
     {
-        GameRig rig = new();
-        rig.Cult.Stage = 9;
-        rig.Cult.SanctumLevel = 2;
-        rig.State.Minutes = 9 * 60;
-        return rig;
+        Person follower = Follower();
+        follower.Mission = 7;
+        rig.State.Missions.Add(new Mission { Id = 7, Kind = MissionKind.Vigil, Members = [0] });
+        ISaveStore store = rig.Get<ISaveStore>();
+        await store.Write(rig.State);
+        string path = rig.Get<SaveOptions>().Path;
+        string old = (await File.ReadAllTextAsync(path)).Replace("\"Version\":3", "\"Version\":2").Replace("\"Vigil\"", "\"Pamphlets\"");
+        await File.WriteAllTextAsync(path, old);
+
+        GameState? read = await store.Read();
+
+        read!.Version.ShouldBe(3);
+        read.Missions.ShouldBeEmpty();
+        read.People[follower.Id].Mission.ShouldBe(0);
+        File.Delete(path);
     }
 
-    private Person Follower(GameRig rig)
+    [Test]
+    public void SearchingAndOddJobsBringInWhatTheySay()
+    {
+        Person first = Follower();
+        Person second = Follower();
+        rig.Cult.Money = 0;
+        rig.Cult.Supplies = 0;
+        duties.Assign(first, DutyKind.Dig);
+        duties.Assign(second, DutyKind.OddJobs);
+
+        rig.Run(8 * 60);
+
+        rig.Cult.Money.ShouldBeGreaterThan(20);
+        rig.Cult.Supplies.ShouldBeGreaterThan(0);
+        duties.Hourly()[Goods.Money].ShouldBeGreaterThan(0);
+    }
+
+    [Test]
+    public void SellingKnockingAndTheBarEachDoTheirWork()
+    {
+        rig.Cult.Stage = 26;
+        rig.Cult.SanctumLevel = 6;
+        rig.Cult.Money = 500;
+        rig.Cult.Supplies = 50;
+        rig.State.Minutes = 17 * 60;
+        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower()];
+        DutyKind[] kinds = [DutyKind.BakeSale, DutyKind.DoorKnocking, DutyKind.NightRecruiting, DutyKind.Scavenge, DutyKind.Reagents];
+        foreach ((Person person, DutyKind kind) in hands.Zip(kinds))
+        {
+            duties.Assign(person, kind).ShouldBeNull();
+        }
+
+        duties.Assign(rig.State.Prophet, DutyKind.Sermon).ShouldBeNull();
+        rig.Run(6 * 60);
+
+        rig.Cult.Essence.ShouldBeGreaterThan(0);
+        rig.Cult.Supplies.ShouldBeGreaterThan(40);
+        rig.State.People.Count(person => !person.IsFollower && person.Opinion > 0).ShouldBeGreaterThan(5);
+    }
+
+    [Test]
+    public void PickedPocketsPayAndCanEndInACell()
+    {
+        rig.Cult.Stage = 11;
+        rig.Cult.Money = 0;
+        Person follower = Follower();
+        follower.Skills[(int)Skill.Stealth] = 1;
+        duties.Assign(follower, DutyKind.Pickpocket);
+
+        for (int hour = 0; hour < 96 && follower.Doing is not null; hour++)
+        {
+            rig.Run(60);
+        }
+
+        rig.Cult.Count(Counter.PettyCrimes).ShouldBeGreaterThan(0);
+        rig.Cult.Count(Counter.Arrests).ShouldBeGreaterThan(0);
+        follower.Doing.ShouldBeNull();
+    }
+
+    private Person Follower()
     {
         Person person = rig.State.People.First(person => !person.IsFollower && person.Role is Role.Drifter or Role.Student);
         rig.Get<IFlock>().Join(person);
         return person;
+    }
+
+    private Person Stranger()
+        => rig.State.People.First(person => !person.IsFollower && !person.Known && person.Role == Role.Drifter);
+
+    private void Place(Person person, SiteKind kind)
+    {
+        Site site = rig.Session.Town.First(kind);
+        person.Path.Clear();
+        person.Position = site.Center;
+        person.At = site.Id;
+        person.Goal = site.Id;
+    }
+
+    // Stood next to one another without waiting for the walk.
+    private void Beside(Person worker, Person subject)
+    {
+        subject.Path.Clear();
+        worker.Path.Clear();
+        worker.Position = subject.Position;
+        worker.At = subject.At;
     }
 }

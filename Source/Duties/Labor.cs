@@ -1,0 +1,37 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// How far somebody has got with their duty: what has built up but is not yet whole.
+/// </summary>
+internal sealed class Labor
+{
+    /// <summary>Gets or sets where the work is being done, or -1 while none is chosen.</summary>
+    public int Site { get; set; } = -1;
+
+    /// <summary>Gets or sets why there is nothing to be done where they are, or null.</summary>
+    public string? Idle { get; set; }
+
+    /// <summary>Gets or sets the game minutes toward the next piece of work.</summary>
+    public double Minutes { get; set; }
+
+    /// <summary>Gets or sets the game minutes worked on this duty in all.</summary>
+    public double Worked { get; set; }
+
+    /// <summary>Gets or sets the parts of things brought in that do not yet make a whole one.</summary>
+    public Dictionary<Goods, double> Gathered { get; set; } = [];
+
+    /// <summary>Gets or sets what has been paid for and not yet used.</summary>
+    public Dictionary<Goods, double> Prepaid { get; set; } = [];
+
+    /// <summary>Gets or sets what has been brought in since it was last shown over them.</summary>
+    public Dictionary<Goods, int> Unshown { get; set; } = [];
+
+    /// <summary>Gets or sets the trust or hold won since it was last shown.</summary>
+    public double Won { get; set; }
+
+    /// <summary>Gets or sets whether the gift being given has been counted.</summary>
+    public bool Treated { get; set; }
+
+    /// <summary>Gets or sets whether it has been said that the person is ready for a rite.</summary>
+    public bool Told { get; set; }
+}

@@ -1,0 +1,219 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// What duties yield, use up and ask for as things stand.
+/// </summary>
+internal interface IDutyRules
+{
+    /// <summary>
+    /// Gets the places a duty can be done at now.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <returns>The places.</returns>
+    IReadOnlyList<Site> Places(DutyKind kind);
+
+    /// <summary>
+    /// Tells whether somebody is able to lead what only the prophet or an Acolyte can.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>Whether they are.</returns>
+    bool Trusted(Person person);
+
+    /// <summary>
+    /// Gets how much more somebody's talent brings in, 1 being ordinary.
+    /// </summary>
+    /// <param name="worker">Who, or null for anybody.</param>
+    /// <param name="skill">The talent.</param>
+    /// <returns>The share.</returns>
+    double Prowess(Person? worker, Skill skill);
+
+    /// <summary>
+    /// Gets what a way of winning trust costs in an hour now.
+    /// </summary>
+    /// <param name="approach">Which.</param>
+    /// <returns>The dollars.</returns>
+    double Price(Approach approach);
+
+    /// <summary>
+    /// Gets what an hour of somebody's duty uses up.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="approach">The way of winning trust, where it is that.</param>
+    /// <returns>The amounts.</returns>
+    IReadOnlyDictionary<Goods, double> Uses(DutyKind kind, Approach approach = Approach.Talk);
+
+    /// <summary>
+    /// Gets what an hour of a duty brings in.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="worker">Who does it, or null for anybody.</param>
+    /// <param name="site">Where, or -1 for anywhere.</param>
+    /// <returns>The amounts.</returns>
+    IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null, int site = -1);
+
+    /// <summary>
+    /// Tells why somebody cannot get on with their duty, wherever they are.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <returns>The reason, or null if nothing is in the way.</returns>
+    string? Obstacle(Person worker);
+
+    /// <summary>
+    /// Gets the chance that an hour of crime ends in handcuffs.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <param name="site">Where.</param>
+    /// <returns>The chance, 0 for lawful work.</returns>
+    double Risk(Person worker, int site);
+
+    /// <summary>
+    /// Gets words for what an hour of a duty brings and costs.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="worker">Who does it, or null for anybody.</param>
+    /// <returns>The words.</returns>
+    string Rate(DutyKind kind, Person? worker = null);
+}
+
+/// <inheritdoc />
+internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IAlmanac almanac, ICrowds crowds, IWeather weather, IUnlocks unlocks, IDailyRound daily) : IDutyRules
+{
+    private readonly int enoughPamphlets = 60;
+    private readonly double arrests = 0.04;
+
+    /// <inheritdoc />
+    public IReadOnlyList<Site> Places(DutyKind kind)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        CultState cult = session.State.Cult;
+        int home = session.Town.Base(cult.SanctumLevel).Id;
+        bool atHome = duty.AtHome && cult.Upgrades.Contains(Upgrade.PrintingPress);
+        return [.. session.Town.Sites.Where(site => duty.Places.Contains(site.Kind) || (atHome && site.Id == home))];
+    }
+
+    /// <inheritdoc />
+    public bool Trusted(Person person)
+        => person.IsProphet || person.Rank >= Rank.Acolyte;
+
+    /// <inheritdoc />
+    public double Prowess(Person? worker, Skill skill)
+        => worker is null ? 1 : Math.Clamp(1 + ((worker.Level(skill) - 2) * 0.15), 0.7, 2);
+
+    /// <inheritdoc />
+    public double Price(Approach approach)
+        => approach is Approach.Coffee or Approach.Meal && holdings.Controls(SiteKind.Diner) ? 0 : catalog.Get(approach).Price;
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<Goods, double> Uses(DutyKind kind, Approach approach = Approach.Talk)
+        => kind == DutyKind.Befriend && Price(approach) > 0 ? new Dictionary<Goods, double> { [Goods.Money] = Price(approach) } : catalog.Get(kind).Uses;
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null, int site = -1)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        double share = Prowess(worker, duty.Skill);
+        double money = share;
+        if (site >= 0)
+        {
+            if (kind is DutyKind.Beg or DutyKind.BakeSale)
+            {
+                money *= almanac.Generosity(site);
+            }
+
+            if (kind == DutyKind.Pickpocket)
+            {
+                money *= Math.Min(1.5, 0.5 + (crowds.Near(site).Count(person => !person.IsFollower && !person.IsProphet) / 10.0));
+            }
+        }
+
+        if (duty.Crime && holdings.Controls(SiteKind.PawnShop))
+        {
+            money *= 1.5;
+        }
+
+        return duty.Yields
+            .Where(yield => yield.Key != Goods.Supplies || unlocks.Has(Feature.Supplies))
+            .ToDictionary(yield => yield.Key, yield => yield.Value * (yield.Key == Goods.Money ? money : share));
+    }
+
+    /// <inheritdoc />
+    public string? Obstacle(Person worker)
+    {
+        if (worker.Doing is not DutyKind kind)
+        {
+            return null;
+        }
+
+        CultState cult = session.State.Cult;
+        if (kind == DutyKind.Print && cult.Pamphlets >= enoughPamphlets)
+        {
+            return "There are pamphlets enough.";
+        }
+
+        if (!catalog.Get(kind).ForPerson && Places(kind).Count == 0)
+        {
+            return "There is nowhere to do it.";
+        }
+
+        foreach (Goods good in Uses(kind, worker.Approach).Keys.Where(good => worker.Labor.Prepaid.GetValueOrDefault(good) < 0.001))
+        {
+            string? lack = good switch
+            {
+                Goods.Money when cult.Money < 1 => "There is no money for it.",
+                // Something that runs by itself must never spend what the cult would miss.
+                Goods.Money when cult.Money - 1 < daily.Forecast().Upkeep => "The money is being kept for the rent.",
+                Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
+                Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
+                Goods.Essence when cult.Essence < 1 => "There is no essence left.",
+                _ => null,
+            };
+            if (lack is not null)
+            {
+                return lack;
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public double Risk(Person worker, int site)
+    {
+        if (worker.Doing is not DutyKind kind || !catalog.Get(kind).Crime)
+        {
+            return 0;
+        }
+
+        DutyDefinition duty = catalog.Get(kind);
+        GameState state = session.State;
+        int percent = 55 + ((worker.Level(duty.Skill) - duty.Difficulty) * 10);
+        percent += state.IsNight ? 12 : 0;
+        percent += weather.Now switch
+        {
+            Sky.Fog => 12,
+            Sky.Rain => 8,
+            _ => 0,
+        };
+        percent -= Math.Min(30, crowds.Near(site).Count(person => person.Role == Role.Officer && !person.IsFollower) * 15);
+        percent -= state.Cult.Heat >= 50 ? 10 : 0;
+        percent += state.Cult.Patron == Patron.ManyEyed ? 8 : 0;
+        return (100 - Math.Clamp(percent, 5, 97)) / 100.0 * arrests;
+    }
+
+    /// <inheritdoc />
+    public string Rate(DutyKind kind, Person? worker = null)
+    {
+        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
+        List<string> costs = [.. Uses(kind).Select(use => Amount(use.Key, use.Value))];
+        string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour." : string.Empty;
+        string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;
+        string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
+        return string.Join(' ', new[] { brings, uses, notice }.Where(words => words.Length > 0));
+    }
+
+    private string Amount(Goods good, double amount)
+    {
+        string number = amount.ToString("0.#", CultureInfo.InvariantCulture);
+        return good == Goods.Money ? $"${number}" : $"{number} {good.ToString().ToLowerInvariant()}";
+    }
+}

@@ -39,6 +39,7 @@ internal sealed class Simulation : ISimulation
     private readonly IGameClock clock;
     private readonly ITownLife life;
     private readonly IMissionBoard board;
+    private readonly IDutyWork work;
     private readonly IBattlefield battlefield;
     private readonly IProgression progression;
     private readonly IRoadway roadway;
@@ -60,15 +61,17 @@ internal sealed class Simulation : ISimulation
     /// <param name="daily">Accounts.</param>
     /// <param name="police">The law.</param>
     /// <param name="happenings">Chance events.</param>
-    /// <param name="duties">Standing duties.</param>
+    /// <param name="duties">The evening report of duties.</param>
+    /// <param name="work">The work of duties.</param>
     /// <param name="signals">Word of trouble.</param>
     /// <param name="preferences">What the player wants done about trouble.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, ISignals signals, IPreferenceStore preferences)
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences)
     {
         this.session = session;
         this.clock = clock;
         this.life = life;
         this.board = board;
+        this.work = work;
         this.battlefield = battlefield;
         this.progression = progression;
         this.roadway = roadway;
@@ -84,7 +87,6 @@ internal sealed class Simulation : ISimulation
         {
             daily.Hour();
             police.Hour(hour);
-            // Duties spend first, so that what a happening offers can still be paid for.
             duties.Hour(hour);
             happenings.Hour(hour);
         };
@@ -133,6 +135,7 @@ internal sealed class Simulation : ISimulation
         double minutes = clock.Advance(step);
         life.Update(minutes);
         board.Update(minutes);
+        work.Update(minutes);
         battlefield.Update(step * clock.Speed);
         progression.Check();
         roadway.Update(step * Math.Min(clock.Speed, 3));

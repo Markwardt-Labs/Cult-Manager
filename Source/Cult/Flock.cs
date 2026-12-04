@@ -26,7 +26,7 @@ internal interface IFlock
     int Wavering { get; }
 
     /// <summary>
-    /// Tells whether somebody can be sent on a mission now.
+    /// Tells whether somebody is able to act now.
     /// </summary>
     /// <param name="person">Who.</param>
     /// <returns>Whether they are the prophet or a follower, and idle, free, fit and not in a fight.</returns>
@@ -120,7 +120,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Brainwash = 0;
         person.Rewarded = (Rank)Math.Max((int)person.Rewarded, (int)person.Rank);
         person.Rank = Rank.Follower;
-        person.Duty = null;
+        person.Doing = null;
+        person.Subject = -1;
+        person.Labor = new();
         if (person.Look is 19 or 20)
         {
             person.Look = 0;

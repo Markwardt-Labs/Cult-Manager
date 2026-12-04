@@ -24,6 +24,7 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
             [PageKind.Flock] = Feature.Followers,
             [PageKind.Sanctum] = Feature.Home,
             [PageKind.Missions] = Feature.Missions,
+            [PageKind.Duties] = Feature.Duties,
             [PageKind.Town] = Feature.Town,
             [PageKind.Spells] = Feature.DarkArts,
         };
@@ -55,10 +56,10 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
     {
         attention.PickPerson(3);
 
-        guide.Follow(new Lead { Plan = MissionKind.Pamphlets, Hint = "Plan." });
+        guide.Follow(new Lead { Plan = MissionKind.Meeting, Hint = "Plan." });
 
         attention.Page.ShouldBe(PageKind.Plan);
-        attention.Plan.ShouldBe(MissionKind.Pamphlets);
+        attention.Plan.ShouldBe(MissionKind.Meeting);
         attention.Person.ShouldBe(-1);
     }
 

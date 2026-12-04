@@ -14,10 +14,8 @@ internal interface IMissionOutcomes
 }
 
 /// <inheritdoc />
-internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, IAlmanac almanac, INeeds needs) : IMissionOutcomes
+internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs) : IMissionOutcomes
 {
-    private bool hushed;
-
     /// <inheritdoc />
     public void Apply(Mission mission, bool success)
     {
@@ -25,16 +23,9 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         GameState state = session.State;
         CultState cult = state.Cult;
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
-        string place = mission.Site >= 0 ? session.Town.Sites[mission.Site].Name : mission.Target >= 0 ? state.People[mission.Target].Name : string.Empty;
+        string place = mission.Site >= 0 ? session.Town.Sites[mission.Site].Name : string.Empty;
         (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before = (cult.Money, cult.Supplies, cult.Pamphlets, cult.Essence, cult.Heat);
         cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2)), 0, 100);
-
-        // Standing duties are reported together in the evening, and teach and stir nobody.
-        if (mission.Standing)
-        {
-            Tally(mission, team, success);
-            return;
-        }
 
         string report = Resolve(mission, team, success);
         if (team.Count > 0)
@@ -42,8 +33,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             Show(team[0], before);
         }
 
-        // What is done to one person already names them.
-        journal.Write(definition.ForPerson ? $"{definition.Name}: {report}" : $"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, definition.ForPerson ? mission.Target : -1, definition.ForPerson ? -1 : mission.Site);
+        journal.Write($"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, site: mission.Site);
         signals.Play(success ? Cue.Success : Cue.Failure);
 
         foreach (Person person in team.Where(person => person.IsFollower || person.IsProphet))
@@ -86,20 +76,6 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         }
     }
 
-    private void Tally(Mission mission, List<Person> team, bool success)
-    {
-        CultState cult = session.State.Cult;
-        (int money, int supplies, int pamphlets) = (cult.Money, cult.Supplies, cult.Pamphlets);
-        hushed = true;
-        Resolve(mission, team, success);
-        hushed = false;
-        DutyTake take = session.State.DutyTake;
-        take.Errands++;
-        take.Money += cult.Money - money;
-        take.Supplies += cult.Supplies - supplies;
-        take.Pamphlets += Math.Max(0, cult.Pamphlets - pamphlets);
-    }
-
     private string Resolve(Mission mission, List<Person> team, bool success)
     {
         GameState state = session.State;
@@ -110,91 +86,10 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         int hands = team.Count;
         switch (mission.Kind)
         {
-            case MissionKind.Beg:
-                {
-                    cult.Tally(Counter.Begs);
-                    int money = dice.Range(3, 7);
-                    bool stranger = dice.Chance(0.1);
-                    int given = (int)Math.Max(1, Math.Round((stranger ? money + 5 : money) * almanac.Generosity(mission.Site)));
-                    return stranger ? Earn(given) + " A kind stranger!" : Earn(given);
-                }
-
-            case MissionKind.Dig:
-                {
-                    int found = dice.Range(2, 6);
-                    string earned = Earn(found);
-                    return unlocks.Has(Feature.Supplies) ? $"${found} and {Gather(dice.Range(1, 2))}" : earned;
-                }
-
-            case MissionKind.Talk:
-                return Talk(state.People[mission.Target], definition.Strength * charm);
-            case MissionKind.Chat:
-                {
-                    Person friend = state.People[mission.Target];
-                    return Befriend(friend, definition.Strength * charm * needs.Boost(friend, mission.Kind), needs.Chatter(friend), Bubble.Question);
-                }
-
-            case MissionKind.GiftCoffee or MissionKind.GiftMeal or MissionKind.GiftPresent or MissionKind.GiftLavish:
-                {
-                    Person target = state.People[mission.Target];
-                    target.NextGift = state.Minutes + 300;
-                    cult.Tally(Counter.Gifts);
-                    return Befriend(target, definition.Strength * charm * needs.Boost(target, mission.Kind), 100, Bubble.Heart);
-                }
-
-            case MissionKind.Ritual:
-                {
-                    Person target = state.People[mission.Guests[0]];
-                    target.NextRitual = state.Minutes + 360;
-                    signals.Show(target, Bubble.Eye);
-                    int hold = recruiting.Wash(target, definition.Strength * (state.IsNight ? 1.25 : 1) * needs.Boost(target, mission.Kind));
-                    // Joining is announced in its own words.
-                    if (hold > 0 && !target.IsFollower)
-                    {
-                        signals.Float(target, $"+{hold} brainwashed", Tone.Omen);
-                    }
-
-                    return target.IsFollower ? $"{target.Name} opens their eyes and is yours." : hold == 0 ? $"{target.Name} would not sit through it." : $"The words take hold of {target.Name} ({(int)target.Brainwash}%).";
-                }
-
-            case MissionKind.Pamphlets:
-                {
-                    int reached = Preach(Audience(mission.Site, 4 + (3 * hands)), (success ? 10 : 4) * charm, Bubble.Pamphlet);
-                    int tips = success ? dice.Range(1, 4) * hands : 0;
-                    cult.Money += tips;
-                    cult.Tally(Counter.PamphletRuns);
-                    string took = reached == 0 ? "Nobody took a pamphlet" : $"{reached} took a pamphlet";
-                    return tips > 0 ? $"{took}; ${tips} in tips." : $"{took}.";
-                }
-
-            case MissionKind.Print:
-                cult.Pamphlets += 30;
-                return "30 fresh pamphlets.";
-            case MissionKind.Sermon:
-                {
-                    double pulpit = holdings.Controls(SiteKind.Church) ? 1.5 : 1;
-                    int reached = Preach(Audience(mission.Site, 30), (success ? 12 : 4) * charm * pulpit, Bubble.Question);
-                    int money = success ? dice.Range(1, 2) * reached : 0;
-                    cult.Money += money;
-                    return $"{reached} heard you out; ${money} in the hat.";
-                }
-
-            case MissionKind.DoorKnocking:
-                {
-                    List<Person> home = [.. crowds.Inside(mission.Site).Where(person => !person.IsFollower && !person.IsProphet)];
-                    if (home.Count == 0)
-                    {
-                        return "Nobody answered.";
-                    }
-
-                    Preach(home, (success ? 17 : 5) * charm, Bubble.Question, 60);
-                    return $"{home.Count} listened at the door.";
-                }
-
             case MissionKind.Meeting:
                 {
                     List<Person> guests = [.. mission.Guests.Select(id => state.People[id]).Where(person => person.At == mission.Site)];
-                    Preach(guests, 15 * charm * (holdings.Controls(SiteKind.Church) ? 1.5 : 1), Bubble.Eye, 100);
+                    preaching.Preach(guests, 15 * charm * (holdings.Controls(SiteKind.Church) ? 1.5 : 1), Bubble.Eye, 100);
                     foreach (Person follower in state.Followers)
                     {
                         follower.Loyalty = Math.Min(100, follower.Loyalty + 6);
@@ -215,7 +110,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     foreach (Person guest in guests)
                     {
                         signals.Show(guest, Bubble.Eye);
-                        recruiting.Wash(guest, 30 * needs.Boost(guest, MissionKind.Ritual));
+                        recruiting.Wash(guest, 30 * needs.Devotion(guest));
                         guest.NextRitual = state.Minutes + 360;
                     }
 
@@ -232,43 +127,8 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     return $"{guests.Count} kept the vigil; {flock.Count - before} joined you.";
                 }
 
-            case MissionKind.OddJobs:
-                return Earn(success ? dice.Range(22, 34) * hands : dice.Range(6, 10) * hands);
             case MissionKind.Collection:
                 return Earn(state.Followers.Where(person => person.JailedUntil <= state.Minutes).Sum(_ => dice.Range(4, 9)) + dice.Range(3, 8));
-            case MissionKind.BakeSale:
-                {
-                    Preach(Audience(mission.Site, 6), success ? 8 : 2, Bubble.Question);
-                    int takings = success ? dice.Range(40, 70) + (team.Sum(person => person.Level(Skill.Charm)) * 6) : 12;
-                    return Earn((int)(takings * almanac.Generosity(mission.Site)));
-                }
-
-            case MissionKind.Scavenge:
-                return Gather(success ? dice.Range(6, 9) + (2 * (hands - 1)) : 2);
-            case MissionKind.NightRecruiting:
-                {
-                    int reached = Preach(Audience(mission.Site, 3 + (2 * hands)), (success ? 18 : 5) * charm, Bubble.Eye, 60);
-                    return reached == 0 ? "The place was empty." : reached == 1 ? "Somebody poured their heart out." : $"{reached} poured their hearts out.";
-                }
-
-            case MissionKind.Shoplift:
-                if (!success)
-                {
-                    return "Caught with full pockets.";
-                }
-
-                cult.Tally(Counter.PettyCrimes);
-                int taken = Loot(dice.Range(8, 25));
-                Earn(taken);
-                return $"${taken} and {Gather(dice.Range(4, 8))}";
-            case MissionKind.Pickpocket:
-                if (!success)
-                {
-                    return "A hand was slapped and a cry went up.";
-                }
-
-                cult.Tally(Counter.PettyCrimes);
-                return Earn(Loot((int)(dice.Range(30, 75) * (1 + (0.4 * (hands - 1))))));
             case MissionKind.Burglary:
                 {
                     if (!success)
@@ -333,13 +193,6 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     return $"Something answers: {(int)essence} essence.";
                 }
 
-            case MissionKind.Reagents:
-                {
-                    int essence = success ? dice.Range(4, 8) + hands : 1;
-                    cult.Essence += essence;
-                    return $"{essence} essence from grave soil.";
-                }
-
             case MissionKind.Curse:
                 if (!success || site is null)
                 {
@@ -394,7 +247,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 }
 
                 cult.Billboards.Add(site.Id);
-                Sway([.. state.People.Skip(1)], 2);
+                preaching.Sway(state.People.Skip(1), 2);
                 return "Your sign watches over the highway.";
             case MissionKind.Election:
                 if (!success)
@@ -407,8 +260,8 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 return "Your candidate takes the mayor's chair.";
             case MissionKind.Rally:
                 {
-                    int reached = Preach(Audience(mission.Site, 60), 20 * charm, Bubble.Eye);
-                    Sway([.. state.People.Skip(1)], 4);
+                    int reached = preaching.Preach(preaching.Audience(mission.Site, 60), 20 * charm, Bubble.Eye);
+                    preaching.Sway(state.People.Skip(1), 4);
                     return $"{reached} filled the square. The whole town talks of it.";
                 }
 
@@ -428,87 +281,14 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         }
     }
 
-    private List<Person> Audience(int site, int most)
-        => [.. crowds.Near(site).Where(person => !person.IsFollower && !person.IsProphet).OrderByDescending(person => person.Susceptibility).Take(most)];
-
-    private int Preach(List<Person> people, double amount, Bubble? bubble, double? limit = null)
-    {
-        List<Person> listeners = [.. people.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone)];
-        foreach (Person person in listeners)
-        {
-            if (bubble is Bubble shown)
-            {
-                signals.Show(person, shown);
-            }
-
-            recruiting.Reveal(person);
-            recruiting.Warm(person, amount, limit ?? recruiting.SmallTalk);
-        }
-
-        Sway(listeners, amount);
-        return listeners.Count;
-    }
-
-    private void Sway(List<Person> people, double amount)
-    {
-        foreach (Person person in people.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
-        {
-            person.Opinion = Math.Min(100, person.Opinion + (amount * Math.Max(0.35, person.Susceptibility)));
-        }
-    }
-
-    private string Talk(Person target, double amount)
-    {
-        GameState state = session.State;
-        recruiting.Reveal(target);
-        state.Cult.Tally(Counter.Talks);
-        // The first whisper lets the prophet read a whole knot of people at once.
-        if (state.Cult.DarkLevel >= 1)
-        {
-            foreach (Person other in state.People.Where(other => !other.IsProphet && crowds.Visible(other) && other.Position.DistanceTo(target.Position) <= 6))
-            {
-                recruiting.Reveal(other);
-            }
-        }
-
-        Befriend(target, amount, recruiting.SmallTalk, Bubble.Question);
-        string result = recruiting.Reluctance(target) ?? $"Trust {(int)target.Confidence}%.";
-        string openness = target.Susceptibility >= 1.2 ? "lost and looking" : target.Susceptibility >= 1 ? "open to it" : target.Susceptibility >= 0.7 ? "wary" : "closed off";
-        string lack = needs.Read(target) is Lack read ? $" {read.Story}" : string.Empty;
-        return $"{target.Name} seems {openness}.{lack} {result}";
-    }
-
-    private string Befriend(Person target, double amount, double limit, Bubble bubble)
-    {
-        target.NextChat = session.State.Minutes + 180;
-        signals.Show(target, bubble);
-        int gained = recruiting.Warm(target, amount, limit);
-        if (gained > 0)
-        {
-            signals.Float(target, $"+{gained} trust", Tone.Good);
-        }
-
-        return gained > 0 ? $"{target.Name} trusts you a little more ({(int)target.Confidence}%)." : recruiting.Reluctance(target) is string reluctance ? $"{target.Name} holds back. {reluctance}" : $"{target.Name} gives nothing more away.";
-    }
-
     private int Loot(int money)
         => (int)(money * (holdings.Controls(SiteKind.PawnShop) ? 1.5 : 1));
 
     private string Earn(int money)
     {
         session.State.Cult.Money += money;
-        if (!hushed)
-        {
-            signals.Play(Cue.Coin);
-        }
-
+        signals.Play(Cue.Coin);
         return $"${money}.";
-    }
-
-    private string Gather(int supplies)
-    {
-        session.State.Cult.Supplies += supplies;
-        return supplies == 1 ? "1 supply." : $"{supplies} supplies.";
     }
 
     private int Release()

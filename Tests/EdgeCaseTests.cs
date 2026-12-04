@@ -12,7 +12,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
 
         rig.Get<IFlock>().Free(defender).ShouldBeFalse();
         rig.Get<IFlock>().Free(idle).ShouldBeTrue();
-        rig.Get<IMissionBoard>().Volunteer(MissionKind.Beg).ShouldBe(idle.Id);
+        rig.Get<IMissionBoard>().Volunteer(MissionKind.Collection).ShouldBe(idle.Id);
 
         rig.State.Skirmishes.Clear();
 
@@ -49,7 +49,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
 
         board.Expected(MissionKind.Meeting, 1).ShouldBe(8);
         board.Expected(MissionKind.Meeting, 3).ShouldBe(12);
-        board.Expected(MissionKind.Beg, 1).ShouldBe(0);
+        board.Expected(MissionKind.Bail, 1).ShouldBe(0);
     }
 
     [Test]
@@ -60,7 +60,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site park = board.Targets(MissionKind.Ambush)[0];
 
-        board.Launch(MissionKind.Ambush, park.Id, -1, team).ShouldBeNull();
+        board.Launch(MissionKind.Ambush, park.Id, team).ShouldBeNull();
         // Enough left over that only the fight already planned stands in the way.
         foreach (Person person in rig.State.People.Where(person => !person.IsProphet && !person.IsFollower).Take(10).ToList())
         {
@@ -79,7 +79,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         Person defender = Follower(rig);
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site park = board.Targets(MissionKind.Ambush)[0];
-        board.Launch(MissionKind.Ambush, park.Id, -1, team).ShouldBeNull();
+        board.Launch(MissionKind.Ambush, park.Id, team).ShouldBeNull();
         rig.Get<IBattlefield>().Start(0, rig.Get<IHeadquarters>().Base.Id, [defender.Id], 3, 0);
         foreach (Person member in team.Select(id => rig.State.People[id]))
         {
@@ -97,16 +97,6 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         board.Update(1);
 
         rig.State.Missions.ShouldHaveSingleItem().Phase.ShouldBe(MissionPhase.Fighting);
-    }
-
-    [Test]
-    public void PrintingGoesToAFollowerAndLeavesTheProphetFree()
-    {
-        GameRig rig = Settled(7);
-        Person follower = Follower(rig);
-
-        rig.Get<IMissionBoard>().Volunteer(MissionKind.Print).ShouldBe(follower.Id);
-        rig.Get<IMissionBoard>().Volunteer(MissionKind.DoorKnocking).ShouldBe(rig.State.Prophet.Id);
     }
 
     [Test]
@@ -162,24 +152,9 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
 
         catalog.Get(MissionKind.BankJob).Notice.ShouldBe("Draws 30 police attention, twice that if it fails.");
         catalog.Get(MissionKind.Ambush).Notice.ShouldBe("Draws 10 police attention.");
-        catalog.Get(MissionKind.Beg).Notice.ShouldBeEmpty();
+        catalog.Get(MissionKind.Collection).Notice.ShouldBeEmpty();
         catalog.Get(MissionKind.Vigil).Price(10).ShouldBe("Costs $10, 3 supplies");
-        catalog.Get(MissionKind.Beg).Price(0).ShouldBeEmpty();
-    }
-
-    [Test]
-    public void ADutyPromisesNoDepartureAfterTheLastOne()
-    {
-        GameRig rig = Settled(9);
-        Person follower = Follower(rig);
-        follower.Duty = MissionKind.Beg;
-        IDuties duties = rig.Get<IDuties>();
-
-        rig.State.Minutes = (17 * 60) + 20;
-        duties.Waiting(follower).ShouldBe("Resting until morning.");
-
-        rig.State.Minutes = (7 * 60) + 30;
-        duties.Waiting(follower).ShouldBe("Setting out on the hour.");
+        catalog.Get(MissionKind.Collection).Price(0).ShouldBeEmpty();
     }
 
     [Test]

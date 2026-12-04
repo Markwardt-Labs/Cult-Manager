@@ -4,7 +4,7 @@
 
 ## Routines
 
-A routine is a function of the person, their role and the time, so nothing about a schedule is saved. People on a mission, jailed or hurt are taken out of it.
+A routine is a function of the person, their role and the time, so nothing about a schedule is saved. People on a duty or mission, sitting through rites, jailed or hurt are taken out of it.
 
 ## Routes
 

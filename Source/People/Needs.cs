@@ -16,17 +16,24 @@ internal interface INeeds
     /// Tells whether an approach is the one somebody needs.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <param name="kind">The approach.</param>
+    /// <param name="approach">The approach.</param>
     /// <returns>Whether it is.</returns>
-    bool Meets(Person person, MissionKind kind);
+    bool Meets(Person person, Approach approach);
 
     /// <summary>
     /// Gets how much further an approach goes with somebody.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <param name="kind">The approach.</param>
+    /// <param name="approach">The approach.</param>
     /// <returns>A factor of 1 or more.</returns>
-    double Boost(Person person, MissionKind kind);
+    double Boost(Person person, Approach approach);
+
+    /// <summary>
+    /// Gets how much faster rites and vigils take hold of somebody.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>A factor of 1 or more.</returns>
+    double Devotion(Person person);
 
     /// <summary>
     /// Gets the trust small talk can reach with somebody.
@@ -44,7 +51,7 @@ internal interface INeeds
 }
 
 /// <inheritdoc />
-internal sealed class Needs(IGameSession session, IMissionCatalog catalog, IRecruiting recruiting) : INeeds
+internal sealed class Needs(IGameSession session, IDutyCatalog duties, IMissionCatalog missions, IRecruiting recruiting) : INeeds
 {
     private readonly double worth = 1.5;
     // A coffee is so small a gift that half again would still leave an ordinary meal the better choice.
@@ -66,19 +73,23 @@ internal sealed class Needs(IGameSession session, IMissionCatalog catalog, IRecr
     }
 
     /// <inheritdoc />
-    public bool Meets(Person person, MissionKind kind)
+    public bool Meets(Person person, Approach approach)
         => Of(person) switch
         {
-            Need.Company => kind == MissionKind.Chat,
-            Need.Warmth => kind == MissionKind.GiftCoffee,
-            Need.Meal => kind == MissionKind.GiftMeal,
-            Need.Keepsake => kind is MissionKind.GiftPresent or MissionKind.GiftLavish,
-            _ => kind == MissionKind.Ritual,
+            Need.Company => approach == Approach.Talk,
+            Need.Warmth => approach == Approach.Coffee,
+            Need.Meal => approach == Approach.Meal,
+            Need.Keepsake => approach is Approach.Present or Approach.Lavish,
+            _ => false,
         };
 
     /// <inheritdoc />
-    public double Boost(Person person, MissionKind kind)
-        => !Meets(person, kind) ? 1 : kind == MissionKind.GiftCoffee ? cheer : worth;
+    public double Boost(Person person, Approach approach)
+        => !Meets(person, approach) ? 1 : approach == Approach.Coffee ? cheer : worth;
+
+    /// <inheritdoc />
+    public double Devotion(Person person)
+        => Of(person) == Need.Meaning ? worth : 1;
 
     /// <inheritdoc />
     public int Chatter(Person person)
@@ -87,15 +98,16 @@ internal sealed class Needs(IGameSession session, IMissionCatalog catalog, IRecr
     /// <inheritdoc />
     public Lack? Read(Person person)
     {
-        (MissionKind approach, Lack lack) = Of(person) switch
+        int vigil = missions.Get(MissionKind.Vigil).Stage;
+        (int stage, Lack lack) = Of(person) switch
         {
-            Need.Company => (MissionKind.Chat, new Lack { Short = "Needs company", Story = "They have nobody to talk to.", Help = "A chat goes half as far again, and wins more trust than usual." }),
-            Need.Warmth => (MissionKind.GiftCoffee, new Lack { Short = "Needs warmth", Story = "They could do with something warm.", Help = "A coffee goes two and a half times as far." }),
-            Need.Meal => (MissionKind.GiftMeal, new Lack { Short = "Needs a meal", Story = "They have not eaten properly in days.", Help = "A hot meal goes half as far again." }),
-            Need.Keepsake => (MissionKind.GiftPresent, new Lack { Short = "Needs to be noticed", Story = "They feel that nobody ever thinks of them.", Help = "A gift chosen with care goes half as far again." }),
-            _ => (MissionKind.Ritual, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = catalog.Get(MissionKind.Vigil).Stage <= session.State.Cult.Stage ? "Rites and vigils take hold half as fast again." : "Rites take hold half as fast again." }),
+            Need.Company => (duties.Get(Approach.Coffee).Stage, new Lack { Short = "Needs company", Story = "They have nobody to talk to.", Help = "Talk goes half as far again, and wins more trust than usual." }),
+            Need.Warmth => (duties.Get(Approach.Coffee).Stage, new Lack { Short = "Needs warmth", Story = "They could do with something warm.", Help = "Coffee goes two and a half times as far." }),
+            Need.Meal => (duties.Get(Approach.Meal).Stage, new Lack { Short = "Needs a meal", Story = "They have not eaten properly in days.", Help = "Meals go half as far again." }),
+            Need.Keepsake => (duties.Get(Approach.Present).Stage, new Lack { Short = "Needs to be noticed", Story = "They feel that nobody ever thinks of them.", Help = "Presents chosen with care go half as far again." }),
+            _ => (duties.Get(DutyKind.Rite).Stage, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = vigil <= session.State.Cult.Stage ? "Rites and vigils take hold half as fast again." : "Rites take hold half as fast again." }),
         };
-        return catalog.Get(approach).Stage <= session.State.Cult.Stage ? lack : null;
+        return stage <= session.State.Cult.Stage ? lack : null;
     }
 
     private uint Hash(int seed, int id)

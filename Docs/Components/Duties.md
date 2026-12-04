@@ -1,19 +1,39 @@
-# Standing duties
+# Duties
 
-`Duties` lets followers repeat a piece of work without being ordered. A day is two real hours long, so re-ordering the same errands would otherwise be most of what the player does.
+`DutyCatalog`, `DutyRules`, `Duties`, `DutyWork` and `Preaching`: the activities the prophet and followers keep at, and what comes of them.
 
-## What can be a duty
+## Why continuous
 
-Begging, searching the trash, odd jobs, handing out pamphlets, printing, door knocking and scavenging, once each is learned. Crime is left out so that nothing draws police attention unwatched, and nothing that eats supplies, which the faithful live on and homes are built from.
+A day is two real hours long, so everyday work that had to be re-ordered after each run would be most of what the player does. A duty is assigned once and lasts until stopped, day and night, with no cooldowns. What takes planning, risk or an occasion stays a mission.
 
-A duty is an ordinary one-person mission marked as standing, so odds, costs and travel are the same as an order.
+## Kinds
 
-## When
+- **Work** (begging, trash, odd jobs, pamphlets, printing, sermons, crime and the like) is done at a place. Several people may share a kind. It goes to the nearest suitable place, or the busiest for work that needs an audience, which is reconsidered hourly. A duty taken from a building's panel stays there.
+- **Winning somebody** means staying with them: talk or paid treats to build trust, then rites to brainwash. One person works on each prospect.
 
-Followers set out on the hour from 8 until 17, and at once when given a duty in that window, so they are home before evening raids. They rest two game hours after each run and three after being called back, which leaves them within reach for orders. One-click orders pick followers with no duty first.
+Rites bring the prospect to wherever the cult lives and keep them there. They are sent home if the work stops or the candles cannot be paid for.
 
-Pamphlets and door knocking go wherever most outsiders are indoors; other work goes to the nearest free place. Printing waits while the stock is 60 or more, while somebody else is printing, or when it would cut into the night's rent.
+## Gradual results
 
-## What it gives
+Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
 
-Money, supplies and pamphlets as usual, and the same effects on the town, but no experience and no change of loyalty: otherwise doing nothing would be the best way to train and please the cult. Results are not announced one by one; they are totalled into one journal line at 22:00.
+## Pausing and ending
+
+A duty is not dropped when its holder cannot get on with it: nobody to preach to, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards.
+
+Work on a person ends by itself once it can go no further: they join, trust completely, will not be moved by talk alone, hold back, or there is no room for them. Arrest, walking the prophet somewhere and leaving the cult end a duty too.
+
+## Limits
+
+- Nothing that runs by itself spends the money tonight's bills need.
+- Printing stops at a full stock.
+- Crime draws police attention for every hour it goes on and risks an arrest each hour, with the same factors that make burglary easier or harder.
+- Duties train skills far more slowly than missions and do not change loyalty, or doing nothing would be the best way to train and please the cult.
+
+## Reporting
+
+Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one journal line at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
+
+## Older saves
+
+A version 2 save is upgraded on load: errands under way are dropped, their people freed, and nobody starts with a duty.

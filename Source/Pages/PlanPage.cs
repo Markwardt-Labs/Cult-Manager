@@ -19,9 +19,9 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     {
         Settle();
         MissionDefinition mission = catalog.Get(attention.Plan);
-        Odds chance = odds.Estimate(mission, attention.Site, attention.Person, [.. attention.Team]);
+        Odds chance = odds.Estimate(mission, attention.Site, [.. attention.Team]);
         string about = !mission.AtHome && attention.Site >= 0 ? Company(mission, session.Town.Sites[attention.Site]) : string.Empty;
-        return $"{attention.Plan}|{attention.Site}|{attention.Person}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{about}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
+        return $"{attention.Plan}|{attention.Site}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{about}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
     }
 
     /// <inheritdoc />
@@ -40,7 +40,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         Team(into.Card(), mission);
 
         VBoxContainer card = into.Card();
-        Odds chance = odds.Estimate(mission, attention.Site, attention.Person, [.. attention.Team]);
+        Odds chance = odds.Estimate(mission, attention.Site, [.. attention.Team]);
         card.Heading(mission.Fight ? "A fight" : $"Chance: {chance.Percent}%");
         foreach (Factor factor in chance.Factors)
         {
@@ -64,7 +64,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         string? refusal = Refusal();
         into.Action("Begin", () =>
         {
-            if (board.Launch(mission.Kind, attention.Site, attention.Person, [.. attention.Team]) is null)
+            if (board.Launch(mission.Kind, attention.Site, [.. attention.Team]) is null)
             {
                 attention.Close();
             }
@@ -106,10 +106,10 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
     }
 
-    // A break-in or a knock at the door meets only those indoors; anything else reaches the pavement too.
+    // A break-in meets only those indoors; anything else reaches the pavement too.
     private string Company(MissionDefinition mission, Site site)
     {
-        bool indoors = mission.Kind is MissionKind.Burglary or MissionKind.DoorKnocking;
+        bool indoors = mission.Kind == MissionKind.Burglary;
         int count = (indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet);
         string who = count == 1 ? "1 outsider" : $"{count} outsiders";
         return indoors ? $"{who} indoors now." : $"{who} in or around it now.";
@@ -194,7 +194,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             return refusal;
         }
 
-        if (board.TargetRefusal(mission.Kind, attention.Site, attention.Person) is string target)
+        if (board.TargetRefusal(mission.Kind, attention.Site) is string target)
         {
             return target;
         }

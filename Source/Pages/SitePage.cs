@@ -7,7 +7,7 @@ internal interface ISitePage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, ILivery livery) : ISitePage
+internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, ILivery livery, IDutyCatalog dutyCatalog, IDuties duties, IDutyRules rules) : ISitePage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Site;
@@ -22,7 +22,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         CultState cult = session.State.Cult;
         string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
-        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}";
+        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{duties.Best(kind)?.Id}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
     }
 
     /// <inheritdoc />
@@ -64,6 +64,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             }
         }
 
+        Work(into, site);
         if (home && unlocks.Has(Feature.Home))
         {
             into.Action("Open the home panel", () => attention.Toggle(PageKind.Sanctum));
@@ -107,6 +108,40 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }, tooltip: "Convert whoever runs a place and it is yours.");
     }
 
+    private void Work(VBoxContainer into, Site site)
+    {
+        List<DutyKind> here = [.. DutiesHere()];
+        if (here.Count == 0)
+        {
+            return;
+        }
+
+        into.Heading("Duties here");
+        foreach (DutyKind kind in here)
+        {
+            DutyDefinition duty = dutyCatalog.Get(kind);
+            Person? worker = duties.Best(kind);
+            string who = worker is null ? string.Empty : worker.IsProphet ? " (you)" : $" ({worker.Name.Split(' ')[0]})";
+            into.Action($"{duty.Name}{who}", () =>
+            {
+                if (duties.Best(kind) is Person chosen)
+                {
+                    duties.Assign(chosen, kind, post: site.Id);
+                }
+            }, worker is null ? "Nobody can take this." : null, $"Keeps at it here until told otherwise. {rules.Rate(kind)}");
+            foreach (Person person in Posted(kind))
+            {
+                into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person)).ClipText = true;
+            }
+        }
+    }
+
+    private IEnumerable<DutyKind> DutiesHere()
+        => duties.Offered.Where(kind => rules.Places(kind).Any(site => site.Id == attention.Site));
+
+    private IEnumerable<Person> Posted(DutyKind kind)
+        => duties.Doing(kind).Where(person => person.Post == attention.Site);
+
     private void Begin(MissionDefinition mission, Site site)
     {
         if (mission.Direct)
@@ -115,14 +150,14 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
         else
         {
-            attention.Prepare(mission.Kind, site.Id, -1, board.Suggest(mission.Kind));
+            attention.Prepare(mission.Kind, site.Id, board.Suggest(mission.Kind));
         }
     }
 
     private string? Refusal(MissionDefinition mission)
-        => mission.Direct ? board.OrderRefusal(mission.Kind, attention.Site) : board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, attention.Site, -1);
+        => mission.Direct ? board.OrderRefusal(mission.Kind, attention.Site) : board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, attention.Site);
 
     private IEnumerable<MissionDefinition> Here()
-        => catalog.All.Where(mission => !mission.Hidden && !mission.ForPerson && mission.Stage <= session.State.Cult.Stage
+        => catalog.All.Where(mission => !mission.Hidden && mission.Stage <= session.State.Cult.Stage
             && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id)));
 }

@@ -20,7 +20,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
     public void Build(VBoxContainer into)
     {
         into.Heading("Missions");
-        into.Text("Gifts and rites are given from a person's own page.", "Faint");
+        into.Text("One-off undertakings. Everyday work is under Duties, and people are won over from their own page.", "Faint");
         foreach (IGrouping<MissionGroup, MissionDefinition> group in Known().GroupBy(mission => mission.Group).OrderBy(group => group.Key))
         {
             into.Heading(group.Key.ToString());
@@ -42,7 +42,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                         top.Action("Again", () => board.Repeat(mission.Kind), board.RepeatRefusal(mission.Kind) is null ? null : again, again);
                     }
 
-                    top.Action("Plan", () => attention.Prepare(mission.Kind, -1, -1, board.Suggest(mission.Kind)), refusal);
+                    top.Action("Plan", () => attention.Prepare(mission.Kind, -1, board.Suggest(mission.Kind)), refusal);
                 }
 
                 card.Text(mission.Description, "Faint");
@@ -79,7 +79,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
     }
 
     private IEnumerable<MissionDefinition> Known()
-        => catalog.All.Where(mission => !mission.Hidden && !mission.ForPerson && mission.Stage <= session.State.Cult.Stage).OrderByDescending(mission => mission.Stage);
+        => catalog.All.Where(mission => !mission.Hidden && mission.Stage <= session.State.Cult.Stage).OrderByDescending(mission => mission.Stage);
 
     private string? Refusal(MissionDefinition mission)
         => mission.Direct ? board.OrderRefusal(mission.Kind) : board.Refusal(mission.Kind);

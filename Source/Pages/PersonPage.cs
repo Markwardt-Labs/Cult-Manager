@@ -7,12 +7,13 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs) : IPersonPage
 {
     private int doubted = -1;
+    private int chosen = -1;
+    private int chosenFor = -1;
     private GameState? asked;
     private readonly int listed = 6;
-    private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Person;
@@ -24,6 +25,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         if (asked != session.State)
         {
             doubted = -1;
+            chosen = -1;
+            chosenFor = -1;
             asked = session.State;
         }
 
@@ -33,9 +36,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         }
 
         Person person = session.State.People[attention.Person];
-        string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}/{board.Volunteer(kind)}"));
-        string duty = person.IsFollower ? $"{person.Duty}{duties.Waiting(person)}{duties.Offered.Count}{Errand(person)?.Id}" : string.Empty;
-        return $"{flock.Count > 0}|{duty}|{doubted}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
+        string actions = string.Join(',', Ways(person).Select(way => $"{way.Name}{way.Refusal ?? "ok"}{way.Worker?.Id}"));
+        string duty = person.IsFollower || person.IsProphet
+            ? $"{duties.Words(person)}{duties.Waiting(person)}{duties.Offered.Count}"
+            : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
+        string status = person.Status(session.State.Minutes, duties.Words(person));
+        return $"{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }
 
     /// <inheritdoc />
@@ -54,7 +60,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         VBoxContainer name = header.Column(2);
         name.Heading(person.Name);
         name.Text(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");
-        name.Text(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes), "Faint");
+        name.Text(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes, duties.Words(person)), "Faint");
         if (person.Gone)
         {
             return;
@@ -62,7 +68,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
         if (person.IsProphet)
         {
-            into.Card().Text("This is you. Right-click in town to walk somewhere.", "Faint");
+            into.Card().Text("This is you. Right-click in town to walk somewhere, which stops whatever you were at.", "Faint");
+            Duty(into, person);
         }
         else if (person.IsFollower)
         {
@@ -119,26 +126,102 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             Standing(card, person);
         }
 
-        foreach (MissionKind kind in Offered(person))
+        Winning(into, person);
+    }
+
+    private void Winning(VBoxContainer into, Person person)
+    {
+        VBoxContainer card = into.Card();
+        Person? worker = duties.Worker(person.Id);
+        if (worker is not null)
         {
-            MissionDefinition mission = catalog.Get(kind);
-            int cost = board.Cost(kind);
-            string? refusal = board.OrderRefusal(kind, -1, person.Id);
-            int volunteer = board.Volunteer(kind);
-            string who = volunteer > 0 ? $" {session.State.People[volunteer].Name} will see to it." : string.Empty;
-            Button button = into.Action(cost > 0 ? $"{mission.Name} (${cost})" : mission.Name, () => board.Order(kind, -1, person.Id), refusal, mission.Description + who);
+            card.Text($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}");
+            card.Text(duties.Waiting(worker) ?? "Keeps at it until it can go no further, or you call it off.", "Faint");
+            card.Action("Stop", () => duties.Stop(worker));
+        }
+        else
+        {
+            card.Text("Choose how to win them over. It carries on by itself.", "Faint");
+        }
+
+        // Only once there is a choice of who to send is it worth offering.
+        if (session.State.Followers.Any())
+        {
+            string who = chosenFor == person.Id && chosen >= 0 ? Name(session.State.People[chosen]) : worker is not null ? Name(worker) : "whoever is best placed";
+            card.Action($"Who: {who}", () => Cycle(person), tooltip: "Click to choose who sees to it.").ClipText = true;
+        }
+
+        HashSet<string> said = [];
+        foreach ((DutyKind kind, Approach approach, string name, string description, Person? by, string? refusal) in Ways(person))
+        {
+            string sent = by is { IsProphet: false } ? $" {by.Name} will see to it." : by?.Doing is not null && by.Subject != person.Id ? " You will leave what you are doing." : string.Empty;
+            Button button = into.Action(name, () =>
+            {
+                if (by is not null)
+                {
+                    duties.Assign(by, kind, person.Id, approach);
+                }
+            }, refusal, description + sent);
             // The one approach they need stands out from the rest.
-            if (person.Known && needs.Meets(person, kind))
+            if (person.Known && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
             {
                 button.ThemeTypeVariation = "Chosen";
             }
 
-            if (refusal is not null)
+            if (worker is not null && worker.Doing == kind && (kind == DutyKind.Rite || worker.Approach == approach))
+            {
+                button.Modulate = new Color(1.25f, 1.15f, 0.8f);
+            }
+
+            if (refusal is not null && said.Add(refusal))
             {
                 into.Text(refusal, "Faint");
             }
         }
     }
+
+    private string Name(Person person)
+        => person.IsProphet ? "you" : person.Name;
+
+    private void Cycle(Person subject)
+    {
+        List<int> ids = [-1, .. session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Doing is null).Select(person => person.Id)];
+        int at = chosenFor == subject.Id ? ids.IndexOf(chosen) : 0;
+        chosen = ids[(at + 1) % ids.Count];
+        chosenFor = subject.Id;
+    }
+
+    // Only what the cult has learned to do, each with who would do it and why they could not.
+    private IEnumerable<(DutyKind Kind, Approach Approach, string Name, string Description, Person? Worker, string? Refusal)> Ways(Person person)
+    {
+        if (person.IsProphet || person.IsFollower || person.Gone)
+        {
+            yield break;
+        }
+
+        foreach (ApproachDefinition way in duties.Approaches.Where(way => person.Known || way.Approach == Approach.Talk))
+        {
+            double price = rules.Price(way.Approach);
+            string name = price > 0 ? $"{way.Name} (${price:0} an hour)" : way.Name;
+            Person worker = Sent(person, DutyKind.Befriend, way.Approach);
+            yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach));
+        }
+
+        DutyDefinition rite = catalog.Get(DutyKind.Rite);
+        if (person.Known && rite.Stage <= session.State.Cult.Stage)
+        {
+            Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id));
+        }
+    }
+
+    // Whoever was picked by hand, else whoever is at it already, else whoever is best placed.
+    private Person Sent(Person subject, DutyKind kind, Approach approach)
+        => chosenFor == subject.Id && chosen >= 0 && (session.State.People[chosen] is { IsProphet: true } or { IsFollower: true })
+            ? session.State.People[chosen]
+            : duties.Worker(subject.Id) is Person worker && duties.Refusal(worker, kind, subject.Id, approach) is null
+                ? worker
+                : duties.Best(kind, subject.Id, approach) ?? duties.Worker(subject.Id) ?? session.State.Prophet;
 
     private void Faithful(VBoxContainer into, Person person)
     {
@@ -195,26 +278,37 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         }
 
         VBoxContainer card = into.Card();
-        card.Text(person.Duty is MissionKind held ? $"Standing duty: {catalog.Get(held).Name}" : "No standing duty");
-        card.Text(duties.Waiting(person) ?? "Done each day without being asked. It teaches nothing and stirs no loyalty.", "Faint");
+        card.Text(duties.Words(person) is string words ? $"Duty: {words}" : "No duty");
+        card.Text(person.Doing is DutyKind held
+            ? duties.Waiting(person) ?? rules.Rate(held, person)
+            : "Whatever you choose is kept up until you say otherwise.", "Faint");
+        if (person.Doing is DutyKind kind && catalog.Get(kind).ForPerson)
+        {
+            int subject = person.Subject;
+            card.Action("Find them", () => attention.PickPerson(subject));
+        }
+
         GridContainer choices = new() { Columns = 2 };
         card.AddChild(choices);
-        foreach (MissionKind? kind in duties.Offered.Select(kind => (MissionKind?)kind).Prepend(null))
+        foreach (DutyKind? offered in duties.Offered.Select(offered => (DutyKind?)offered).Prepend(null))
         {
-            MissionKind? choice = kind;
-            Button button = choices.Action(choice is MissionKind named ? catalog.Get(named).Name : "None", () => duties.Assign(person, choice), tooltip: choice is MissionKind told ? catalog.Get(told).Description : "Wait to be asked.");
+            DutyKind? choice = offered;
+            Button button = choices.Action(choice is DutyKind named ? catalog.Get(named).Name : "None", () =>
+            {
+                if (choice is DutyKind taken)
+                {
+                    duties.Assign(person, taken);
+                }
+                else
+                {
+                    duties.Stop(person);
+                }
+            }, choice is DutyKind asked ? duties.Refusal(person, asked) : null, choice is DutyKind told ? $"{catalog.Get(told).Description} {rules.Rate(told, person)}" : "Wait to be asked.");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.Modulate = person.Duty == choice ? new Color(1.25f, 1.15f, 0.8f) : Colors.White;
-        }
-
-        if (Errand(person) is Mission errand)
-        {
-            card.Action("Call back", () => board.Recall(errand), tooltip: "They stay within reach for a few hours.");
+            button.ClipText = true;
+            button.Modulate = person.Doing == choice ? new Color(1.25f, 1.15f, 0.8f) : Colors.White;
         }
     }
-
-    private Mission? Errand(Person person)
-        => session.State.Missions.FirstOrDefault(mission => mission.Id == person.Mission && mission.Standing);
 
     private void Loyalty(VBoxContainer card, Person person)
     {
@@ -308,10 +402,4 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             entry.Tag($"{skill} {person.Level(skill)}");
         }
     }
-
-    // Only what the cult has learned to do, and only what makes sense with somebody at this point.
-    private IEnumerable<MissionKind> Offered(Person person)
-        => person.IsProphet || person.IsFollower || person.Gone
-            ? []
-            : approaches.Where(kind => catalog.Get(kind).Stage <= session.State.Cult.Stage && (kind == MissionKind.Talk) != person.Known);
 }

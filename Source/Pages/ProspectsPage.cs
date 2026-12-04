@@ -7,9 +7,9 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs) : IProspectsPage
 {
-    private readonly MissionKind[] steps = [MissionKind.Ritual, MissionKind.GiftPresent, MissionKind.GiftMeal, MissionKind.GiftCoffee, MissionKind.Chat];
+    private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int shown = 25;
 
     /// <inheritdoc />
@@ -17,7 +17,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
 
     /// <inheritdoc />
     public string Signature()
-        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{Voucher(person)}:{needs.Read(person)?.Short}"))}";
+        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{(duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty)}:{Voucher(person)}:{needs.Read(person)?.Short}"))}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -47,16 +47,29 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
                 words.Text(voucher, "Faint").AddThemeColorOverride("font_color", Palette.Good);
             }
 
+            Person? worker = duties.Worker(person.Id);
+            if (worker is not null)
+            {
+                string waiting = duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
+                card.Text($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}.{waiting}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            }
+
             HBoxContainer actions = card.Row();
             actions.Action("Find", () =>
             {
                 attention.PickPerson(person.Id);
                 attention.Watch(person.Id);
             });
-            if (Next(person) is MissionKind kind)
+            if (worker is not null)
             {
-                int cost = board.Cost(kind);
-                actions.Action(cost > 0 ? $"{catalog.Get(kind).Name} (${cost})" : catalog.Get(kind).Name, () => board.Order(kind, -1, person.Id), tooltip: catalog.Get(kind).Description);
+                actions.Action("Stop", () => duties.Stop(worker));
+            }
+            else if (Next(person) is (DutyKind kind, Approach approach, Person by))
+            {
+                string name = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
+                string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
+                string leaving = by.Doing is null ? string.Empty : $", leaving off what {(by.IsProphet ? "you are" : "they are")} at";
+                actions.Action(name, () => duties.Assign(by, kind, person.Id, approach), tooltip: $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
             }
         }
     }
@@ -80,11 +93,26 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         };
 
     // A rite comes first once it can be held; after that what they need, then whatever else will do.
-    private MissionKind? Next(Person person)
-        => steps
-            .Where(kind => kind != MissionKind.GiftPresent || needs.Meets(person, kind))
-            .OrderByDescending(kind => kind == MissionKind.Ritual)
-            .ThenByDescending(kind => needs.Meets(person, kind))
-            .Cast<MissionKind?>()
-            .FirstOrDefault(kind => board.OrderRefusal(kind!.Value, -1, person.Id) is null);
+    private (DutyKind Kind, Approach Approach, Person Worker)? Next(Person person)
+    {
+        if (duties.Worker(person.Id) is not null)
+        {
+            return null;
+        }
+
+        if (duties.Best(DutyKind.Rite, person.Id) is Person leader)
+        {
+            return (DutyKind.Rite, Approach.Talk, leader);
+        }
+
+        foreach (Approach approach in steps.Where(approach => approach != Approach.Present || needs.Meets(person, approach)).OrderByDescending(approach => needs.Meets(person, approach)))
+        {
+            if (duties.Best(DutyKind.Befriend, person.Id, approach) is Person worker)
+            {
+                return (DutyKind.Befriend, approach, worker);
+            }
+        }
+
+        return null;
+    }
 }

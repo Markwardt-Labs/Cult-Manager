@@ -34,11 +34,12 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     {
         Person hungry = Lacking(Need.Meal);
 
-        needs.Boost(hungry, MissionKind.GiftMeal).ShouldBe(1.5);
-        needs.Boost(hungry, MissionKind.GiftCoffee).ShouldBe(1);
-        needs.Meets(Lacking(Need.Keepsake), MissionKind.GiftLavish).ShouldBeTrue();
-        needs.Meets(Lacking(Need.Meaning), MissionKind.Ritual).ShouldBeTrue();
-        needs.Boost(Lacking(Need.Warmth), MissionKind.GiftCoffee).ShouldBe(2.5);
+        needs.Boost(hungry, Approach.Meal).ShouldBe(1.5);
+        needs.Boost(hungry, Approach.Coffee).ShouldBe(1);
+        needs.Meets(Lacking(Need.Keepsake), Approach.Lavish).ShouldBeTrue();
+        needs.Devotion(Lacking(Need.Meaning)).ShouldBe(1.5);
+        needs.Devotion(hungry).ShouldBe(1);
+        needs.Boost(Lacking(Need.Warmth), Approach.Coffee).ShouldBe(2.5);
     }
 
     [Test]
@@ -52,7 +53,7 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
 
         lonely.Known = true;
         lonely.Confidence = usual;
-        rig.Get<IMissionBoard>().OrderRefusal(MissionKind.Chat, -1, lonely.Id).ShouldBeNull();
+        rig.Get<IDuties>().Refusal(rig.State.Prophet, DutyKind.Befriend, lonely.Id).ShouldBeNull();
     }
 
     [Test]
@@ -70,15 +71,15 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void AGiftThatMeetsTheNeedWinsMoreTrust()
+    public void ATreatThatMeetsTheNeedWinsMoreTrust()
     {
         Person hungry = Lacking(Need.Meal);
         hungry.Susceptibility = 1;
-        double meal = Given(MissionKind.GiftMeal, hungry);
-        double coffee = Given(MissionKind.GiftCoffee, hungry);
+        double meal = Given(Approach.Meal, hungry);
+        double coffee = Given(Approach.Coffee, hungry);
 
-        // A meal is twice a coffee, and half as much again to somebody who needs one.
-        (meal / coffee).ShouldBe(3, 0.01);
+        // A meal is worth 16 to a coffee's 10, and half as much again to somebody who needs one.
+        (meal / coffee).ShouldBe(2.4, 0.01);
     }
 
     [Test]
@@ -87,7 +88,7 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
         Person cold = Lacking(Need.Warmth);
         cold.Susceptibility = 1;
 
-        Given(MissionKind.GiftCoffee, cold).ShouldBeGreaterThan(Given(MissionKind.GiftMeal, cold));
+        Given(Approach.Coffee, cold).ShouldBeGreaterThan(Given(Approach.Meal, cold));
     }
 
     [Test]
@@ -107,10 +108,21 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
         (seeker.Brainwash / usual).ShouldBe(1.5, 0.01);
     }
 
-    private double Given(MissionKind kind, Person to)
+    // An hour of one approach, standing beside them.
+    private double Given(Approach approach, Person to)
     {
+        rig.Cult.Money = 500;
+        to.Known = true;
         to.Confidence = 0;
-        rig.Get<IMissionOutcomes>().Apply(new Mission { Id = 1, Kind = kind, Target = to.Id, Members = [0] }, true);
+        to.Path.Clear();
+        Person prophet = rig.State.Prophet;
+        prophet.Path.Clear();
+        prophet.Position = to.Position;
+        prophet.At = to.At;
+        IDuties duties = rig.Get<IDuties>();
+        duties.Assign(prophet, DutyKind.Befriend, to.Id, approach).ShouldBeNull();
+        rig.Get<IDutyWork>().Update(60);
+        duties.Stop(prophet);
         return to.Confidence;
     }
 
