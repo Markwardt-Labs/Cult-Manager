@@ -134,10 +134,7 @@ internal sealed partial class OverlayView : Node2D
         HashSet<int> fighting = [.. battlefield.Current?.Fighters.Select(fighter => fighter.Person) ?? []];
         foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && !fighting.Contains(person.Id) && crowds.Visible(person)))
         {
-            Color color = person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
-                : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null && !person.Attending ? new Color(1f, 0.4f, 0.5f)
-                : person.Susceptibility >= 1 ? new Color(0.5f, 0.9f, 0.6f)
-                : new Color(0.75f, 0.75f, 0.8f);
+            Color color = Standing(person);
             Vector2 head = (actors.Feet(person) - new Vector2(0, 23)).Round();
             DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), new Color(0.08f, 0.05f, 0.08f));
             DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
@@ -164,6 +161,18 @@ internal sealed partial class OverlayView : Node2D
             DrawPolyline(ring, new Color(0.75f, 0.45f, 1f), 1f);
         }
     }
+
+    /// <summary>
+    /// Gets the colour of the small mark over somebody the cult is working on: faithful, ready for a rite, open
+    /// to persuasion or neither.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The colour.</returns>
+    public Color Standing(Person person)
+        => person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
+            : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null && !person.Attending ? new Color(1f, 0.4f, 0.5f)
+            : person.Susceptibility >= 1 ? new Color(0.5f, 0.9f, 0.6f)
+            : new Color(0.75f, 0.75f, 0.8f);
 
     private void Mark()
     {

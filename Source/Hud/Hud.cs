@@ -47,6 +47,7 @@ internal sealed partial class Hud : CanvasLayer
     private PanelContainer hover = null!;
     private Label hoverText = null!;
     private Label aimText = null!;
+    private Button leave = null!;
     private Label time = null!;
     private TextureRect sky = null!;
     private string sideSignature = string.Empty;
@@ -118,6 +119,10 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the mission board.</summary>
     [Inject]
     public required IMissionBoard Board { get; init; }
+
+    /// <summary>Gets where the player is looking from.</summary>
+    [Inject]
+    public required IViewpoint Viewpoint { get; init; }
 
     /// <summary>Gets the followers.</summary>
     [Inject]
@@ -326,6 +331,7 @@ internal sealed partial class Hud : CanvasLayer
 
         Drift();
         Hover();
+        Doorway();
     }
 
     /// <inheritdoc />
@@ -371,6 +377,9 @@ internal sealed partial class Hud : CanvasLayer
                 break;
             case Key.Escape when Attention.Page != PageKind.None || Attention.Aiming is not null:
                 Attention.Close();
+                break;
+            case Key.Escape when Viewpoint.Inside >= 0:
+                Viewpoint.Leave();
                 break;
             case Key.Escape:
                 Pause();
@@ -551,6 +560,13 @@ internal sealed partial class Hud : CanvasLayer
         aimText.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         aimText.OffsetTop = 160;
         aimText.OffsetBottom = 190;
+
+        // Shown while a building is looked into.
+        leave = new Button { FocusMode = Control.FocusModeEnum.None, Visible = false, GrowHorizontal = Control.GrowDirection.Both };
+        leave.Pressed += () => Viewpoint.Leave();
+        root.AddChild(leave);
+        leave.AnchorLeft = 0.5f;
+        leave.AnchorRight = 0.5f;
 
         hover = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(hover);
@@ -978,6 +994,25 @@ internal sealed partial class Hud : CanvasLayer
         battleContent.Action("Watch the fight", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
     }
 
+    private void Doorway()
+    {
+        leave.Visible = Viewpoint.Inside >= 0;
+        if (!leave.Visible)
+        {
+            return;
+        }
+
+        string words = $"Leave {Headquarters.NameOf(Session.Town.Sites[Viewpoint.Inside])} (Esc)";
+        if (leave.Text != words)
+        {
+            leave.Text = words;
+            leave.ResetSize();
+        }
+
+        leave.OffsetTop = battlePanel.Visible ? battlePanel.OffsetTop + battlePanel.Size.Y + 6 : battlePanel.OffsetTop;
+        leave.OffsetBottom = leave.OffsetTop + leave.GetCombinedMinimumSize().Y;
+    }
+
     private void Hover()
     {
         WorldView world = GetNode<WorldView>(World);
@@ -1053,7 +1088,7 @@ internal sealed partial class Hud : CanvasLayer
         WorldView world = GetNode<WorldView>(World);
         for (int i = floaters.Count - 1; i >= 0; i--)
         {
-            (Label words, _, Vector2 at, int place, double born) = floaters[i];
+            (Label words, Person over, Vector2 at, int place, double born) = floaters[i];
             double age = now - born;
             if (age > floating)
             {
@@ -1063,7 +1098,10 @@ internal sealed partial class Hud : CanvasLayer
             }
 
             Vector2 size = words.GetMinimumSize();
-            words.Position = (world.Seen(at) - new Vector2(size.X / 2, size.Y + (place * size.Y * 0.8f) + (float)(age * 22))).Round();
+            // Inside a building only those in the room are written over.
+            Vector2? seen = world.Seen(over, at);
+            words.Visible = seen is not null;
+            words.Position = ((seen ?? Vector2.Zero) - new Vector2(size.X / 2, size.Y + (place * size.Y * 0.8f) + (float)(age * 22))).Round();
             words.Modulate = new Color(1, 1, 1, (float)Math.Clamp((floating - age) / 0.6, 0, 1));
         }
     }
@@ -1205,6 +1243,7 @@ internal sealed partial class Hud : CanvasLayer
         [
             "Look: WASD or arrows to pan, mouse wheel to zoom, middle-drag to move.",
             "Click a person or building to learn about them and act on them. Right-click to walk. C finds yourself.",
+            "Double click a building to look inside; Esc comes back out. Whoever you follow, you go in and out with.",
         ];
         if (Unlocks.Has(Feature.Speed))
         {

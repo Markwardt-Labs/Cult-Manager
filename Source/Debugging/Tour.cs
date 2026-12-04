@@ -95,6 +95,14 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IAlmanac Almanac { get; init; }
 
+    /// <summary>Gets where the player looks from.</summary>
+    [Inject]
+    public required IViewpoint Viewpoint { get; init; }
+
+    /// <summary>Gets movement.</summary>
+    [Inject]
+    public required ITownLife Life { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -120,6 +128,7 @@ internal sealed partial class Tour : Node
         {
             await Opening();
             await Middle();
+            await Indoors();
             await Late();
             await Resize();
             await Ending();
@@ -325,6 +334,8 @@ internal sealed partial class Tour : Node
         await Shot("14a-highlight-building");
         Attention.PickPerson(0);
         Attention.Watch(0);
+        // From the street, even if the prophet is at somebody's door.
+        Viewpoint.Leave();
         await Wheel(MouseButton.WheelUp, 2);
         await Wait(1.5);
         await Shot("14a2-highlight-person");
@@ -425,6 +436,87 @@ internal sealed partial class Tour : Node
         await Shot("16-pamphlets");
         Expect(Session.State.Cult.Pamphlets < 40, "paper is handed out as long as they are at it");
         Duties.StopAll();
+    }
+
+    // A building is double clicked and looked about, then the prophet is followed in and out of it.
+    private async Task Indoors()
+    {
+        Dictionary<int, (int At, Activity Activity, Queue<GridCell> Path, Vector2 Position)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<GridCell>(person.Path), person.Position));
+        double minutes = Session.State.Minutes;
+        Vector2 middle = DisplayServer.WindowGetSize() / 2;
+        Site diner = Session.Town.First(SiteKind.Diner);
+        Session.State.Minutes = (Session.State.Day * 1440) + 750;
+        Clock.Speed = 0;
+        Populate(diner, Activity.Working, 1, 2);
+        Populate(diner, Activity.Eating, 3, 7);
+        Attention.Close();
+        Attention.Watch(diner.Center);
+        await Wait(0.5);
+        await Click(middle, MouseButton.Left);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = middle, GlobalPosition = middle });
+        await Wait(0.05);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = middle, GlobalPosition = middle });
+        await Wait(0.8);
+        Expect(Viewpoint.Inside == diner.Id && Attention.Page == PageKind.None, "double clicking a building looks inside it");
+        await Dismiss();
+        await Shot("I1-diner");
+        WorldView world = Find<WorldView>(GetTree().Root)!;
+        // The words over somebody's head sit well above them; their body is a little way down the screen.
+        Vector2 head = world.Seen(Session.State.People[7], default) ?? default;
+        await Click(GetViewport().GetScreenTransform() * (head + new Vector2(0, 54)), MouseButton.Left);
+        Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "somebody indoors can be clicked");
+        await Wait(0.6);
+        await Shot("I2-diner-person");
+        await Tap(Key.Escape);
+        Expect(Viewpoint.Inside == diner.Id && Attention.Page == PageKind.None, "escape closes the page first");
+        await Tap(Key.Escape);
+        await Wait(0.5);
+        Expect(Viewpoint.Inside < 0, "escape again leaves the building");
+        await Shot("I3-left");
+
+        Person prophet = Session.State.Prophet;
+        Duties.StopAll();
+        prophet.Path.Clear();
+        prophet.At = -1;
+        prophet.Position = diner.Entrance.Offset(-4, 1).Center;
+        Attention.Watch(0);
+        await Wait(0.3);
+        Life.Send(prophet, diner.Id, Activity.Waiting);
+        Clock.Speed = 1;
+        await Until(() => Viewpoint.Inside == diner.Id);
+        Expect(Viewpoint.Inside == diner.Id, "whoever is followed is gone in with");
+        await Wait(0.8);
+        await Shot("I4-followed-in");
+        Life.Send(prophet, Session.Town.First(SiteKind.Park).Id, Activity.Waiting);
+        await Wait(0.6);
+        Expect(Viewpoint.Inside < 0 && Viewpoint.Following == prophet.Id, "and come out with");
+        await Shot("I5-followed-out");
+        Clock.Speed = 0;
+        Attention.Close();
+        Viewpoint.Enter(diner.Id);
+        await Wait(0.5);
+        await Press("Leave ");
+        Expect(Viewpoint.Inside < 0, "the button at the top leaves the building");
+
+        // Everything is put back, so the rest of the tour is as it was.
+        foreach (Person person in Session.State.People)
+        {
+            (person.At, person.Activity, person.Path, person.Position) = before[person.Id];
+        }
+
+        Session.State.Minutes = minutes;
+        Clock.Speed = 1;
+        Attention.Watch(0);
+    }
+
+    private void Populate(Site site, Activity activity, int first, int count)
+    {
+        foreach (Person person in Session.State.People.Skip(first).Take(count))
+        {
+            person.Path.Clear();
+            person.At = site.Id;
+            person.Activity = activity;
+        }
     }
 
     // The map is opened with its key, looked at and clicked, which should look there.

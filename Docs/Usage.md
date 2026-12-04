@@ -9,15 +9,20 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | WASD / arrows, middle drag | Pan |
 | Mouse wheel | Zoom |
 | Left click | Inspect a person or building; pick a mission target |
+| Double click | Look inside a building |
 | Right click | Walk the prophet there, ending their duty |
 | C | Find the prophet |
 | N | Town map |
 | F11 | Full screen |
 | P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
-| Esc | Close the panel, map or screen on top, or open the pause menu |
+| Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
 Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking.
+
+## Inside buildings
+
+Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow with camera, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it.
 
 ## Your cult
 

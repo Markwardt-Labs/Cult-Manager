@@ -1,6 +1,7 @@
 #:property TreatWarningsAsErrors=true
 
-// Procedural isometric pixel art for the town of Cult Manager: ground tiles, buildings and props. The actors,
+// Procedural isometric pixel art for the town of Cult Manager: ground tiles, buildings, props and the insides
+// of buildings. The actors,
 // cars, effects, icons and menu backdrop are drawn by GenerateActorArt.cs.
 // The drawing toolkit is adapted from City-Builder (same author, MIT).
 // Run from anywhere in the repo: dotnet run --file Scripts/GenerateTownArt.cs
@@ -31,6 +32,9 @@ void Save(string relative, Canvas image)
 
 Canvas ground = GroundArt.Atlas();
 Save("Tiles/Ground.png", ground);
+Save("Interior/Floors.png", Interiors.Floors());
+Save("Interior/Walls.png", Interiors.Walls());
+Save("Interior/Furniture.png", Interiors.Furniture());
 
 // Draws a plan and saves it. Whatever bears the cult's symbol is drawn once for each symbol, under Cult/.
 Canvas Build(Plan plan, string folder)
@@ -2342,7 +2346,7 @@ static class GroundArt
     }
 
     // City-Builder's diamond, which tiles without gaps or overlaps.
-    private static bool Inside(int x, int y)
+    public static bool Inside(int x, int y)
     {
         if (x < 0 || x >= 32 || y < 0 || y >= 16)
         {
@@ -2559,6 +2563,857 @@ static class GroundArt
                 break;
             default:
                 break;
+        }
+    }
+}
+
+/// <summary>
+/// Rooms seen from inside: floors, the two back walls and the furniture. The order of the floor styles, wall
+/// styles and pieces must match FloorStyle, WallStyle and FurnitureKind in the game.
+/// </summary>
+static class Interiors
+{
+    private const int FloorStyles = 9;
+    private const int WallStyles = 9;
+    private const int WallHeight = 38;
+    private const int PieceColumns = 8;
+    private const int PieceWidth = 64;
+    private const int PieceHeight = 80;
+
+    /// <summary>One row for each floor style, four looks of each, every one a 32x16 diamond.</summary>
+    public static Canvas Floors()
+    {
+        Canvas atlas = new(4 * 32, FloorStyles * 16);
+        for (int style = 0; style < FloorStyles; style++)
+        {
+            for (int variant = 0; variant < 4; variant++)
+            {
+                for (int y = 0; y < 16; y++)
+                {
+                    for (int x = 0; x < 32; x++)
+                    {
+                        if (!GroundArt.Inside(x, y))
+                        {
+                            continue;
+                        }
+
+                        double across = (x + 0.5 - 16) / 16.0;
+                        double down = (y + 0.5) / 8.0;
+                        double gx = Math.Clamp((down + across) / 2, 0, 0.999);
+                        double gy = Math.Clamp((down - across) / 2, 0, 0.999);
+                        atlas.Set((variant * 32) + x, (style * 16) + y, Floor(style, variant, gx, gy, (variant * 32) + x, (style * 16) + y));
+                    }
+                }
+            }
+        }
+
+        return atlas;
+    }
+
+    private static Rgb Floor(int style, int variant, double gx, double gy, int x, int y)
+    {
+        double grain = Dither.Hash01(x, y, 71 + variant) - 0.5;
+        switch (style)
+        {
+            case 0:
+            {
+                // Boards running along x, three to a cell, each with a joint somewhere.
+                int board = (int)(gy * 3);
+                double inBoard = (gy * 3) - board;
+                double joint = Dither.Hash01(board, variant, 5);
+                double index = 3.0 + ((Dither.Hash01(board, variant, 9) - 0.5) * 0.9) + (grain * 0.5);
+                if (inBoard < 0.14 || Math.Abs(gx - joint) < 0.035)
+                {
+                    index -= 1.1;
+                }
+
+                return Dither.Pick(Pal.Wood, index, x, y);
+            }
+
+            case 1:
+            {
+                bool dark = (((int)(gx * 2)) + ((int)(gy * 2))) % 2 == 0;
+                return dark ? Dither.Pick(Pal.Sage, 2.4 + (grain * 0.4), x, y) : Dither.Pick(Pal.Cream, 3.6 + (grain * 0.4), x, y);
+            }
+
+            case 2:
+                return Dither.Pick(Pal.RedRoof, 2.0 + (grain * 1.1), x, y);
+            case 3:
+                return Dither.Pick(Pal.Slate, 2.4 + (grain * 1.1), x, y);
+            case 4:
+            {
+                double index = 2.2 + (grain * 0.8) + ((Dither.Hash01((int)(gx * 3), (int)(gy * 3), variant) - 0.5) * 0.4);
+                if (variant == 3 && Math.Abs(gx - 0.3 - (gy * 0.4)) < 0.03 && gy < 0.7)
+                {
+                    index -= 1.2;
+                }
+
+                return Dither.Pick(Pal.Concrete, index, x, y);
+            }
+
+            case 5:
+            {
+                bool grout = (gx * 2) % 1 < 0.1 || (gy * 2) % 1 < 0.1;
+                return Dither.Pick(Pal.Whitewash, (grout ? 1.8 : 3.6) + (grain * 0.3), x, y);
+            }
+
+            case 6:
+            {
+                bool dark = (((int)(gx + 0.001)) + ((int)gy)) % 2 == 0;
+                double vein = Math.Abs(Math.Sin((gx * 7) + (gy * 3) + (variant * 2) + (Math.Sin(gy * 9) * 0.8)));
+                bool grout = gx < 0.06 || gy < 0.06;
+                double index = (dark ? 3.6 : 4.2) - (vein < 0.12 ? 0.9 : 0) - (grout ? 1.2 : 0) + (grain * 0.3);
+                return Dither.Pick(Pal.Cream, index, x, y);
+            }
+
+            case 7:
+            case 8:
+            {
+                int row = (int)(gy * 2);
+                double shifted = (gx * 2) + (row * 0.5) + (variant * 0.25);
+                int block = (int)shifted;
+                bool seam = (gy * 2) - row < 0.11 || shifted - block < 0.11;
+                double index = 2.6 + ((Dither.Hash01(block, row, variant + (style * 4)) - 0.5) * 1.0) - (seam ? 1.3 : 0) + (grain * 0.5);
+                if (style == 7)
+                {
+                    return Dither.Pick(Pal.GreyStone, index, x, y);
+                }
+
+                return !seam && Dither.Hash01(x, y, 97) > 0.985 ? Pal.Purple : Dither.Pick(Pal.BlackStone, index, x, y);
+            }
+
+            default:
+                return Pal.Black;
+        }
+    }
+
+    /// <summary>
+    /// One row for each wall style. Each wall piece is one cell long (16 pixels): plain, window and picture
+    /// for the wall that runs down to the right, then the same for the wall that runs down to the left.
+    /// </summary>
+    public static Canvas Walls()
+    {
+        int tall = WallHeight + 8;
+        Canvas atlas = new(6 * 16, WallStyles * tall);
+        for (int style = 0; style < WallStyles; style++)
+        {
+            for (int column = 0; column < 6; column++)
+            {
+                bool leftward = column >= 3;
+                int variant = column % 3;
+                for (int i = 0; i < 16; i++)
+                {
+                    int bottom = WallHeight + ((leftward ? 15 - i : i) / 2) + 1;
+                    for (int v = 0; v < WallHeight; v++)
+                    {
+                        int x = (column * 16) + i;
+                        int y = (style * tall) + bottom - v - 1;
+                        Rgb color = Wall(style, variant, i, v, x, y);
+                        // The wall that runs down to the left faces away from the light.
+                        atlas.Set(x, y, leftward ? color.Darker(0.16) : color);
+                    }
+                }
+            }
+        }
+
+        return atlas;
+    }
+
+    private static Rgb Wall(int style, int variant, int u, int v, int x, int y)
+    {
+        if (v >= WallHeight - 3)
+        {
+            return v == WallHeight - 3 ? Pal.Outline : Dither.Pick(Pal.Weathered, v == WallHeight - 1 ? 4.4 : 3.2, x, y);
+        }
+
+        if (variant == 1 && u is >= 2 and <= 13 && v is >= 13 and <= 28)
+        {
+            if (u is 2 or 13 || v is 13 or 28)
+            {
+                return Pal.Wood[2];
+            }
+
+            if (u is 7 or 8 || v == 21)
+            {
+                return Pal.Wood[3];
+            }
+
+            return u + v is >= 28 and <= 30 ? Pal.Sky.Lighter(0.35) : v > 21 ? Pal.Sky : Pal.Reflect;
+        }
+
+        if (variant == 2 && u is >= 4 and <= 11 && v is >= 17 and <= 27)
+        {
+            if (u is 4 or 11 || v is 17 or 27)
+            {
+                return style == 8 ? Pal.CultGold : Pal.Wood[1];
+            }
+
+            if (style == 8)
+            {
+                int d = Math.Abs(u - 7) + Math.Abs(v - 22);
+                return d <= 1 ? Pal.CultGold : Pal.Crimson[2];
+            }
+
+            return v < 21 ? Pal.Green : u is 6 or 7 && v < 24 ? Pal.Wood[2] : Pal.Sky;
+        }
+
+        if (v < 3)
+        {
+            return Dither.Pick(Pal.Wood, v == 2 ? 3.0 : 1.6, x, y);
+        }
+
+        double grain = Dither.Hash01(x, y, 43) - 0.5;
+        double shade = v < 6 ? -0.5 : 0;
+        switch (style)
+        {
+            case 0:
+                return Dither.Pick(Pal.Cream, 3.6 + shade + (grain * 0.4), x, y);
+            case 1:
+                return Dither.Pick(Pal.Sage, (u % 6 < 3 ? 4.0 : 3.3) + shade + (grain * 0.2), x, y);
+            case 2:
+            {
+                bool dot = (u + 2) % 6 == 0 && (v % 8) is 2 or 3;
+                return Dither.Pick(Pal.BlueSiding, (dot ? 5.0 : 3.6) + shade + (grain * 0.3), x, y);
+            }
+
+            case 3:
+            {
+                int row = v / 3;
+                bool mortar = v % 3 == 0 || (u + ((row & 1) * 4)) % 8 == 0;
+                return Dither.Pick(Pal.Brick, (mortar ? 1.6 : 3.0 + ((Dither.Hash01((x + ((row & 1) * 4)) / 8, row, 3) - 0.5) * 1.1)) + shade, x, y);
+            }
+
+            case 4:
+            {
+                if (v > 15)
+                {
+                    return Dither.Pick(Pal.Cream, 3.2 + (grain * 0.3), x, y);
+                }
+
+                double index = v >= 14 ? 4.2 : u % 8 == 0 ? 1.4 : u % 8 == 1 ? 3.6 : 2.8;
+                return Dither.Pick(Pal.Wood, index + shade + (grain * 0.4), x, y);
+            }
+
+            case 5:
+            {
+                if (v > 19)
+                {
+                    return Dither.Pick(Pal.Sage, 4.6 + (grain * 0.3), x, y);
+                }
+
+                bool grout = v % 5 == 0 || u % 5 == 0;
+                return Dither.Pick(Pal.Whitewash, (grout ? 2.2 : 4.4) + shade, x, y);
+            }
+
+            case 6:
+                return Dither.Pick(Pal.Concrete, (u == 0 || v == 19 ? 1.8 : 2.9) + shade + (grain * 0.7), x, y);
+            case 7:
+            case 8:
+            {
+                int row = v / 6;
+                bool seam = v % 6 == 0 || (u + ((row & 1) * 5)) % 10 == 0;
+                Rgb[] ramp = style == 7 ? Pal.GreyStone : Pal.BlackStone;
+                double index = (seam ? 1.2 : 2.9 + ((Dither.Hash01((x + ((row & 1) * 5)) / 10, row, style) - 0.5) * 0.9)) + shade;
+                return Dither.Pick(ramp, index + (grain * 0.3), x, y);
+            }
+
+            default:
+                return Pal.Black;
+        }
+    }
+
+    // Every piece is drawn facing down-left, along x; the game mirrors it to stand along the other wall.
+    private static readonly (int W, int D, Action<Scene> Draw)[] Pieces =
+    [
+        (2, 1, Counter),
+        (1, 1, Register),
+        (1, 1, Table),
+        (2, 1, LongTable),
+        (1, 1, Chair),
+        (1, 1, Stool),
+        (2, 1, Booth),
+        (2, 1, Sofa),
+        (1, 1, Armchair),
+        (1, 2, s => Bed(s, Pal.Crimson[3] with { Tag = 0 })),
+        (1, 2, s => Bed(s, Pal.Whitewash[4])),
+        (2, 1, Desk),
+        (1, 1, SchoolDesk),
+        (2, 1, Bookshelf),
+        (2, 1, Goods),
+        (1, 1, Cabinet),
+        (2, 1, Lockers),
+        (1, 1, Fridge),
+        (1, 1, Stove),
+        (1, 1, Sink),
+        (1, 1, Washer),
+        (1, 1, Television),
+        (1, 1, Plant),
+        (1, 1, Jukebox),
+        (2, 2, PoolTable),
+        (3, 1, Pew),
+        (2, 1, Altar),
+        (1, 1, Pulpit),
+        (1, 1, Bars),
+        (2, 1, Vault),
+        (1, 1, Boxes),
+        (2, 2, CarLift),
+        (2, 2, Press),
+        (2, 2, Machine),
+        (2, 1, Workbench),
+        (2, 1, RadioDesk),
+        (2, 1, Sorter),
+        (2, 2, Rug),
+        (1, 1, Speaker),
+        (2, 2, DanceFloor),
+        (1, 1, Flag),
+        (1, 1, Pole),
+        (1, 1, Mat),
+        (2, 1, BottleShelf),
+        (1, 1, CandleStand),
+    ];
+
+    /// <summary>
+    /// The furniture, eight to a row, each in a 64x80 box: its footprint is centred across the box and its
+    /// lowest corner lies four pixels above the bottom.
+    /// </summary>
+    public static Canvas Furniture()
+    {
+        Canvas atlas = new(PieceColumns * PieceWidth, ((Pieces.Length + PieceColumns - 1) / PieceColumns) * PieceHeight);
+        for (int index = 0; index < Pieces.Length; index++)
+        {
+            (int w, int d, Action<Scene> draw) = Pieces[index];
+            int height = ((w + d) * 8) + 64;
+            Scene scene = new(w, d, height);
+            draw(scene);
+            if (index != 37 && index != 39 && index != 42)
+            {
+                scene.Canvas.SelectiveOutline(Pal.Outline, 0.55);
+            }
+
+            int left = ((index % PieceColumns) * PieceWidth) + ((PieceWidth - ((w + d) * 16)) / 2);
+            int top = ((index / PieceColumns) * PieceHeight) + PieceHeight - 4 - height;
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < (w + d) * 16; x++)
+                {
+                    if (scene.Canvas.IsOpaque(x, y))
+                    {
+                        atlas.Set(left + x, top + y, scene.Canvas.Get(x, y));
+                    }
+                }
+            }
+
+            atlas.Lose(scene.Canvas.Clipped);
+        }
+
+        return atlas;
+    }
+
+    private static void Legs(Scene s, double x0, double y0, double x1, double y1, int height, Rgb color)
+    {
+        s.Post(x0, y0, 0, height, color);
+        s.Post(x1, y0, 0, height, color);
+        s.Post(x0, y1, 0, height, color);
+        s.Post(x1, y1, 0, height, color);
+    }
+
+    private static void Counter(Scene s)
+    {
+        s.Box(0.05, 0.2, 0, 1.95, 0.8, 10, Pal.Wood[2]);
+        s.Box(0.0, 0.15, 10, 2.0, 0.87, 12, Pal.Wood[4]);
+        s.Line(0.1, 0.8, 5, 1.9, 0.8, 5, Pal.Wood[3]);
+    }
+
+    private static void Register(Scene s)
+    {
+        s.Box(0.0, 0.2, 0, 1.0, 0.8, 10, Pal.Wood[2]);
+        s.Box(0.0, 0.15, 10, 1.0, 0.87, 12, Pal.Wood[4]);
+        s.Box(0.3, 0.3, 12, 0.7, 0.65, 17, Pal.Metal[2]);
+        s.Box(0.38, 0.34, 17, 0.62, 0.46, 21, Pal.Iron[3]);
+    }
+
+    private static void Table(Scene s)
+    {
+        s.Post(0.5, 0.5, 0, 9, Pal.Iron[2], 2);
+        s.Disc(0.5, 0.5, 10, 10, (_, _, r) => r > 0.8 ? Pal.Wood[2] : Pal.Wood[4]);
+        s.Disc(0.5, 0.5, 11, 10, (_, _, r) => r > 0.85 ? Pal.Wood[3] : Pal.Wood[4]);
+        s.Drum(0.42, 0.5, 2, 11, 14, Pal.White);
+    }
+
+    private static void LongTable(Scene s)
+    {
+        Legs(s, 0.2, 0.2, 1.8, 0.8, 9, Pal.Wood[1]);
+        s.Box(0.1, 0.1, 9, 1.9, 0.9, 11, Pal.Wood[3]);
+        s.Drum(0.6, 0.5, 3, 11, 12, Pal.White);
+        s.Drum(1.4, 0.5, 3, 11, 12, Pal.White);
+    }
+
+    private static void Chair(Scene s)
+    {
+        Legs(s, 0.32, 0.32, 0.68, 0.68, 5, Pal.Wood[1]);
+        s.Box(0.28, 0.28, 5, 0.72, 0.72, 7, Pal.Wood[3]);
+        s.Box(0.28, 0.28, 7, 0.72, 0.38, 15, Pal.Wood[2]);
+    }
+
+    private static void Stool(Scene s)
+    {
+        s.Post(0.5, 0.5, 0, 8, Pal.Chrome[2], 2);
+        s.Drum(0.5, 0.5, 2, 0, 1, Pal.Chrome[1]);
+        s.Drum(0.5, 0.5, 5, 8, 11, Pal.Red);
+    }
+
+    private static void Booth(Scene s)
+    {
+        s.Box(0.05, 0.1, 0, 1.95, 0.35, 18, Pal.Red);
+        s.Box(0.05, 0.35, 0, 1.95, 0.8, 6, Pal.Red.Darker(0.2));
+        s.Line(0.05, 0.35, 13, 1.95, 0.35, 13, Pal.Red.Lighter(0.2));
+    }
+
+    private static void Sofa(Scene s)
+    {
+        Rgb cloth = Pal.Sage[2];
+        s.Box(0.1, 0.1, 0, 1.9, 0.35, 15, cloth);
+        s.Box(0.1, 0.35, 0, 0.3, 0.85, 10, cloth);
+        s.Box(0.3, 0.35, 0, 1.0, 0.82, 6, cloth.Lighter(0.1));
+        s.Box(1.0, 0.35, 0, 1.7, 0.82, 6, cloth.Lighter(0.1));
+        s.Box(1.7, 0.35, 0, 1.9, 0.85, 10, cloth);
+    }
+
+    private static void Armchair(Scene s)
+    {
+        Rgb cloth = Pal.Terracotta[2];
+        s.Box(0.15, 0.1, 0, 0.85, 0.35, 15, cloth);
+        s.Box(0.15, 0.35, 0, 0.3, 0.85, 10, cloth);
+        s.Box(0.3, 0.35, 0, 0.7, 0.82, 6, cloth.Lighter(0.1));
+        s.Box(0.7, 0.35, 0, 0.85, 0.85, 10, cloth);
+    }
+
+    // The head is at the back, against the wall at y = 0.
+    private static void Bed(Scene s, Rgb blanket)
+    {
+        s.Box(0.1, 0.05, 0, 0.9, 0.18, 14, Pal.Wood[2]);
+        s.Box(0.12, 0.18, 0, 0.88, 1.9, 5, Pal.Wood[3]);
+        s.Box(0.14, 0.18, 5, 0.86, 0.62, 7, Pal.Whitewash[3]);
+        s.Box(0.24, 0.24, 7, 0.76, 0.52, 9, Pal.White);
+        s.Box(0.12, 0.62, 5, 0.88, 1.9, 8, blanket);
+        s.Line(0.12, 0.72, 8, 0.88, 0.72, 8, Pal.Whitewash[4]);
+    }
+
+    private static void Desk(Scene s)
+    {
+        s.Box(0.1, 0.2, 0, 0.55, 0.8, 9, Pal.Wood[2]);
+        s.Post(1.82, 0.25, 0, 9, Pal.Wood[1]);
+        s.Post(1.82, 0.75, 0, 9, Pal.Wood[1]);
+        s.Box(0.05, 0.15, 9, 1.95, 0.85, 11, Pal.Wood[3]);
+        s.Post(1.15, 0.35, 11, 13, Pal.Iron[2], 2);
+        s.Box(0.85, 0.3, 13, 1.45, 0.4, 20, Pal.Iron[2]);
+        s.Line(0.9, 0.4, 18, 1.4, 0.4, 18, Pal.Sky);
+        s.Line(0.9, 0.4, 16, 1.4, 0.4, 16, Pal.Sky);
+        s.Box(0.3, 0.45, 11, 0.65, 0.7, 12, Pal.White);
+    }
+
+    private static void SchoolDesk(Scene s)
+    {
+        Legs(s, 0.25, 0.3, 0.75, 0.65, 8, Pal.Iron[2]);
+        s.Box(0.2, 0.25, 8, 0.8, 0.7, 10, Pal.Wood[4]);
+        s.Box(0.35, 0.35, 10, 0.65, 0.55, 11, Pal.White);
+    }
+
+    private static void Bookshelf(Scene s)
+    {
+        s.Box(0.05, 0.1, 0, 1.95, 0.45, 28, Pal.Wood[2]);
+        Rgb[] spines = [Pal.Red, Pal.Blue, Pal.Green, Pal.Gold, Pal.White, Pal.Teal];
+        for (int shelf = 0; shelf < 3; shelf++)
+        {
+            int n = 0;
+            for (double gx = 0.15; gx < 1.85; gx += 0.125, n++)
+            {
+                Rgb color = spines[(int)(Dither.Hash01(n, shelf, 12) * spines.Length)];
+                int tall = 5 + (int)(Dither.Hash01(n, shelf, 13) * 2);
+                s.Post(gx, 0.45, 3 + (shelf * 8), 3 + (shelf * 8) + tall, color, 2);
+            }
+
+            s.Line(0.05, 0.45, 2 + (shelf * 8), 1.95, 0.45, 2 + (shelf * 8), Pal.Wood[4]);
+        }
+    }
+
+    private static void Goods(Scene s)
+    {
+        s.Box(0.05, 0.2, 0, 1.95, 0.55, 3, Pal.Metal[2]);
+        s.Box(0.05, 0.2, 3, 1.95, 0.3, 22, Pal.Metal[3]);
+        Rgb[] tins = [Pal.Red, Pal.Yellow, Pal.Teal, Pal.Orange, Pal.White, Pal.Green];
+        for (int shelf = 0; shelf < 3; shelf++)
+        {
+            int z = 3 + (shelf * 7);
+            s.Box(0.05, 0.3, z, 1.95, 0.6, z + 1, Pal.Metal[4]);
+            int n = 0;
+            for (double gx = 0.15; gx < 1.8; gx += 0.25, n++)
+            {
+                s.Box(gx, 0.34, z + 1, gx + 0.16, 0.52, z + 5, tins[(int)(Dither.Hash01(n, shelf, 21) * tins.Length)]);
+            }
+        }
+    }
+
+    private static void Cabinet(Scene s)
+    {
+        s.Box(0.2, 0.15, 0, 0.8, 0.6, 20, Pal.Metal[2]);
+        foreach (int z in new[] { 6, 13 })
+        {
+            s.Line(0.2, 0.6, z, 0.8, 0.6, z, Pal.Metal[0]);
+        }
+
+        foreach (int z in new[] { 3, 10, 17 })
+        {
+            s.Line(0.42, 0.6, z, 0.58, 0.6, z, Pal.Chrome[4]);
+        }
+    }
+
+    private static void Lockers(Scene s)
+    {
+        s.Box(0.05, 0.15, 0, 1.95, 0.5, 27, Pal.Slate[3]);
+        for (double gx = 0.05; gx < 1.9; gx += 0.475)
+        {
+            s.Line(gx, 0.5, 1, gx, 0.5, 26, Pal.Slate[0]);
+            s.Line(gx + 0.12, 0.5, 22, gx + 0.35, 0.5, 22, Pal.Slate[1]);
+            s.Line(gx + 0.36, 0.5, 13, gx + 0.36, 0.5, 15, Pal.Chrome[4]);
+        }
+    }
+
+    private static void Fridge(Scene s)
+    {
+        s.Box(0.15, 0.1, 0, 0.85, 0.7, 25, Pal.Whitewash[3]);
+        s.Line(0.15, 0.7, 16, 0.85, 0.7, 16, Pal.Whitewash[1]);
+        s.Line(0.72, 0.7, 18, 0.72, 0.7, 22, Pal.Chrome[2]);
+        s.Line(0.72, 0.7, 9, 0.72, 0.7, 13, Pal.Chrome[2]);
+    }
+
+    private static void Stove(Scene s)
+    {
+        s.Box(0.1, 0.15, 0, 0.9, 0.75, 11, Pal.Chrome[3]);
+        s.Box(0.2, 0.75, 2, 0.8, 0.77, 8, Pal.Iron[1]);
+        s.Disc(0.32, 0.45, 11, 3.5, (_, _, _) => Pal.Iron[0]);
+        s.Disc(0.68, 0.45, 11, 3.5, (_, _, _) => Pal.Iron[0]);
+        s.Drum(0.68, 0.45, 3.5, 11, 16, Pal.Metal[3]);
+    }
+
+    private static void Sink(Scene s)
+    {
+        s.Box(0.1, 0.15, 0, 0.9, 0.7, 10, Pal.Wood[3]);
+        s.Box(0.08, 0.12, 10, 0.92, 0.74, 12, Pal.Whitewash[4]);
+        s.Quad(0.28, 0.3, 0.72, 0.6, 12, Pal.Reflect);
+        s.Post(0.5, 0.2, 12, 17, Pal.Chrome[3]);
+        s.Line(0.5, 0.2, 17, 0.5, 0.38, 17, Pal.Chrome[4]);
+    }
+
+    private static void Washer(Scene s)
+    {
+        s.Box(0.12, 0.15, 0, 0.88, 0.75, 14, Pal.Whitewash[3]);
+        Pt door = s.P(0.5, 0.75, 6);
+        for (int y = -4; y <= 4; y++)
+        {
+            for (int x = -4; x <= 4; x++)
+            {
+                double r = Math.Sqrt((x * x) + (y * y));
+                if (r <= 4.4)
+                {
+                    s.Canvas.Set((int)door.X + x, (int)door.Y + y + (x / 2), r > 2.8 ? Pal.Chrome[2] : Pal.Blue);
+                }
+            }
+        }
+
+        s.Line(0.2, 0.75, 12, 0.5, 0.75, 12, Pal.Iron[3]);
+    }
+
+    private static void Television(Scene s)
+    {
+        s.Box(0.1, 0.2, 0, 0.9, 0.6, 6, Pal.Wood[2]);
+        s.Box(0.15, 0.3, 6, 0.85, 0.45, 18, Pal.Iron[1]);
+        for (int z = 8; z < 16; z++)
+        {
+            s.Line(0.2, 0.45, z, 0.8, 0.45, z, z > 13 ? Pal.Sky : z > 10 ? Pal.Reflect : Pal.Blue);
+        }
+    }
+
+    private static void Plant(Scene s)
+    {
+        s.Drum(0.5, 0.5, 5, 0, 7, Pal.Terracotta[3], Pal.Soil[2]);
+        Pt p = s.P(0.5, 0.5, 14);
+        for (int y = -8; y <= 7; y++)
+        {
+            for (int x = -7; x <= 7; x++)
+            {
+                double r = Math.Sqrt((x * x / 49.0) + (y * y / 64.0));
+                int px = (int)p.X + x;
+                int py = (int)p.Y + y;
+                if (r < 1 && Dither.Hash01(px, py, 33) > r * 0.5)
+                {
+                    s.Canvas.Set(px, py, Dither.Pick(Pal.Lawn, 3.6 - (r * 1.5) - ((x + y) / 9.0), px, py));
+                }
+            }
+        }
+    }
+
+    private static void Jukebox(Scene s)
+    {
+        s.Box(0.15, 0.2, 0, 0.85, 0.65, 22, Pal.Terracotta[1]);
+        s.Box(0.2, 0.25, 22, 0.8, 0.6, 25, Pal.Gold);
+        for (int z = 12; z < 19; z++)
+        {
+            s.Line(0.25, 0.65, z, 0.75, 0.65, z, z % 2 == 0 ? Pal.Violet : Pal.Pink);
+        }
+
+        s.Line(0.25, 0.65, 6, 0.75, 0.65, 6, Pal.Yellow);
+        s.Line(0.25, 0.65, 3, 0.75, 0.65, 3, Pal.Chrome[3]);
+    }
+
+    private static void PoolTable(Scene s)
+    {
+        Legs(s, 0.3, 0.45, 1.7, 1.55, 8, Pal.Wood[0]);
+        s.Box(0.2, 0.35, 7, 1.8, 1.65, 11, Pal.Wood[2]);
+        s.Quad(0.32, 0.47, 1.68, 1.53, 11, Pal.Green);
+        s.Dot(0.7, 1.0, 12, 0, 0, Pal.White);
+        s.Dot(1.3, 0.9, 12, 0, 0, Pal.Red);
+        s.Dot(1.4, 1.05, 12, 0, 0, Pal.Yellow);
+        s.Dot(1.2, 1.1, 12, 0, 0, Pal.Black);
+    }
+
+    private static void Pew(Scene s)
+    {
+        s.Box(0.05, 0.25, 4, 2.95, 0.65, 6, Pal.Wood[3]);
+        s.Box(0.05, 0.65, 0, 2.95, 0.75, 14, Pal.Wood[2]);
+        s.Box(0.05, 0.2, 0, 0.17, 0.75, 11, Pal.Wood[1]);
+        s.Box(2.83, 0.2, 0, 2.95, 0.75, 11, Pal.Wood[1]);
+    }
+
+    private static void Altar(Scene s)
+    {
+        s.Box(0.15, 0.2, 0, 1.85, 0.8, 11, Pal.GreyStone[2]);
+        s.Box(0.05, 0.12, 11, 1.95, 0.88, 14, Pal.GreyStone[3]);
+        s.Box(0.7, 0.8, 2, 1.3, 0.9, 11, Pal.Crimson[3]);
+        s.Box(0.7, 0.12, 14, 1.3, 0.88, 15, Pal.Crimson[3]);
+        s.Candle(0.3, 0.5, 14);
+        s.Candle(1.7, 0.5, 14);
+        s.Drum(1.0, 0.5, 4, 15, 18, Pal.Brass);
+    }
+
+    private static void Pulpit(Scene s)
+    {
+        s.Box(0.25, 0.3, 0, 0.75, 0.7, 15, Pal.Wood[2]);
+        s.Box(0.2, 0.25, 15, 0.8, 0.75, 17, Pal.Wood[4]);
+        s.Line(0.5, 0.7, 4, 0.5, 0.7, 12, Pal.CultGold with { Tag = 0 });
+        s.Line(0.35, 0.7, 9, 0.65, 0.7, 9, Pal.CultGold with { Tag = 0 });
+    }
+
+    private static void Bars(Scene s)
+    {
+        for (double gx = 0.06; gx < 1.0; gx += 0.19)
+        {
+            s.Post(gx, 0.9, 0, 30, Pal.Iron[3]);
+        }
+
+        s.Line(0.0, 0.9, 30, 1.0, 0.9, 30, Pal.Iron[4]);
+        s.Line(0.0, 0.9, 16, 1.0, 0.9, 16, Pal.Iron[2]);
+    }
+
+    private static void Vault(Scene s)
+    {
+        s.Box(0.1, 0.0, 0, 1.9, 0.3, 30, Pal.Metal[2]);
+        Pt c = s.P(1.0, 0.3, 14);
+        for (int y = -13; y <= 13; y++)
+        {
+            for (int x = -10; x <= 10; x++)
+            {
+                double r = Math.Sqrt((x * x / 100.0) + (y * y / 144.0));
+                if (r <= 1)
+                {
+                    s.Canvas.Set((int)c.X + x, (int)c.Y + y + (x / 2), r > 0.82 ? Pal.Chrome[1] : r < 0.22 ? Pal.Chrome[4] : Pal.Chrome[2]);
+                }
+            }
+        }
+
+        for (int i = -5; i <= 5; i++)
+        {
+            s.Canvas.Set((int)c.X + i, (int)c.Y + (i / 2), Pal.Iron[2]);
+            s.Canvas.Set((int)c.X, (int)c.Y + i, Pal.Iron[2]);
+        }
+    }
+
+    private static void Boxes(Scene s)
+    {
+        s.Crate(0.1, 0.15, 0, 0.45);
+        s.Crate(0.5, 0.45, 0, 0.4);
+        s.Crate(0.15, 0.2, 7, 0.35);
+    }
+
+    private static void CarLift(Scene s)
+    {
+        s.Post(0.25, 0.3, 0, 30, Pal.Yellow.Darker(0.2), 3);
+        s.Post(1.75, 0.3, 0, 30, Pal.Yellow.Darker(0.2), 3);
+        s.Box(0.2, 0.6, 13, 1.8, 1.4, 19, Pal.Blue);
+        s.Box(0.55, 0.65, 19, 1.35, 1.35, 25, Pal.Blue.Lighter(0.12));
+        s.Line(0.65, 1.35, 23, 1.25, 1.35, 23, Pal.Sky);
+        s.Line(0.65, 1.35, 22, 1.25, 1.35, 22, Pal.Reflect);
+        foreach (double gx in new[] { 0.5, 1.5 })
+        {
+            s.Drum(gx, 1.4, 4, 9, 14, Pal.Black, Pal.Iron[2]);
+        }
+
+        s.Post(1.75, 1.7, 0, 30, Pal.Yellow, 3);
+        s.Post(0.25, 1.7, 0, 30, Pal.Yellow, 3);
+    }
+
+    private static void Press(Scene s)
+    {
+        s.Box(0.2, 0.4, 0, 1.8, 1.5, 10, Pal.Iron[2]);
+        s.Box(0.3, 0.5, 10, 0.8, 1.4, 22, Pal.Iron[3]);
+        s.Box(1.2, 0.5, 10, 1.7, 1.4, 22, Pal.Iron[3]);
+        s.Box(0.8, 0.6, 14, 1.2, 1.3, 18, Pal.Chrome[3]);
+        s.Box(0.5, 1.5, 0, 1.3, 1.85, 7, Pal.White);
+        s.Line(0.6, 1.85, 3, 1.2, 1.85, 3, Pal.Concrete[2]);
+        s.Post(0.55, 0.95, 22, 27, Pal.Red, 2);
+    }
+
+    private static void Machine(Scene s)
+    {
+        s.Box(0.15, 0.3, 0, 1.85, 1.6, 14, Pal.Sage[2]);
+        s.Box(0.3, 0.45, 14, 1.0, 1.2, 24, Pal.Metal[2]);
+        s.Drum(1.45, 0.9, 6, 14, 28, Pal.Metal[3]);
+        s.Post(1.45, 0.9, 28, 36, Pal.Iron[2], 3);
+        for (int n = 0; n < 4; n++)
+        {
+            s.Dot(0.35 + (n * 0.22), 1.6, 9, 0, 0, n % 2 == 0 ? Pal.Yellow : Pal.Red);
+        }
+
+        s.Line(0.2, 1.6, 3, 1.8, 1.6, 3, Pal.Yellow);
+    }
+
+    private static void Workbench(Scene s)
+    {
+        s.Box(0.1, 0.05, 0, 1.9, 0.15, 24, Pal.Wood[1]);
+        s.Line(0.4, 0.15, 15, 0.4, 0.15, 21, Pal.Chrome[3]);
+        s.Line(0.8, 0.15, 17, 1.1, 0.15, 17, Pal.Chrome[2]);
+        s.Line(1.5, 0.15, 14, 1.5, 0.15, 20, Pal.Red);
+        Legs(s, 0.2, 0.2, 1.8, 0.75, 9, Pal.Iron[2]);
+        s.Box(0.1, 0.15, 9, 1.9, 0.85, 11, Pal.Wood[3]);
+        s.Box(0.4, 0.35, 11, 0.75, 0.6, 15, Pal.Red);
+        s.Box(1.3, 0.4, 11, 1.55, 0.55, 13, Pal.Metal[3]);
+    }
+
+    private static void RadioDesk(Scene s)
+    {
+        s.Box(0.1, 0.2, 0, 1.9, 0.8, 9, Pal.Iron[2]);
+        s.Box(0.2, 0.3, 9, 1.4, 0.75, 12, Pal.Metal[1]);
+        for (int n = 0; n < 6; n++)
+        {
+            s.Dot(0.35 + (n * 0.18), 0.55, 13, 0, 0, n % 3 == 0 ? Pal.Red : Pal.Chrome[4]);
+        }
+
+        s.Post(1.65, 0.45, 9, 17, Pal.Chrome[2]);
+        s.Drum(1.65, 0.45, 2.5, 17, 22, Pal.Iron[1]);
+    }
+
+    private static void Sorter(Scene s)
+    {
+        s.Box(0.05, 0.1, 0, 1.95, 0.45, 27, Pal.Wood[3]);
+        for (int row = 0; row < 3; row++)
+        {
+            for (double gx = 0.15; gx < 1.8; gx += 0.31)
+            {
+                int z = 5 + (row * 7);
+                for (int up = 0; up < 5; up++)
+                {
+                    s.Line(gx, 0.45, z + up, gx + 0.2, 0.45, z + up, Pal.Wood[0]);
+                }
+
+                if (Dither.Hash01((int)(gx * 10), row, 8) > 0.4)
+                {
+                    s.Line(gx, 0.45, z, gx + 0.2, 0.45, z, Pal.White);
+                    s.Line(gx, 0.45, z + 1, gx + 0.12, 0.45, z + 1, Pal.Cream[3]);
+                }
+            }
+        }
+    }
+
+    private static void Rug(Scene s) => s.Quad(0.1, 0.1, 1.9, 1.9, 0, h =>
+    {
+        double edge = Math.Min(Math.Min(h.Gx - 0.1, 1.9 - h.Gx), Math.Min(h.Gy - 0.1, 1.9 - h.Gy));
+        return edge < 0.12 ? Pal.Gold.Darker(0.2) : edge < 0.28 ? Pal.Blood : Dither.Pick(Pal.RedRoof, 3.0 + ((Dither.Hash01(h.X, h.Y, 61) - 0.5) * 0.9), h.X, h.Y);
+    });
+
+    private static void Speaker(Scene s)
+    {
+        s.Box(0.2, 0.25, 0, 0.8, 0.75, 24, Pal.Iron[1]);
+        foreach ((int z, int radius) in new[] { (7, 4), (17, 3) })
+        {
+            Pt c = s.P(0.5, 0.75, z);
+            for (int y = -radius; y <= radius; y++)
+            {
+                for (int x = -radius; x <= radius; x++)
+                {
+                    double r = Math.Sqrt((x * x) + (y * y));
+                    if (r <= radius)
+                    {
+                        s.Canvas.Set((int)c.X + x, (int)c.Y + y + (x / 2), r > radius - 1.4 ? Pal.Iron[4] : Pal.Black);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void DanceFloor(Scene s)
+    {
+        Rgb[] lights = [Pal.Purple, Pal.Pink, Pal.Teal, Pal.Blue];
+        for (int i = 0; i < 4; i++)
+        {
+            for (int j = 0; j < 4; j++)
+            {
+                Rgb light = lights[(i + (j * 3)) % 4];
+                s.Quad(i * 0.5, j * 0.5, (i * 0.5) + 0.5, (j * 0.5) + 0.5, 0, h =>
+                    (h.Gx % 0.5) < 0.07 || (h.Gy % 0.5) < 0.07 ? Pal.Iron[1] : light);
+            }
+        }
+    }
+
+    private static void Flag(Scene s)
+    {
+        s.Drum(0.5, 0.5, 3, 0, 2, Pal.Brass);
+        s.Flag(0.5, 0.5, 32, Pal.Red, Pal.White, Pal.Blue);
+    }
+
+    private static void Pole(Scene s)
+    {
+        s.Disc(0.5, 0.5, 0, 8, (_, _, r) => r > 0.65 ? Pal.Iron[3] : Pal.Iron[0]);
+        s.Post(0.5, 0.5, 0, 44, Pal.Brass.Lighter(0.2), 3);
+    }
+
+    private static void Mat(Scene s) => s.Quad(0.1, 0.25, 0.9, 0.95, 0, h =>
+        h.Gx < 0.18 || h.Gx > 0.82 || h.Gy < 0.33 || h.Gy > 0.87 ? Pal.Wood[1] : Dither.Pick(Pal.Dirt, 1.6 + ((Dither.Hash01(h.X, h.Y, 62) - 0.5) * 1.2), h.X, h.Y));
+
+    private static void CandleStand(Scene s)
+    {
+        s.Drum(0.5, 0.5, 5, 0, 2, Pal.Iron[2]);
+        s.Post(0.5, 0.5, 2, 12, Pal.Iron[3], 2);
+        s.Disc(0.5, 0.5, 12, 7, (_, _, r) => r > 0.7 ? Pal.Iron[4] : Pal.Iron[1]);
+        s.Candle(0.35, 0.55, 12);
+        s.Candle(0.55, 0.4, 12, 8);
+        s.Candle(0.65, 0.65, 12, 4);
+    }
+
+    private static void BottleShelf(Scene s)
+    {
+        s.Box(0.05, 0.05, 0, 1.95, 0.35, 10, Pal.Wood[1]);
+        s.Box(0.05, 0.05, 10, 1.95, 0.12, 28, Pal.Wood[0]);
+        Rgb[] glass = [Pal.Green, Pal.Brass, Pal.Teal, Pal.Blood, Pal.Chrome[4]];
+        foreach (int z in new[] { 11, 20 })
+        {
+            s.Box(0.05, 0.12, z - 1, 1.95, 0.35, z, Pal.Wood[3]);
+            int n = 0;
+            for (double gx = 0.15; gx < 1.85; gx += 0.19, n++)
+            {
+                Rgb color = glass[(int)(Dither.Hash01(n, z, 17) * glass.Length)];
+                s.Post(gx, 0.25, z, z + 5, color, 2);
+                s.Post(gx, 0.25, z + 5, z + 7, color.Lighter(0.2));
+            }
         }
     }
 }

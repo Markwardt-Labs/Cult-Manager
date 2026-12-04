@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The pixel-art world: rendered into its own viewport at a whole-number zoom, with the camera and the
-/// clicks upon it.
+/// The pixel-art world, the town or the inside of one of its buildings: rendered into its own viewport at a
+/// whole-number zoom, with the camera and the clicks upon it.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class WorldView : TextureRect
@@ -20,8 +20,18 @@ internal sealed partial class WorldView : TextureRect
     private Vector2I lastWindow;
     private int zoom;
     private float closeness = 1;
-    private int follow = -1;
     private bool dragging;
+    private Node2D town = null!;
+    private CanvasLayer air = null!;
+    private CanvasLayer backdrop = null!;
+    private ColorRect dark = null!;
+    private ColorRect veil = null!;
+    private InteriorView room = null!;
+    private int shown = -1;
+    private int shownSanctum;
+    private int roomZoom = 1;
+    private Vector2 roomPan;
+    private (int Building, Vector2 At) clicked = (-1, default);
 
     /// <summary>Gets what everybody is kept at.</summary>
     [Inject]
@@ -107,6 +117,26 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IWeather Weather { get; init; }
 
+    /// <summary>Gets where the player is looking from.</summary>
+    [Inject]
+    public required IViewpoint Viewpoint { get; init; }
+
+    /// <summary>Gets who is in which building.</summary>
+    [Inject]
+    public required IInteriors Interiors { get; init; }
+
+    /// <summary>Gets how rooms are laid out.</summary>
+    [Inject]
+    public required IInteriorPlanner Rooms { get; init; }
+
+    /// <summary>Gets where the people of a room are.</summary>
+    [Inject]
+    public required IRoomStage Stage { get; init; }
+
+    /// <summary>Gets the clock, whose speed indoor walking follows.</summary>
+    [Inject]
+    public required IGameClock Clock { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -118,20 +148,27 @@ internal sealed partial class WorldView : TextureRect
         Texture = world.GetTexture();
         tint = new CanvasModulate();
         world.AddChild(tint);
+        // Behind the canvas, so that the tint of the day leaves it alone.
+        backdrop = new CanvasLayer { Layer = -1, Visible = false };
+        world.AddChild(backdrop);
+        dark = new ColorRect { Color = new Color(0.07f, 0.05f, 0.08f), MouseFilter = MouseFilterEnum.Ignore };
+        backdrop.AddChild(dark);
+        town = new Node2D { Name = "Town" };
+        world.AddChild(town);
         Node2D ground = new() { Name = "Ground" };
-        world.AddChild(ground);
+        town.AddChild(ground);
         Node2D floor = new() { Name = "Floor" };
-        world.AddChild(floor);
+        town.AddChild(floor);
         Node2D entities = new() { Name = "Entities", YSortEnabled = true };
-        world.AddChild(entities);
+        town.AddChild(entities);
 
-        TownMap town = Session.Town;
+        TownMap map = Session.Town;
         int margin = 32;
-        for (int y = -margin; y < town.Height + margin; y += 16)
+        for (int y = -margin; y < map.Height + margin; y += 16)
         {
-            for (int x = -margin; x < town.Width + margin; x += 16)
+            for (int x = -margin; x < map.Width + margin; x += 16)
             {
-                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), town, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
+                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), map, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
             }
         }
 
@@ -139,20 +176,26 @@ internal sealed partial class WorldView : TextureRect
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
-        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, town, Planner.Streets, floor, entities);
+        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities));
-        world.AddChild(overlay);
+        town.AddChild(overlay);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Rooms, Stage, world);
         // A layer of its own keeps the weather still as the camera moves.
-        CanvasLayer air = new();
+        air = new CanvasLayer();
         world.AddChild(air);
         weather = new WeatherView(Weather.Now);
         air.AddChild(weather);
+        CanvasLayer front = new() { Layer = 5 };
+        world.AddChild(front);
+        veil = new ColorRect { Color = new Color(0, 0, 0, 0), MouseFilter = MouseFilterEnum.Ignore };
+        front.AddChild(veil);
         camera = new Camera2D();
         world.AddChild(camera);
         camera.MakeCurrent();
 
         zoom = Fitting(GetWindow().Size);
         focus = Projection.ToScreen(Session.State.Prophet.Position);
+        Viewpoint.Reset();
         Attention.Looked += Look;
         Battlefield.Began += Watch;
         Layout();
@@ -164,6 +207,7 @@ internal sealed partial class WorldView : TextureRect
     {
         Attention.Looked -= Look;
         Battlefield.Began -= Watch;
+        room.Close();
     }
 
     /// <inheritdoc />
@@ -173,15 +217,29 @@ internal sealed partial class WorldView : TextureRect
         {
             // The pixels keep step with the interface, and with what the wheel chose.
             zoom = Clamped((int)MathF.Round(closeness * Fitting(GetWindow().Size)));
+            roomZoom = FittingRoom();
             Layout();
         }
 
+        Viewpoint.Update();
+        if (Viewpoint.Inside != shown || (shown >= 0 && Session.State.Cult.SanctumLevel != shownSanctum))
+        {
+            Switch();
+        }
+
+        veil.Color = veil.Color with { A = Math.Max(0, veil.Color.A - ((float)delta * 4f)) };
         Pan((float)delta);
         Rect2 bounds = Bounds();
         focus = focus.Clamp(bounds.Position, bounds.End);
         camera.Position = focus.Round();
 
         GameState state = Session.State;
+        if (shown >= 0)
+        {
+            Indoors(delta);
+            return;
+        }
+
         Color daylight = Light.Tint(state.Clock);
         weather.Update(delta, Weather.Now, daylight);
         Color light = weather.Shade(daylight);
@@ -206,6 +264,30 @@ internal sealed partial class WorldView : TextureRect
     }
 
     /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // Caught before the interface, since the page the first click opened may now lie under the pointer.
+        if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press)
+        {
+            return;
+        }
+
+        if (press.DoubleClick && shown < 0 && !Simulation.Held && clicked.Building >= 0 && press.Position.DistanceTo(clicked.At) < 8 && Viewpoint.Enter(clicked.Building))
+        {
+            // A mission being planned is not thrown away for a look inside.
+            if (Attention.Page != PageKind.Plan)
+            {
+                Attention.Close();
+            }
+
+            Signals.Play(Cue.Click);
+            GetViewport().SetInputAsHandled();
+        }
+
+        clicked = (-1, default);
+    }
+
+    /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
         switch (@event)
@@ -220,17 +302,115 @@ internal sealed partial class WorldView : TextureRect
                 dragging = middle.Pressed;
                 break;
             case InputEventMouseMotion motion when dragging:
-                focus -= motion.Relative * Stretch() / zoom;
-                follow = -1;
+                Slide(-motion.Relative * Stretch() / Closeness());
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } left when shown >= 0:
+                ClickIndoors(ToWorld(left.Position));
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } left:
+                // The building behind this click, in case another follows it.
+                clicked = (Attention.Aiming is null ? Behind(ToWorld(left.Position)) : -1, left.Position);
                 Click(ToWorld(left.Position));
+                break;
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } when shown >= 0:
+                if (Attention.Aiming is null)
+                {
+                    Signals.Say("Leave the building to walk somewhere else (Esc).");
+                }
+
+                Attention.Aim(null);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } right:
                 Order(ToWorld(right.Position));
                 break;
             default:
                 break;
+        }
+    }
+
+    // The building a point leads into: the one drawn there, or the one whose door somebody there is waiting at.
+    private int Behind(Vector2 point)
+    {
+        (int person, int site) = Under(point);
+        if (person >= 0)
+        {
+            return Interiors.Containing(Session.State.People[person]);
+        }
+
+        return Interiors.Enterable(site) ? site : -1;
+    }
+
+    private void ClickIndoors(Vector2 point)
+    {
+        if (Attention.Aiming is not null)
+        {
+            Signals.Play(Cue.Failure);
+            Signals.Say("Step outside to cast that.");
+            return;
+        }
+
+        int person = room.Pick(point);
+        if (person >= 0)
+        {
+            Signals.Play(Cue.Click);
+            Attention.PickPerson(person);
+        }
+        else if (Attention.Page != PageKind.Plan)
+        {
+            Attention.Close();
+        }
+    }
+
+    // Takes down one view and puts up the other.
+    private void Switch()
+    {
+        shown = Viewpoint.Inside;
+        shownSanctum = Session.State.Cult.SanctumLevel;
+        dragging = false;
+        roomPan = Vector2.Zero;
+        town.Visible = shown < 0;
+        air.Visible = shown < 0;
+        backdrop.Visible = shown >= 0;
+        room.Visible = shown >= 0;
+        (overlay.HoveredPerson, overlay.HoveredSite) = (-1, -1);
+        if (shown >= 0)
+        {
+            room.Open(shown, Viewpoint.Arriving);
+            roomZoom = FittingRoom();
+            // The town's camera waits at the building, to be there on the way out.
+            focus = Projection.ToScreen(Session.Town.Sites[shown].Center);
+        }
+        else if (Viewpoint.Following >= 0)
+        {
+            focus = Projection.ToScreen(Session.State.People[Viewpoint.Following].Position);
+        }
+
+        veil.Color = Colors.Black;
+        Layout();
+    }
+
+    private void Indoors(double delta)
+    {
+        // Lamps are lit once it is dark out.
+        tint.Color = Colors.White.Lerp(new Color(0.8f, 0.7f, 0.66f), Light.Darkness(Session.State.Clock));
+        room.Update(delta, Simulation.Held ? 0 : delta * Math.Min(Clock.Speed, 3));
+        // The room stands a little to the left while a page covers the right.
+        Vector2 aside = Attention.Page == PageKind.None ? Vector2.Zero : new Vector2(80, 0) * Stretch() / roomZoom;
+        camera.Position = (room.Extent.GetCenter() + roomPan + aside).Round();
+    }
+
+    // Moving the view by hand leaves off following.
+    private void Slide(Vector2 by)
+    {
+        Viewpoint.Release();
+        if (shown >= 0)
+        {
+            Vector2 half = room.Extent.Size / 2f;
+            roomPan = (roomPan + by).Clamp(-half, half);
+        }
+        else
+        {
+            focus += by;
         }
     }
 
@@ -241,15 +421,31 @@ internal sealed partial class WorldView : TextureRect
     /// <returns>The name, or nothing.</returns>
     public string Point(Vector2? pointer)
     {
+        if (shown >= 0)
+        {
+            room.HoveredPerson = pointer is Vector2 within ? room.Pick(ToWorld(within)) : -1;
+            return room.HoveredPerson >= 0 ? Describe(Session.State.People[room.HoveredPerson]) : string.Empty;
+        }
+
         (overlay.HoveredPerson, overlay.HoveredSite) = pointer is Vector2 at ? Under(ToWorld(at)) : (-1, -1);
         if (overlay.HoveredPerson >= 0)
         {
-            Person found = Session.State.People[overlay.HoveredPerson];
-            string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
-            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
+            return Describe(Session.State.People[overlay.HoveredPerson]);
         }
 
-        return overlay.HoveredSite >= 0 ? Headquarters.NameOf(Session.Town.Sites[overlay.HoveredSite]) : string.Empty;
+        if (overlay.HoveredSite < 0)
+        {
+            return string.Empty;
+        }
+
+        string name = Headquarters.NameOf(Session.Town.Sites[overlay.HoveredSite]);
+        return Interiors.Enterable(overlay.HoveredSite) ? $"{name} (double click to look inside)" : name;
+    }
+
+    private string Describe(Person found)
+    {
+        string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
+        return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
     }
 
     // A person stands in front of whatever is behind them. Open ground has no picture: its cell names it.
@@ -353,9 +549,32 @@ internal sealed partial class WorldView : TextureRect
 
     private void Zoom(int step)
     {
-        zoom = Clamped(zoom + step);
-        closeness = zoom / (float)Fitting(GetWindow().Size);
+        if (shown >= 0)
+        {
+            roomZoom = Math.Clamp(roomZoom + step, 1, FittingRoom() + 3);
+        }
+        else
+        {
+            zoom = Clamped(zoom + step);
+            closeness = zoom / (float)Fitting(GetWindow().Size);
+        }
+
         Layout();
+    }
+
+    private int Closeness()
+        => shown >= 0 ? roomZoom : zoom;
+
+    // The closest whole zoom at which the room stays clear of most of the interface.
+    private int FittingRoom()
+    {
+        if (shown < 0)
+        {
+            return roomZoom;
+        }
+
+        Vector2 window = GetWindow().Size;
+        return Math.Max(1, (int)Math.Min(window.X * 0.62f / room.Extent.Size.X, window.Y * 0.7f / room.Extent.Size.Y));
     }
 
     private int Fitting(Vector2I window)
@@ -368,9 +587,12 @@ internal sealed partial class WorldView : TextureRect
     private void Layout()
     {
         lastWindow = GetWindow().Size;
-        world.Size = new Vector2I((int)MathF.Ceiling(lastWindow.X / (float)zoom), (int)MathF.Ceiling(lastWindow.Y / (float)zoom));
+        int closer = Closeness();
+        world.Size = new Vector2I((int)MathF.Ceiling(lastWindow.X / (float)closer), (int)MathF.Ceiling(lastWindow.Y / (float)closer));
         Position = Vector2.Zero;
-        Size = new Vector2(world.Size.X, world.Size.Y) * zoom / Stretch();
+        Size = new Vector2(world.Size.X, world.Size.Y) * closer / Stretch();
+        dark.Size = world.Size;
+        veil.Size = world.Size;
     }
 
     // The interface is stretched to the window; the world is not, so window pixels are converted by hand.
@@ -378,12 +600,12 @@ internal sealed partial class WorldView : TextureRect
         => GetViewport().GetFinalTransform().Scale;
 
     private Vector2 ToWorld(Vector2 pointer)
-        => camera.Position + (pointer * Stretch() / zoom) - (new Vector2(world.Size.X, world.Size.Y) / 2f);
+        => camera.Position + (pointer * Stretch() / Closeness()) - (new Vector2(world.Size.X, world.Size.Y) / 2f);
 
     private Rect2 Bounds()
     {
-        TownMap town = Session.Town;
-        return new Rect2(-town.Height * 14, 0, (town.Width + town.Height) * 14, (town.Width + town.Height) * 8);
+        TownMap map = Session.Town;
+        return new Rect2(-map.Height * 14, 0, (map.Width + map.Height) * 14, (map.Width + map.Height) * 8);
     }
 
     private void Pan(float delta)
@@ -395,12 +617,11 @@ internal sealed partial class WorldView : TextureRect
             (Held(Key.S, Key.Down) ? 1 : 0) - (Held(Key.W, Key.Up) ? 1 : 0));
         if (direction != Vector2.Zero)
         {
-            focus += direction.Normalized() * panSpeed * delta * 2f / zoom;
-            follow = -1;
+            Slide(direction.Normalized() * panSpeed * delta * 2f / Closeness());
         }
-        else if (follow >= 0)
+        else if (shown < 0 && Viewpoint.Following >= 0)
         {
-            Person person = Session.State.People[follow];
+            Person person = Session.State.People[Viewpoint.Following];
             focus = focus.Lerp(Projection.ToScreen(person.Position), Math.Min(1f, delta * 8f));
         }
     }
@@ -417,21 +638,26 @@ internal sealed partial class WorldView : TextureRect
         => Crowds.Visible(person) || person.At < 0 ? actors.Feet(person) - new Vector2(0, 35) : Projection.ToScreen(Session.Town.Sites[person.At].Entrance.Center) - new Vector2(0, 34);
 
     /// <summary>
-    /// Gets where on screen a point of the world is seen just now.
+    /// Gets where on screen words over somebody are seen just now.
     /// </summary>
-    /// <param name="point">The point, in the world's pixels.</param>
-    /// <returns>The point, in the interface's coordinates.</returns>
-    public Vector2 Seen(Vector2 point)
-        => (point - camera.Position + (new Vector2(world.Size.X, world.Size.Y) / 2f)) * zoom / Stretch();
+    /// <param name="person">Who.</param>
+    /// <param name="town">Where in the town the words belong, from <see cref="Above"/>.</param>
+    /// <returns>The point in the interface's coordinates, or null while a room they are not in is shown.</returns>
+    public Vector2? Seen(Person person, Vector2 town)
+    {
+        Vector2? point = shown < 0 ? town : room.Above(person.Id);
+        return point is Vector2 at ? (at - camera.Position + (new Vector2(world.Size.X, world.Size.Y) / 2f)) * Closeness() / Stretch() : null;
+    }
 
     /// <summary>
-    /// Gets the corners of what the camera shows, going round.
+    /// Gets the corners of what the town's camera shows, or would show on leaving a building, going round.
     /// </summary>
     /// <returns>The corners, as grid positions.</returns>
     public Vector2[] Corners()
     {
-        Vector2 half = new Vector2(world.Size.X, world.Size.Y) / 2f;
-        return [.. new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) }.Select(corner => Projection.ToGrid(camera.Position + (half * corner)))];
+        Vector2 half = (new Vector2(GetWindow().Size.X, GetWindow().Size.Y) / zoom).Ceil() / 2f;
+        Vector2 middle = focus.Round();
+        return [.. new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) }.Select(corner => Projection.ToGrid(middle + (half * corner)))];
     }
 
     /// <summary>
@@ -443,9 +669,19 @@ internal sealed partial class WorldView : TextureRect
         scenery.Restyle();
     }
 
+    // Somebody is followed wherever they are; a place is looked at from the street.
     private void Look(int person, Vector2 position)
     {
-        follow = person;
+        if (person >= 0)
+        {
+            Viewpoint.Follow(person);
+        }
+        else
+        {
+            Viewpoint.Leave();
+        }
+
+        roomPan = Vector2.Zero;
         focus = Projection.ToScreen(person >= 0 ? Session.State.People[person].Position : position);
     }
 
@@ -457,11 +693,11 @@ internal sealed partial class WorldView : TextureRect
         // Woods past the edge of town, so the world does not simply stop.
         Random random = new(Session.State.Seed + 9);
         PropKind[] kinds = [PropKind.TreePine, PropKind.TreePine, PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeAutumn];
-        TownMap town = Session.Town;
+        TownMap map = Session.Town;
         for (int i = 0; i < 2600; i++)
         {
-            GridCell cell = new(random.Next(-margin, town.Width + margin), random.Next(-margin, town.Height + margin));
-            if (town.Has(cell) || Planner.Streets.Any(street => (street.AlongX ? cell.Y : cell.X) >= street.Start - 1 && (street.AlongX ? cell.Y : cell.X) <= street.End))
+            GridCell cell = new(random.Next(-margin, map.Width + margin), random.Next(-margin, map.Height + margin));
+            if (map.Has(cell) || Planner.Streets.Any(street => (street.AlongX ? cell.Y : cell.X) >= street.Start - 1 && (street.AlongX ? cell.Y : cell.X) <= street.End))
             {
                 continue;
             }
