@@ -17,6 +17,14 @@ internal sealed partial class MainMenu : Control
     [Inject]
     public required IThemeBuilder Themes { get; init; }
 
+    /// <summary>Gets the pictures in the cult's colours.</summary>
+    [Inject]
+    public required ILivery Livery { get; init; }
+
+    /// <summary>Gets the choices of identity.</summary>
+    [Inject]
+    public required IIdentityCatalog Identities { get; init; }
+
     /// <summary>Gets the game.</summary>
     [Inject]
     public required IGameSession Session { get; init; }
@@ -51,9 +59,12 @@ internal sealed partial class MainMenu : Control
         notice = column.Text(string.Empty, "Faint");
     }
 
-    private async void New()
+    private void New()
+        => AddChild(new IdentityPanel(Livery, Themes, Identities, new CultIdentity(), "Found Your Cult", "Begin", Begin, () => { }));
+
+    private async void Begin(CultIdentity identity)
     {
-        Session.New(Random.Shared.Next(1, 100000));
+        Session.New(Random.Shared.Next(1, 100000), identity);
         await GameScene.Open();
     }
 

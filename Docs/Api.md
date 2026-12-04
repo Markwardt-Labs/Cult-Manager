@@ -8,7 +8,7 @@ The game publishes no library API. This describes the surface the interface uses
 
 ## Flow
 
-1. `IGameSession.New(seed)` or `Restore(state)` starts a game.
+1. `IGameSession.New(seed, identity)` or `Restore(state)` starts a game; `Adopt(identity)` renames and redresses the cult during one.
 2. Each frame the composition root calls `ISimulation.Tick` while the game scene is showing.
 3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and stage progress on, and moves traffic.
 4. Results surface as events: `IJournal.Written`, `ISignals`, `IProgression.Advanced` and `Won`.

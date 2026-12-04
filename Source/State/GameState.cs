@@ -14,6 +14,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the game time in minutes since the first midnight.</summary>
     public double Minutes { get; set; } = 8 * 60;
 
+    /// <summary>Gets or sets what the cult is called and looks like.</summary>
+    public CultIdentity Identity { get; set; } = new();
+
     /// <summary>Gets or sets the cult.</summary>
     public CultState Cult { get; set; } = new();
 

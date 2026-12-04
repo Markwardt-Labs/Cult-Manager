@@ -1,0 +1,206 @@
+namespace Markwardt.CultManager;
+
+internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
+{
+    private readonly IIdentityCatalog identities = new IdentityCatalog(new SeededDice(5));
+
+    [Test]
+    public void ANewGameTakesTheNamesAndFaceThePlayerChose()
+    {
+        GameRig rig = new();
+        CultIdentity chosen = new() { Name = "The Ninth Tide", Prophet = "Mother Ruth", Body = ProphetBody.Woman, Style = 1 };
+
+        rig.Session.New(7, chosen);
+
+        rig.State.Identity.ShouldBe(chosen);
+        rig.State.Prophet.Name.ShouldBe("Mother Ruth");
+        rig.State.Prophet.Look.ShouldBe(chosen.Look(0));
+    }
+
+    [Test]
+    public void TheProphetKeepsTheirFaceAsTheyDressTheParts()
+    {
+        GameRig rig = new();
+        CultIdentity woman = new() { Body = ProphetBody.Woman };
+        rig.Session.Adopt(woman);
+
+        rig.Cult.SanctumLevel = 3;
+        rig.Get<IDarkArts>().Dress();
+        rig.State.Prophet.Look.ShouldBe(woman.Look(1));
+
+        rig.Cult.DarkLevel = 1;
+        rig.Get<IDarkArts>().Dress();
+        rig.State.Prophet.Look.ShouldBe(woman.Look(2));
+    }
+
+    [Test]
+    public void ChangingTheCultPartWayKeepsTheStageOfDress()
+    {
+        GameRig rig = new();
+        rig.Cult.SanctumLevel = 4;
+        CultIdentity woman = new() { Body = ProphetBody.Woman, Style = 3 };
+
+        rig.Session.Adopt(woman);
+
+        rig.State.Prophet.Look.ShouldBe(woman.Look(1));
+    }
+
+    [Test]
+    public void AProphetInAFightChangesAtOnce()
+    {
+        GameRig rig = new();
+        Fighter prophet = new() { Person = 0, Look = 16 };
+        Fighter other = new() { Person = -1, Look = 11 };
+        rig.State.Skirmishes.Add(new Skirmish { Fighters = [prophet, other] });
+        CultIdentity woman = new() { Body = ProphetBody.Woman };
+
+        rig.Session.Adopt(woman);
+
+        prophet.Look.ShouldBe(woman.Look(0));
+        other.Look.ShouldBe(11);
+    }
+
+    [Test]
+    public void EveryAppearanceHasItsOwnRowOnThePeopleSheet()
+    {
+        List<int> rows = [.. Enum.GetValues<ProphetBody>().SelectMany(body => Enumerable.Range(0, 4).SelectMany(style => Enumerable.Range(0, 3).Select(dress => new CultIdentity { Body = body, Style = style }.Look(dress))))];
+
+        rows.Distinct().Count().ShouldBe(24);
+        rows.Max().ShouldBe((Size("res://Assets/Characters/People.png").Y / 80) - 1);
+        new CultIdentity().Look(0).ShouldBe(16);
+    }
+
+    [Test]
+    public void NamesAreMadeFitForUse()
+    {
+        CultIdentity settled = identities.Settle(new() { Name = "   ", Prophet = "  {cult}\nA name that runs on far too long to be shown  ", Style = 9, Symbol = (CultSymbol)99 });
+
+        settled.Name.ShouldBe("The Open Eye");
+        settled.Prophet.ShouldBe("cultA name that runs on");
+        settled.Style.ShouldBe(3);
+        settled.Symbol.ShouldBe(CultSymbol.Eye);
+    }
+
+    [Test]
+    public void AnInventedIdentityNeedsNoMending()
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            CultIdentity invented = identities.Invent();
+            identities.Settle(invented).ShouldBe(invented);
+        }
+    }
+
+    [Test]
+    public void StoriesSpeakOfTheCultByName()
+    {
+        CultIdentity identity = new() { Name = "The Quiet Door" };
+        List<string> stories = [.. new StageCatalog().All.Select(stage => identity.Speak($"{stage.Story} {stage.Advice}"))];
+
+        stories.ShouldContain(story => story.Contains("The Quiet Door"));
+        stories.ShouldNotContain(story => story.Contains('{'));
+    }
+
+    [Test]
+    public async Task TheIdentityIsSavedAndAnOlderSaveHasThePlainOne()
+    {
+        GameRig rig = new();
+        ISaveStore saves = rig.Get<ISaveStore>();
+        string path = rig.Get<SaveOptions>().Path;
+        CultIdentity chosen = new() { Name = "Daughters of Ash", Symbol = CultSymbol.Flame, Cloth = ClothColor.Teal, Hair = HairColor.White };
+        rig.Session.Adopt(chosen);
+
+        await saves.Write(rig.State);
+        (await saves.Read()).ShouldNotBeNull().Identity.ShouldBe(chosen);
+
+        System.Text.Json.Nodes.JsonObject older = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject();
+        older.Remove(nameof(GameState.Identity)).ShouldBeTrue();
+        await File.WriteAllTextAsync(path, older.ToJsonString());
+        (await saves.Read()).ShouldNotBeNull().Identity.ShouldBe(new CultIdentity());
+        File.Delete(path);
+    }
+
+    [Test]
+    public void ThePlainColoursLeaveThePictureAsDrawn()
+    {
+        byte[] pixels = [146, 34, 40, 254, 10, 20, 30, 255, 0, 0, 0, 0];
+
+        new Dye(identities).Apply(pixels, new CultIdentity());
+
+        pixels.ShouldBe(new byte[] { 146, 34, 40, 255, 10, 20, 30, 255, 0, 0, 0, 0 });
+    }
+
+    [Test]
+    public void OnlyMarkedPixelsTakeTheCultsColoursAndKeepTheirShading()
+    {
+        // Cloth in its middle tone, the same cloth in shadow, and an unmarked pixel of the same colour.
+        byte[] pixels = [146, 34, 40, 254, 73, 17, 20, 254, 146, 34, 40, 255];
+
+        new Dye(identities).Apply(pixels, new CultIdentity { Cloth = ClothColor.Emerald });
+
+        Color emerald = identities.Of(ClothColor.Emerald);
+        pixels[..4].ShouldBe(new byte[] { (byte)emerald.R8, (byte)emerald.G8, (byte)emerald.B8, 255 });
+        ((int)pixels[5]).ShouldBeInRange((emerald.G8 / 2) - 2, (emerald.G8 / 2) + 2);
+        pixels[8..].ShouldBe(new byte[] { 146, 34, 40, 255 });
+    }
+
+    [Test]
+    public void TheImportedPeopleCarryEveryPartThatCanBeRecoloured()
+    {
+        using Image image = Sheet("res://Assets/Characters/People.png");
+        byte[] pixels = image.GetData();
+
+        HashSet<int> parts = [.. pixels.Where((_, index) => index % 4 == 3).Where(alpha => alpha is > 0 and < 255).Select(alpha => 255 - alpha)];
+
+        parts.ShouldBe([1, 2, 3, 4, 5], ignoreOrder: true);
+    }
+
+    [Test]
+    public void EverySymbolIsDrawnToTheSameSizeSoItCanBeRepaintedInPlace()
+    {
+        foreach (string name in new[] { "HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox" })
+        {
+            Vector2I size = Size($"res://Assets/Cult/{CultSymbol.Eye}/{name}.png");
+            foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())
+            {
+                Size($"res://Assets/Cult/{symbol}/{name}.png").ShouldBe(size);
+            }
+        }
+
+        Size("res://Assets/Ui/Symbols.png").X.ShouldBe(Enum.GetValues<CultSymbol>().Length * 32);
+        Size("res://Assets/Ui/Banners.png").X.ShouldBe(Enum.GetValues<CultSymbol>().Length * 21);
+    }
+
+    [Test]
+    public void DressingRepaintsThePicturesAlreadyHandedOut()
+    {
+        using FakeShelf shelf = new();
+        Livery livery = new(shelf, new Dye(identities));
+        Texture2D people = livery.People;
+        Texture2D shack = livery.Sanctum(3);
+
+        livery.Dress(new CultIdentity { Cloth = ClothColor.Sapphire, Symbol = CultSymbol.Skull });
+
+        livery.People.ShouldBeSameAs(people);
+        livery.Sanctum(3).ShouldBeSameAs(shack);
+        livery.Banner().Region.Position.X.ShouldBe((int)CultSymbol.Skull * 21);
+        livery.Symbol(CultSymbol.Moon).Region.Position.X.ShouldBe(32);
+        livery.Identity.Symbol.ShouldBe(CultSymbol.Skull);
+        // Disposed here, so nothing of the engine is left to be freed as it shuts down.
+        people.Dispose();
+        shack.Dispose();
+    }
+
+    private Vector2I Size(string path)
+    {
+        using Image image = Sheet(path);
+        return image.GetSize();
+    }
+
+    private Image Sheet(string path)
+    {
+        Image image = GD.Load<Texture2D>(path).GetImage();
+        image.Convert(Image.Format.Rgba8);
+        return image;
+    }
+}

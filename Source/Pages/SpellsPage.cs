@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The page of the dark arts: how deep the prophet has gone, what the next depth demands, and his spells.
+/// The page of the dark arts: how deep the prophet has gone, what the next depth demands, and their spells.
 /// </summary>
 internal interface ISpellsPage : ISidePage;
 

@@ -74,7 +74,7 @@ internal sealed class DarkArtsTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TheProphetKeepsWhatHeHasLearned()
+    public void TheProphetKeepsWhatTheyHaveLearned()
     {
         Person prophet = rig.State.Prophet;
         prophet.Skills[(int)Skill.Charm] += 2;

@@ -22,7 +22,7 @@ Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, e
 
 ## Generated assets
 
-Art and sound come from C# scripts in `Scripts/`, so style and sizes change in one place and nothing needs external licences.
+Art and sound come from C# scripts in `Scripts/`, so style and sizes change in one place and nothing needs external licences. It also lets the art mark what the player may recolor.
 
 ## One autoload
 

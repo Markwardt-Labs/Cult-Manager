@@ -17,6 +17,10 @@ Start with `dotnet run --file Scripts/Run.cs`.
 
 Panel and time keys work once their buttons have appeared.
 
+## Your cult
+
+New Game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview. Surprise me makes all of it up. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.
+
 ## First steps
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
@@ -30,7 +34,7 @@ Follow the objectives at the top left. The buttons at the bottom left beg for mo
 | Red | Ready for a rite |
 | Purple | Follower |
 
-A purple pennant marks where the cult lives.
+A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 

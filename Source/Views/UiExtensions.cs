@@ -134,13 +134,17 @@ internal static class UiExtensions
                 _ => CultManager.Icon.Shade,
             });
 
+    }
+
+    extension(ILivery livery)
+    {
         /// <summary>
         /// Gets a person's likeness.
         /// </summary>
         /// <param name="look">Their appearance.</param>
         /// <returns>The picture.</returns>
         public AtlasTexture Likeness(int look)
-            => new() { Atlas = shelf.Get<Texture2D>(TextureKeys.People), Region = new Rect2(0, ((look * 4) + (int)Facing.SouthEast) * 20, 12, 20) };
+            => new() { Atlas = livery.People, Region = new Rect2(0, ((look * 4) + (int)Facing.SouthEast) * 20, 12, 20) };
     }
 
     /// <summary>

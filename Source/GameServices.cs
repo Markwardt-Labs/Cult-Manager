@@ -44,13 +44,20 @@ internal sealed partial class GameServices : ServiceManager
         }
 
         // The empty lot stands until the shack, the third rung of the prophet's homes.
-        string[] sanctums = ["HqLot", "HqShack", "HqHouse", "HqCompound", "HqTemple"];
-        for (int i = 0; i < sanctums.Length; i++)
+        Shelve<Texture2D>(TextureKeys.Lot, "res://Assets/Buildings/HqLot.png");
+        Shelve<Texture2D>(TextureKeys.Banners, "res://Assets/Ui/Banners.png");
+        Shelve<Texture2D>(TextureKeys.Symbols, "res://Assets/Ui/Symbols.png");
+        // Whatever bears the cult's symbol is drawn once for each symbol.
+        string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];
+        foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())
         {
-            Shelve<Texture2D>(TextureKeys.Sanctum(i + 2), $"res://Assets/Buildings/{sanctums[i]}.png");
+            foreach (string name in marked)
+            {
+                Shelve<Texture2D>(TextureKeys.Cult(symbol, name), $"res://Assets/Cult/{symbol}/{name}.png");
+            }
         }
 
-        foreach (PropKind prop in Enum.GetValues<PropKind>())
+        foreach (PropKind prop in Enum.GetValues<PropKind>().Where(prop => prop is not (PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox)))
         {
             Shelve<Texture2D>(TextureKeys.Prop(prop), $"res://Assets/Props/{prop}.png");
         }

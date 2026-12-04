@@ -17,6 +17,8 @@ internal sealed partial class OverlayView : Node2D
     private readonly ICrowds crowds;
     private readonly IRecruiting recruiting;
     private readonly ActorsView actors;
+    private readonly ILivery livery;
+    private readonly IIdentityCatalog identities;
     private double time;
 
     /// <summary>
@@ -31,8 +33,12 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="crowds">Who is in view.</param>
     /// <param name="recruiting">Who is ready for a rite.</param>
     /// <param name="actors">Where people are drawn.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors)
+    /// <param name="livery">The pictures in the cult's colours.</param>
+    /// <param name="identities">The cult's colours.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities)
     {
+        this.livery = livery;
+        this.identities = identities;
         this.shelf = shelf;
         this.session = session;
         this.projection = projection;
@@ -110,7 +116,7 @@ internal sealed partial class OverlayView : Node2D
         Site home = session.Town.Base(state.Cult.SanctumLevel);
         Vector2 foot = (projection.ToScreen(home.Entrance.Center) - new Vector2(0, 30)).Round();
         DrawRect(new Rect2(foot - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
-        DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], new Color(0.62f, 0.3f, 0.85f));
+        DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], identities.Of(livery.Identity.Cloth).Lightened(0.25f));
 
         // A small mark over everybody the cult is working on, so they can be found in a crowd.
         foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && crowds.Visible(person)))
@@ -193,7 +199,7 @@ internal sealed partial class OverlayView : Node2D
         IReadOnlyList<Fighter> now = battlefield.Current?.Fighters ?? [];
         while (fighters.Count < now.Count)
         {
-            Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.People), RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
+            Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
             AddChild(sprite);
             fighters.Add(sprite);
         }

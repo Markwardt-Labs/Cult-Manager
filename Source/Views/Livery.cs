@@ -1,0 +1,139 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The pictures that wear the cult's colours and symbol. Each is one texture for as long as the game
+/// runs and is repainted in place, so whatever already shows it changes with it. The shelf must be loaded.
+/// </summary>
+internal interface ILivery
+{
+    /// <summary>
+    /// Gets the identity worn.
+    /// </summary>
+    CultIdentity Identity { get; }
+
+    /// <summary>
+    /// Gets the sheet of people.
+    /// </summary>
+    Texture2D People { get; }
+
+    /// <summary>
+    /// Gets the picture of the cult's own lot at a rung of the prophet's homes.
+    /// </summary>
+    /// <param name="level">The rung; below 3 the lot still stands empty.</param>
+    /// <returns>The picture.</returns>
+    Texture2D Sanctum(int level);
+
+    /// <summary>
+    /// Gets the picture of a prop.
+    /// </summary>
+    /// <param name="kind">The prop.</param>
+    /// <returns>The picture, in the cult's colours if it is one of the cult's.</returns>
+    Texture2D Prop(PropKind kind);
+
+    /// <summary>
+    /// Gets the cult's hanging banner.
+    /// </summary>
+    /// <returns>The picture.</returns>
+    AtlasTexture Banner();
+
+    /// <summary>
+    /// Gets a symbol on its own, in the cult's colours.
+    /// </summary>
+    /// <param name="symbol">Which.</param>
+    /// <returns>The picture.</returns>
+    AtlasTexture Symbol(CultSymbol symbol);
+
+    /// <summary>
+    /// Puts on an identity, repainting every picture handed out so far.
+    /// </summary>
+    /// <param name="identity">The identity.</param>
+    void Dress(CultIdentity identity);
+}
+
+/// <inheritdoc />
+internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
+{
+    private readonly Dictionary<string, ImageTexture> painted = [];
+    private readonly Dictionary<string, Func<string>> sources = [];
+    private AtlasTexture? banner;
+
+    /// <inheritdoc />
+    public CultIdentity Identity { get; private set; } = new();
+
+    /// <inheritdoc />
+    public Texture2D People => Worn(TextureKeys.People, () => TextureKeys.People);
+
+    /// <inheritdoc />
+    public Texture2D Sanctum(int level)
+        => Math.Clamp(level, 2, 6) switch
+        {
+            2 => shelf.Get<Texture2D>(TextureKeys.Lot),
+            3 => Marked("HqShack"),
+            4 => Marked("HqHouse"),
+            5 => Marked("HqCompound"),
+            _ => Marked("HqTemple"),
+        };
+
+    /// <inheritdoc />
+    public Texture2D Prop(PropKind kind)
+        => kind is PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox
+            ? Marked(kind.ToString())
+            : shelf.Get<Texture2D>(TextureKeys.Prop(kind));
+
+    /// <inheritdoc />
+    public AtlasTexture Banner()
+        => banner ??= new() { Atlas = Worn(TextureKeys.Banners, () => TextureKeys.Banners), Region = BannerRegion() };
+
+    /// <inheritdoc />
+    public AtlasTexture Symbol(CultSymbol symbol)
+        => new() { Atlas = Worn(TextureKeys.Symbols, () => TextureKeys.Symbols), Region = new Rect2((int)symbol * 32, 0, 32, 32) };
+
+    /// <inheritdoc />
+    public void Dress(CultIdentity identity)
+    {
+        if (identity == Identity)
+        {
+            return;
+        }
+
+        Identity = identity;
+        foreach ((string slot, ImageTexture texture) in painted)
+        {
+            using Image picture = Paint(sources[slot]());
+            texture.Update(picture);
+        }
+
+        if (banner is not null)
+        {
+            banner.Region = BannerRegion();
+        }
+    }
+
+    private Rect2 BannerRegion()
+        => new((int)Identity.Symbol * 21, 0, 21, 32);
+
+    private ImageTexture Marked(string name)
+        => Worn(name, () => TextureKeys.Cult(Identity.Symbol, name));
+
+    private ImageTexture Worn(string slot, Func<string> source)
+    {
+        if (!painted.TryGetValue(slot, out ImageTexture? texture))
+        {
+            using Image picture = Paint(source());
+            texture = ImageTexture.CreateFromImage(picture);
+            painted[slot] = texture;
+            sources[slot] = source;
+        }
+
+        return texture;
+    }
+
+    private Image Paint(string key)
+    {
+        using Image image = shelf.Get<Texture2D>(key).GetImage();
+        image.Convert(Image.Format.Rgba8);
+        byte[] pixels = image.GetData();
+        dye.Apply(pixels, Identity);
+        return Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.Rgba8, pixels);
+    }
+}

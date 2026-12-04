@@ -66,7 +66,8 @@ static class Pal
     public static readonly Rgb Outline = Rgb.Of(52, 40, 38);
 }
 
-readonly record struct Rgb(byte R, byte G, byte B)
+/// <summary>A colour. A tag other than zero marks a pixel the game may recolour; it is stored as alpha 255 - tag.</summary>
+readonly record struct Rgb(byte R, byte G, byte B, byte Tag = 0)
 {
     public static Rgb Of(int r, int g, int b) => new((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(b, 0, 255));
 
@@ -81,7 +82,8 @@ readonly record struct Rgb(byte R, byte G, byte B)
             (int)Math.Round(R + ((other.R - R) * t)),
             (int)Math.Round(G + ((other.G - G) * t)),
             (int)Math.Round(B + ((other.B - B) * t)));
-        return mixed.Reserved ? Of(mixed.R, mixed.G + 1, mixed.B) : mixed;
+        mixed = mixed.Reserved ? Of(mixed.R, mixed.G + 1, mixed.B) : mixed;
+        return mixed with { Tag = t < 0.7 ? Tag : other.Tag };
     }
 
     public Rgb Darker(double t) => Mix(Pal.Dark, t);
@@ -113,7 +115,7 @@ sealed class Canvas
     public Rgb Get(int x, int y)
     {
         int i = ((y * Width) + x) * 4;
-        return new Rgb(data[i], data[i + 1], data[i + 2]);
+        return new Rgb(data[i], data[i + 1], data[i + 2], data[i + 3] == 0 ? (byte)0 : (byte)(255 - data[i + 3]));
     }
 
     public void Set(int x, int y, Rgb color)
@@ -128,7 +130,7 @@ sealed class Canvas
         data[i] = color.R;
         data[i + 1] = color.G;
         data[i + 2] = color.B;
-        data[i + 3] = 255;
+        data[i + 3] = (byte)(255 - color.Tag);
     }
 
     public void Erase(int x, int y)
@@ -392,7 +394,7 @@ static class PeopleArt
     private const int CellW = 12;
     private const int CellH = 20;
     private const int Frames = 7;
-    private const int Looks = 23;
+    private const int Looks = 44;
 
     private enum Extra
     {
@@ -423,6 +425,11 @@ static class PeopleArt
         public bool Skirt { get; init; }
 
         public bool Short { get; init; }
+
+        public bool Female { get; init; }
+
+        // Long hair that shows below a hood.
+        public bool Locks { get; init; }
     }
 
     private static readonly Rgb Fair = Rgb.Of(238, 196, 158);
@@ -439,9 +446,17 @@ static class PeopleArt
     private static readonly Rgb Khaki = Rgb.Of(160, 136, 94);
     private static readonly Rgb Charcoal = Rgb.Of(70, 66, 72);
     private static readonly Rgb Boot = Rgb.Of(58, 42, 36);
-    private static readonly Rgb Robe = Rgb.Of(58, 48, 62);
-    private static readonly Rgb Crimson = Rgb.Of(146, 34, 40);
     private static readonly Rgb Gold = Rgb.Of(220, 176, 84);
+
+    // The colours the player may change. Their tags and their default values must match Dye in the game.
+    private static readonly Rgb Crimson = Rgb.Of(146, 34, 40) with { Tag = 1 };
+    private static readonly Rgb CultGold = Rgb.Of(220, 176, 84) with { Tag = 2 };
+    private static readonly Rgb Robe = Rgb.Of(58, 48, 62) with { Tag = 3 };
+    private static readonly Rgb HighRobe = Rgb.Of(44, 32, 42) with { Tag = 3 };
+    private static readonly Rgb ProphetSkin = Rgb.Of(226, 178, 136) with { Tag = 4 };
+    private static readonly Rgb ProphetHair = Rgb.Of(100, 64, 42) with { Tag = 5 };
+    private static readonly Rgb Coat = Rgb.Of(122, 90, 60);
+    private static readonly Rgb CoatLegs = Rgb.Of(86, 74, 62);
 
     private static readonly Look[] Wardrobe =
     [
@@ -461,14 +476,34 @@ static class PeopleArt
         new(Peach, Rgb.Of(124, 112, 104), Rgb.Of(80, 86, 108), Rgb.Of(66, 70, 90), Rgb.Of(40, 32, 34), "short") { Extra = Extra.Suit },
         new(Tan, Black, Rgb.Of(230, 228, 218), Rgb.Of(86, 150, 146), Rgb.Of(224, 220, 210), "tail") { Extra = Extra.Coat },
         new(Brown, Black, Rgb.Of(116, 124, 138), Jeans, Rgb.Of(128, 90, 52), "hardhat") { Extra = Extra.Vest, Accent = Rgb.Of(232, 146, 42) },
-        new(Peach, Rgb.Of(140, 118, 96), Rgb.Of(122, 90, 60), Rgb.Of(86, 74, 62), Boot, "wild") { Extra = Extra.Trench, Accent = Rgb.Of(216, 192, 144) },
-        new(Peach, Chestnut, Robe, Robe, Boot, "beard") { Extra = Extra.Sash },
-        new(Peach, Chestnut, Rgb.Of(44, 32, 42), Rgb.Of(44, 32, 42), Boot, "highhood") { Extra = Extra.Priest, Accent = Crimson },
+        new(ProphetSkin, ProphetHair, Coat, CoatLegs, Boot, "wild") { Extra = Extra.Trench, Accent = Rgb.Of(216, 192, 144) },
+        new(ProphetSkin, ProphetHair, Robe, Robe, Boot, "beard") { Extra = Extra.Sash },
+        new(ProphetSkin, ProphetHair, HighRobe, HighRobe, Boot, "highhood") { Extra = Extra.Priest, Accent = Crimson },
         new(Tan, Black, Robe, Robe, Boot, "hood") { Extra = Extra.Cultist, Accent = Crimson },
         new(Fair, Black, Rgb.Of(124, 108, 140), Rgb.Of(92, 82, 108), Boot, "bob") { Extra = Extra.Armband },
         new(Peach, Black, Rgb.Of(56, 62, 76), Rgb.Of(46, 50, 62), Rgb.Of(30, 28, 34), "helmet") { Extra = Extra.Riot, Accent = Rgb.Of(50, 56, 70) },
         new(Deep, Black, Black, Black, Black, "short") { Extra = Extra.Shade },
+        .. Prophets(),
     ];
+
+    // The prophet's other appearances, three to each: the vagrant, the robed preacher, the high priest.
+    // The first appearance of all, the man with the wild beard, is the three rows already above. The order
+    // must match CultIdentity in the game: men (wild beard, short, long, shaved), then women (long, bob,
+    // tail, wild).
+    private static IEnumerable<Look> Prophets()
+    {
+        (string Head, bool Female, bool Locks)[] others =
+        [
+            ("short", false, false), ("long", false, true), ("bald", false, false),
+            ("herlong", true, true), ("herbob", true, false), ("hertail", true, true), ("mane", true, true),
+        ];
+        foreach ((string head, bool female, bool locks) in others)
+        {
+            yield return new(ProphetSkin, ProphetHair, Coat, CoatLegs, Boot, head) { Extra = Extra.Trench, Accent = Rgb.Of(216, 192, 144), Female = female };
+            yield return new(ProphetSkin, ProphetHair, Robe, Robe, Boot, head) { Extra = Extra.Sash, Female = female };
+            yield return new(ProphetSkin, ProphetHair, HighRobe, HighRobe, Boot, female ? "herhood" : "highhood") { Extra = Extra.Priest, Accent = Crimson, Female = female, Locks = locks };
+        }
+    }
 
     // Heads are 8 wide and 7 tall, columns 2 to 9. H hair, L its light, D its shade, S skin, s its shade, e eye,
     // B beard, b beard shade, C hat, c hat shade, g badge, R hood, r hood shade, F the dark within a hood,
@@ -511,6 +546,22 @@ static class PeopleArt
         ["hood"] = (
             ["...RR...", "..RRRR..", ".RRRRRRr", ".RRFFFFr", ".RrFeFer", ".rrFSSFr", "..rrFFr."],
             ["...RR...", "..RRRR..", ".RRRRRr.", ".RRRRRrr", ".RRRRrrr", ".RRRrrr.", "..RRrr.."]),
+        // The women's heads: the same shapes as the townsfolk's, with a touch of colour at the lips (m).
+        ["herlong"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHSSSH", ".HHSeSeD", ".HHSSmSD", ".HD.sS.."],
+            ["........", "..LHHH..", ".LHHHHH.", ".LHHHHD.", ".LHHHDD.", ".HHHHDD.", ".HHHHDD."]),
+        ["herbob"] = (
+            ["........", "..LHHH..", ".LHHHHH.", ".HHHSSSH", ".HHSeSeH", ".HHSSmSD", ".HD.sS.."],
+            ["........", "..LHHH..", ".LHHHHH.", ".LHHHHD.", ".HHHHDD.", ".HHHHDD.", ".DD.sS.."]),
+        ["hertail"] = (
+            [".LH.....", ".HHHHH..", ".LHHHHH.", "HHHSSSS.", "H.SSeSe.", "H.sSSmS.", "D..sSS.."],
+            ["..LH....", "..HHHH..", ".LHHHHD.", ".HHHHHD.", ".HHHHDD.", "..sHHs..", "...HDs.."]),
+        ["mane"] = (
+            [".H..H..H", ".HLHHHH.", "HLHHHHHH", "HHHSSSSH", "HHDSeSeH", "HHDSSmSH", "HD.DsS.D"],
+            ["..H..H..", ".HLHHHH.", "HLHHHHHH", "HLHHDHHD", "HHHHHDHD", "HHHDHHDD", "H.HDHDHD"]),
+        ["herhood"] = (
+            ["...GG...", "..RRRR..", ".RRGGGGr", ".RGFFFFG", ".RGFVFVG", ".rGSSmSG", "..rGSSG."],
+            ["...GG...", "..RRRR..", ".RRGRRr.", ".RRGRRrr", ".RRGRrrr", ".RRGrrr.", "..GGGG.."]),
         ["highhood"] = (
             ["...GG...", "..RRRR..", ".RRGGGGr", ".RGFFFFG", ".RGFVFVG", ".rGFFFFG", "..rGFFG."],
             ["...GG...", "..RRRR..", ".RRGRRr.", ".RRGRRrr", ".RRGRrrr", ".RRGrrr.", "..GGGG.."]),
@@ -600,7 +651,8 @@ static class PeopleArt
     {
         // Two columns of appearances, the front (SE) and back (NE) rows of each.
         const int perColumn = 12;
-        Canvas page = new((Frames * CellW * 4) + 12, perColumn * CellH);
+        int columns = (Looks + perColumn - 1) / perColumn;
+        Canvas page = new(((Frames * CellW * 2) + 12) * columns, perColumn * CellH);
         for (int look = 0; look < Looks; look++)
         {
             int column = look / perColumn;
@@ -718,6 +770,14 @@ static class PeopleArt
         }
 
         Details(c, look, front, torso, hips + bob, frame);
+        if (look.Female)
+        {
+            // A waist drawn in by shade, so the outline of the figure stays whole.
+            Rgb waist = (look.Extra == Extra.Trench ? look.Shirt : shirt).Darker(0.5);
+            c.Rect(3, torso + 3, 1, 2, waist);
+            c.Rect(8, torso + 3, 1, 2, waist);
+        }
+
         Head(c, look, front, top);
 
         if (frame == 5)
@@ -830,7 +890,7 @@ static class PeopleArt
         int sway = frame == 1 ? 1 : frame == 3 ? -1 : 0;
         for (int y = torso + 4; y < CellH - 1; y++)
         {
-            int flare = y >= 16 ? 1 : 0;
+            int flare = y >= (look.Female ? 14 : 16) ? 1 : 0;
             int shift = y >= 16 ? sway : 0;
             for (int x = 3 - flare + shift; x <= 8 + flare + shift; x++)
             {
@@ -861,7 +921,7 @@ static class PeopleArt
         {
             for (int x = 2 + sway; x <= 9 + sway; x++)
             {
-                c.Set(x, CellH - 2, Gold);
+                c.Set(x, CellH - 2, CultGold);
             }
 
             if (front)
@@ -870,20 +930,20 @@ static class PeopleArt
                 {
                     c.Set(5, y, Crimson);
                     c.Set(6, y, Crimson.Darker(0.15));
-                    c.Set(4, y, y % 2 == 0 ? Gold : Gold.Darker(0.15));
-                    c.Set(7, y, Gold.Darker(0.3));
+                    c.Set(4, y, y % 2 == 0 ? CultGold : CultGold.Darker(0.15));
+                    c.Set(7, y, CultGold.Darker(0.3));
                 }
 
-                c.Set(5, torso + 2, Gold.Lighter(0.4));
-                c.Set(6, torso + 2, Gold);
+                c.Set(5, torso + 2, CultGold.Lighter(0.4));
+                c.Set(6, torso + 2, CultGold);
             }
             else
             {
                 c.Rect(3, torso, 6, 10 - (torso - 8), Crimson.Darker(0.1));
-                c.Rect(3, torso, 1, 10 - (torso - 8), Gold.Darker(0.2));
-                c.Rect(8, torso, 1, 10 - (torso - 8), Gold.Darker(0.35));
-                c.Rect(5, torso + 3, 2, 3, Gold);
-                c.Rect(4, torso + 4, 4, 1, Gold);
+                c.Rect(3, torso, 1, 10 - (torso - 8), CultGold.Darker(0.2));
+                c.Rect(8, torso, 1, 10 - (torso - 8), CultGold.Darker(0.35));
+                c.Rect(5, torso + 3, 2, 3, CultGold);
+                c.Rect(4, torso + 4, 4, 1, CultGold);
             }
         }
 
@@ -1089,7 +1149,7 @@ static class PeopleArt
             "cap" or "helmet" => look.Accent,
             _ => hair,
         };
-        Rgb hood = look.Extra == Extra.Priest ? Rgb.Of(112, 26, 36) : look.Shirt.Lighter(0.04);
+        Rgb hood = look.Extra == Extra.Priest ? Crimson.Darker(0.26) : look.Shirt.Lighter(0.04);
         for (int y = 0; y < rows.Length; y++)
         {
             for (int x = 0; x < 8; x++)
@@ -1111,7 +1171,8 @@ static class PeopleArt
                     'R' => hood,
                     'r' => hood.Darker(0.28),
                     'F' => Rgb.Of(34, 24, 32),
-                    'G' => Gold,
+                    'G' => CultGold,
+                    'm' => Rgb.Of(176, 66, 78),
                     'V' => Rgb.Of(206, 130, 255),
                     _ => null,
                 };
@@ -1123,7 +1184,37 @@ static class PeopleArt
         }
 
         // Long hair and beards fall over the shoulders.
-        if (look.Head == "long" && front)
+        if (look.Locks)
+        {
+            if (front)
+            {
+                c.Rect(3, top + 6, 1, 5, hair);
+                c.Rect(8, top + 6, 1, 4, hair.Darker(0.3));
+                c.Set(4, top + 7, hair.Lighter(0.22));
+            }
+            else
+            {
+                c.Rect(4, top + 7, 4, 3, hair);
+                c.Rect(7, top + 7, 1, 3, hair.Darker(0.3));
+            }
+        }
+        else if (look.Head == "herlong" && front)
+        {
+            c.Rect(3, top + 7, 1, 4, hair);
+            c.Rect(8, top + 7, 1, 3, hair.Darker(0.3));
+        }
+        else if (look.Head is "herlong" or "mane" && !front)
+        {
+            c.Rect(3, top + 7, 6, 3, hair);
+            c.Rect(7, top + 7, 2, 3, hair.Darker(0.3));
+            c.Rect(4, top + 10, 3, 1, hair.Darker(0.15));
+        }
+        else if (look.Head == "mane")
+        {
+            c.Rect(2, top + 7, 2, 3, hair);
+            c.Rect(8, top + 7, 2, 2, hair.Darker(0.3));
+        }
+        else if (look.Head == "long" && front)
         {
             c.Rect(3, top + 7, 1, 3, hair);
         }
@@ -1187,7 +1278,7 @@ static class PeopleArt
                 break;
             case "hood":
             case "highhood":
-                Rgb hood = look.Extra == Extra.Priest ? Rgb.Of(112, 26, 36) : look.Shirt;
+                Rgb hood = look.Extra == Extra.Priest ? Crimson.Darker(0.26) : look.Shirt;
                 c.Rect(0, 14, 3, 5, hood);
                 break;
             case "beard":

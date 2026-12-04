@@ -81,6 +81,7 @@ internal sealed partial class Tour : Node
         Directory.CreateDirectory(folder);
         await Wait(1);
         await Shot("01-menu");
+        await Founding();
         Session.New(1234);
         await GameScene.Open();
         await Wait(1.5);
@@ -100,6 +101,81 @@ internal sealed partial class Tour : Node
         {
             // A tour that went wrong must not leave the game running.
             GetTree().Quit();
+        }
+    }
+
+    // The screen that makes the cult is tried and then left, so the rest of the tour starts the same each time.
+    private async Task Founding()
+    {
+        await Press("New Game");
+        await Wait(0.5);
+        await Shot("01b-founding");
+        await Press("Woman");
+        await PressNamed("SymbolMoon");
+        await PressNamed("ClothColorSapphire");
+        await PressNamed("TrimColorSilver");
+        await PressNamed("HairColorBlonde");
+        await Wait(0.5);
+        await Shot("01c-founding-changed");
+        await Press("Surprise me");
+        await Wait(0.5);
+        await Shot("01d-founding-invented");
+        await Press("Back");
+        await Wait(0.5);
+        Expect(Find<IdentityPanel>(GetTree().Root) is null, "the founding screen can be left");
+    }
+
+    // The cult is renamed and repainted in the middle of a game, which the world must follow at once.
+    private async Task Restyle()
+    {
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
+        await Wait(0.6);
+        await Press("Name and looks of the cult");
+        await Wait(0.5);
+        Find<IdentityPanel>(GetTree().Root)!.FindChildren("*", nameof(LineEdit), true, false).OfType<LineEdit>().First().Text = string.Empty;
+        await Type("Daughters of the Deep");
+        await Press("Woman");
+        await Press("Tied back");
+        await PressNamed("SymbolTrident");
+        await PressNamed("ClothColorTeal");
+        await PressNamed("TrimColorSilver");
+        await PressNamed("RobeColorMidnight");
+        await PressNamed("HairColorWhite");
+        await PressNamed("SkinToneBrown");
+        await Shot("31b-restyle");
+        await Press("Done");
+        Expect(Find<IdentityPanel>(GetTree().Root) is null, "the identity screen closes");
+        Expect(Session.State.Identity is { Name: "Daughters of the Deep", Symbol: CultSymbol.Trident, Body: ProphetBody.Woman }, "the cult can be changed during play");
+        await Wait(0.8);
+        await Shot("31c-temple-restyled");
+        Attention.Watch(Session.Town.First(SiteKind.Billboard).Center);
+        await Wait(1.5);
+        await Shot("31d-billboard-restyled");
+        Attention.Watch(0);
+        Attention.PickPerson(0);
+        await Wait(1.5);
+        await Shot("31e-prophet-restyled");
+        Attention.Close();
+        Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
+        await Page(PageKind.Flock, "31f-flock-restyled");
+        Attention.Close();
+        CultIdentity chosen = Session.State.Identity;
+        Session.Adopt(chosen with { Name = "WWWWWWWWWWWWWWWWWWWWWWWW" });
+        await Wait(0.5);
+        await Shot("31g-long-name");
+        Expect(GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().Where(button => button.IsVisibleInTree()).All(button => button.GetGlobalRect().End.X <= GetViewport().GetVisibleRect().End.X), "the longest name leaves every button on screen");
+        Session.Adopt(chosen);
+    }
+
+    // Typed with real key events into the first field of the identity screen.
+    private async Task Type(string text)
+    {
+        LineEdit field = Find<IdentityPanel>(GetTree().Root)!.FindChildren("*", nameof(LineEdit), true, false).OfType<LineEdit>().First();
+        await Click(GetViewport().GetScreenTransform() * (field.GlobalPosition + (field.Size / 2)), MouseButton.Left);
+        foreach (char letter in text)
+        {
+            Input.ParseInputEvent(new InputEventKey { Unicode = letter, Pressed = true });
+            await Wait(0.02);
         }
     }
 
@@ -281,6 +357,7 @@ internal sealed partial class Tour : Node
         await Shot("31-temple");
         await Page(PageKind.Town, "32-town-late");
         Attention.Close();
+        await Restyle();
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
         await Wait(0.6);
         await Shot("33-pause");
@@ -292,6 +369,7 @@ internal sealed partial class Tour : Node
         await Wait(1.5);
         await Dismiss();
         Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.Stage == stage, "the saved game continues from the menu");
+        Expect(Session.State.Identity.Name == "Daughters of the Deep", "the saved game keeps the cult's name");
         await Shot("35-continued");
     }
 
@@ -315,7 +393,7 @@ internal sealed partial class Tour : Node
     // The panel buttons are the large icon buttons along the bottom.
     private int VisibleTabs()
         => GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>()
-            .Count(button => button.IsVisibleInTree() && button.Icon is not null && button.CustomMinimumSize.X >= 48);
+            .Count(button => button.IsVisibleInTree() && button.Icon is not null && button.CustomMinimumSize.X is >= 48 and < 60);
 
     private async Task Wait(double seconds)
         => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
@@ -353,7 +431,7 @@ internal sealed partial class Tour : Node
         Attention.Watch(0);
         await Wait(0.5);
         await Click(middle - new Vector2(0, 22), MouseButton.Left);
-        Expect(Attention.Page == PageKind.Person && Attention.Person == 0, "clicking the prophet shows who he is");
+        Expect(Attention.Page == PageKind.Person && Attention.Person == 0, "clicking the prophet shows who they are");
 
         Attention.Close();
         await Click(middle + new Vector2(-200, 140), MouseButton.Right);
@@ -370,10 +448,16 @@ internal sealed partial class Tour : Node
     }
 
     private async Task Press(string text)
+        => await Press(button => button.Text.StartsWith(text, StringComparison.Ordinal), text);
+
+    private async Task PressNamed(string name)
+        => await Press(button => button.Name == name, name);
+
+    private async Task Press(Func<Button, bool> wanted, string what)
     {
         await Wait(0.3);
-        Button? button = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => button.Text.StartsWith(text, StringComparison.Ordinal) && button.IsVisibleInTree());
-        Expect(button is { Disabled: false }, $"\"{text}\" can be pressed");
+        Button? button = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => wanted(button) && button.IsVisibleInTree());
+        Expect(button is { Disabled: false }, $"\"{what}\" can be pressed");
         if (button is null)
         {
             return;

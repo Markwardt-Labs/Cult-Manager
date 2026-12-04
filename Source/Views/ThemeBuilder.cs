@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Builds the one theme of the interface: dark violet plates trimmed in old gold.
+/// Builds the one theme of the interface: dark plates trimmed and buttoned in the cult's colours.
 /// </summary>
 internal interface IThemeBuilder
 {
@@ -10,13 +10,20 @@ internal interface IThemeBuilder
     /// </summary>
     /// <returns>The theme.</returns>
     Theme Build();
+
+    /// <summary>
+    /// Recolours the theme for a cult. Everything already using the theme changes with it.
+    /// </summary>
+    /// <param name="identity">The cult.</param>
+    void Tint(CultIdentity identity);
 }
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ThemeBuilder(IShelf shelf) : IThemeBuilder
+internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : IThemeBuilder
 {
     private Theme? theme;
+    private CultIdentity worn = new();
 
     /// <inheritdoc />
     public Theme Build()
@@ -30,19 +37,14 @@ internal sealed class ThemeBuilder(IShelf shelf) : IThemeBuilder
         Font heading = shelf.Get<Font>(OtherKeys.HeadingFont);
         theme = new Theme { DefaultFont = body, DefaultFontSize = 15 };
 
-        theme.SetStylebox("panel", "PanelContainer", Plate(Palette.Panel, Palette.Gold with { A = 0.75f }, 10, 6));
-        theme.SetTypeVariation("Card", "PanelContainer");
-        theme.SetStylebox("panel", "Card", Plate(Palette.Card, Palette.Gold with { A = 0.28f }, 8, 4));
-
         theme.SetColor("font_color", "Label", Palette.Bone);
+        theme.SetTypeVariation("Card", "PanelContainer");
         theme.SetTypeVariation("Heading", "Label");
         theme.SetFont("font", "Heading", heading);
         theme.SetFontSize("font_size", "Heading", 17);
-        theme.SetColor("font_color", "Heading", Palette.Gold);
         theme.SetTypeVariation("Title", "Label");
         theme.SetFont("font", "Title", heading);
         theme.SetFontSize("font_size", "Title", 52);
-        theme.SetColor("font_color", "Title", Palette.Gold);
         theme.SetColor("font_outline_color", "Title", new Color(0.12f, 0.02f, 0.05f));
         theme.SetConstant("outline_size", "Title", 12);
         theme.SetTypeVariation("Faint", "Label");
@@ -52,14 +54,11 @@ internal sealed class ThemeBuilder(IShelf shelf) : IThemeBuilder
         theme.SetColor("font_outline_color", "Toast", new Color(0.03f, 0.01f, 0.05f));
         theme.SetConstant("outline_size", "Toast", 10);
 
-        theme.SetStylebox("normal", "Button", Plate(Palette.Button, Palette.Gold with { A = 0.55f }, 10, 4));
-        theme.SetStylebox("hover", "Button", Plate(Palette.Hover, Palette.Gold, 10, 4));
-        theme.SetStylebox("pressed", "Button", Plate(Palette.Hover.Darkened(0.25f), Palette.Gold, 10, 4));
+        theme.SetTypeVariation("Chosen", "Button");
         theme.SetStylebox("disabled", "Button", Plate(new Color(0.13f, 0.11f, 0.14f), Palette.Faint with { A = 0.3f }, 10, 4));
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
         theme.SetColor("font_color", "Button", Palette.Bone);
         theme.SetColor("font_hover_color", "Button", Colors.White);
-        theme.SetColor("font_pressed_color", "Button", Palette.Gold);
         theme.SetColor("font_disabled_color", "Button", Palette.Faint with { A = 0.7f });
         theme.SetColor("icon_disabled_color", "Button", new Color(1, 1, 1, 0.35f));
 
@@ -68,14 +67,58 @@ internal sealed class ThemeBuilder(IShelf shelf) : IThemeBuilder
             theme.SetStylebox("focus", type, new StyleBoxEmpty());
             theme.SetColor("font_color", type, Palette.Bone);
             theme.SetColor("font_hover_color", type, Colors.White);
-            theme.SetColor("font_pressed_color", type, Palette.Gold);
         }
 
-        theme.SetStylebox("background", "ProgressBar", Plate(new Color(0.05f, 0.03f, 0.07f), Palette.Gold with { A = 0.35f }, 0, 3));
-        theme.SetStylebox("fill", "ProgressBar", Plate(new Color(0.55f, 0.14f, 0.2f), Colors.Transparent, 0, 3));
-        theme.SetStylebox("panel", "TooltipPanel", Plate(Palette.Panel, Palette.Gold with { A = 0.6f }, 8, 4));
         theme.SetColor("font_color", "TooltipLabel", Palette.Bone);
+        Paint(theme);
         return theme;
+    }
+
+    /// <inheritdoc />
+    public void Tint(CultIdentity identity)
+    {
+        bool same = identity.Cloth == worn.Cloth && identity.Trim == worn.Trim;
+        worn = identity;
+        if (!same && theme is not null)
+        {
+            Paint(theme);
+        }
+    }
+
+    private void Paint(Theme painted)
+    {
+        Color trim = identities.Of(worn.Trim);
+        Color cloth = identities.Of(worn.Cloth);
+        bool plain = worn.Cloth == ClothColor.Crimson;
+        // Buttons keep one depth of colour whatever the hue, so the words on them stay readable.
+        Color button = plain ? Palette.Button : Color.FromHsv(cloth.H, cloth.S * 0.8f, 0.27f);
+        Color hover = plain ? Palette.Hover : Color.FromHsv(cloth.H, cloth.S * 0.8f, 0.42f);
+        Color fill = plain ? new Color(0.55f, 0.14f, 0.2f) : Color.FromHsv(cloth.H, cloth.S, 0.55f);
+
+        painted.SetStylebox("panel", "PanelContainer", Plate(Palette.Panel, trim with { A = 0.75f }, 10, 6));
+        painted.SetStylebox("panel", "Card", Plate(Palette.Card, trim with { A = 0.28f }, 8, 4));
+        painted.SetColor("font_color", "Heading", trim);
+        painted.SetColor("font_color", "Title", trim);
+
+        painted.SetStylebox("normal", "Button", Plate(button, trim with { A = 0.55f }, 10, 4));
+        painted.SetStylebox("hover", "Button", Plate(hover, trim, 10, 4));
+        painted.SetStylebox("pressed", "Button", Plate(hover.Darkened(0.25f), trim, 10, 4));
+        painted.SetColor("font_pressed_color", "Button", trim);
+        foreach (string state in new[] { "normal", "hover", "pressed" })
+        {
+            StyleBoxFlat chosen = Plate(hover, Colors.White, 10, 4);
+            chosen.SetBorderWidthAll(2);
+            painted.SetStylebox(state, "Chosen", chosen);
+        }
+
+        foreach (string type in new[] { "CheckBox", "CheckButton" })
+        {
+            painted.SetColor("font_pressed_color", type, trim);
+        }
+
+        painted.SetStylebox("background", "ProgressBar", Plate(new Color(0.05f, 0.03f, 0.07f), trim with { A = 0.35f }, 0, 3));
+        painted.SetStylebox("fill", "ProgressBar", Plate(fill, Colors.Transparent, 0, 3));
+        painted.SetStylebox("panel", "TooltipPanel", Plate(Palette.Panel, trim with { A = 0.6f }, 8, 4));
     }
 
     private StyleBoxFlat Plate(Color fill, Color border, int padding, int radius)

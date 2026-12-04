@@ -32,36 +32,53 @@ void Save(string relative, Canvas image)
 Canvas ground = GroundArt.Atlas();
 Save("Tiles/Ground.png", ground);
 
+// Draws a plan and saves it. Whatever bears the cult's symbol is drawn once for each symbol, under Cult/.
+Canvas Build(Plan plan, string folder)
+{
+    Canvas? first = null;
+    foreach (string symbol in Symbols.Marks(plan.Id) ? Symbols.Names : Symbols.Names.Take(1))
+    {
+        Symbols.Current = symbol;
+        Lot lot = new(plan.W, plan.D);
+        plan.Draw(lot);
+        Canvas image = lot.Compose();
+        first ??= image;
+        Save(Symbols.Marks(plan.Id) ? $"Cult/{symbol}/{plan.Id}.png" : $"{folder}/{plan.Id}.png", image);
+    }
+
+    Symbols.Current = Symbols.Names[0];
+    return first!;
+}
+
 List<(string Id, Canvas Image)> buildings = [];
 foreach (Plan plan in Plans.Buildings())
 {
-    Lot lot = new(plan.W, plan.D);
-    plan.Draw(lot);
-    Canvas image = lot.Compose();
-    buildings.Add((plan.Id, image));
-    Save($"Buildings/{plan.Id}.png", image);
+    buildings.Add((plan.Id, Build(plan, "Buildings")));
 }
 
 List<(string Id, Canvas Image)> props = [];
 foreach (Plan plan in Plans.Props())
 {
-    Lot lot = new(plan.W, plan.D);
-    plan.Draw(lot);
-    Canvas image = lot.Compose();
-    props.Add((plan.Id, image));
-    Save($"Props/{plan.Id}.png", image);
+    props.Add((plan.Id, Build(plan, "Props")));
 }
+
+Canvas banners = Symbols.Banners();
+Save("Ui/Banners.png", banners);
+Canvas symbols = Symbols.Icons();
+Save("Ui/Symbols.png", symbols);
 
 if (previewDir is not null)
 {
     Directory.CreateDirectory(previewDir);
     Preview.Sheets(previewDir, ground, buildings, props);
+    Preview.Emblems(previewDir, banners, symbols);
 }
 
 Console.WriteLine($"Done. Clipped pixels: {totalClipped}");
 return totalClipped == 0 ? 0 : 1;
 
-readonly record struct Rgb(byte R, byte G, byte B)
+/// <summary>A colour. A tag other than zero marks a pixel the game may recolour; it is stored as alpha 255 - tag.</summary>
+readonly record struct Rgb(byte R, byte G, byte B, byte Tag = 0)
 {
     public static Rgb Of(int r, int g, int b) => new((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(b, 0, 255));
 
@@ -76,7 +93,8 @@ readonly record struct Rgb(byte R, byte G, byte B)
             (int)Math.Round(R + ((other.R - R) * t)),
             (int)Math.Round(G + ((other.G - G) * t)),
             (int)Math.Round(B + ((other.B - B) * t)));
-        return mixed.Reserved ? Of(mixed.R, mixed.G + 1, mixed.B) : mixed;
+        mixed = mixed.Reserved ? Of(mixed.R, mixed.G + 1, mixed.B) : mixed;
+        return mixed with { Tag = t < 0.7 ? Tag : other.Tag };
     }
 
     public Rgb Darker(double t) => Mix(Pal.Dark, t);
@@ -126,7 +144,7 @@ sealed class Canvas
     public Rgb Get(int x, int y)
     {
         int i = ((y * Width) + x) * 4;
-        return new Rgb(data[i], data[i + 1], data[i + 2]);
+        return new Rgb(data[i], data[i + 1], data[i + 2], data[i + 3] == 0 ? (byte)0 : (byte)(255 - data[i + 3]));
     }
 
     public void Set(int x, int y, Rgb color)
@@ -141,7 +159,7 @@ sealed class Canvas
         data[i] = color.R;
         data[i + 1] = color.G;
         data[i + 2] = color.B;
-        data[i + 3] = 255;
+        data[i + 3] = (byte)(255 - color.Tag);
     }
 
     public void Erase(int x, int y)
@@ -449,7 +467,9 @@ static class Pal
     public static readonly Rgb[] Wood = [Rgb.Of(52, 36, 28), Rgb.Of(82, 56, 38), Rgb.Of(112, 78, 50), Rgb.Of(140, 102, 64), Rgb.Of(168, 128, 82), Rgb.Of(194, 156, 104)];
     public static readonly Rgb[] Weathered = [Rgb.Of(52, 44, 38), Rgb.Of(74, 64, 54), Rgb.Of(96, 84, 70), Rgb.Of(118, 104, 86), Rgb.Of(140, 126, 106), Rgb.Of(160, 148, 128)];
     public static readonly Rgb[] Iron = [Rgb.Of(30, 30, 36), Rgb.Of(48, 50, 58), Rgb.Of(70, 74, 84), Rgb.Of(98, 102, 114), Rgb.Of(130, 134, 146)];
-    public static readonly Rgb[] Crimson = [Rgb.Of(48, 14, 22), Rgb.Of(78, 20, 30), Rgb.Of(110, 30, 36), Rgb.Of(142, 42, 42), Rgb.Of(174, 60, 50), Rgb.Of(198, 88, 66)];
+    // The cult's cloth and trim, which the player may recolour. Their tags must match Dye in the game.
+    public static readonly Rgb[] Crimson = [.. new[] { Rgb.Of(48, 14, 22), Rgb.Of(78, 20, 30), Rgb.Of(110, 30, 36), Rgb.Of(142, 42, 42), Rgb.Of(174, 60, 50), Rgb.Of(198, 88, 66) }.Select(shade => shade with { Tag = 1 })];
+    public static readonly Rgb CultGold = Rgb.Of(214, 172, 82) with { Tag = 2 };
     public static readonly Rgb[] Lawn = [Rgb.Of(86, 104, 56), Rgb.Of(104, 124, 64), Rgb.Of(120, 140, 72), Rgb.Of(136, 154, 80), Rgb.Of(152, 168, 90)];
     public static readonly Rgb[] Grass = [Rgb.Of(94, 110, 68), Rgb.Of(106, 125, 74), Rgb.Of(119, 138, 82), Rgb.Of(133, 152, 89), Rgb.Of(148, 166, 102)];
     public static readonly Rgb[] Dirt = [Rgb.Of(100, 78, 54), Rgb.Of(120, 94, 66), Rgb.Of(138, 110, 76), Rgb.Of(155, 126, 88), Rgb.Of(172, 142, 102)];
@@ -1122,6 +1142,19 @@ static class Deco
         EyeShape(rx, ry, lid, white, iris, pupil, (i, j, color) => f.Set(uc + i, vc + j, color));
     }
 
+    /// <summary>The cult's symbol, sized to the room an eye of these radii would take.</summary>
+    public static void Sigil(this Face f, int uc, int vc, int rx, int ry, Rgb lid, Rgb white, Rgb iris, Rgb pupil)
+    {
+        if (Symbols.Current == "Eye")
+        {
+            f.Eye(uc, vc, rx, ry, lid, white, iris, pupil);
+            return;
+        }
+
+        bool large = Math.Min((2 * rx) + 1, (2 * ry) + 5) >= 13;
+        Symbols.Plot(large, ry >= 10 ? 2 : 1, (i, j, color) => f.Set(uc + i, vc + j, color));
+    }
+
     public static void EyeShape(int rx, int ry, Rgb lid, Rgb white, Rgb iris, Rgb pupil, Action<int, int, Rgb> plot)
     {
         bool Almond(int i, int j) => Math.Abs(i) <= rx && Math.Abs(j) <= (ry * (1.0 - Math.Pow(i / (rx + 0.5), 2))) + 0.35;
@@ -1151,7 +1184,7 @@ static class Deco
     public static void Banner(this Face f, int uc, int top, int w, int h, Rgb cloth, bool eye = true)
     {
         int u = uc - (w / 2);
-        f.Rect(u - 1, top, w + 2, 1, Pal.Gold);
+        f.Rect(u - 1, top, w + 2, 1, Pal.CultGold);
         f.Fill(u, top - h, w, h, (i, j) =>
         {
             if (j < Math.Min(i, w - 1 - i) is false && j < (w / 2) - Math.Min(i, w - 1 - i))
@@ -1159,11 +1192,11 @@ static class Deco
                 return null;
             }
 
-            return i == 0 || i == w - 1 ? Pal.Gold.Darker(0.25) : i % 4 == 2 ? cloth.Darker(0.18) : cloth;
+            return i == 0 || i == w - 1 ? Pal.CultGold.Darker(0.25) : i % 4 == 2 ? cloth.Darker(0.18) : cloth;
         });
         if (eye)
         {
-            f.Eye(uc, top - (h / 2) + 1, (w / 2) - 1, Math.Max(2, (w / 4) + 0), Pal.Black, Pal.White, Pal.Red, Pal.Black);
+            f.Sigil(uc, top - (h / 2) + 1, (w / 2) - 1, Math.Max(2, (w / 4) + 0), Pal.Black, Pal.White, Pal.Crimson[3], Pal.Black);
         }
     }
 
@@ -2029,6 +2062,154 @@ sealed class Lot
 
 sealed record Plan(string Id, int W, int D, Action<Lot> Draw);
 
+/// <summary>
+/// The symbols a cult may take. The order of the names must match CultSymbol in the game. The eye is
+/// drawn as a shape of its own; the others are little pictures: # in the trim colour, o in the cloth's.
+/// </summary>
+static class Symbols
+{
+    public static readonly string[] Names = ["Eye", "Moon", "Star", "Spiral", "Flame", "Key", "Skull", "Trident"];
+
+    private static readonly string[] Marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];
+
+    private static readonly Dictionary<string, (string[] Small, string[] Large)> Art = new()
+    {
+        ["Moon"] = (
+            ["..###..", ".##....", "##.....", "##...o.", "##.....", ".##....", "..###.."],
+            [".....####....", "...####......", "..####.......", ".####........", ".###.........", "####.......o.", "####......ooo", "####.......o.", ".###.........", ".####........", "..####.....#.", "...######.##.", ".....#####..."]),
+        ["Star"] = (
+            ["...#...", ".#.#.#.", "..###..", "###o###", "..###..", ".#.#.#.", "...#..."],
+            ["......#......", "......#......", ".#....#....#.", "..#..###..#..", "...#.###.#...", "....##o##....", "#####ooo#####", "....##o##....", "...#.###.#...", "..#..###..#..", ".#....#....#.", "......#......", "......#......"]),
+        ["Spiral"] = (
+            ["#######", "......#", "#####.#", "#...#.#", "#.o##.#", "#.....#", "#######"],
+            ["...#######...", "..#.......#..", ".#..#####..#.", "#..#.....#..#", "#.#..###..#.#", "#.#.#...#.#.#", "#.#.#.o.#.#.#", "#.#.#..##.#.#", "#.#..#....#.#", "#..#..####..#", ".#..#......#.", "..#..######..", "...##........"]),
+        ["Flame"] = (
+            ["...#...", "..##...", "..###..", ".##o##.", "##ooo##", "##ooo##", ".#####."],
+            ["......#......", "......##.....", ".....###.....", ".....####....", "..#.#####....", "..###oo###.#.", ".###ooo####..", ".##oooo######", "###ooooo#####", "##oooooooo##.", ".##oooooo###.", "..###oo####..", "....#####...."]),
+        ["Key"] = (
+            ["..###..", ".#.o.#.", "..###..", "...#...", "...##..", "...#...", "...##.."],
+            ["....#####....", "...##...##...", "...#..o..#...", "...##...##...", "....#####....", ".....##......", ".....##......", ".....##......", ".....####....", ".....##......", ".....#####...", ".....##......", ".....##......"]),
+        ["Skull"] = (
+            [".#####.", "#######", "#oo#oo#", "#oo#oo#", "###.###", ".#####.", ".#.#.#."],
+            ["....#####....", "..#########..", ".###########.", ".###########.", "##ooo###ooo##", "##ooo###ooo##", "##ooo###ooo##", "#####.#.#####", ".####...####.", "..#########..", "...#######...", "...#.#.#.#...", "...#.#.#.#..."]),
+        ["Trident"] = (
+            ["#..#..#", "#..#..#", "#..#..#", "#######", "...o...", "...#...", "...#..."],
+            ["......#......", ".#...###...#.", "###...#...###", ".#....#....#.", ".#....#....#.", ".##...#...##.", "..#########..", "......o......", "......#......", "......#......", ".....###.....", "......#......", "......#......"]),
+    };
+
+    public static string Current { get; set; } = "Eye";
+
+    public static bool Marks(string plan) => Marked.Contains(plan);
+
+    /// <summary>Plots the current symbol with a dark edge about a centre; i runs right and j up.</summary>
+    public static void Plot(bool large, int scale, Action<int, int, Rgb> plot)
+    {
+        string[] rows = large ? Art[Current].Large : Art[Current].Small;
+        int size = rows.Length;
+        int half = size * scale / 2;
+        bool Filled(int x, int y) => x >= 0 && y >= 0 && x < size * scale && y < size * scale && rows[y / scale][x / scale] != '.';
+        for (int y = -1; y <= size * scale; y++)
+        {
+            for (int x = -1; x <= size * scale; x++)
+            {
+                if (Filled(x, y))
+                {
+                    plot(x - half, half - y, rows[y / scale][x / scale] == 'o' ? Pal.Crimson[4] : Pal.CultGold.Lighter(0.18));
+                }
+                else if (Filled(x - 1, y) || Filled(x + 1, y) || Filled(x, y - 1) || Filled(x, y + 1))
+                {
+                    plot(x - half, half - y, Pal.Black);
+                }
+            }
+        }
+    }
+
+    /// <summary>The small picture lying on the ground: twice as wide as it is tall, as the ground is seen.</summary>
+    public static void Flat(Action<int, int> plot)
+    {
+        string[] rows = Art[Current].Small;
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                if (rows[y][x] != '.')
+                {
+                    plot((x * 2) - 7, 3 - y);
+                    plot((x * 2) - 6, 3 - y);
+                }
+            }
+        }
+    }
+
+    /// <summary>A hanging banner for each symbol, 21 by 32 to a cell, for the interface.</summary>
+    public static Canvas Banners()
+    {
+        Canvas sheet = new(Names.Length * 21, 32);
+        for (int n = 0; n < Names.Length; n++)
+        {
+            Current = Names[n];
+            int left = n * 21;
+            for (int x = 0; x < 21; x++)
+            {
+                sheet.Set(left + x, 0, Pal.CultGold);
+                sheet.Set(left + x, 1, Pal.CultGold.Darker(0.3));
+            }
+
+            for (int x = 1; x < 20; x++)
+            {
+                // A swallow tail: shortest in the middle.
+                int bottom = 23 + Math.Min(8, Math.Abs(x - 10));
+                for (int y = 2; y <= bottom; y++)
+                {
+                    Rgb color = x == 1 || x == 19 || y == bottom ? Pal.CultGold.Darker(0.2) : x % 5 == 3 ? Pal.Crimson[1] : Pal.Crimson[2];
+                    sheet.Set(left + x, y, color);
+                }
+            }
+
+            Emblem((i, j, color) => sheet.Set(left + 10 + i, 12 - j, color));
+        }
+
+        Current = Names[0];
+        return sheet;
+    }
+
+    /// <summary>Each symbol alone, 32 by 32 to a cell.</summary>
+    public static Canvas Icons()
+    {
+        Canvas sheet = new(Names.Length * 32, 32);
+        for (int n = 0; n < Names.Length; n++)
+        {
+            Current = Names[n];
+            int left = n * 32;
+            Emblem((i, j, color) =>
+            {
+                for (int dy = 0; dy < 2; dy++)
+                {
+                    for (int dx = 0; dx < 2; dx++)
+                    {
+                        sheet.Set(left + 16 + (i * 2) + dx, 16 - (j * 2) + dy, color);
+                    }
+                }
+            });
+        }
+
+        Current = Names[0];
+        return sheet;
+    }
+
+    private static void Emblem(Action<int, int, Rgb> plot)
+    {
+        if (Current == "Eye")
+        {
+            Deco.EyeShape(6, 4, Pal.CultGold, Pal.White, Pal.Crimson[3], Pal.Black, plot);
+        }
+        else
+        {
+            Plot(true, 1, plot);
+        }
+    }
+}
+
 static class Plans
 {
     public static IEnumerable<Plan> Buildings() =>
@@ -2371,6 +2552,12 @@ static class Preview
         Write(dir, "hq.png", Scale(Sheet([.. buildings.Skip(30)], 920), 2, null));
         Write(dir, "all.png", Sheet(buildings, 1600));
         Write(dir, "props.png", Scale(Sheet(props, 420), 3, null));
+    }
+
+    public static void Emblems(string dir, Canvas banners, Canvas symbols)
+    {
+        Write(dir, "banners.png", Scale(banners, 6, Rgb.Of(106, 125, 74)));
+        Write(dir, "symbols.png", Scale(symbols, 4, Rgb.Of(40, 30, 48)));
     }
 
     private static Canvas Sheet(List<(string Id, Canvas Image)> items, int width)
@@ -5045,7 +5232,7 @@ static class Works
 /// <summary>The cult's home at four stages, all on the same lot with its gate at column 6 of the front edge.</summary>
 static class Headquarters
 {
-    private static readonly Rgb EyeRed = Rgb.Of(196, 44, 40);
+    private static readonly Rgb EyeRed = Rgb.Of(196, 44, 40) with { Tag = 1 };
 
     /// <summary>A banner on posts or a wall with the red eye.</summary>
     private static void EyeBanner(Face f, int uc, int top, int w, int h) => f.Banner(uc, top, w, h, Pal.Crimson[2]);
@@ -5292,7 +5479,7 @@ static class Headquarters
         front.Set(72, 18, Pal.Reflect);
         front.Door(front.U(6.5), Pal.Wood[2], Pal.Wood[0], 12, 19);
         front.Rect(front.U(6.5) - 5, 12, 10, 1, Pal.Wood[0]);
-        front.Eye(front.U(6.5), 24, 6, 3, Pal.Blood, Pal.Cream[4], EyeRed, Pal.Black);
+        front.Sigil(front.U(6.5), 24, 6, 3, Pal.Crimson[1], Pal.Cream[4], EyeRed, Pal.Black);
         side.Window(60, 12, 12, 10, Pal.Wood[1]);
 
         s.GableX(3.75, 3.0, 9.25, y1, h, 20, 0.4, Pal.Rust, planks);
@@ -5354,13 +5541,13 @@ static class Headquarters
         s.Post(10.5, 12.75, 0, 15, Pal.Wood[1], 2);
         Face sign = s.Board(7.5, 10.875, 12.75, 11, 38, Pal.Cream[3]);
         sign.Part(0, 11, sign.Length, 27, Mats.Planks(Pal.Cream, 80, 3.4));
-        sign.Eye(27, 29, 14, 7, Pal.Blood, Pal.Whitewash[5], EyeRed, Pal.Black);
+        sign.Sigil(27, 29, 14, 7, Pal.Crimson[1], Pal.Whitewash[5], EyeRed, Pal.Black);
         foreach ((int u, int len) in new[] { (19, 3), (29, 4), (36, 2) })
         {
             sign.Rect(u, 22 - len, 1, len, EyeRed);
         }
 
-        sign.TextCentred(27, 17, "HE SEES", Pal.Blood);
+        sign.TextCentred(27, 17, "WE SEE", Pal.Crimson[2]);
 
         lot.Bush(0.9, 13.0, 0.8, true, Nature.Dry);
         lot.Bush(13.0, 12.5, 0.9, true, Nature.Dry);
@@ -5426,13 +5613,13 @@ static class Headquarters
         s.Line(4.4, y1, h + 15, 8.6, y1, h + 15, Pal.Wood[1]);
         s.Line(4.4, y1, h + 16, 8.6, y1, h + 16, Pal.Wood[1]);
         gable.Round(door, h + 6, 5, d => d > 4 ? Pal.Wood[1] : Pal.Window);
-        gable.Eye(door, h + 22, 14, 7, Pal.Blood, Pal.Whitewash[5], EyeRed, Pal.Black);
+        gable.Sigil(door, h + 22, 14, 7, Pal.Crimson[1], Pal.Whitewash[5], EyeRed, Pal.Black);
 
         // A little bell turret on the ridge.
         (Face turret, Face turretSide) = s.Block(5.875, 5.0, 7.125, 6.25, h + 34, h + 58, Mats.Siding(Pal.Cream, 84, 3.4));
         turret.Arch(6, h + 42, 8, 13, Pal.Wood[1], Pal.Black, false);
         turretSide.Arch(6, h + 42, 8, 13, Pal.Wood[1], Pal.Black, false);
-        turret.Rect(9, h + 45, 2, 3, Pal.Gold);
+        turret.Rect(9, h + 45, 2, 3, Pal.CultGold);
         s.Pyramid(5.75, 4.875, 7.25, 6.375, h + 58, 22, Pal.Shingle);
         s.Post(6.5, 5.625, h + 79, h + 87, Pal.Iron[2]);
         s.Disc(6.5, 5.625, h + 87, 3, (_, _, r) => r > 0.5 ? EyeRed : Pal.Glow);
@@ -5556,9 +5743,9 @@ static class Headquarters
         EyeBanner(front, door + 18, 48, 11, 32);
         s.GableY(3.75, 1.5, 9.25, y1, h, 36, 0.25, Pal.Crimson, wall);
         Face gable = s.Front(y1, 3.75, 9.25);
-        gable.Eye(door, h + 11, 13, 6, Pal.Gold, Pal.Whitewash[5], EyeRed, Pal.Black);
-        s.Post(6.5, 7.25, h + 36, h + 52, Pal.Gold, 2);
-        s.Disc(6.5, 7.25, h + 53, 4, (_, _, r) => r > 0.5 ? Pal.Gold : EyeRed);
+        gable.Sigil(door, h + 11, 13, 6, Pal.CultGold, Pal.Whitewash[5], EyeRed, Pal.Black);
+        s.Post(6.5, 7.25, h + 36, h + 52, Pal.CultGold, 2);
+        s.Disc(6.5, 7.25, h + 53, 4, (_, _, r) => r > 0.5 ? Pal.CultGold : EyeRed);
         s.Steps(5.75, 7.25, y1, 3);
 
         (Face shed, Face shedSide) = s.Block(10.25, 2.0, 12.75, 6.5, 0, 28, wall);
@@ -5631,7 +5818,7 @@ static class Headquarters
             s.Line(x, 13.875, 29, x, 13.875, 35, Pal.Iron[2]);
         }
 
-        s.Front(13.875, 5.625, 7.375).Eye(14, 42, 8, 4, Pal.Gold, Pal.Whitewash[5], EyeRed, Pal.Black);
+        s.Front(13.875, 5.625, 7.375).Sigil(14, 42, 8, 4, Pal.CultGold, Pal.Whitewash[5], EyeRed, Pal.Black);
     }
 
     public static void Temple(Lot lot)
@@ -5743,7 +5930,7 @@ static class Headquarters
         int door = front.U(6.5);
         front.Arch(door - 13, 0, 26, 46, Pal.BlackStone[5], Pal.BlackStone[0], false);
         front.Arch(door - 10, 0, 20, 38, Pal.Crimson[3], Pal.Black, false);
-        front.Door(door, Pal.Crimson[1], Pal.Gold.Darker(0.3), 16, 26, twin: true);
+        front.Door(door, Pal.Crimson[1], Pal.CultGold.Darker(0.3), 16, 26, twin: true);
         front.Rect(door - 3, 30, 7, 2, Pal.Glow);
         Lancet(front, 4, 24, 9, 36);
         Lancet(front, front.Length - 13, 24, 9, 36);
@@ -5761,8 +5948,8 @@ static class Headquarters
         s.GableY(4.0, 2.75, 9.0, y1, h, 54, 0.25, Pal.Slate, wall);
         s.Line(4.0 - 0.25, y1 + 0.25, h - 5, 6.5, y1 + 0.25, h + 54, Pal.BlackStone[5]);
         s.Line(6.5, y1 + 0.25, h + 54, 9.25, y1 + 0.25, h - 5, Pal.BlackStone[4]);
-        s.Line(4.0 - 0.25, y1 + 0.25, h - 4, 6.5, y1 + 0.25, h + 55, Pal.Gold.Darker(0.25));
-        s.Line(6.5, y1 + 0.25, h + 55, 9.25, y1 + 0.25, h - 4, Pal.Gold.Darker(0.4));
+        s.Line(4.0 - 0.25, y1 + 0.25, h - 4, 6.5, y1 + 0.25, h + 55, Pal.CultGold.Darker(0.25));
+        s.Line(6.5, y1 + 0.25, h + 55, 9.25, y1 + 0.25, h - 4, Pal.CultGold.Darker(0.4));
 
         // The great eye with its rays.
         Face gable = s.Front(y1, 4.0, 9.0);
@@ -5773,15 +5960,15 @@ static class Headquarters
             {
                 int u = door + (dx * (dy == 2 ? n / 2 : n));
                 int v = eye + (dy == 2 ? n : dy * n * 3 / 4);
-                gable.Set(u, v, n % 2 == 0 ? Pal.Gold : Pal.Violet);
+                gable.Set(u, v, n % 2 == 0 ? Pal.CultGold : Pal.Violet);
             }
         }
 
-        gable.Eye(door, eye, 22, 11, Pal.Gold, Pal.PaleViolet, Pal.Purple, Pal.Black);
+        gable.Sigil(door, eye, 22, 11, Pal.CultGold, Pal.PaleViolet, Pal.Purple, Pal.Black);
         gable.Round(door, eye, 6, d => d > 4.5 ? Pal.Violet : d > 3 ? Pal.Glow : Pal.Black);
         gable.Rect(door, eye - 4, 1, 9, Pal.Glow);
-        s.Post(6.5, y1 + 0.25, h + 53, h + 70, Pal.Gold, 2);
-        s.Disc(6.5, y1 + 0.25, h + 71, 4, (_, _, r) => r > 0.55 ? Pal.Gold : Pal.Glow);
+        s.Post(6.5, y1 + 0.25, h + 53, h + 70, Pal.CultGold, 2);
+        s.Disc(6.5, y1 + 0.25, h + 71, 4, (_, _, r) => r > 0.55 ? Pal.CultGold : Pal.Glow);
 
         Spire(9.0, 6.25, 10.75, 8.5, 6, 86, 46, true);
 
@@ -6127,8 +6314,8 @@ static class PropArt
             }
         }
 
-        panel.Eye(30, 36, 16, 8, Pal.Crimson[4], Pal.Cream[4], Rgb.Of(200, 40, 36), Pal.Black);
-        panel.TextCentred(30, 25, "HE SEES YOU", Pal.Cream[5]);
+        panel.Sigil(30, 36, 16, 8, Pal.Crimson[4], Pal.Cream[4], Rgb.Of(200, 40, 36) with { Tag = 1 }, Pal.Black);
+        panel.TextCentred(30, 25, "WE SEE YOU", Pal.Cream[5]);
     }
 
     public static void Soapbox(Lot lot)
@@ -6138,9 +6325,9 @@ static class PropArt
         // A crate to stand on, and a cardboard placard on a stick wedged behind it.
         s.Post(0.25, 0.25, 0, 20, Pal.Wood[3], 2);
         Face sign = s.Board(0.0, 0.8125, 0.25, 18, 31, Pal.TanBrick[4]);
-        sign.Eye(6, 26, 4, 2, Pal.Blood, Pal.Cream[5], Pal.Red, Pal.Black);
+        sign.Sigil(6, 26, 4, 2, Pal.Crimson[1], Pal.Cream[5], Pal.Crimson[3], Pal.Black);
         sign.Rect(2, 22, 9, 1, Pal.Black);
-        sign.Rect(3, 20, 7, 1, Pal.Blood);
+        sign.Rect(3, 20, 7, 1, Pal.Crimson[2]);
         s.Crate(0.25, 0.375, 0, 0.5, Pal.Wood[4]);
         s.Front(0.875, 0.25, 0.75).Text(2, 6, "!!", Pal.Wood[0]);
     }
@@ -6203,9 +6390,9 @@ static class PropArt
     public static void RitualCircle(Lot lot)
     {
         lot.Outlined = false;
-        Rgb dark = Rgb.Of(104, 22, 28);
-        Rgb red = Rgb.Of(150, 34, 36);
-        Rgb bright = Rgb.Of(184, 52, 46);
+        Rgb dark = Rgb.Of(104, 22, 28) with { Tag = 1 };
+        Rgb red = Rgb.Of(150, 34, 36) with { Tag = 1 };
+        Rgb bright = Rgb.Of(184, 52, 46) with { Tag = 1 };
         Pt[] points = [.. Enumerable.Range(0, 5).Select(n =>
         {
             double a = (n * 2 * Math.PI / 5) + (Math.PI / 4);
@@ -6257,7 +6444,14 @@ static class PropArt
 
         // The eye at the heart, lying flat and drawn as the eye would be seen.
         Pt c = lot.Floor.P(2, 2, 0);
-        Face.EyeOnGround(lot.Floor.Canvas, (int)c.X, (int)c.Y, 9, 4, bright);
+        if (Symbols.Current == "Eye")
+        {
+            Face.EyeOnGround(lot.Floor.Canvas, (int)c.X, (int)c.Y, 9, 4, bright);
+        }
+        else
+        {
+            Symbols.Flat((i, j) => lot.Floor.Canvas.Set((int)c.X + i, (int)c.Y - j, bright));
+        }
         foreach (Pt p in points)
         {
             lot.S.Candle(p.X, p.Y, 0, 5);

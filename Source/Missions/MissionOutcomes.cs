@@ -327,7 +327,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
                 cult.Billboards.Add(site.Id);
                 Sway([.. state.People.Skip(1)], 2);
-                return "The Eye watches the highway.";
+                return "Your sign watches over the highway.";
             case MissionKind.Election:
                 if (!success)
                 {

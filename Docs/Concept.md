@@ -2,6 +2,10 @@
 
 The player manages a secret cult that worships dark gods in a modern small town. The town runs on its own: everyone has a home, a role and a daily routine, and everyone is an adult. The prophet starts with nothing on a park bench and grows into the power that runs the town.
 
+## Identity
+
+The player names the cult and its prophet, a man or a woman, and chooses its symbol and colors. They show on the prophet, the followers' robes, the cult's homes and billboards and the interface, and change nothing about how the game plays.
+
 ## Core loop
 
 1. **Find.** Talk to people to learn how vulnerable they are.

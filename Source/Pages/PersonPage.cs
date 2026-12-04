@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery) : IPersonPage
 {
     private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
@@ -37,10 +37,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
         Person person = session.State.People[attention.Person];
         HBoxContainer header = into.Row(10);
-        header.AddChild(UiExtensions.Picture(shelf.Likeness(person.Look), new Vector2(48, 80)));
+        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(48, 80)));
         VBoxContainer name = header.Column(2);
         name.Heading(person.Name);
-        name.Text(person.IsProphet ? "Voice of the Open Eye" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");
+        name.Text(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");
         name.Text(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes), "Faint");
         if (person.Gone)
         {

@@ -29,17 +29,24 @@ internal interface IGameSession
     /// Starts a new game.
     /// </summary>
     /// <param name="seed">The seed of the town.</param>
-    void New(int seed);
+    /// <param name="identity">The cult the player made, or null for the plain one.</param>
+    void New(int seed, CultIdentity? identity = null);
 
     /// <summary>
     /// Takes up a saved game.
     /// </summary>
     /// <param name="state">The saved state.</param>
     void Restore(GameState state);
+
+    /// <summary>
+    /// Gives the game under way a new name and look for its cult and prophet.
+    /// </summary>
+    /// <param name="identity">What was asked for; it is made fit for use first.</param>
+    void Adopt(CultIdentity identity);
 }
 
 /// <inheritdoc />
-internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder population) : IGameSession
+internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder population, IIdentityCatalog identities) : IGameSession
 {
     private GameState? state;
     private TownMap? town;
@@ -57,7 +64,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     public TownMap Town => town ?? throw new InvalidOperationException("No game is under way.");
 
     /// <inheritdoc />
-    public void New(int seed)
+    public void New(int seed, CultIdentity? identity = null)
     {
         town = planner.Plan(seed);
         state = new GameState { Seed = seed, People = population.Populate(town, seed) };
@@ -66,6 +73,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         state.Prophet.At = park.Id;
         state.Prophet.Goal = park.Id;
         state.Prophet.Activity = Activity.Waiting;
+        Adopt(identity ?? new());
         Started?.Invoke();
     }
 
@@ -74,6 +82,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     {
         town = planner.Plan(state.Seed);
         this.state = state;
+        state.Identity = identities.Settle(state.Identity ?? new());
         // Routes are not saved: anyone on the way sets out again from where they stand.
         foreach (Person person in state.People.Where(person => person.At < 0 && person.Goal >= 0))
         {
@@ -81,5 +90,18 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         }
 
         Started?.Invoke();
+    }
+
+    /// <inheritdoc />
+    public void Adopt(CultIdentity identity)
+    {
+        CultIdentity settled = identities.Settle(identity);
+        State.Identity = settled;
+        State.Prophet.Name = settled.Prophet;
+        State.Prophet.Look = settled.Look(State.Cult);
+        foreach (Fighter fighter in State.Skirmishes.SelectMany(skirmish => skirmish.Fighters).Where(fighter => fighter.Person == State.Prophet.Id))
+        {
+            fighter.Look = State.Prophet.Look;
+        }
     }
 }

@@ -66,7 +66,7 @@ internal interface IDarkArts
     bool Promote(Person person);
 
     /// <summary>
-    /// Gives the prophet the look and skills his home and his depth have earned him.
+    /// Gives the prophet the look and skills their home and their depth have earned them.
     /// </summary>
     void Dress();
 }
@@ -238,9 +238,9 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
     {
         CultState cult = session.State.Cult;
         Person prophet = session.State.Prophet;
-        // The prophet dresses the part as he climbs.
-        prophet.Look = cult.DarkLevel >= 1 ? 18 : cult.SanctumLevel >= 3 ? 17 : 16;
-        // Only what is newly earned is added, so what he has learned by doing is kept.
+        // The prophet dresses the part as they climb.
+        prophet.Look = session.State.Identity.Look(cult);
+        // Only what is newly earned is added, so what they have learned by doing is kept.
         int home = (cult.SanctumLevel / 2) - cult.GrownHome;
         int depth = cult.DarkLevel - cult.GrownDepth;
         prophet.Skills = [prophet.Skills[0] + home + depth, prophet.Skills[1] + home + depth, prophet.Skills[2] + home + depth, prophet.Skills[3] + (depth * 2)];

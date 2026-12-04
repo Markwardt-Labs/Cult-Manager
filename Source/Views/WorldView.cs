@@ -25,6 +25,14 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IShelf Shelf { get; init; }
 
+    /// <summary>Gets the pictures in the cult's colours.</summary>
+    [Inject]
+    public required ILivery Livery { get; init; }
+
+    /// <summary>Gets the choices of colour.</summary>
+    [Inject]
+    public required IIdentityCatalog Identities { get; init; }
+
     /// <summary>Gets the game.</summary>
     [Inject]
     public required IGameSession Session { get; init; }
@@ -109,11 +117,12 @@ internal sealed partial class WorldView : TextureRect
             }
         }
 
-        scenery = new SceneryView(Shelf, Session, Projection, floor, entities);
+        Livery.Dress(Session.State.Identity);
+        scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
-        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities);
+        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, entities);
-        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors);
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities);
         world.AddChild(overlay);
         camera = new Camera2D();
         world.AddChild(camera);
@@ -315,7 +324,8 @@ internal sealed partial class WorldView : TextureRect
 
     private void Pan(float delta)
     {
-        Vector2 direction = new(
+        // Letters typed into a name must not move the camera.
+        Vector2 direction = GetViewport().GuiGetFocusOwner() is LineEdit ? Vector2.Zero : new(
             (Held(Key.D, Key.Right) ? 1 : 0) - (Held(Key.A, Key.Left) ? 1 : 0),
             (Held(Key.S, Key.Down) ? 1 : 0) - (Held(Key.W, Key.Up) ? 1 : 0));
         if (direction != Vector2.Zero)
@@ -332,6 +342,15 @@ internal sealed partial class WorldView : TextureRect
 
     private bool Held(Key first, Key second)
         => Input.IsPhysicalKeyPressed(first) || Input.IsPhysicalKeyPressed(second);
+
+    /// <summary>
+    /// Follows a change of the cult's name or looks made during play.
+    /// </summary>
+    public void Restyle()
+    {
+        Livery.Dress(Session.State.Identity);
+        scenery.Restyle();
+    }
 
     private void Look(int person, Vector2 position)
     {

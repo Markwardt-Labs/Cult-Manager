@@ -7,6 +7,7 @@ namespace Markwardt.CultManager;
 internal sealed class SceneryView
 {
     private readonly IShelf shelf;
+    private readonly ILivery livery;
     private readonly IGameSession session;
     private readonly IIsometricProjection projection;
     private readonly Node entities;
@@ -25,17 +26,19 @@ internal sealed class SceneryView
     /// <param name="projection">The projection.</param>
     /// <param name="floor">The layer for flat things.</param>
     /// <param name="entities">The y-sorted layer.</param>
-    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities)
+    /// <param name="livery">The pictures in the cult's colours.</param>
+    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities, ILivery livery)
     {
         this.shelf = shelf;
+        this.livery = livery;
         this.session = session;
         this.projection = projection;
         this.entities = entities;
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
         {
-            string key = site.Kind == SiteKind.Headquarters ? TextureKeys.Sanctum(session.State.Cult.SanctumLevel) : TextureKeys.Site(site.Kind);
-            StandingThing thing = Stand(site.Id, shelf.Get<Texture2D>(key), site.Origin, site.Type.Width, site.Type.Depth);
+            Texture2D picture = site.Kind == SiteKind.Headquarters ? livery.Sanctum(session.State.Cult.SanctumLevel) : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind));
+            StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
             if (site.Kind == SiteKind.Headquarters)
             {
                 sanctum = thing;
@@ -46,7 +49,7 @@ internal sealed class SceneryView
         Texture2D glow = Glow();
         foreach (Prop prop in session.Town.Props)
         {
-            Texture2D texture = shelf.Get<Texture2D>(TextureKeys.Prop(prop.Kind));
+            Texture2D texture = livery.Prop(prop.Kind);
             Vector2 anchor = projection.FootprintAnchor(prop.Cell, prop.Kind.Width, prop.Kind.Depth);
             if (prop.Kind == PropKind.RitualCircle)
             {
@@ -91,13 +94,24 @@ internal sealed class SceneryView
         if (session.State.Cult.SanctumLevel != sanctumLevel)
         {
             sanctumLevel = session.State.Cult.SanctumLevel;
-            Redress(sanctum, shelf.Get<Texture2D>(TextureKeys.Sanctum(sanctumLevel)));
+            Redress(sanctum, livery.Sanctum(sanctumLevel));
         }
 
         foreach (int site in session.State.Cult.Billboards.Where(billboards.ContainsKey).ToList())
         {
-            Redress(billboards[site], shelf.Get<Texture2D>(TextureKeys.Prop(PropKind.BillboardCult)));
+            Redress(billboards[site], livery.Prop(PropKind.BillboardCult));
             billboards.Remove(site);
+        }
+    }
+
+    /// <summary>
+    /// Takes up a new symbol: the cult's buildings are other pictures then, in the same places.
+    /// </summary>
+    public void Restyle()
+    {
+        foreach (StandingThing thing in things.Where(thing => thing.Strips.Count > 0 && thing.Strips[0].Texture is ImageTexture))
+        {
+            thing.Pixels = thing.Strips[0].Texture.GetImage();
         }
     }
 

@@ -13,6 +13,9 @@ internal static class TextureKeys
     internal const string Marker = nameof(Marker);
     internal const string Icons = nameof(Icons);
     internal const string MenuBackdrop = nameof(MenuBackdrop);
+    internal const string Banners = nameof(Banners);
+    internal const string Symbols = nameof(Symbols);
+    internal const string Lot = nameof(Lot);
 
     /// <summary>
     /// Gets the name of a building's picture.
@@ -23,12 +26,13 @@ internal static class TextureKeys
         => $"Site.{kind}";
 
     /// <summary>
-    /// Gets the name of the picture of the cult's own lot at a rung of the prophet's homes.
+    /// Gets the name of a picture that bears one of the cult's symbols.
     /// </summary>
-    /// <param name="level">The rung; below 3 the lot still stands empty.</param>
+    /// <param name="symbol">The symbol.</param>
+    /// <param name="name">The picture's file name.</param>
     /// <returns>The key.</returns>
-    internal static string Sanctum(int level)
-        => $"Sanctum.{Math.Clamp(level, 2, 6)}";
+    internal static string Cult(CultSymbol symbol, string name)
+        => $"Cult.{symbol}.{name}";
 
     /// <summary>
     /// Gets the name of a prop's picture.

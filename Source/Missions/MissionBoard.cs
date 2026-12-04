@@ -315,7 +315,7 @@ internal sealed class MissionBoard : IMissionBoard
     {
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
-        // Errands go to followers, leaving the prophet free to win people; winning people goes to him first.
+        // Errands go to followers, leaving the prophet free to win people; winning people goes to them first.
         bool errand = definition.Group != MissionGroup.Recruiting;
         return state.People
             .Where(flock.Free)
@@ -794,7 +794,7 @@ internal sealed class MissionBoard : IMissionBoard
             person.Mission = 0;
             person.Activity = Activity.Waiting;
             Robe(person, false);
-            // Townsfolk pick their day back up; the prophet stays where he was left.
+            // Townsfolk pick their day back up; the prophet stays where they were left.
             if (!person.IsProphet)
             {
                 person.Goal = person.At >= 0 && !person.IsMoving ? person.At : -1;

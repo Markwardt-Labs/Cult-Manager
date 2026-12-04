@@ -54,6 +54,9 @@ internal sealed partial class Hud : CanvasLayer
     private double sinceRefresh;
     private bool patronAsked;
     private bool stageHidden;
+    private IdentityPanel? editor;
+    private Button cultButton = null!;
+    private AtlasTexture prophetFace = null!;
 
     /// <summary>Gets or sets the world under the interface.</summary>
     [Export]
@@ -62,6 +65,14 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the assets.</summary>
     [Inject]
     public required IShelf Shelf { get; init; }
+
+    /// <summary>Gets the pictures in the cult's colours.</summary>
+    [Inject]
+    public required ILivery Livery { get; init; }
+
+    /// <summary>Gets the choices of identity.</summary>
+    [Inject]
+    public required IIdentityCatalog Identities { get; init; }
 
     /// <summary>Gets the theme.</summary>
     [Inject]
@@ -199,6 +210,8 @@ internal sealed partial class Hud : CanvasLayer
             pages[page.Kind] = page;
         }
 
+        Livery.Dress(Session.State.Identity);
+        Themes.Tint(Session.State.Identity);
         root = new Control { Theme = Themes.Build(), MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.Linear };
         AddChild(root);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -256,7 +269,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key || dialogs.Open)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key || dialogs.Open || editor is not null)
         {
             return;
         }
@@ -317,6 +330,11 @@ internal sealed partial class Hud : CanvasLayer
         root.AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         HBoxContainer row = bar.Row(10);
+        // A fixed width, so that a long name cannot push the rest of the bar off the screen.
+        cultButton = new Button { FocusMode = Control.FocusModeEnum.None, Icon = Livery.Symbol(Session.State.Identity.Symbol), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(200, 30), TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        cultButton.AddThemeConstantOverride("icon_max_width", 24);
+        cultButton.Pressed += Customize;
+        row.AddChild(cultButton);
         (Icon Icon, string Tip)[] shownStats =
         [
             (Icon.Money, "Money"), (Icon.Followers, "Followers and the room your home has"), (Icon.Supplies, "Supplies"), (Icon.Pamphlets, "Pamphlets"),
@@ -404,7 +422,12 @@ internal sealed partial class Hud : CanvasLayer
             tabs[page] = IconButton(row, icon, tip, () => Open(target), 36);
         }
 
-        IconButton(row, Icon.Prophet, "Find the prophet (C)", () => Attention.Watch(0), 36);
+        prophetFace = Livery.Likeness(Session.State.Prophet.Look);
+        Button find = IconButton(row, Icon.Check, "Find the prophet (C)", () => Attention.Watch(0), 36);
+        find.Icon = prophetFace;
+        find.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        // Only the head and shoulders are worth showing at this size.
+        prophetFace.Region = prophetFace.Region with { Size = new Vector2(12, 12) };
     }
 
     private void BuildNotices()
@@ -459,6 +482,10 @@ internal sealed partial class Hud : CanvasLayer
         Stat(Icon.Heat, $"{(int)cult.Heat}", Unlocks.Has(Feature.Heat));
         stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= 75 ? Palette.Bad : cult.Heat >= 50 ? Palette.Gold : Palette.Bone);
         Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
+        cultButton.Text = state.Identity.Name;
+        cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
+        ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
+        prophetFace.Region = prophetFace.Region with { Position = new Vector2(0, ((state.Prophet.Look * 4) + (int)Facing.SouthEast) * 20) };
         speedRow.Visible = Unlocks.Has(Feature.Speed);
         time.Text = $"Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60 / 10 * 10:00}";
         ((AtlasTexture)sky.Texture).Region = new Rect2((int)(state.IsNight ? Icon.Moon : Icon.Sun) * 32, 0, 32, 32);
@@ -544,7 +571,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             bool met = objective.Met(state);
             HBoxContainer row = stagePanel.Row();
-            row.AddChild(UiExtensions.Picture(Shelf.Icon(met ? Icon.Check : Icon.Sigil), new Vector2(18, 18)));
+            row.AddChild(UiExtensions.Picture(met ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
             string amount = objective.Target > 1 ? $"  {Math.Min(objective.Value(state), objective.Target)}/{objective.Target}" : string.Empty;
             row.Text(objective.Text + amount).AddThemeColorOverride("font_color", met ? Palette.Good : Palette.Bone);
         }
@@ -738,7 +765,7 @@ internal sealed partial class Hud : CanvasLayer
     }
 
     private void Tell(Stage stage)
-        => dialogs.Ask($"{stage.Number}. {stage.Title}", $"{stage.Story}\n\n{stage.Advice}");
+        => dialogs.Ask($"{stage.Number}. {stage.Title}", Session.State.Identity.Speak($"{stage.Story}\n\n{stage.Advice}"));
 
     private void Advanced(Stage stage)
     {
@@ -761,7 +788,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         string learned = news.Count > 0 ? "\n\nNew:\n" + string.Join('\n', news) : string.Empty;
-        dialogs.Ask($"{stage.Number}. {stage.Title}", $"{stage.Story}\n\n{stage.Advice}{learned}");
+        dialogs.Ask($"{stage.Number}. {stage.Title}", Session.State.Identity.Speak($"{stage.Story}\n\n{stage.Advice}") + learned);
     }
 
     private string News(Feature feature)
@@ -792,7 +819,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("The Many-Eyed: stealth, and heat that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard the name.\n\nThe city will be the next chapter.",
+        => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.",
             new Choice("Stay a while in your town", () => { }),
             new Choice("Return to the main menu", Leave));
 
@@ -823,6 +850,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("Resume", () => { }),
             new Choice("Save game", async () => await Save()),
             new Choice("How to play", HowTo),
+            new Choice("Name and looks of the cult", Customize),
             new Choice(Sound.Muted ? "Turn sound on" : "Turn sound off", () => Sound.Muted = !Sound.Muted),
             new Choice("Save and return to main menu", async () =>
             {
@@ -839,6 +867,35 @@ internal sealed partial class Hud : CanvasLayer
                     GetTree().Quit();
                 }
             }));
+
+    // Time stands still while the cult is being changed.
+    private void Customize()
+    {
+        if (editor is not null || dialogs.Open)
+        {
+            return;
+        }
+
+        Simulation.Hold();
+        editor = new IdentityPanel(Livery, Themes, Identities, Session.State.Identity, "Your Cult", "Done", Adopt, () =>
+        {
+            editor = null;
+            Simulation.Release();
+        });
+        root.AddChild(editor);
+    }
+
+    private void Adopt(CultIdentity identity)
+    {
+        Session.Adopt(identity);
+        GetNode<WorldView>(World).Restyle();
+        // Names are written into the panels, so each is built afresh.
+        sideSignature = string.Empty;
+        stageSignature = string.Empty;
+        actionSignature = string.Empty;
+        missionSignature = string.Empty;
+        Refresh();
+    }
 
     private async Task<bool> Save()
     {

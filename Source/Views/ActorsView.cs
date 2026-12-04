@@ -4,7 +4,7 @@ namespace Markwardt.CultManager;
 /// Draws everybody who is out of doors.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities)
+internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private double time;
@@ -79,7 +79,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
 
     private Sprite2D Make(Person person)
     {
-        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.People), RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
+        Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
         if (person.IsProphet)
         {
             sprite.AddChild(new Sprite2D { Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) });

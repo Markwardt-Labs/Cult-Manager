@@ -40,7 +40,7 @@ internal sealed class Crowds(IGameSession session) : ICrowds
             return false;
         }
 
-        // The player must always be able to find the prophet, so he waits at the door instead of going in.
+        // The player must always be able to find the prophet, so they wait at the door instead of going in.
         return person.IsProphet || person.At < 0 || person.IsMoving || person.Activity == Activity.Patrolling || session.Town.Sites[person.At].Type.Outdoor;
     }
 

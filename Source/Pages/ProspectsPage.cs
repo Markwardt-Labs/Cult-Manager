@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, IShelf shelf) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery) : IProspectsPage
 {
     private readonly MissionKind[] steps = [MissionKind.Ritual, MissionKind.GiftMeal, MissionKind.GiftCoffee, MissionKind.Chat];
     private readonly int shown = 25;
@@ -34,7 +34,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         {
             VBoxContainer card = into.Card();
             HBoxContainer row = card.Row(8);
-            row.AddChild(UiExtensions.Picture(shelf.Likeness(person.Look), new Vector2(24, 40)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(24, 40)));
             VBoxContainer words = row.Column(0);
             words.Text(person.Name);
             words.Text($"{person.Title}. {person.Mind}.", "Faint");
