@@ -6,7 +6,7 @@ Any building can be looked into. Open ground cannot, nor can the cult's own lot 
 
 Nothing indoors changes the game. The town already knows who is at which building; the interior places and walks them so that it can be seen. Positions inside are not saved.
 
-Somebody is inside a building once they have arrived, and out of it as soon as they set off, patrol its door or fight outside it. Prisoners are in the police station. The prophet stays drawn at the door in the town, so they can always be found, and is also inside.
+Somebody is inside a building once they have arrived, and out of it as soon as they set off, patrol its door, work or answer the door outside it, or fight outside it. Prisoners are in the police station. The prophet stays drawn at the door in the town, so they can always be found, and is also inside.
 
 ## The viewpoint
 
@@ -23,4 +23,4 @@ Each kind of building has one hand-placed layout, the same every time, so nothin
 
 ## Places and walking
 
-A layout lists spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a room is opened is already settled. Later comers walk from the door, and goers walk out, around the furniture. Walking stops with time and is at most three times as fast, however fast time runs.
+A layout lists spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a room is opened is already settled. Later comers walk from the door, and goers walk out, around the furniture. Whoever has come to talk to somebody or hold a rite goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.

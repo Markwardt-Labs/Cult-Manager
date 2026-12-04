@@ -28,4 +28,7 @@ internal enum Bubble
 
     /// <summary>Angry.</summary>
     Anger,
+
+    /// <summary>Saying something.</summary>
+    Speech,
 }

@@ -15,7 +15,7 @@ Rites bring the prospect to wherever the cult lives and keep them there. They ar
 
 ## Gradual results
 
-Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
+Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one, and money taken by hand until somebody hands it over, which is lost if the duty stops first.
 
 ## Pausing and ending
 

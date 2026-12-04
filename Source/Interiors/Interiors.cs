@@ -58,7 +58,7 @@ internal sealed class Interiors(IGameSession session, IBattlefield battlefield) 
             return person.At;
         }
 
-        bool outside = person.IsMoving || person.Activity == Activity.Patrolling || battlefield.Current?.Fighters.Any(fighter => fighter.Person == person.Id) == true;
+        bool outside = person.IsMoving || person.Outside || person.Activity == Activity.Patrolling || battlefield.Current?.Fighters.Any(fighter => fighter.Person == person.Id) == true;
         return outside ? -1 : person.At;
     }
 

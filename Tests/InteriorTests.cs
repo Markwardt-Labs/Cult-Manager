@@ -70,7 +70,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         viewpoint.Inside.ShouldBe(diner.Id);
         viewpoint.Arriving.ShouldBe(prophet.Id);
 
-        prophet.Path.Enqueue(diner.Entrance);
+        prophet.Path.Enqueue(diner.Entrance.Center);
         viewpoint.Update();
         viewpoint.Inside.ShouldBe(-1);
         viewpoint.Following.ShouldBe(prophet.Id);
@@ -136,6 +136,31 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         guest.Leaving.ShouldBeTrue();
         stage.Update([cook], 60);
         stage.Actors.Single().Person.ShouldBe(cook.Id);
+    }
+
+    [Test]
+    public void WhoeverComesToTalkStandsBeforeTheOtherAndTheyFaceEachOther()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.House1), 0);
+        Person host = rig.State.People[1];
+        Person caller = rig.State.People[0];
+        host.Activity = Activity.Sleeping;
+        caller.Activity = Activity.Mission;
+        caller.Doing = DutyKind.Befriend;
+        (caller.Partner, host.Partner) = (host.Id, caller.Id);
+
+        stage.Open(room);
+        stage.Update([host, caller], 0);
+        stage.Update([host, caller], 60);
+
+        RoomActor there = stage.Actors.Single(actor => actor.Person == host.Id);
+        RoomActor come = stage.Actors.Single(actor => actor.Person == caller.Id);
+        // Nobody is left lying in bed while somebody speaks to them.
+        there.Spot!.Use.ShouldNotBe(SpotUse.Bed);
+        come.Position.DistanceTo(there.Position).ShouldBeLessThan(1.1f);
+        come.Facing.ShouldBe((there.Position - come.Position).ToFacing());
+        there.Facing.ShouldBe((come.Position - there.Position).ToFacing());
     }
 
     [Test]

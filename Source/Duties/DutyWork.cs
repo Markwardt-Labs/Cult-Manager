@@ -13,7 +13,7 @@ internal interface IDutyWork
 }
 
 /// <inheritdoc />
-internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice) : IDutyWork
+internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IEncounters encounters, IFormations formations, IInteriors interiors) : IDutyWork
 {
     private readonly double step = 5;
     private readonly double meeting = 20;
@@ -85,18 +85,26 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         person.Labor.Site = site.Id;
-        if (person.Goal != site.Id)
+        Place post = posts.Of(person, duty, site);
+        // Out of doors they keep to the very spot, which somebody who was already there must still walk to.
+        bool shown = duty.Outside || site.Type.Outdoor;
+        if (person.Goal != site.Id || (shown && !person.IsMoving && person.At == site.Id && person.Position.DistanceTo(post.Position) > 0.2f))
         {
-            life.Send(person, site.Id, Activity.Mission);
-            return;
+            life.Send(person, site.Id, post, Activity.Mission);
         }
 
+        person.Outside = duty.Outside && !site.Type.Outdoor;
         if (person.IsMoving || person.At != site.Id)
         {
             return;
         }
 
         person.Activity = Activity.Mission;
+        if (shown)
+        {
+            person.Facing = post.Facing;
+        }
+
         if (duty.Crowded && Listeners(duty, site) == 0)
         {
             person.Labor.Idle = nobody;
@@ -110,6 +118,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         person.Labor.Idle = null;
+        person.Pose = duty.Pose;
         Chatter(person, minutes);
         foreach (double hours in Steps(person, minutes))
         {
@@ -261,20 +270,19 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
-        bool near = (subject.At >= 0 && person.At == subject.At && !person.IsMoving) || person.Position.DistanceTo(subject.Position) <= beside;
-        // Somebody who has wandered well away from where they are headed is headed for afresh.
-        if (!near && (!person.IsMoving || person.Path.Last().Center.DistanceTo(subject.Position) > 3f))
+        if (!encounters.Face(person, subject))
         {
             Approach(person, subject);
+            return;
         }
 
-        if (!near || rules.Obstacle(person) is not null)
+        if (rules.Obstacle(person) is not null)
         {
             return;
         }
 
         person.Activity = Activity.Mission;
-        Chatter(person, minutes);
+        Converse(person, subject, minutes);
         foreach (double hours in Steps(person, minutes))
         {
             if (!Pay(person, rules.Uses(DutyKind.Befriend, person.Approach), hours))
@@ -419,14 +427,16 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         subject.Attending = true;
         int home = session.Town.Base(session.State.Cult.SanctumLevel).Id;
-        if (person.Goal != home)
-        {
-            life.Send(person, home, Activity.Mission);
-        }
-
         if (subject.Goal != home)
         {
             life.Send(subject, home, Activity.Gathering);
+        }
+
+        // Out of doors the one holding the rites stands before them, and goes there once they have arrived.
+        bool open = session.Town.Sites[home].Type.Outdoor;
+        if (person.Goal != home)
+        {
+            life.Send(person, home, Activity.Mission);
         }
 
         if (person.IsMoving || subject.IsMoving || person.At != home || subject.At != home)
@@ -434,7 +444,23 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
+        if (open)
+        {
+            Vector2 before = formations.Claim(subject.Position + Facing.SouthWest.Step, [subject.Position]);
+            if (person.Position.DistanceTo(before) > 0.2f)
+            {
+                life.Send(person, home, new Place(before, (subject.Position - before).ToFacing()), Activity.Mission);
+                return;
+            }
+
+            person.Facing = (subject.Position - person.Position).ToFacing();
+            subject.Facing = (person.Position - subject.Position).ToFacing();
+        }
+
         person.Activity = Activity.Mission;
+        (person.Partner, subject.Partner) = (subject.Id, person.Id);
+        person.Pose = Pose.Cheer;
+        subject.Pose = Pose.Pray;
         Chatter(person, minutes);
         foreach (double hours in Steps(person, minutes))
         {
@@ -478,15 +504,19 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         signals.Complete();
     }
 
+    // Heads for somebody, and afresh once they have wandered well away from where they were headed for.
     private void Approach(Person person, Person subject)
     {
-        if (subject.At >= 0 && !subject.IsMoving && !session.Town.Sites[subject.At].Type.Outdoor)
+        if (subject.At >= 0 && !subject.IsMoving && !subject.Outside && !session.Town.Sites[subject.At].Type.Outdoor)
         {
-            life.Send(person, subject.At, Activity.Mission);
+            if (person.Goal != subject.At)
+            {
+                life.Send(person, subject.At, Activity.Mission);
+            }
         }
-        else
+        else if (person.Position.DistanceTo(subject.Position) > beside && (!person.IsMoving || person.Path.Last().DistanceTo(subject.Position) > 3f))
         {
-            life.Send(person, GridCell.At(subject.Position), Activity.Mission);
+            life.Send(person, subject.Position, Activity.Mission);
         }
     }
 
@@ -537,6 +567,20 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         double held = person.Labor.Gathered.GetValueOrDefault(good) + amount;
         int whole = (int)Math.Floor(held + 0.0001);
         person.Labor.Gathered[good] = held - whole;
+        // Money given in the street comes in only when somebody walks up and hands it over.
+        if (good == Goods.Money && catalog.Get(person.Doing!.Value).ByHand && crowds.Visible(person))
+        {
+            person.Labor.Pledged += Math.Max(0, whole);
+            return;
+        }
+
+        if (good == Goods.Money)
+        {
+            // Out of sight, there is nobody to wait for.
+            whole += person.Labor.Pledged;
+            person.Labor.Pledged = 0;
+        }
+
         if (whole <= 0)
         {
             return;
@@ -622,20 +666,43 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
     }
 
+    // The two take turns, and the one spoken to shows how they are taking it.
+    private void Converse(Person person, Person subject, double minutes)
+    {
+        if (!dice.Chance(minutes / 6))
+        {
+            return;
+        }
+
+        bool speaking = (int)(person.Labor.Worked / step) % 2 == 0;
+        Person shown = speaking ? person : subject;
+        if (!crowds.Visible(shown) && interiors.Containing(shown) < 0)
+        {
+            return;
+        }
+
+        Bubble bubble = speaking ? (person.Approach == CultManager.Approach.Talk ? Bubble.Speech : Bubble.Heart)
+            : subject.Confidence >= recruiting.Trust ? Bubble.Heart
+            : !subject.Known ? Bubble.Question
+            : subject.Susceptibility < 0.7 ? Bubble.Anger
+            : Bubble.Speech;
+        signals.Show(shown, bubble);
+    }
+
     // Now and then somebody at work shows what they are about.
     private void Chatter(Person person, double minutes)
     {
-        if (!dice.Chance(minutes / 15) || !crowds.Visible(person))
+        // Where others come up to them, the bubbles are those of whoever comes, or of the talk itself.
+        if (person.Doing is DutyKind.Beg or DutyKind.BakeSale or DutyKind.Pamphlets or DutyKind.DoorKnocking or DutyKind.Befriend
+            || !dice.Chance(minutes / 15) || !crowds.Visible(person))
         {
             return;
         }
 
         signals.Show(person, person.Doing switch
         {
-            DutyKind.Pamphlets => Bubble.Pamphlet,
-            DutyKind.Beg or DutyKind.BakeSale or DutyKind.OddJobs => Bubble.Money,
+            DutyKind.OddJobs => Bubble.Money,
             DutyKind.Sermon => Bubble.Exclaim,
-            DutyKind.Befriend => person.Approach == CultManager.Approach.Talk ? Bubble.Question : Bubble.Heart,
             _ => Bubble.Eye,
         });
     }

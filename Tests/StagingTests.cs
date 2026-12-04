@@ -1,0 +1,253 @@
+namespace Markwardt.CultManager;
+
+internal sealed class StagingTests(Node testScene) : TestClass(testScene)
+{
+    private GameRig rig = null!;
+    private IDuties duties = null!;
+
+    [Setup]
+    public void Setup()
+    {
+        // Nine in the morning, in a downtown apartment, with nothing happening by chance.
+        rig = new GameRig();
+        duties = rig.Get<IDuties>();
+        rig.Cult.Stage = 26;
+        rig.Cult.SanctumLevel = 2;
+        rig.Cult.Money = 500;
+        rig.Cult.Supplies = 100;
+        rig.State.Minutes = 9 * 60;
+        rig.State.NextHappening = 1e12;
+    }
+
+    [Test]
+    public void BeggedMoneyIsHandedOverBySomebodyWhoWalksUp()
+    {
+        Person prophet = rig.State.Prophet;
+        Site square = rig.Session.Town.First(SiteKind.TownSquare);
+        duties.Assign(prophet, DutyKind.Beg, post: square.Id);
+        IEncounters encounters = rig.Get<IEncounters>();
+        int paid = 0;
+        int money = rig.Cult.Money;
+
+        Tick(900, () =>
+        {
+            if (rig.Cult.Money > money)
+            {
+                paid++;
+            }
+
+            money = rig.Cult.Money;
+            foreach (Visit visit in encounters.Visits.Where(visit => visit.Arrived && visit.Visitor.Partner == prophet.Id))
+            {
+                visit.Visitor.Position.DistanceTo(prophet.Position).ShouldBeLessThan(1.6f);
+                visit.Visitor.Facing.ShouldBe((prophet.Position - visit.Visitor.Position).ToFacing());
+                prophet.Facing.ShouldBe((visit.Visitor.Position - prophet.Position).ToFacing());
+                prophet.Pose.ShouldBe(Pose.Offer);
+            }
+
+            return paid >= 2;
+        });
+
+        paid.ShouldBeGreaterThanOrEqualTo(2);
+    }
+
+    [Test]
+    public void NoMoneyComesInUntilItIsHandedOver()
+    {
+        Person prophet = rig.State.Prophet;
+        Site square = rig.Session.Town.First(SiteKind.TownSquare);
+        prophet.Position = rig.Get<ISpots>().Grounds(square);
+        prophet.At = square.Id;
+        prophet.Goal = square.Id;
+        duties.Assign(prophet, DutyKind.Beg, post: square.Id);
+        IDutyWork work = rig.Get<IDutyWork>();
+        work.Update(1);
+        prophet.Position = new Vector2(prophet.Labor.PostX, prophet.Labor.PostY);
+        prophet.Path.Clear();
+        prophet.At = square.Id;
+        rig.Cult.Money = 0;
+
+        work.Update(60);
+
+        rig.Cult.Money.ShouldBe(0);
+        prophet.Labor.Pledged.ShouldBeGreaterThan(0);
+    }
+
+    [Test]
+    public void WorkDoneOutsideABuildingKeepsThemOutOfDoors()
+    {
+        Person follower = Follower();
+        Site market = rig.Session.Town.First(SiteKind.Supermarket);
+        duties.Assign(follower, DutyKind.Beg, post: market.Id);
+
+        Tick(600, () => follower.At == market.Id && !follower.IsMoving && follower.Pose == Pose.Offer);
+
+        rig.Get<ICrowds>().Visible(follower).ShouldBeTrue();
+        rig.Get<IInteriors>().Containing(follower).ShouldBe(-1);
+        follower.Position.Y.ShouldBeGreaterThanOrEqualTo(market.Entrance.Y + 0.5f);
+    }
+
+    [Test]
+    public void TalkStopsSomebodyOnTheirWayAndTheTwoStandFaceToFace()
+    {
+        Person prophet = rig.State.Prophet;
+        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
+        drifter.Known = true;
+        Site park = rig.Session.Town.Base(0);
+        prophet.Position = park.Entrance.Center;
+        drifter.Position = park.Entrance.Center + new Vector2(2, 0);
+        drifter.At = -1;
+        drifter.Goal = park.Id;
+        drifter.Path = new Queue<Vector2>([park.Entrance.Center + new Vector2(8, 0)]);
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id);
+
+        Tick(200, () => prophet.Pose == Pose.Talk);
+
+        prophet.Pose.ShouldBe(Pose.Talk);
+        drifter.Pose.ShouldBe(Pose.Talk);
+        drifter.Halted.ShouldBeTrue();
+        prophet.Partner.ShouldBe(drifter.Id);
+        prophet.Position.DistanceTo(drifter.Position).ShouldBe(1f, 0.2f);
+        prophet.Facing.ShouldBe((drifter.Position - prophet.Position).ToFacing());
+        drifter.Facing.ShouldBe((prophet.Position - drifter.Position).ToFacing());
+
+        duties.Stop(prophet);
+        Tick(3, () => false);
+
+        drifter.Halted.ShouldBeFalse();
+    }
+
+    [Test]
+    public void ATeamBoundForSomewhereFarGoesTogetherAndWorksInALine()
+    {
+        rig.State.Minutes = 23 * 60;
+        rig.State.Prophet.Position = rig.Session.Town.First(SiteKind.Park).Entrance.Center;
+        Person[] hands = [Follower(), Follower(), Follower()];
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        IMarches marches = rig.Get<IMarches>();
+        Site warehouse = rig.Session.Town.First(SiteKind.Warehouse);
+        List<Person> team = [rig.State.Prophet, .. hands];
+        board.Launch(MissionKind.Smuggling, warehouse.Id, [.. team.Select(person => person.Id)]).ShouldBeNull();
+        Mission mission = rig.State.Missions[0];
+        int marched = 0;
+        float widest = 0;
+
+        Tick(1200, () =>
+        {
+            if (marches.Underway(mission.Id))
+            {
+                marched++;
+                widest = Math.Max(widest, team.Where(person => person.Led).Max(person => person.Position.DistanceTo(rig.State.Prophet.Position)));
+            }
+
+            return mission.Phase == MissionPhase.Working && team.All(person => person.Pose == Pose.Work);
+        });
+
+        marched.ShouldBeGreaterThan(5);
+        widest.ShouldBeLessThan(3f);
+        team.ShouldAllBe(person => person.Facing == Facing.NorthEast && person.Outside);
+        Apart(team);
+    }
+
+    [Test]
+    public void AVigilInTheParkIsARingFacingItsMiddle()
+    {
+        rig.Cult.SanctumLevel = 0;
+        rig.State.Minutes = 19 * 60;
+        IRecruiting recruiting = rig.Get<IRecruiting>();
+        List<Person> trusting = [.. rig.State.People.Where(person => !person.IsProphet && recruiting.Reluctance(person) is null).Take(4)];
+        foreach (Person person in trusting)
+        {
+            (person.Known, person.Confidence, person.Activity) = (true, 90, Activity.Waiting);
+        }
+
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        Site park = rig.Session.Town.Base(0);
+        board.Launch(MissionKind.Vigil, park.Id, [0]).ShouldBeNull();
+        Mission vigil = rig.State.Missions[0];
+        List<Person> all = [rig.State.Prophet, .. vigil.Guests.Select(id => rig.State.People[id])];
+
+        Tick(1200, () => vigil.Phase == MissionPhase.Working && all.All(person => person.Pose != Pose.None));
+
+        all.Count.ShouldBeGreaterThan(3);
+        Vector2 middle = rig.Get<ISpots>().Grounds(park);
+        all.ShouldAllBe(person => person.Facing == (middle - person.Position).ToFacing() && person.Position.DistanceTo(middle) < 3);
+        rig.State.Prophet.Pose.ShouldBe(Pose.Cheer);
+        all.Skip(1).ShouldAllBe(person => person.Pose == Pose.Pray);
+        Apart(all);
+    }
+
+    [Test]
+    public void ARallyCrowdStandsInRowsFacingTheSpeaker()
+    {
+        List<Person> team = [rig.State.Prophet, .. Enumerable.Range(0, 4).Select(_ => Follower())];
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        Site square = rig.Session.Town.First(SiteKind.TownSquare);
+        // The town is up and about, not all still in bed.
+        Tick(1, () => true);
+        board.Launch(MissionKind.Rally, square.Id, [.. team.Select(person => person.Id)]).ShouldBeNull();
+        Mission rally = rig.State.Missions[0];
+
+        IReadOnlyDictionary<int, Station> parts = rig.Get<IMissionStaging>().Arrange(rally);
+
+        Vector2 speaker = parts[0].Place.Position;
+        rally.Guests.Count.ShouldBeGreaterThan(10);
+        rally.Guests.ShouldAllBe(id => parts[id].Place.Position.X > speaker.X + 1 && parts[id].Place.Facing == (speaker - parts[id].Place.Position).ToFacing());
+        parts.Values.ShouldAllBe(part => rig.Session.Town.Walkable(GridCell.At(part.Place.Position)));
+        List<Vector2> stood = [.. parts.Values.Select(part => part.Place.Position)];
+        stood.ShouldAllBe(one => stood.Count(other => other.DistanceTo(one) < 0.6f) == 1);
+    }
+
+    [Test]
+    public void AFightBeginsWhereTheTeamHasGathered()
+    {
+        List<Person> team = [rig.State.Prophet, Follower(), Follower()];
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        Site park = board.Targets(MissionKind.Ambush)[0];
+        board.Launch(MissionKind.Ambush, park.Id, [.. team.Select(person => person.Id)]).ShouldBeNull();
+        Mission ambush = rig.State.Missions[0];
+        IReadOnlyDictionary<int, Station> parts = rig.Get<IMissionStaging>().Arrange(ambush);
+        float furthest = 0;
+
+        Tick(1200, () =>
+        {
+            if (ambush.Phase != MissionPhase.Fighting)
+            {
+                // Kept up to date until the moment before the fight takes them over.
+                furthest = team.Max(person => person.Position.DistanceTo(parts[person.Id].Place.Position));
+                return false;
+            }
+
+            return true;
+        });
+
+        ambush.Phase.ShouldBe(MissionPhase.Fighting);
+        furthest.ShouldBeLessThan(2.5f);
+    }
+
+    private void Apart(IReadOnlyList<Person> people)
+        => people.ShouldAllBe(one => people.Count(other => other.Position.DistanceTo(one.Position) < 0.6f) == 1);
+
+    // Ticks the game at a brisk pace, looking after each one, until satisfied.
+    private void Tick(int most, Func<bool> done)
+    {
+        ISimulation simulation = rig.Get<ISimulation>();
+        IGameClock clock = rig.Get<IGameClock>();
+        for (int tick = 0; tick < most; tick++)
+        {
+            clock.Speed = clock.Fast;
+            simulation.Tick(0.1);
+            if (done())
+            {
+                return;
+            }
+        }
+    }
+
+    private Person Follower()
+    {
+        Person person = rig.State.People.First(person => !person.IsFollower && person.Role is Role.Drifter or Role.Student);
+        rig.Get<IFlock>().Join(person);
+        return person;
+    }
+}

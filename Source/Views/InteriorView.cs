@@ -272,9 +272,13 @@ internal sealed class InteriorView
         {
             column = 6;
         }
-        else if (spot?.Use is SpotUse.Work or SpotUse.Circle && person.Activity is Activity.Working or Activity.Mission or Activity.Gathering && (int)((time * 1.6) + person.Id) % 2 == 0)
+        else if (person.Pose != Pose.None && !(seated && person.Pose == Pose.Pray))
         {
-            column = 5;
+            column = person.Pose.Column(time, person.Id, person.Partner);
+        }
+        else if (spot?.Use == SpotUse.Work && person.Activity == Activity.Working)
+        {
+            column = Pose.Work.Column(time, person.Id, null);
         }
 
         Vector2 ground = Screen(actor.Position).Round();

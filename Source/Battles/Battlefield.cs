@@ -21,6 +21,14 @@ internal interface IBattlefield
     Skirmish? Current { get; }
 
     /// <summary>
+    /// Gets where one of the cult's fighters stands when a fight begins.
+    /// </summary>
+    /// <param name="site">Where the fight is.</param>
+    /// <param name="index">Which of them, from 0.</param>
+    /// <returns>The spot, in fractional cells.</returns>
+    Vector2 Line(int site, int index);
+
+    /// <summary>
     /// Starts a fight.
     /// </summary>
     /// <param name="mission">The mission behind it, or 0.</param>
@@ -66,6 +74,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 {
     private readonly float reach = 1.3f;
     private readonly float pace = 2.4f;
+    private readonly float room = 0.8f;
     private readonly double limit = 150;
 
     /// <inheritdoc />
@@ -78,6 +87,10 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
     public Skirmish? Current => session.State.Skirmishes.Count > 0 ? session.State.Skirmishes[0] : null;
 
     /// <inheritdoc />
+    public Vector2 Line(int site, int index)
+        => session.Town.Sites[site].Entrance.Center + new Vector2(((index % 7) - 3) * 1.1f, 6f + (index / 7));
+
+    /// <inheritdoc />
     public void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot)
     {
         Site place = session.Town.Sites[site];
@@ -85,7 +98,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         Skirmish skirmish = new() { Mission = mission, Site = site };
         for (int i = 0; i < members.Count; i++)
         {
-            skirmish.Fighters.Add(Faithful(session.State.People[members[i]], front + new Vector2(((i % 7) - 3) * 1.1f, 6f + (i / 7))));
+            skirmish.Fighters.Add(Faithful(session.State.People[members[i]], Line(site, i)));
         }
 
         // Fear that has done its work is paid for, however soon it is taken off the air.
@@ -126,6 +139,8 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         {
             Act(skirmish, fighter, seconds);
         }
+
+        Spread(skirmish);
 
         bool policeStanding = skirmish.Fighters.Any(fighter => fighter.Police && !fighter.Down);
         bool cultStanding = skirmish.Fighters.Any(fighter => !fighter.Police && !fighter.Down);
@@ -183,6 +198,29 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         Vector2 spot = session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2((float)(dice.Roll() * 4) - 2, 3);
         skirmish.Fighters.Add(new Fighter { Look = 22, Health = 100, MaxHealth = 100, Power = 13, Position = spot, Facing = Facing.NorthEast });
         signals.Show(EffectKind.Summon, spot);
+    }
+
+    // Nobody fights from the same spot as another: those crowding in are eased apart.
+    private void Spread(Skirmish skirmish)
+    {
+        List<Fighter> standing = [.. skirmish.Fighters.Where(fighter => !fighter.Down)];
+        for (int i = 0; i < standing.Count; i++)
+        {
+            for (int j = i + 1; j < standing.Count; j++)
+            {
+                Vector2 between = standing[j].Position - standing[i].Position;
+                float length = between.Length();
+                if (length >= room)
+                {
+                    continue;
+                }
+
+                // Two on the very same spot part along a line of their own.
+                Vector2 push = (length > 0.01f ? between / length : Vector2.FromAngle(j)) * ((room - length) / 2);
+                standing[i].Position -= push;
+                standing[j].Position += push;
+            }
+        }
     }
 
     private Fighter Faithful(Person person, Vector2 position)

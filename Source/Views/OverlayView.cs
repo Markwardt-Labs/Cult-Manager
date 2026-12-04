@@ -181,7 +181,7 @@ internal sealed partial class OverlayView : Node2D
         // Where the prophet is walking to.
         if (state.Prophet.IsMoving)
         {
-            Vector2 goal = projection.ToScreen(state.Prophet.Path.Last().Center).Round();
+            Vector2 goal = projection.ToScreen(state.Prophet.Path.Last()).Round();
             marks.Diamond(goal, 4 + (MathF.Sin((float)time * 5f) > 0 ? 1 : 0), new Color(1f, 0.82f, 0.35f));
         }
 
@@ -246,7 +246,7 @@ internal sealed partial class OverlayView : Node2D
             }
 
             Fighter fighter = now[i];
-            int column = fighter.Down ? 6 : fighter.Advancing ? 1 + ((int)(time * 7) % 4) : fighter.Cooldown > 0.7 ? 5 : 0;
+            int column = fighter.Down ? 6 : fighter.Advancing ? 1 + ((int)(time * 7) % 4) : fighter.Cooldown > 0.7 ? 8 : 0;
             fighters[i].RegionRect = new Rect2(column * 12, ((fighter.Look * 4) + (int)fighter.Facing) * 20, 12, 20);
             fighters[i].Position = projection.ToScreen(fighter.Position).Round();
             fighters[i].Modulate = fighter.Stunned > 0 ? new Color(0.7f, 0.6f, 1f) : Colors.White;

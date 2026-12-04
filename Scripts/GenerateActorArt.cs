@@ -393,7 +393,7 @@ static class PeopleArt
 {
     private const int CellW = 12;
     private const int CellH = 20;
-    private const int Frames = 7;
+    private const int Frames = 11;
     private const int Looks = 44;
 
     private enum Extra
@@ -691,12 +691,14 @@ static class PeopleArt
             return;
         }
 
+        // 7 talks, 8 holds something out, 9 raises both arms and 10 kneels with head bowed.
         bool contact = frame is 1 or 3;
         int bob = contact ? 1 : 0;
         int small = look.Short ? 2 : 0;
-        int top = 1 + bob + small;
-        int torso = 8 + bob + small;
-        int hips = 14 + small;
+        int kneel = frame == 10 ? 3 : 0;
+        int top = 1 + bob + small + kneel + (frame == 10 ? 1 : 0);
+        int torso = 8 + bob + small + kneel;
+        int hips = Math.Min(16, 14 + small + kneel);
         bool robed = look.Extra is Extra.Sash or Extra.Priest or Extra.Cultist;
 
         Rgb shirt = look.Shirt;
@@ -706,7 +708,15 @@ static class PeopleArt
         Rgb legsDim = legs.Darker(0.28);
 
         // Legs and feet.
-        if (!robed)
+        if (!robed && frame == 10)
+        {
+            // Knees on the ground, feet tucked behind.
+            c.Rect(3, hips, 6, CellH - 1 - hips, legs);
+            c.Rect(8, hips, 1, CellH - 1 - hips, legsDim);
+            c.Rect(4, CellH - 1, 6, 1, legs.Darker(0.15));
+            c.Rect(2, CellH - 1, 2, 1, look.Shoes);
+        }
+        else if (!robed)
         {
             Legs(c, look, hips + bob, frame, legs, legsDim);
         }
@@ -740,7 +750,7 @@ static class PeopleArt
         if (look.Extra == Extra.Trench)
         {
             // A ragged coat hanging to the knees.
-            int hem = 16 + bob;
+            int hem = frame == 10 ? CellH - 1 : 16 + bob;
             c.Rect(3, torso, 6, hem - torso, shirt);
             c.Rect(3, torso, 1, hem - torso, shirtLit);
             c.Rect(8, torso, 1, hem - torso, shirtDim);
@@ -763,8 +773,12 @@ static class PeopleArt
         Rgb sleeve = look.Extra == Extra.Vest ? look.Shirt.Darker(0.1) : shirt.Darker(0.14);
         Rgb sleeveFar = shirt.Darker(0.32);
         int swing = frame == 1 ? 1 : frame == 3 ? -1 : 0;
-        Arm(c, 2, torso, swing, sleeve.Lighter(0.06), look.Skin, -1);
-        if (frame != 5)
+        if (frame is not (9 or 10))
+        {
+            Arm(c, 2, torso, swing, sleeve.Lighter(0.06), look.Skin, -1);
+        }
+
+        if (frame is not (5 or 7 or 8 or 9 or 10))
         {
             Arm(c, 9, torso, -swing, sleeveFar, look.Skin.Darker(0.12), 1);
         }
@@ -800,7 +814,12 @@ static class PeopleArt
             }
         }
 
-        if (look.Extra == Extra.Cane)
+        if (frame is 7 or 8 or 9 or 10)
+        {
+            Gesture(c, look, front, frame, torso, sleeve, sleeveFar);
+        }
+
+        if (look.Extra == Extra.Cane && frame is not (9 or 10))
         {
             int hand = torso + 5;
             c.Set(10, hand - 1, look.Skin);
@@ -814,6 +833,60 @@ static class PeopleArt
         if (look.Extra == Extra.Riot)
         {
             Shield(c, front, torso);
+        }
+    }
+
+    private static void Gesture(Cell c, Look look, bool front, int frame, int torso, Rgb sleeve, Rgb sleeveFar)
+    {
+        Rgb skin = look.Skin;
+        Rgb far = skin.Darker(0.12);
+        switch (frame)
+        {
+            case 7:
+                // One hand up beside the chest, the mouth open.
+                c.Rect(9, torso, 1, 3, sleeveFar);
+                c.Set(10, torso + 2, sleeveFar);
+                c.Set(10, torso + 1, sleeveFar);
+                c.Set(10, torso, skin);
+                c.Set(11, torso - 1, far);
+                if (front)
+                {
+                    c.Set(6, torso - 2, Rgb.Of(96, 40, 44));
+                    c.Set(7, torso - 2, Rgb.Of(96, 40, 44));
+                }
+
+                break;
+            case 8:
+                // The near arm held straight out, with the open hand at its end.
+                c.Rect(9, torso, 1, 3, sleeve);
+                c.Set(10, torso + 2, sleeve);
+                c.Set(10, torso + 3, sleeveFar);
+                c.Set(11, torso + 2, skin);
+                c.Set(11, torso + 1, far);
+                break;
+            case 9:
+                foreach ((int x, int hand, Rgb cloth) in new[] { (2, 1, sleeve), (9, 10, sleeveFar) })
+                {
+                    c.Rect(x, torso - 1, 1, 3, cloth);
+                    c.Rect(hand, torso - 4, 1, 3, cloth);
+                    c.Set(hand, torso - 5, skin);
+                    c.Set(hand, torso - 6, far);
+                }
+
+                break;
+            default:
+                // Hands together before the chest.
+                c.Rect(2, torso, 1, 3, sleeve);
+                c.Rect(9, torso, 1, 3, sleeveFar);
+                if (front)
+                {
+                    c.Rect(3, torso + 3, 2, 1, sleeve);
+                    c.Rect(7, torso + 3, 2, 1, sleeveFar);
+                    c.Rect(5, torso + 2, 2, 2, skin);
+                    c.Set(5, torso + 1, far);
+                }
+
+                break;
         }
     }
 
@@ -958,7 +1031,7 @@ static class PeopleArt
             }
 
             c.Rect(3, torso + 6, 6, 1, Crimson);
-            c.Rect(front ? 7 : 4, torso + 7, 1, 3, Crimson.Darker(0.1));
+            c.Rect(front ? 7 : 4, torso + 7, 1, Math.Min(3, CellH - torso - 7), Crimson.Darker(0.1));
         }
     }
 
@@ -2145,15 +2218,16 @@ static class BubbleArt
         ["kkkk...", "..k....", ".k.....", "kkkkbbb", ".....b.", "....bbb"],
         ["...g...", "..gggg.", ".gg....", "..ggg..", "....gg.", ".gggg.."],
         ["..r.r..", "rrr.rrr", ".......", "rrr.rrr", "..r.r..", "......."],
+        [".......", ".......", "kk.kk.k", "kk.kk.k", ".......", "......."],
     ];
 
     public static Canvas Sheet()
     {
-        Canvas sheet = new(8 * 11, 11);
+        Canvas sheet = new(9 * 11, 11);
         Rgb edge = Rgb.Of(58, 44, 44);
         Rgb paper = Rgb.Of(244, 236, 214);
         string[] bubble = ["..eeeeeee..", ".ewwwwwwwe.", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", "ewwwwwwwwwe", ".ewwwwwwwe.", "..eewweee..", "...ewe.....", "....e......"];
-        for (int n = 0; n < 8; n++)
+        for (int n = 0; n < 9; n++)
         {
             for (int y = 0; y < 11; y++)
             {

@@ -8,6 +8,21 @@ internal sealed class Labor
     /// <summary>Gets or sets where the work is being done, or -1 while none is chosen.</summary>
     public int Site { get; set; } = -1;
 
+    /// <summary>Gets or sets the place the spot below was chosen at, or -1 before one is.</summary>
+    public int PostSite { get; set; } = -1;
+
+    /// <summary>Gets or sets the column of the spot they work from.</summary>
+    public float PostX { get; set; }
+
+    /// <summary>Gets or sets the row of the spot they work from.</summary>
+    public float PostY { get; set; }
+
+    /// <summary>Gets or sets the way they face there.</summary>
+    public Facing PostFacing { get; set; }
+
+    /// <summary>Gets or sets the money earned that nobody has yet handed over.</summary>
+    public int Pledged { get; set; }
+
     /// <summary>Gets or sets why there is nothing to be done where they are, or null.</summary>
     public string? Idle { get; set; }
 

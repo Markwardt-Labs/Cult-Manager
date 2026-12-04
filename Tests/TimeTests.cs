@@ -21,7 +21,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         clock.Speed = 1;
         Person walker = rig.State.Prophet;
         Vector2 start = walker.Position;
-        walker.Path = new Queue<GridCell>([GridCell.At(start).Offset(40, 0)]);
+        walker.Path = new Queue<Vector2>([GridCell.At(start).Offset(40, 0).Center]);
 
         rig.Get<ITownLife>().Update(clock.Advance(10));
 
@@ -37,7 +37,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         clock.Speed = clock.Fast;
         Person walker = rig.State.Prophet;
         Vector2 start = walker.Position;
-        walker.Path = new Queue<GridCell>([GridCell.At(start).Offset(40, 0)]);
+        walker.Path = new Queue<Vector2>([GridCell.At(start).Offset(40, 0).Center]);
 
         rig.Get<ITownLife>().Update(clock.Advance(1));
 

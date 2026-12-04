@@ -20,6 +20,9 @@ internal sealed class RoomActor
     /// <summary>Gets or sets what they were doing when the place was chosen.</summary>
     public Activity Activity { get; set; }
 
+    /// <summary>Gets or sets who they have gone to stand before, or null.</summary>
+    public int? Partner { get; set; }
+
     /// <summary>Gets the positions still to walk through.</summary>
     public Queue<Vector2> Path { get; } = new();
 

@@ -8,7 +8,7 @@ A routine is a function of the person, their role and the time, so nothing about
 
 ## Routes
 
-Routes follow a cached A* that prefers sidewalks and crossings over road. They are not saved: after loading, anyone on the way sets out again.
+Routes follow a cached A* that prefers sidewalks and crossings over road, and end on the exact spot meant rather than the middle of its cell. They are not saved: after loading, anyone on the way sets out again.
 
 ## Speed
 
@@ -24,4 +24,4 @@ A `Street` defines its own lanes, two each way on an avenue and one on a lesser 
 
 ## Presence
 
-People indoors are hidden but still counted at their site, which is what door knocking, burglary odds and crowds read.
+People indoors are hidden but still counted at their site, which is what door knocking, burglary odds and crowds read. Somebody at a building but working outside it, or answering its door, is seen in the street.

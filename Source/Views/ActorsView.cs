@@ -1,13 +1,14 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Draws everybody who is out of doors.
+/// Draws everybody who is out of doors, strangers passing through included.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
+internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, IEncounters encounters, Node entities, ILivery livery)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
+    private readonly Dictionary<int, Vector2> asides = [];
     private double time;
 
     /// <summary>
@@ -16,11 +17,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     /// <param name="person">Who.</param>
     /// <returns>The world pixel.</returns>
     public Vector2 Feet(Person person)
-    {
-        // People sharing a spot stand a little apart, each always on the same side.
-        Vector2 aside = person.IsProphet ? Vector2.Zero : new Vector2((person.Id * 7 % 11) - 5, (person.Id * 5 % 7) - 3);
-        return (projection.ToScreen(person.Position) + aside).Round();
-    }
+        => (projection.ToScreen(person.Position) + asides.GetValueOrDefault(person.Id)).Round();
 
     /// <summary>
     /// Finds who is drawn under a world pixel.
@@ -29,7 +26,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     /// <returns>The identifier, or -1.</returns>
     public int Pick(Vector2 point)
         => sprites
-            .Where(pair => pair.Value.Visible && new Rect2(pair.Value.Position - new Vector2(8, 22), new Vector2(16, 25)).HasPoint(point))
+            .Where(pair => pair.Key >= 0 && pair.Value.Visible && new Rect2(pair.Value.Position - new Vector2(8, 22), new Vector2(16, 25)).HasPoint(point))
             .OrderByDescending(pair => pair.Value.Position.Y)
             .Select(pair => pair.Key)
             .FirstOrDefault(-1);
@@ -42,7 +39,15 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     {
         time += seconds;
         HashSet<int> fighting = [.. battlefield.Current?.Fighters.Select(fighter => fighter.Person) ?? []];
-        foreach (Person person in session.State.People)
+        foreach (int gone in sprites.Keys.Where(id => id < 0 && encounters.Passersby.All(passing => passing.Id != id)).ToList())
+        {
+            sprites[gone].QueueFree();
+            sprites.Remove(gone);
+            asides.Remove(gone);
+            strides.Remove(gone);
+        }
+
+        foreach (Person person in session.State.People.Concat(encounters.Passersby))
         {
             bool visible = crowds.Visible(person) && !fighting.Contains(person.Id);
             if (!sprites.TryGetValue(person.Id, out Sprite2D? sprite))
@@ -62,21 +67,23 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
                 continue;
             }
 
+            Aside(person, (float)seconds);
             sprite.Position = Feet(person);
-            int column = 0;
             float walked = Stride(person);
-            if (person.IsMoving)
-            {
-                column = 1 + ((int)(walked * 4.5f) % 4);
-            }
-            else if ((person.Mission != 0 || (person.Doing is not null && person.Activity == Activity.Mission)) && (person.IsFollower || person.IsProphet) && (int)((time * 1.6) + person.Id) % 2 == 0)
-            {
-                column = 5;
-            }
+            int column = person.IsMoving ? 1 + ((int)(walked * 4.5f) % 4) : person.Pose.Column(time, person.Id, person.Partner);
 
             sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)person.Facing) * 20, 12, 20);
             sprite.GetNode<ColorRect>("Pip").Visible = person.IsFollower;
         }
+    }
+
+    // Walkers sharing a way keep a little apart, each always on the same side. Whoever stands, or keeps station
+    // in a column, is drawn exactly where they are.
+    private void Aside(Person person, float seconds)
+    {
+        int id = Math.Abs(person.Id);
+        Vector2 wanted = person.IsProphet || !person.IsMoving || person.Led ? Vector2.Zero : new Vector2((id * 7 % 11) - 5, (id * 5 % 7) - 3);
+        asides[person.Id] = asides.GetValueOrDefault(person.Id).MoveToward(wanted, 14f * seconds);
     }
 
     // The legs follow the ground covered, in whatever direction.

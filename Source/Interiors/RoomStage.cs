@@ -70,6 +70,12 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             Settle(room, person);
         }
 
+        // Whoever has come to somebody goes and stands before them.
+        foreach (Person person in occupants)
+        {
+            Meet(room, person);
+        }
+
         fresh = false;
         foreach (RoomActor actor in actors.Values.ToList())
         {
@@ -78,6 +84,61 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             {
                 actors.Remove(actor.Person);
             }
+        }
+
+        foreach (RoomActor actor in actors.Values.Where(actor => actor.Partner is not null && !actor.Walking))
+        {
+            if (actors.TryGetValue(actor.Partner!.Value, out RoomActor? other) && !other.Walking)
+            {
+                actor.Facing = Toward(actor.Position, other.Position);
+                other.Facing = Toward(other.Position, actor.Position);
+            }
+        }
+    }
+
+    // The one whose business it is crosses the room; the other stays put, but gets out of bed for it.
+    private void Meet(RoomPlan room, Person person)
+    {
+        RoomActor actor = actors[person.Id];
+        if (person.Doing is null && person.Partner is not null && actor.Spot?.Use == SpotUse.Bed)
+        {
+            actor.Spot = null;
+            actor.Spot = Choose(room, person);
+            Go(room, actor);
+        }
+
+        int? partner = person.Doing is not null && person.Partner is int id && actors.ContainsKey(id) ? id : null;
+        if (partner == actor.Partner)
+        {
+            return;
+        }
+
+        actor.Partner = partner;
+        actor.Spot = null;
+        actor.Spot = partner is int met && actors[met].Spot is Spot theirs ? Before(room, theirs, person.Id) : Choose(room, person);
+        Go(room, actor);
+    }
+
+    private Spot Before(RoomPlan room, Spot theirs, int person)
+    {
+        HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor.Person != person && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
+        Vector2 position = new[] { Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast }
+            .Select(way => theirs.Position + way.Step)
+            .FirstOrDefault(spot => spot.X > 0 && spot.Y > 0 && room.Free(new Vector2I((int)spot.X, (int)spot.Y)) && taken.All(other => other.DistanceTo(spot) >= 0.6f),
+                theirs.Position + new Vector2(0, 0.8f));
+        return new Spot { Use = SpotUse.Stand, Position = position, Facing = Toward(position, theirs.Position) };
+    }
+
+    private Facing Toward(Vector2 from, Vector2 to)
+        => (to - from).ToFacing();
+
+    private void Go(RoomPlan room, RoomActor actor)
+    {
+        if (!Walk(room, actor, actor.Spot!.Position))
+        {
+            actor.Path.Clear();
+            actor.Position = actor.Spot.Position;
+            actor.Facing = actor.Spot.Facing;
         }
     }
 
@@ -98,14 +159,10 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         else if (actor.Leaving || actor.Activity != person.Activity)
         {
             actor.Activity = person.Activity;
+            actor.Partner = null;
             actor.Spot = null;
             actor.Spot = Choose(room, person);
-            if (!Walk(room, actor, actor.Spot.Position))
-            {
-                actor.Path.Clear();
-                actor.Position = actor.Spot.Position;
-                actor.Facing = actor.Spot.Facing;
-            }
+            Go(room, actor);
         }
     }
 
@@ -156,7 +213,9 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     private Spot Choose(RoomPlan room, Person person)
     {
         HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor.Person != person.Id && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
-        foreach (SpotUse use in Wants(person.Activity))
+        // Nobody lies down while they are being spoken to.
+        Activity activity = person.Partner is not null && person.Activity is Activity.Sleeping or Activity.Recovering ? Activity.AtHome : person.Activity;
+        foreach (SpotUse use in Wants(activity))
         {
             List<Spot> open = [.. room.Spots.Where(spot => spot.Use == use && !taken.Contains(spot.Position))];
             if (open.Count > 0)

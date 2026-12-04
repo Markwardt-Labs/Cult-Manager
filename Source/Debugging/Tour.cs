@@ -103,6 +103,18 @@ internal sealed partial class Tour : Node
     [Inject]
     public required ITownLife Life { get; init; }
 
+    /// <summary>Gets who has come up to whom.</summary>
+    [Inject]
+    public required IEncounters Encounters { get; init; }
+
+    /// <summary>Gets who is marching.</summary>
+    [Inject]
+    public required IMarches Marches { get; init; }
+
+    /// <summary>Gets how people take to the cult.</summary>
+    [Inject]
+    public required IRecruiting Recruiting { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -129,6 +141,7 @@ internal sealed partial class Tour : Node
             await Opening();
             await Middle();
             await Indoors();
+            await Activities();
             await Late();
             await Resize();
             await Ending();
@@ -441,7 +454,7 @@ internal sealed partial class Tour : Node
     // A building is double clicked and looked about, then the prophet is followed in and out of it.
     private async Task Indoors()
     {
-        Dictionary<int, (int At, Activity Activity, Queue<GridCell> Path, Vector2 Position)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<GridCell>(person.Path), person.Position));
+        Dictionary<int, (int At, Activity Activity, Queue<Vector2> Path, Vector2 Position)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<Vector2>(person.Path), person.Position));
         double minutes = Session.State.Minutes;
         Vector2 middle = DisplayServer.WindowGetSize() / 2;
         Site diner = Session.Town.First(SiteKind.Diner);
@@ -507,6 +520,165 @@ internal sealed partial class Tour : Node
         Session.State.Minutes = minutes;
         Clock.Speed = 1;
         Attention.Watch(0);
+    }
+
+    // What people are at is staged and looked at close: who comes, where they stand and which way they face.
+    private async Task Activities()
+    {
+        CultState cult = Session.State.Cult;
+        (int stage, int sanctum, int money, double minutes, int pamphlets, int supplies) = (cult.Stage, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
+        (cult.Stage, cult.SanctumLevel, cult.Money, cult.Pamphlets, cult.Supplies) = (26, 2, 5000, 60, 100);
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        Duties.StopAll();
+        Person prophet = Session.State.Prophet;
+        Duties.Stop(prophet);
+        foreach (Person person in Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && person.Role is Role.Drifter or Role.Student).Take(5 - Math.Min(5, Flock.Count)).ToList())
+        {
+            Flock.Join(person);
+        }
+
+        List<Person> hands = [.. Session.State.Followers.Where(Flock.Free).Take(4)];
+        Site square = Session.Town.First(SiteKind.TownSquare);
+        Site market = Session.Town.First(SiteKind.Supermarket);
+        Site park = Session.Town.First(SiteKind.Park);
+        await Dismiss();
+        Attention.Close();
+        await Wheel(MouseButton.WheelUp, 2);
+
+        Stand(prophet, square.Entrance.Center);
+        Duties.Assign(prophet, DutyKind.Beg, post: square.Id);
+        await Until(() => Encounters.Visits.Any(visit => visit.Arrived && visit.Host == prophet));
+        await Look(prophet.Position, "A1-begging-given");
+        Expect(Encounters.Visits.Any(visit => visit.Host == prophet && visit.Visitor.Position.DistanceTo(prophet.Position) < 1.6f), "somebody walks up to give");
+        Duties.Stop(prophet);
+
+        Person stranger = Session.State.People.First(person => person.Role == Role.Drifter && !person.IsFollower);
+        Stand(prophet, park.Entrance.Center);
+        Stand(stranger, park.Entrance.Center + new Vector2(3, 0));
+        stranger.Known = true;
+        stranger.Confidence = 10;
+        Duties.Assign(prophet, DutyKind.Befriend, stranger.Id);
+        await Until(() => prophet.Pose == Pose.Talk);
+        await Look(prophet.Position, "A2-talking");
+        Expect(prophet.Position.DistanceTo(stranger.Position) < 1.3f && stranger.Facing == (prophet.Position - stranger.Position).ToFacing(), "those talking stand face to face");
+        Duties.Stop(prophet);
+
+        // Indoors, whoever comes to talk crosses the room to stand before the other. Whoever is sought is kept at work, day off or not.
+        Site diner = Session.Town.First(SiteKind.Diner);
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        Person server = Session.State.People.First(person => person.Work == diner.Id && !person.IsFollower);
+        Stand(prophet, diner.Entrance.Center);
+        Stand(server, diner.Entrance.Center);
+        (prophet.At, prophet.Goal, server.At, server.Goal, server.Activity) = (diner.Id, diner.Id, diner.Id, diner.Id, Activity.Working);
+        (server.Known, server.Confidence, server.Engaged) = (true, 10, true);
+        Attention.Close();
+        Viewpoint.Enter(diner.Id);
+        await Wait(0.5);
+        Duties.Assign(prophet, DutyKind.Befriend, server.Id);
+        await Until(() => prophet.Partner == server.Id);
+        await Wait(4);
+        await Dismiss();
+        Attention.Close();
+        await Shot("A2b-talking-indoors");
+        Expect(Viewpoint.Inside == diner.Id && prophet.At == diner.Id && server.At == diner.Id && prophet.Partner == server.Id, "those talking indoors are partnered");
+        Duties.Stop(prophet);
+        server.Engaged = false;
+        Viewpoint.Leave();
+
+        Duties.Assign(prophet, DutyKind.Sermon, post: square.Id);
+        await Until(() => Encounters.Visits.Count(visit => visit.Arrived && visit.Host == prophet) >= 3);
+        await Look(prophet.Position, "A3-sermon");
+        Duties.Stop(prophet);
+
+        Duties.Assign(hands[0], DutyKind.Beg, post: market.Id);
+        Duties.Assign(hands[1], DutyKind.Pamphlets, post: market.Id);
+        Duties.Assign(hands[2], DutyKind.BakeSale, post: market.Id);
+        Duties.Assign(hands[3], DutyKind.Dig, post: market.Id);
+        await Until(() => hands.All(hand => hand.Pose != Pose.None) && Encounters.Visits.Any(visit => visit.Arrived));
+        await Look(market.Entrance.Center + new Vector2(2, 0), "A4-outside-the-market");
+        Duties.StopAll();
+
+        Site house = Session.Town.First(SiteKind.House2);
+        Session.State.Minutes = (Session.State.Day * 1440) + (18 * 60);
+        Duties.Assign(hands[0], DutyKind.DoorKnocking, post: house.Id);
+        await Until(() => hands[0].At == house.Id && !hands[0].IsMoving && Encounters.Visits.Any(visit => visit.Kind == VisitKind.Answer));
+        await Look(house.Entrance.Center, "A5-at-the-door");
+        Duties.StopAll();
+
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        foreach (Person hand in hands)
+        {
+            Stand(hand, park.Entrance.Center + new Vector2((hand.Id % 5) - 2, -1));
+        }
+
+        Stand(prophet, park.Entrance.Center);
+        List<int> team = [0, .. hands.Take(2).Select(hand => hand.Id)];
+        Site billboard = Session.Town.First(SiteKind.Billboard);
+        Expect(Board.Launch(MissionKind.RaiseBillboard, billboard.Id, team) is null, "a billboard can be ordered");
+        Mission raising = Session.State.Missions[^1];
+        await Until(() => Marches.Underway(raising.Id));
+        Clock.Speed = Clock.Fast;
+        await Wait(1.5);
+        await Look(prophet.Position, "A6-marching");
+        await Until(() => raising.Phase == MissionPhase.Working && team.All(id => Session.State.People[id].Pose == Pose.Work));
+        await Look(prophet.Position, "A7-at-work-in-a-line");
+        Board.Recall(raising);
+
+        // The rest start from the square, so that it does not take long to get there.
+        foreach (int id in team.Concat(hands.Select(hand => hand.Id)))
+        {
+            Stand(Session.State.People[id], square.Entrance.Center + new Vector2((id % 5) - 2, 0));
+        }
+
+        Expect(Board.Launch(MissionKind.Rally, square.Id, [0, .. hands.Select(hand => hand.Id)]) is null, "a rally can be called");
+        Mission rally = Session.State.Missions[^1];
+        await Until(() => rally.Phase == MissionPhase.Working && prophet.Pose == Pose.Cheer);
+        await Look(prophet.Position + new Vector2(2, 0), "A8-rally");
+        Board.Recall(rally);
+
+        cult.SanctumLevel = 0;
+        Session.State.Cult.LastVigilDay = 0;
+        Session.State.Minutes = (Session.State.Day * 1440) + (19 * 60);
+        foreach (Person person in Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && !person.Gone && person.Mission == 0 && Recruiting.Reluctance(person) is null).Take(5))
+        {
+            (person.Known, person.Confidence, person.NextRitual, person.Attending, person.Activity) = (true, 90, 0, false, Activity.Relaxing);
+            Stand(person, park.Entrance.Center + new Vector2((person.Id % 7) - 3, -2));
+        }
+
+        Stand(prophet, park.Entrance.Center);
+        Expect(Board.Launch(MissionKind.Vigil, park.Id, [0]) is null, "a vigil can be held");
+        Mission vigil = Session.State.Missions[^1];
+        await Until(() => vigil.Phase == MissionPhase.Working && prophet.Pose == Pose.Cheer);
+        await Wait(1);
+        await Look(prophet.Position + new Vector2(0, 1), "A9-vigil");
+        Board.Recall(vigil);
+
+        await Wheel(MouseButton.WheelDown, 2);
+        (cult.Stage, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies) = (stage, sanctum, money, minutes, pamphlets, supplies);
+        Clock.Speed = 1;
+        Attention.Watch(0);
+
+        void Stand(Person person, Vector2 spot)
+        {
+            person.Path.Clear();
+            person.Position = spot;
+            person.At = -1;
+            person.Goal = -1;
+        }
+
+        // Time is stopped while the camera comes round.
+        async Task Look(Vector2 at, string name)
+        {
+            int speed = Clock.Speed;
+            Clock.Speed = 0;
+            await Dismiss();
+            Attention.Close();
+            Viewpoint.Leave();
+            Attention.Watch(at);
+            await Wait(0.8);
+            await Shot(name);
+            Clock.Speed = speed;
+        }
     }
 
     private void Populate(Site site, Activity activity, int first, int count)

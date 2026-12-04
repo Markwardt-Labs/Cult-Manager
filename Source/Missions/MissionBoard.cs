@@ -139,6 +139,8 @@ internal interface IMissionBoard
 internal sealed class MissionBoard : IMissionBoard
 {
     private readonly double patience = 480;
+    private readonly double rally = 120;
+    private readonly float afar = 8f;
     private readonly IGameSession session;
     private readonly IMissionCatalog catalog;
     private readonly IMissionOdds odds;
@@ -152,6 +154,8 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly IRecruiting recruiting;
     private readonly IHoldings holdings;
     private readonly IDarkArts arts;
+    private readonly IMissionStaging staging;
+    private readonly IMarches marches;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MissionBoard"/> class.
@@ -169,7 +173,9 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="recruiting">Winning people.</param>
     /// <param name="holdings">What the cult controls.</param>
     /// <param name="arts">The dark magic.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts)
+    /// <param name="staging">How teams arrange themselves.</param>
+    /// <param name="marches">Teams on the move.</param>
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches)
     {
         this.session = session;
         this.catalog = catalog;
@@ -184,6 +190,8 @@ internal sealed class MissionBoard : IMissionBoard
         this.recruiting = recruiting;
         this.holdings = holdings;
         this.arts = arts;
+        this.staging = staging;
+        this.marches = marches;
         battlefield.Ended += Fought;
     }
 
@@ -550,6 +558,7 @@ internal sealed class MissionBoard : IMissionBoard
     /// <inheritdoc />
     public void Update(double minutes)
     {
+        marches.Update(minutes);
         foreach (Mission mission in session.State.Missions.ToList())
         {
             Advance(mission, minutes);
@@ -588,7 +597,9 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         // Guests still on the way when a save was loaded must be sent again.
-        Escort(mission);
+        IReadOnlyDictionary<int, Station> parts = staging.Arrange(mission);
+        Escort(mission, parts);
+        Settle(mission, parts, true);
         Perform(mission, definition, minutes);
         if (mission.Elapsed < definition.Duration)
         {
@@ -602,13 +613,18 @@ internal sealed class MissionBoard : IMissionBoard
     {
         GameState state = session.State;
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
-        // Anyone who set out before a save was loaded must be sent again.
-        foreach (Person member in team.Where(member => member.Goal != mission.Site))
+        IReadOnlyDictionary<int, Station> parts = staging.Arrange(mission);
+        if (marches.Underway(mission.Id) || !Muster(mission, team, parts))
         {
-            life.Send(member, mission.Site, Activity.Mission);
+            // Stragglers make their own way, and anyone who set out before a save was loaded must be sent again.
+            foreach (Person member in team.Where(member => !member.Led && member.Goal != mission.Site))
+            {
+                life.Send(member, mission.Site, parts[member.Id].Place, Activity.Mission);
+            }
         }
 
-        Escort(mission);
+        Escort(mission, parts);
+        Settle(mission, parts, false);
 
         // A rally starts without the stragglers; anything held at home waits for those expected.
         bool ready = team.All(member => !member.IsMoving && member.At == mission.Site)
@@ -632,6 +648,7 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
+        marches.End(mission.Id);
         mission.Elapsed = 0;
         mission.Phase = definition.Fight ? MissionPhase.Fighting : MissionPhase.Working;
         if (definition.Fight)
@@ -643,6 +660,90 @@ internal sealed class MissionBoard : IMissionBoard
         Changed?.Invoke();
     }
 
+    // A team bound for somewhere far off first comes together and then goes as one. True while that is so.
+    private bool Muster(Mission mission, List<Person> team, IReadOnlyDictionary<int, Station> parts)
+    {
+        Person leader = staging.Leader(mission);
+        Vector2 destination = parts[leader.Id].Place.Position;
+        if (team.Count < 2 || leader.Goal == mission.Site || leader.Position.DistanceTo(destination) <= afar)
+        {
+            return false;
+        }
+
+        if (leader.IsMoving || leader.At >= 0 || leader.Goal >= 0)
+        {
+            leader.Path.Clear();
+            leader.At = -1;
+            leader.Goal = -1;
+        }
+
+        leader.Activity = Activity.Mission;
+        List<Person> column = [leader, .. team.Where(member => member != leader)];
+        List<Place> places = marches.Muster(leader.Position, destination, column.Count);
+        List<Person> present = [leader];
+        for (int i = 1; i < column.Count; i++)
+        {
+            Person member = column[i];
+            if (!member.IsMoving && member.Position.DistanceTo(places[i].Position) <= 0.2f)
+            {
+                member.Facing = places[i].Facing;
+                member.At = -1;
+                member.Goal = -1;
+                present.Add(member);
+            }
+            else if (member.Path.Count == 0 || member.Path.Last().DistanceTo(places[i].Position) > 0.2f)
+            {
+                life.Send(member, places[i].Position, Activity.Mission);
+            }
+        }
+
+        leader.Facing = places[0].Facing;
+        // Stragglers are left to make their own way.
+        if (present.Count == column.Count || mission.Elapsed >= rally)
+        {
+            marches.Begin(mission.Id, present, destination, mission.Site);
+        }
+
+        return true;
+    }
+
+    // Whoever has arrived takes their part; once the work has begun, those out of their places move to them.
+    private void Settle(Mission mission, IReadOnlyDictionary<int, Station> parts, bool working)
+    {
+        foreach ((int id, Station part) in parts)
+        {
+            Person person = session.State.People[id];
+            if (person.Mission != mission.Id || person.Goal != mission.Site)
+            {
+                continue;
+            }
+
+            person.Outside = part.Outside;
+            if (person.IsMoving || person.At != mission.Site)
+            {
+                continue;
+            }
+
+            bool shown = part.Outside || session.Town.Sites[mission.Site].Type.Outdoor;
+            if (shown && person.Position.DistanceTo(part.Place.Position) > 0.3f)
+            {
+                if (working)
+                {
+                    life.Send(person, mission.Site, part.Place, person.Activity);
+                }
+
+                continue;
+            }
+
+            if (shown)
+            {
+                person.Facing = part.Place.Facing;
+            }
+
+            person.Pose = working ? part.Pose : Pose.None;
+        }
+    }
+
     private void Perform(Mission mission, MissionDefinition definition, double minutes)
     {
         // Now and then somebody at work shows what they are about.
@@ -651,29 +752,33 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
-        Person member = session.State.People[mission.Members[dice.Range(0, mission.Members.Count - 1)]];
-        if (!crowds.Visible(member))
+        // Those who came to a gathering show how they take it as often as the team shows what it is doing.
+        if (mission.Guests.Count > 0 && mission.Kind is MissionKind.Meeting or MissionKind.Rally && dice.Chance(0.5))
         {
+            Person guest = session.State.People[mission.Guests[dice.Range(0, mission.Guests.Count - 1)]];
+            signals.Show(guest, guest.Susceptibility < 0.7 ? Bubble.Question : guest.Susceptibility >= 1 ? Bubble.Heart : Bubble.Exclaim);
             return;
         }
 
+        Person member = session.State.People[mission.Members[dice.Range(0, mission.Members.Count - 1)]];
         signals.Show(member, mission.Kind switch
         {
             MissionKind.Collection => Bubble.Money,
-            MissionKind.Rally or MissionKind.Meeting => Bubble.Exclaim,
+            MissionKind.Meeting => Bubble.Speech,
+            MissionKind.Rally => Bubble.Exclaim,
             _ => Bubble.Eye,
         });
-        if (mission.Kind is MissionKind.MidnightRite or MissionKind.FinalRite)
+        if (mission.Kind is MissionKind.MidnightRite or MissionKind.FinalRite && crowds.Visible(member))
         {
             signals.Show(EffectKind.Whisper, member.Position);
         }
     }
 
-    private void Escort(Mission mission)
+    private void Escort(Mission mission, IReadOnlyDictionary<int, Station> parts)
     {
         foreach (Person guest in mission.Guests.Select(id => session.State.People[id]).Where(guest => guest.Mission == mission.Id && guest.Goal != mission.Site))
         {
-            life.Send(guest, mission.Site, Activity.Gathering);
+            life.Send(guest, mission.Site, parts[guest.Id].Place, Activity.Gathering);
         }
     }
 
@@ -720,8 +825,13 @@ internal sealed class MissionBoard : IMissionBoard
         foreach (Person guest in mission.Guests.Select(id => session.State.People[id]))
         {
             guest.Mission = mission.Id;
-            life.Send(guest, mission.Site, Activity.Gathering);
+            guest.Engaged = false;
+            guest.Halted = false;
+            guest.Activity = Activity.Gathering;
+            guest.Goal = -1;
         }
+
+        Escort(mission, staging.Arrange(mission));
     }
 
     private Mission Begin(MissionKind kind, int site, List<int> team)
@@ -734,7 +844,10 @@ internal sealed class MissionBoard : IMissionBoard
             Person member = state.People[id];
             member.Mission = mission.Id;
             Robe(member, true);
-            life.Send(member, site, Activity.Mission);
+            member.Activity = Activity.Mission;
+            // Whoever is not yet on the way is sent, or gathered to march, at the next step of the game.
+            member.Goal = -1;
+            member.At = member.IsMoving ? -1 : member.At;
         }
 
         return mission;
@@ -792,6 +905,7 @@ internal sealed class MissionBoard : IMissionBoard
     private void Release(Mission mission)
     {
         GameState state = session.State;
+        marches.End(mission.Id);
         foreach (Person person in mission.Members.Concat(mission.Guests).Select(id => state.People[id]).Where(person => person.Mission == mission.Id))
         {
             person.Mission = 0;

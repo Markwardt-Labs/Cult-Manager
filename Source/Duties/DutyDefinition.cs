@@ -29,6 +29,18 @@ internal sealed record DutyDefinition
     /// <summary>Gets the kinds of place it is done at.</summary>
     public IReadOnlyList<SiteKind> Places { get; init; } = [];
 
+    /// <summary>Gets whether it is done out of doors even where the place is a building.</summary>
+    public bool Outside { get; init; }
+
+    /// <summary>Gets the things it is done beside, where there are any at the place.</summary>
+    public IReadOnlyList<PropKind> Beside { get; init; } = [];
+
+    /// <summary>Gets the gesture of somebody at it.</summary>
+    public Pose Pose { get; init; } = Pose.Work;
+
+    /// <summary>Gets whether its money is handed over by whoever they deal with.</summary>
+    public bool ByHand { get; init; }
+
     /// <summary>Gets whether home will also do, once it has what is needed.</summary>
     public bool AtHome { get; init; }
 

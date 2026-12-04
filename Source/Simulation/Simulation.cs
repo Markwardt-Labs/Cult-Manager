@@ -40,6 +40,7 @@ internal sealed class Simulation : ISimulation
     private readonly ITownLife life;
     private readonly IMissionBoard board;
     private readonly IDutyWork work;
+    private readonly IEncounters encounters;
     private readonly IBattlefield battlefield;
     private readonly IProgression progression;
     private readonly IRoadway roadway;
@@ -65,13 +66,15 @@ internal sealed class Simulation : ISimulation
     /// <param name="work">The work of duties.</param>
     /// <param name="signals">Word of trouble.</param>
     /// <param name="preferences">What the player wants done about trouble.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences)
+    /// <param name="encounters">Meetings face to face.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters)
     {
         this.session = session;
         this.clock = clock;
         this.life = life;
         this.board = board;
         this.work = work;
+        this.encounters = encounters;
         this.battlefield = battlefield;
         this.progression = progression;
         this.roadway = roadway;
@@ -136,6 +139,7 @@ internal sealed class Simulation : ISimulation
         life.Update(minutes);
         board.Update(minutes);
         work.Update(minutes);
+        encounters.Update(minutes);
         battlefield.Update(step * clock.Speed);
         progression.Check();
         roadway.Update(step * Math.Min(clock.Speed, 3));

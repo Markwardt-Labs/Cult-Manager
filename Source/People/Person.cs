@@ -131,9 +131,37 @@ internal sealed class Person
     /// <summary>Gets or sets the heading.</summary>
     public Facing Facing { get; set; } = Facing.SouthEast;
 
-    /// <summary>Gets or sets the cells still to walk through.</summary>
+    /// <summary>Gets or sets the spots still to walk through.</summary>
     [JsonIgnore]
-    public Queue<GridCell> Path { get; set; } = new();
+    public Queue<Vector2> Path { get; set; } = new();
+
+    /// <summary>Gets or sets the gesture they are making.</summary>
+    [JsonIgnore]
+    public Pose Pose { get; set; }
+
+    /// <summary>Gets or sets who they are face to face with, or null.</summary>
+    [JsonIgnore]
+    public int? Partner { get; set; }
+
+    /// <summary>Gets or sets whether they are out of doors at a building rather than inside it.</summary>
+    [JsonIgnore]
+    public bool Outside { get; set; }
+
+    /// <summary>Gets or sets whether somebody else's business holds them from their routine.</summary>
+    [JsonIgnore]
+    public bool Engaged { get; set; }
+
+    /// <summary>Gets or sets whether they have stopped on their way to talk.</summary>
+    [JsonIgnore]
+    public bool Halted { get; set; }
+
+    /// <summary>Gets or sets whether their steps are those of a column they march in.</summary>
+    [JsonIgnore]
+    public bool Led { get; set; }
+
+    /// <summary>Gets or sets the way to turn on arriving, or null to keep the way they came.</summary>
+    [JsonIgnore]
+    public Facing? Heading { get; set; }
 
     /// <summary>Gets whether this is the player's character.</summary>
     [JsonIgnore]
@@ -149,7 +177,7 @@ internal sealed class Person
 
     /// <summary>Gets whether they are walking somewhere.</summary>
     [JsonIgnore]
-    public bool IsMoving => Path.Count > 0;
+    public bool IsMoving => !Halted && Path.Count > 0;
 
     /// <summary>
     /// Gets a talent.

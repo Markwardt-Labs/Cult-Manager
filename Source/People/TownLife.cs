@@ -6,7 +6,8 @@ namespace Markwardt.CultManager;
 internal interface ITownLife
 {
     /// <summary>
-    /// Moves everybody on.
+    /// Moves everybody on, and puts down whatever gesture they were making: whoever has them busy takes it
+    /// up again each time.
     /// </summary>
     /// <param name="minutes">Game minutes that passed.</param>
     void Update(double minutes);
@@ -20,20 +21,44 @@ internal interface ITownLife
     void Send(Person person, int site, Activity activity);
 
     /// <summary>
+    /// Sends somebody to a chosen spot at a place.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="site">The place they count as being at once there.</param>
+    /// <param name="spot">Where to stand and which way to face.</param>
+    /// <param name="activity">What for.</param>
+    void Send(Person person, int site, Place spot, Activity activity);
+
+    /// <summary>
     /// Sends somebody to a bare spot.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <param name="cell">Where.</param>
+    /// <param name="spot">Where, in fractional cells.</param>
     /// <param name="activity">What for.</param>
-    void Send(Person person, GridCell cell, Activity activity);
+    void Send(Person person, Vector2 spot, Activity activity);
+
+    /// <summary>
+    /// Gets how fast somebody walks.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>Cells a real second at normal speed.</returns>
+    float Pace(Person person);
+
+    /// <summary>
+    /// Walks somebody on along their way.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="seconds">Real seconds at normal speed.</param>
+    void Step(Person person, float seconds);
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather, ISpots spots) : ITownLife
 {
     // Cells a real second at normal speed, so that walking looks like walking however long a day is.
     private readonly float walk = 0.9f;
     private readonly float hurry = 1.4f;
+    private readonly float arm = 1.3f;
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -47,10 +72,12 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         TownMap town = session.Town;
         float seconds = (float)(minutes / clock.Rate);
         int gathering = town.Base(state.Cult.SanctumLevel).Id;
-        float fuelled = holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
         Sky sky = weather.Now;
         foreach (Person person in state.People)
         {
+            person.Pose = Pose.None;
+            person.Partner = null;
+            person.Outside = false;
             if (person.Gone)
             {
                 continue;
@@ -77,7 +104,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                         Send(person, person.Home, Activity.Recovering);
                     }
                 }
-                else if (!person.IsProphet && person.Doing is null && !person.Attending)
+                else if (!person.IsProphet && person.Doing is null && !person.Attending && !person.Engaged)
                 {
                     ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
                     if (step.Site != person.Goal)
@@ -96,63 +123,57 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
             }
 
-            Walk(person, seconds * (person.Mission != 0 || person.Doing is not null || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
+            Step(person, seconds);
         }
+
+        PassTheTime();
     }
 
     /// <inheritdoc />
     public void Send(Person person, int site, Activity activity)
+        => Send(person, site, spots.Arrive(person, session.Town.Sites[site], activity), activity);
+
+    /// <inheritdoc />
+    public void Send(Person person, int site, Place spot, Activity activity)
     {
         person.Activity = activity;
-        Route(person, Spot(session.Town.Sites[site], person, activity));
+        Route(person, spot.Position);
         person.Goal = site;
         person.At = person.Path.Count == 0 ? site : -1;
+        person.Heading = spot.Facing;
+        Turn(person);
     }
 
     /// <inheritdoc />
-    public void Send(Person person, GridCell cell, Activity activity)
+    public void Send(Person person, Vector2 spot, Activity activity)
     {
         person.Activity = activity;
-        Route(person, cell);
+        Route(person, spot);
         person.Goal = -1;
         person.At = -1;
+        person.Heading = null;
     }
 
-    private void Route(Person person, GridCell to)
-        => person.Path = new Queue<GridCell>(paths.Find(session.Town, GridCell.At(person.Position), to));
-
-    private GridCell Spot(Site site, Person person, Activity activity)
+    /// <inheritdoc />
+    public float Pace(Person person)
     {
-        if (site.Type.Outdoor)
-        {
-            Random random = new((person.Id * 7919) + site.Id);
-            for (int attempt = 0; attempt < 30; attempt++)
-            {
-                GridCell cell = site.Origin.Offset(random.Next(site.Type.Width), random.Next(site.Type.Depth));
-                if (session.Town.Walkable(cell))
-                {
-                    return cell;
-                }
-            }
-
-            return site.Entrance;
-        }
-
-        // A patrol stands about outside rather than going in.
-        if (activity == Activity.Patrolling)
-        {
-            GridCell beside = site.Entrance.Offset((person.Id % 5) - 2, person.Id % 2);
-            return session.Town.Walkable(beside) ? beside : site.Entrance;
-        }
-
-        return site.Entrance;
+        float fuelled = (person.IsFollower || person.IsProphet) && holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
+        return (person.Mission != 0 || person.Doing is not null || person.IsProphet ? hurry : walk) * fuelled;
     }
 
-    private void Walk(Person person, float distance)
+    /// <inheritdoc />
+    public void Step(Person person, float seconds)
     {
-        while (distance > 0f && person.Path.TryPeek(out GridCell next))
+        // Somebody stopped to talk, or walking in a column, is not walking on their own.
+        if (person.Halted || person.Led)
         {
-            Vector2 step = next.Center - person.Position;
+            return;
+        }
+
+        float distance = seconds * Pace(person);
+        while (distance > 0f && person.Path.TryPeek(out Vector2 next))
+        {
+            Vector2 step = next - person.Position;
             float length = step.Length();
             if (length > 0.01f)
             {
@@ -161,12 +182,13 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
 
             if (length <= distance)
             {
-                person.Position = next.Center;
+                person.Position = next;
                 distance -= length;
                 person.Path.Dequeue();
                 if (person.Path.Count == 0)
                 {
                     person.At = person.Goal;
+                    Turn(person);
                 }
             }
             else
@@ -177,10 +199,70 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         }
     }
 
+    private void Turn(Person person)
+    {
+        if (person.Path.Count == 0 && person.Heading is Facing heading)
+        {
+            person.Facing = heading;
+            person.Heading = null;
+        }
+    }
+
+    private void Route(Person person, Vector2 to)
+    {
+        person.Halted = false;
+        person.Led = false;
+        List<Vector2> way = [.. paths.Find(session.Town, GridCell.At(person.Position), GridCell.At(to)).Select(cell => cell.Center)];
+        // The last stretch ends on the very spot, not the middle of its cell.
+        if (way.Count > 0)
+        {
+            way[^1] = to;
+        }
+        else if (person.Position.DistanceTo(to) > 0.05f)
+        {
+            way.Add(to);
+        }
+
+        person.Path = new Queue<Vector2>(way);
+    }
+
+    // Townsfolk with time on their hands chat face to face, and worshippers kneel.
+    private void PassTheTime()
+    {
+        List<Person> still = [.. session.State.People.Where(person => !person.Gone && !person.IsProphet && person.Mission == 0 && person.Doing is null && !person.Engaged
+            && !person.IsMoving && person.At >= 0 && person.JailedUntil <= session.State.Minutes && session.Town.Sites[person.At].Type.Outdoor)];
+        HashSet<int> sought = [.. session.State.People.Select(person => person.Subject)];
+        foreach (Person person in still.Where(person => person.Activity is Activity.Praying or Activity.Gathering))
+        {
+            person.Pose = Pose.Pray;
+        }
+
+        List<Person> idle = [.. still.Where(person => person.Activity is Activity.Relaxing or Activity.Eating or Activity.Shopping && !sought.Contains(person.Id))];
+        foreach (Person person in idle.Where(person => person.Partner is null))
+        {
+            if (idle.FirstOrDefault(other => other != person && other.Partner is null && other.At == person.At && other.Position.DistanceTo(person.Position) <= arm) is not Person other)
+            {
+                continue;
+            }
+
+            Pair(person, other);
+            Pair(other, person);
+        }
+
+        void Pair(Person one, Person two)
+        {
+            one.Partner = two.Id;
+            one.Pose = Pose.Talk;
+            one.Facing = (two.Position - one.Position).ToFacing();
+        }
+    }
+
     private void Confine(Person person)
     {
         Site jail = session.Town.First(SiteKind.PoliceStation);
         person.Path.Clear();
+        person.Halted = false;
+        person.Led = false;
         person.At = jail.Id;
         person.Goal = jail.Id;
         person.Position = jail.Entrance.Center;

@@ -58,17 +58,15 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     public void MoneyComesInALittleAtATime()
     {
         Person prophet = rig.State.Prophet;
-        Place(prophet, SiteKind.TownSquare);
         duties.Assign(prophet, DutyKind.Beg, post: rig.Session.Town.First(SiteKind.TownSquare).Id);
         rig.Cult.Money = 0;
-        IDutyWork work = rig.Get<IDutyWork>();
 
-        work.Update(30);
-        int half = rig.Cult.Money;
-        work.Update(30);
+        rig.Run(90);
+        int early = rig.Cult.Money;
+        rig.Run(90);
 
-        half.ShouldBeGreaterThan(0);
-        rig.Cult.Money.ShouldBeGreaterThan(half);
+        early.ShouldBeInRange(1, 12);
+        rig.Cult.Money.ShouldBeGreaterThan(early);
     }
 
     [Test]
@@ -463,15 +461,6 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
     private Person Stranger()
         => rig.State.People.First(person => !person.IsFollower && !person.Known && person.Role == Role.Drifter);
-
-    private void Place(Person person, SiteKind kind)
-    {
-        Site site = rig.Session.Town.First(kind);
-        person.Path.Clear();
-        person.Position = site.Center;
-        person.At = site.Id;
-        person.Goal = site.Id;
-    }
 
     // Stood next to one another without waiting for the walk.
     private void Beside(Person worker, Person subject)

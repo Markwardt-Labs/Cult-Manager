@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Finds headings from movement.
+/// Turns movement into headings and headings into movement.
 /// </summary>
 internal static class FacingExtensions
 {
@@ -20,5 +20,17 @@ internal static class FacingExtensions
 
             return step.Y >= 0f ? Facing.SouthWest : Facing.NorthEast;
         }
+    }
+
+    extension(Facing facing)
+    {
+        /// <summary>Gets one cell's step the way of the heading.</summary>
+        public Vector2 Step => facing switch
+        {
+            Facing.NorthEast => Vector2.Up,
+            Facing.SouthEast => Vector2.Right,
+            Facing.SouthWest => Vector2.Down,
+            _ => Vector2.Left,
+        };
     }
 }
