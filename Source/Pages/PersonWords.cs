@@ -21,9 +21,9 @@ internal static class PersonWords
         /// <summary>Gets how open they are to the cult.</summary>
         public string Mind => person.Susceptibility switch
         {
-            >= 1.25 => "Searching for something",
-            >= 0.9 => "Open-minded",
-            >= 0.6 => "Ordinary",
+            >= 1.2 => "Searching for something",
+            >= 1 => "Open-minded",
+            >= 0.7 => "Ordinary",
             >= 0.25 => "Skeptical",
             _ => "Deeply opposed",
         };

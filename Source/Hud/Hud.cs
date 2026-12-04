@@ -11,6 +11,8 @@ internal sealed partial class Hud : CanvasLayer
     private readonly Dictionary<Icon, (Control Box, Label Value)> stats = [];
     private readonly Dictionary<int, Button> speeds = [];
     private readonly List<(Control Line, double Born)> toasts = [];
+    private readonly List<(Label Words, Person Over, Vector2 At, int Place, double Born)> floaters = [];
+    private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
@@ -263,6 +265,7 @@ internal sealed partial class Hud : CanvasLayer
         depthSeen = Session.State.Cult.DarkLevel;
         seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
         Journal.Written += Toast;
+        Signals.Floated += Rise;
         Signals.Said += Remark;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
@@ -290,6 +293,7 @@ internal sealed partial class Hud : CanvasLayer
     public override void _ExitTree()
     {
         Journal.Written -= Toast;
+        Signals.Floated -= Rise;
         Signals.Said -= Remark;
         Progression.Advanced -= Advanced;
         Progression.Won -= Ending;
@@ -307,6 +311,7 @@ internal sealed partial class Hud : CanvasLayer
             Refresh();
         }
 
+        Drift();
         Hover();
     }
 
@@ -795,7 +800,7 @@ internal sealed partial class Hud : CanvasLayer
                 }, tooltip: $"{where}. Click to watch.");
                 name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 name.ClipText = true;
-                row.Action("x", () => Board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, "Call them back");
+                row.Action("x", () => Board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, Missions.Get(current.Kind).Price(Board.Cost(current.Kind)).Length > 0 ? "Call them back. What was paid is not returned." : "Call them back");
                 Label status = card.Text(string.Empty, "Faint");
                 ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5) };
                 card.AddChild(bar);
@@ -943,7 +948,7 @@ internal sealed partial class Hud : CanvasLayer
         WorldView world = GetNode<WorldView>(World);
         Vector2 pointer = root.GetGlobalMousePosition();
         // Over a panel the world beneath is not being pointed at.
-        bool covered = dialogs.Open || GetViewport().GuiGetHoveredControl() is { MouseFilter: not Control.MouseFilterEnum.Ignore };
+        bool covered = dialogs.Open || Over(pointer) || GetViewport().GuiGetHoveredControl() is { MouseFilter: not Control.MouseFilterEnum.Ignore };
         string text = world.Point(covered ? null : GetViewport().GetMousePosition());
         hover.Visible = text.Length > 0;
         hoverText.Text = text;
@@ -952,6 +957,12 @@ internal sealed partial class Hud : CanvasLayer
         Vector2 at = pointer + new Vector2(14, 14);
         hover.Position = new Vector2(at.X + hover.Size.X > root.Size.X ? pointer.X - hover.Size.X - 8 : at.X, at.Y + hover.Size.Y > root.Size.Y ? pointer.Y - hover.Size.Y - 8 : at.Y);
     }
+
+    // The hovered control alone is not enough: it is not found again until the pointer moves, so a
+    // panel opened or rebuilt under a still pointer would be missed.
+    private bool Over(Vector2 point)
+        => root.GetChildren().Concat(corner.GetChildren()).Concat(toastList.GetChildren()).OfType<Control>()
+            .Any(part => part.IsVisibleInTree() && part.MouseFilter != Control.MouseFilterEnum.Ignore && part.GetGlobalRect().HasPoint(point));
 
     private void Toast(JournalEntry entry)
     {
@@ -979,6 +990,47 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         Post(line);
+    }
+
+    private void Rise(Floater floater)
+    {
+        // Only so many at once, so that a busy hour does not paper over the town.
+        if (floaters.Count >= 12)
+        {
+            floaters[0].Words.QueueFree();
+            floaters.RemoveAt(0);
+        }
+
+        Label words = new() { Text = floater.Words, ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore };
+        words.AddThemeColorOverride("font_color", Palette.Of(floater.Tone));
+        // Under every panel, since it belongs to the town.
+        root.AddChild(words);
+        root.MoveChild(words, 0);
+        // Others still rising from the same person are stacked above rather than written over.
+        int place = floaters.Count(other => other.Over == floater.Over && now - other.Born < 0.6);
+        // Fixed where it happened: somebody arrested is at the station a moment later.
+        floaters.Add((words, floater.Over, GetNode<WorldView>(World).Above(floater.Over), place, now));
+        Drift();
+    }
+
+    private void Drift()
+    {
+        WorldView world = GetNode<WorldView>(World);
+        for (int i = floaters.Count - 1; i >= 0; i--)
+        {
+            (Label words, _, Vector2 at, int place, double born) = floaters[i];
+            double age = now - born;
+            if (age > floating)
+            {
+                words.QueueFree();
+                floaters.RemoveAt(i);
+                continue;
+            }
+
+            Vector2 size = words.GetMinimumSize();
+            words.Position = (world.Seen(at) - new Vector2(size.X / 2, size.Y + (place * size.Y * 0.8f) + (float)(age * 22))).Round();
+            words.Modulate = new Color(1, 1, 1, (float)Math.Clamp((floating - age) / 0.6, 0, 1));
+        }
     }
 
     private void Remark(string words)
@@ -1038,7 +1090,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         List<string> news = [.. stage.Reveals.Select(News).Where(words => words.Length > 0)];
-        string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number && !mission.Hidden).Select(mission => mission.Name)];
+        string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
             news.Add($"You can now: {string.Join(", ", missions)}.");
@@ -1084,7 +1136,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Missions => "Missions (M).",
             Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
             Feature.Pamphlets => "Pamphlets.",
-            Feature.Supplies => "Supplies. Followers eat them.",
+            Feature.Supplies => "Supplies. Searching the trash turns them up, and followers eat them.",
             Feature.Duties => "Standing duties, from a follower's page or the faithful (F).",
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
@@ -1098,7 +1150,7 @@ internal sealed partial class Hud : CanvasLayer
         => dialogs.Ask("The Codex Asks a Name", "The pages stop turning at three names. To which do you swear the faithful?",
             new Choice("The Drowned Mother: devotion and hardier followers", () => Session.State.Cult.Patron = Patron.DrownedMother),
             new Choice("The Hollow King: your followers strike harder", () => Session.State.Cult.Patron = Patron.HollowKing),
-            new Choice("The Many-Eyed: stealth, and heat that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
+            new Choice("The Many-Eyed: stealth, and police attention that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
         => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
@@ -1132,12 +1184,13 @@ internal sealed partial class Hud : CanvasLayer
 
         if (Unlocks.Has(Feature.Map))
         {
-            lines.Add("N shows the town map; click it to go somewhere.");
+            lines.Add("N shows the town map; click it to look at that spot.");
         }
 
         if (Unlocks.Has(Feature.Journal))
         {
-            lines.Add("Hover over money, supplies or police attention to see where they are heading.");
+            string watched = Unlocks.Has(Feature.Heat) ? "money, supplies or police attention to see where they are" : Unlocks.Has(Feature.Supplies) ? "money or supplies to see where they are" : "money to see where it is";
+            lines.Add($"Hover over {watched} heading.");
         }
 
         if (Unlocks.Has(Feature.Faithful))

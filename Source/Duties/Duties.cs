@@ -197,7 +197,7 @@ internal sealed class Duties(IGameSession session, IMissionCatalog catalog, IMis
 
         if (take.Supplies > 0)
         {
-            brought.Add($"{take.Supplies} supplies");
+            brought.Add(take.Supplies == 1 ? "1 supply" : $"{take.Supplies} supplies");
         }
 
         if (take.Pamphlets > 0)

@@ -100,6 +100,28 @@ internal interface IMissionBoard
     int Expected(MissionKind kind, int members);
 
     /// <summary>
+    /// Gets how a planned mission would go if sent out as it last was: the same place and people where they
+    /// still can, and others in their stead where they cannot.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The place and team, or null if it was never planned or there is nowhere left for it.</returns>
+    Outing? Next(MissionKind kind);
+
+    /// <summary>
+    /// Tells why a planned mission cannot be sent out again.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>The reason, or null.</returns>
+    string? RepeatRefusal(MissionKind kind);
+
+    /// <summary>
+    /// Sends out a planned mission as it last was.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>Why it could not start, or null if it did.</returns>
+    string? Repeat(MissionKind kind);
+
+    /// <summary>
     /// Starts a mission.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -326,7 +348,7 @@ internal sealed class MissionBoard : IMissionBoard
         int wanted = definition.Fight || definition.Kind is MissionKind.FinalRite or MissionKind.Rally or MissionKind.MidnightRite or MissionKind.Election
             ? definition.MaxTeam
             : Math.Min(definition.MaxTeam, definition.MinTeam + 1);
-        List<Person> free = [.. state.Followers.Where(flock.Free).OrderByDescending(person => person.Level(definition.Skill)).ThenByDescending(person => person.Loyalty)];
+        List<Person> free = [.. Ranked(definition)];
         List<int> team = [];
         if (definition.Leader == Leader.Trusted && free.FirstOrDefault(Trusted) is Person deputy && !flock.Free(state.Prophet))
         {
@@ -435,7 +457,63 @@ internal sealed class MissionBoard : IMissionBoard
     }
 
     /// <inheritdoc />
+    public Outing? Next(MissionKind kind)
+    {
+        GameState state = session.State;
+        if (!state.Outings.TryGetValue(kind, out Outing? last))
+        {
+            return null;
+        }
+
+        MissionDefinition definition = catalog.Get(kind);
+        int site = last.AtHome ? Home.Id : last.Site;
+        if (TargetRefusal(kind, site, -1) is not null)
+        {
+            // The nearest place that will still do.
+            Vector2 from = session.Town.Sites[site].Center;
+            if (Targets(kind).MinBy(target => target.Center.DistanceSquaredTo(from)) is not Site other)
+            {
+                return null;
+            }
+
+            site = other.Id;
+        }
+
+        List<int> team = [.. last.Members.Where(id => flock.Free(state.People[id]))];
+        if (definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) && state.People.FirstOrDefault(person => Trusted(person) && flock.Free(person)) is Person leader)
+        {
+            if (team.Count >= definition.MaxTeam)
+            {
+                team.RemoveAt(team.Count - 1);
+            }
+
+            team.Insert(0, leader.Id);
+        }
+
+        int wanted = Math.Max(definition.MinTeam, last.Members.Count);
+        team.AddRange(Ranked(definition).Select(person => person.Id).Where(id => !team.Contains(id)).Take(Math.Max(0, wanted - team.Count)));
+        // The prophet only steps in when there are too few without them.
+        if (team.Count < definition.MinTeam && !team.Contains(0) && flock.Free(state.Prophet))
+        {
+            team.Add(0);
+        }
+
+        return new() { Site = site, Members = team, AtHome = last.AtHome };
+    }
+
+    /// <inheritdoc />
+    public string? RepeatRefusal(MissionKind kind)
+        => Refusal(kind) ?? (Next(kind) is Outing next ? TargetRefusal(kind, next.Site, -1) ?? TeamRefusal(catalog.Get(kind), next.Members) : "There is nowhere to do it.");
+
+    /// <inheritdoc />
+    public string? Repeat(MissionKind kind)
+        => RepeatRefusal(kind) ?? (Next(kind) is Outing next ? Send(kind, next.Site, -1, next.Members, false, false) : null);
+
+    /// <inheritdoc />
     public string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing = false)
+        => Send(kind, site, person, members, standing, !standing);
+
+    private string? Send(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing, bool remember)
     {
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
@@ -450,29 +528,9 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         List<int> team = [.. members.Distinct()];
-        if (team.Count < definition.MinTeam)
+        if (TeamRefusal(definition, team) is string unfit)
         {
-            return $"Needs at least {definition.MinTeam}.";
-        }
-
-        if (team.Count > definition.MaxTeam)
-        {
-            return $"No more than {definition.MaxTeam}.";
-        }
-
-        if (definition.Leader == Leader.Prophet && !team.Contains(0))
-        {
-            return "The prophet must lead this.";
-        }
-
-        if (definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])))
-        {
-            return "You or an Acolyte must lead this.";
-        }
-
-        if (!team.All(id => flock.Free(state.People[id])))
-        {
-            return "Somebody in the team is busy.";
+            return unfit;
         }
 
         CultState cult = state.Cult;
@@ -497,6 +555,12 @@ internal sealed class MissionBoard : IMissionBoard
 
         Mission mission = Begin(kind, definition.AtPerson ? -1 : site, definition.ForPerson ? person : -1, team);
         mission.Standing = standing;
+        // Only what was planned by hand is worth remembering; the rest is one click already.
+        if (remember && !definition.Direct && !definition.ForPerson)
+        {
+            state.Outings[kind] = new() { Site = site, Members = [.. team], AtHome = definition.AtHome && site == Home.Id };
+        }
+
         if (definition.Visits)
         {
             mission.Guests = [person];
@@ -514,6 +578,19 @@ internal sealed class MissionBoard : IMissionBoard
 
         Changed?.Invoke();
         return null;
+    }
+
+    private IEnumerable<Person> Ranked(MissionDefinition definition)
+        => session.State.Followers.Where(flock.Free).OrderByDescending(person => person.Level(definition.Skill)).ThenByDescending(person => person.Loyalty);
+
+    private string? TeamRefusal(MissionDefinition definition, IReadOnlyList<int> team)
+    {
+        GameState state = session.State;
+        return team.Count < definition.MinTeam ? $"Needs at least {definition.MinTeam}."
+            : team.Count > definition.MaxTeam ? $"No more than {definition.MaxTeam}."
+            : definition.Leader == Leader.Prophet && !team.Contains(0) ? "The prophet must lead this."
+            : definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) ? "You or an Acolyte must lead this."
+            : team.All(id => flock.Free(state.People[id])) ? null : "Somebody in the team is busy.";
     }
 
     /// <inheritdoc />

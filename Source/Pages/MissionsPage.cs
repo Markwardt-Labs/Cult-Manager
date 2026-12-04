@@ -7,14 +7,14 @@ internal interface IMissionsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IAttention attention) : IMissionsPage
+internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IHeadquarters headquarters) : IMissionsPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Missions;
 
     /// <inheritdoc />
     public string Signature()
-        => string.Join('|', Known().Select(mission => $"{mission.Kind}{Refusal(mission) ?? "ok"}"));
+        => string.Join('|', Known().Select(mission => $"{mission.Kind}{Refusal(mission) ?? "ok"}{(mission.Direct ? string.Empty : Again(mission))}"));
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -36,6 +36,12 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                 }
                 else
                 {
+                    if (Again(mission) is { Length: > 0 } again)
+                    {
+                        // A button that cannot be pressed shows only its refusal, which must still say who and where.
+                        top.Action("Again", () => board.Repeat(mission.Kind), board.RepeatRefusal(mission.Kind) is null ? null : again, again);
+                    }
+
                     top.Action("Plan", () => attention.Prepare(mission.Kind, -1, -1, board.Suggest(mission.Kind)), refusal);
                 }
 
@@ -57,6 +63,19 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
         {
             into.Text("More will be revealed as the cult grows.", "Faint");
         }
+    }
+
+    // Who would go where, told before the button is pressed; nothing for what was never planned.
+    private string Again(MissionDefinition mission)
+    {
+        if (board.Next(mission.Kind) is not Outing next)
+        {
+            return string.Empty;
+        }
+
+        string team = string.Join(", ", next.Members.Take(3).Select(id => session.State.People[id].Name));
+        string more = next.Members.Count > 3 ? $" and {next.Members.Count - 3} more" : string.Empty;
+        return $"{headquarters.NameOf(session.Town.Sites[next.Site])}: {team}{more}.{(board.RepeatRefusal(mission.Kind) is string refusal ? $" {refusal}" : string.Empty)}";
     }
 
     private IEnumerable<MissionDefinition> Known()

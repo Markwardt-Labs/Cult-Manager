@@ -19,6 +19,7 @@ internal sealed partial class WorldView : TextureRect
     private Vector2 focus;
     private Vector2I lastWindow;
     private int zoom;
+    private float closeness = 1;
     private int follow = -1;
     private bool dragging;
 
@@ -142,7 +143,7 @@ internal sealed partial class WorldView : TextureRect
         world.AddChild(camera);
         camera.MakeCurrent();
 
-        zoom = Math.Max(1, (int)MathF.Round(GetWindow().Size.Y / 360f));
+        zoom = Fitting(GetWindow().Size);
         focus = Projection.ToScreen(Session.State.Prophet.Position);
         Attention.Looked += Look;
         Battlefield.Began += Watch;
@@ -162,6 +163,8 @@ internal sealed partial class WorldView : TextureRect
     {
         if (GetWindow().Size != lastWindow)
         {
+            // The pixels keep step with the interface, and with what the wheel chose.
+            zoom = Clamped((int)MathF.Round(closeness * Fitting(GetWindow().Size)));
             Layout();
         }
 
@@ -336,9 +339,17 @@ internal sealed partial class WorldView : TextureRect
 
     private void Zoom(int step)
     {
-        zoom = Math.Clamp(zoom + step, 1, 5);
+        zoom = Clamped(zoom + step);
+        closeness = zoom / (float)Fitting(GetWindow().Size);
         Layout();
     }
+
+    private int Fitting(Vector2I window)
+        => Math.Max(1, (int)MathF.Round(window.Y / 360f));
+
+    // Tall windows start further in, so they may go further in too.
+    private int Clamped(int wanted)
+        => Math.Clamp(wanted, 1, Math.Max(5, Fitting(GetWindow().Size) * 5 / 2));
 
     private void Layout()
     {
@@ -382,6 +393,22 @@ internal sealed partial class WorldView : TextureRect
 
     private bool Held(Key first, Key second)
         => Input.IsPhysicalKeyPressed(first) || Input.IsPhysicalKeyPressed(second);
+
+    /// <summary>
+    /// Gets the point of the world where words clear somebody's head and any bubble over it, or the door of the place they are inside.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The point, in the world's pixels.</returns>
+    public Vector2 Above(Person person)
+        => Crowds.Visible(person) || person.At < 0 ? actors.Feet(person) - new Vector2(0, 35) : Projection.ToScreen(Session.Town.Sites[person.At].Entrance.Center) - new Vector2(0, 34);
+
+    /// <summary>
+    /// Gets where on screen a point of the world is seen just now.
+    /// </summary>
+    /// <param name="point">The point, in the world's pixels.</param>
+    /// <returns>The point, in the interface's coordinates.</returns>
+    public Vector2 Seen(Vector2 point)
+        => (point - camera.Position + (new Vector2(world.Size.X, world.Size.Y) / 2f)) * zoom / Stretch();
 
     /// <summary>
     /// Gets the corners of what the camera shows, going round.

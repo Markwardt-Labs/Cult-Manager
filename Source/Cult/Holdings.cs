@@ -71,7 +71,7 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         [SiteKind.Library] = "The records: learn of 2 people each night, and the Codex is easier to reach.",
         [SiteKind.Clinic] = "House calls: heal everybody laid up.",
         [SiteKind.PostOffice] = "Opened letters: learn of 3 people each night.",
-        [SiteKind.PoliceStation] = "Weapons for your fighters, jailed followers set free and cooler heat.",
+        [SiteKind.PoliceStation] = "Weapons for your fighters, jailed followers set free and less police attention.",
         [SiteKind.TownHall] = "The mayor can make charges go away.",
         [SiteKind.RadioStation] = "A voice on the air for your campaigns.",
         [SiteKind.Newspaper] = "A voice in print for your campaigns.",

@@ -92,7 +92,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
 
         if (unlocks.Has(Feature.Heat))
         {
-            lines.Add($"Heat cools {accounts.Cooling:0}");
+            lines.Add($"Police attention fades {accounts.Cooling:0}");
         }
 
         VBoxContainer books = into.Card();

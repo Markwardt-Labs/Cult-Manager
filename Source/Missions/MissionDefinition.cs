@@ -5,6 +5,9 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record MissionDefinition
 {
+    /// <summary>Gets what it still waits for on the day it is learned, or an empty string.</summary>
+    public string Awaits { get; init; } = string.Empty;
+
     /// <summary>Gets the kind.</summary>
     public required MissionKind Kind { get; init; }
 
@@ -132,7 +135,7 @@ internal static class MissionDefinitionExtensions
         /// Gets the police attention it draws, or an empty string if none.
         /// </summary>
         public string Notice => !mission.Crime ? string.Empty
-            : mission.Fight || mission.Certain ? $"Draws {mission.Heat} heat."
-            : $"Draws {mission.Heat} heat, twice that if it fails.";
+            : mission.Fight || mission.Certain ? $"Draws {mission.Heat} police attention."
+            : $"Draws {mission.Heat} police attention, twice that if it fails.";
     }
 }

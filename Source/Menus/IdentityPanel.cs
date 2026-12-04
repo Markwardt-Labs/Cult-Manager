@@ -144,7 +144,7 @@ internal sealed partial class IdentityPanel : Control
             refreshes.Add(() => button.Text = identities.Styles(draft.Body)[style]);
         }
 
-        into.Text("Hair colour", "Faint");
+        into.Text("Hair color", "Faint");
         Swatches(into, Enum.GetValues<HairColor>(), identities.Of, () => draft.Hair, hair => draft with { Hair = hair });
         into.Text("Skin", "Faint");
         Swatches(into, Enum.GetValues<SkinTone>(), identities.Of, () => draft.Skin, skin => draft with { Skin = skin });

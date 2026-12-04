@@ -36,6 +36,11 @@ internal interface ISignals
     event Action<string>? Said;
 
     /// <summary>
+    /// Raised when something changed for somebody, to be shown where they are.
+    /// </summary>
+    event Action<Floater>? Floated;
+
+    /// <summary>
     /// Asks for a balloon.
     /// </summary>
     /// <param name="person">Over whom.</param>
@@ -70,6 +75,14 @@ internal interface ISignals
     /// </summary>
     /// <param name="words">The words.</param>
     void Say(string words);
+
+    /// <summary>
+    /// Shows briefly what changed for somebody.
+    /// </summary>
+    /// <param name="over">Whom it happened to.</param>
+    /// <param name="words">What changed.</param>
+    /// <param name="tone">What kind of news it is.</param>
+    void Float(Person over, string words, Tone tone);
 }
 
 /// <inheritdoc />
@@ -94,6 +107,9 @@ internal sealed class Signals : ISignals
     public event Action<string>? Said;
 
     /// <inheritdoc />
+    public event Action<Floater>? Floated;
+
+    /// <inheritdoc />
     public void Show(Person person, Bubble bubble)
         => Bubbled?.Invoke(person, bubble);
 
@@ -116,4 +132,8 @@ internal sealed class Signals : ISignals
     /// <inheritdoc />
     public void Say(string words)
         => Said?.Invoke(words);
+
+    /// <inheritdoc />
+    public void Float(Person over, string words, Tone tone)
+        => Floated?.Invoke(new() { Over = over, Words = words, Tone = tone });
 }

@@ -505,7 +505,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.SharedDream, Stage = 19, Title = "The Same Dream",
-                Story = "Seven of the faithful woke at the same minute, having walked the same drowned streets.",
+                Story = "Those of the faithful who slept last night woke at the same minute, having walked the same drowned streets.",
                 Choices =
                 [
                     new()
@@ -600,7 +600,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.ShutShelter, Stage = 8, Title = "The Shelter Is Shut",
-                Story = "The county shelter has locked its doors for repairs, and its people are out on the pavement.",
+                Story = "The county shelter has locked its doors for repairs, and its people are out on the sidewalk.",
                 Subject = () => Anyone(person => Outsider(person) && person.Role == Role.Drifter) is null ? null : -1,
                 Choices =
                 [
@@ -912,8 +912,8 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.PaintedSign, Stage = 24, Title = "The Moustache",
-                Story = "Somebody has painted an enormous moustache across your billboard.",
+                Kind = HappeningKind.PaintedSign, Stage = 24, Title = "The Mustache",
+                Story = "Somebody has painted an enormous mustache across your billboard.",
                 Subject = () => Cult.Billboards.Count > 0 ? -1 : null,
                 Choices =
                 [
@@ -938,7 +938,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             }
 
                             Sway(-3);
-                            return ("The town likes the moustache better than your explanation.", Tone.Bad);
+                            return ("The town likes the mustache better than your explanation.", Tone.Bad);
                         },
                     },
                     new()

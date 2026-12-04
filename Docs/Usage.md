@@ -31,6 +31,10 @@ Follow the objectives at the top left; one ending in » can be clicked to go whe
 
 From the third stage a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too, and its button there picks that approach when it can.
 
+## What changed
+
+What a mission brings in or draws, trust and brainwashing won from one person, new talents, joins and arrests rise briefly where they happened. Standing duties stay quiet.
+
 ## News
 
 A line at the bottom of the screen or in the journal that ends in » can be clicked to look at the person or place it speaks of.
@@ -59,6 +63,10 @@ Once the journal appears, hover over money to see what midnight will bring. Supp
 
 The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails) and, for a gathering, how many would be invited. Casting a follower out asks for confirmation.
 
+## Again
+
+Once a mission has been planned, Again on the missions list (M) sends the same people to the same place, filling in for whoever or wherever is no longer able without changing the plan. Hover over it to see who would go where.
+
 ## Gatherings
 
 One meeting and one vigil can be held an evening. Calling one back before it starts does not count. A vigil only takes those rested since their last rite.
@@ -73,7 +81,7 @@ A number on the Prospects button counts those ready for a rite. Settings can dro
 
 ## Town map
 
-The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to go there.
+The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to look at that spot.
 
 ## Happenings
 

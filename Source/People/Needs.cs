@@ -93,7 +93,7 @@ internal sealed class Needs(IGameSession session, IMissionCatalog catalog, IRecr
             Need.Warmth => (MissionKind.GiftCoffee, new Lack { Short = "Needs warmth", Story = "They could do with something warm.", Help = "A coffee goes two and a half times as far." }),
             Need.Meal => (MissionKind.GiftMeal, new Lack { Short = "Needs a meal", Story = "They have not eaten properly in days.", Help = "A hot meal goes half as far again." }),
             Need.Keepsake => (MissionKind.GiftPresent, new Lack { Short = "Needs to be noticed", Story = "They feel that nobody ever thinks of them.", Help = "A gift chosen with care goes half as far again." }),
-            _ => (MissionKind.Ritual, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = "Rites and vigils take hold half as fast again." }),
+            _ => (MissionKind.Ritual, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = catalog.Get(MissionKind.Vigil).Stage <= session.State.Cult.Stage ? "Rites and vigils take hold half as fast again." : "Rites take hold half as fast again." }),
         };
         return catalog.Get(approach).Stage <= session.State.Cult.Stage ? lack : null;
     }

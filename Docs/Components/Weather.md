@@ -14,4 +14,4 @@ Nobody spends their own time out of doors: idlers move to a diner, library or sh
 
 The first day is a Monday. Students have weekends off, half of workers have Saturday off and some go to church on Sunday. Friday and Saturday nights fill the bar and the club. On a dry Saturday from 9 to 15 many people with time to spare go to the market in the town square, where begging and bake sales bring half as much again.
 
-Takings are judged by the weather and market at the moment a mission finishes.
+Takings are judged by the weather and market at the moment a mission finishes. The words about today mention only what has been learned.

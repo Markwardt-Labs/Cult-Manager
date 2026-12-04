@@ -123,7 +123,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             signals.Show(person, Bubble.Eye);
         }
 
-        journal.Write($"Whispers coil around {heard.Count} souls.", Tone.Omen);
+        journal.Write(heard.Count == 1 ? "Whispers coil around 1 soul." : $"Whispers coil around {heard.Count} souls.", Tone.Omen);
         return true;
     }
 
@@ -186,7 +186,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
         if (hurt.Count > 0)
         {
-            journal.Write($"{hurt.Count} of the faithful rise, whole again.", Tone.Omen);
+            journal.Write(hurt.Count == 1 ? "1 of the faithful rises, whole again." : $"{hurt.Count} of the faithful rise, whole again.", Tone.Omen);
         }
 
         return hurt.Count > 0;

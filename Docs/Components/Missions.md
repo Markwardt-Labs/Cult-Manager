@@ -6,6 +6,10 @@
 
 Most early actions are direct: one click, one person, chosen by the board. Errands, printing among them, go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there. A vigil takes six, a meeting eight and two more per helper, a rally forty. The collection plate, a meeting and a vigil each happen once an evening, which lasts past midnight, and one called off before it starts does not count: repeated at will they would make loyalty and brainwashing free of time. For the same reason a vigil passes over anyone still resting from a rite.
 
+## Sending again
+
+How each planned mission last went out is saved with the game. Sending it again keeps the place and people that still qualify and fills in for the rest, since a plan refused because one follower is busy, laid up or jailed would be no quicker than planning afresh. Only planning changes what is remembered, so a stand-in does not replace anyone for good, and a plan made at home follows the cult when it moves. Direct orders and duties are not remembered: they need no planning.
+
 ## Phases
 
 A mission first gathers its team at the target (or follows a person), then works for its duration. Costs are paid at launch. A team that cannot all arrive within eight game hours proceeds or gives up with whoever made it.

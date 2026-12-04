@@ -160,8 +160,8 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     {
         MissionCatalog catalog = new();
 
-        catalog.Get(MissionKind.BankJob).Notice.ShouldBe("Draws 30 heat, twice that if it fails.");
-        catalog.Get(MissionKind.Ambush).Notice.ShouldBe("Draws 10 heat.");
+        catalog.Get(MissionKind.BankJob).Notice.ShouldBe("Draws 30 police attention, twice that if it fails.");
+        catalog.Get(MissionKind.Ambush).Notice.ShouldBe("Draws 10 police attention.");
         catalog.Get(MissionKind.Beg).Notice.ShouldBeEmpty();
         catalog.Get(MissionKind.Vigil).Price(10).ShouldBe("Costs $10, 3 supplies");
         catalog.Get(MissionKind.Beg).Price(0).ShouldBeEmpty();

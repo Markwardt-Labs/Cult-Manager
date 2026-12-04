@@ -91,7 +91,7 @@ internal sealed partial class MapPanel : Control
         }
 
         Key(legend, Palette.Bad, "Errands and fights");
-        named = column.Text("Click anywhere to go there.", "Faint");
+        named = column.Text("Click anywhere to look there.", "Faint");
     }
 
     /// <inheritdoc />
@@ -124,7 +124,7 @@ internal sealed partial class MapPanel : Control
         {
             case InputEventMouseMotion motion:
                 Vector2 under = projection.ToGrid(town, motion.Position / scale);
-                named.Text = town.SiteAt(GridCell.At(under)) is Site site ? headquarters.NameOf(site) : "Click anywhere to go there.";
+                named.Text = town.SiteAt(GridCell.At(under)) is Site site ? headquarters.NameOf(site) : "Click anywhere to look there.";
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click:
                 Vector2 grid = projection.ToGrid(town, click.Position / scale);

@@ -29,6 +29,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the fights under way.</summary>
     public List<Skirmish> Skirmishes { get; set; } = [];
 
+    /// <summary>Gets or sets how each planned mission was last sent out, so it can be sent again.</summary>
+    public Dictionary<MissionKind, Outing> Outings { get; set; } = [];
+
     /// <summary>Gets or sets the journal, oldest first.</summary>
     public List<JournalEntry> Journal { get; set; } = [];
 

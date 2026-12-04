@@ -106,6 +106,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Loyalty = session.State.Cult.Patron == Patron.DrownedMother ? 75 : 60;
         journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good, person.Id);
         signals.Show(person, Bubble.Heart);
+        signals.Float(person, "Joined!", Tone.Good);
         signals.Play(Cue.Join);
         session.State.Cult.Tally(Counter.Joined);
         circles.Introduce(person);
@@ -135,6 +136,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.JailedUntil = session.State.Minutes + (days * 1440);
         journal.Write($"{person.Name} has been arrested.", Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Arrests);
+        signals.Float(person, "Arrested", Tone.Bad);
         signals.Alarm();
     }
 
@@ -154,6 +156,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         {
             person.Skills[(int)skill]++;
             journal.Write($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good, person.Id);
+            signals.Float(person, $"+1 {skill.ToString().ToLowerInvariant()}", Tone.Good);
         }
     }
 }

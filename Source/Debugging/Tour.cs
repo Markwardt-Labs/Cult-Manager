@@ -117,6 +117,7 @@ internal sealed partial class Tour : Node
             await Opening();
             await Middle();
             await Late();
+            await Resize();
             await Ending();
             await CloseWindow();
         }
@@ -211,6 +212,9 @@ internal sealed partial class Tour : Node
         Expect(Session.State.Missions.Count == 1, "begging can be ordered");
         await Shot("04-begging");
         await Until(() => cult.Count(Counter.Begs) >= 1);
+        await Wait(0.3);
+        Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith("+$", StringComparison.Ordinal)), "what was begged rises over the prophet");
+        await Shot("04b-gains");
         await Press("Beg for Change");
         await Until(() => cult.Count(Counter.Begs) >= 2);
         cult.Money = Math.Max(cult.Money, 8);
@@ -308,6 +312,7 @@ internal sealed partial class Tour : Node
         await Dismiss();
         await Shot("16-pamphlets");
         Clock.Speed = 1;
+        await Again();
 
         Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
         await Wheel(MouseButton.WheelDown, 3);
@@ -333,7 +338,30 @@ internal sealed partial class Tour : Node
         await Shot("20-empty-lot");
     }
 
-    // The map is opened with its key, looked at and clicked, which should take the camera there.
+    // What was just planned and done is sent out again with one click.
+    private async Task Again()
+    {
+        await Page(PageKind.Missions, "16b-again");
+        Button? again = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => button.Text == "Again" && button.IsVisibleInTree());
+        Expect(again is not null, "a planned mission can be sent again");
+        if (again is not null)
+        {
+            Hover(GetViewport().GetScreenTransform() * (again.GlobalPosition + (again.Size / 2)));
+            await Wait(1.5);
+            await Shot("16c-again-tooltip");
+            int under = Session.State.Missions.Count;
+            await Press("Again");
+            Expect(Session.State.Missions.Count == under + 1, "it goes out again as it went before");
+            foreach (Mission mission in Session.State.Missions.Where(mission => mission.Kind == MissionKind.Pamphlets).ToList())
+            {
+                Board.Recall(mission);
+            }
+        }
+
+        Attention.Close();
+    }
+
+    // The map is opened with its key, looked at and clicked, which should look there.
     private async Task Map()
     {
         await Tap(Key.N);
@@ -343,7 +371,7 @@ internal sealed partial class Tour : Node
         await Shot("13b-map");
         await Click(GetViewport().GetScreenTransform() * (GetViewport().GetVisibleRect().Size / 2), MouseButton.Left);
         await Wait(0.6);
-        Expect(Find<MapPanel>(GetTree().Root) is null, "a click on the map goes there");
+        Expect(Find<MapPanel>(GetTree().Root) is null, "a click on the map looks there");
         await Shot("13c-from-the-map");
         await Tap(Key.N);
         await Tap(Key.Escape);
@@ -582,6 +610,33 @@ internal sealed partial class Tour : Node
         await Shot("29-spells-in-battle");
         await Wait(5);
         await Dismiss();
+    }
+
+    // The town's pixels keep step with the window, and a panel opened under a still pointer hides the town's name plates.
+    private async Task Resize()
+    {
+        WorldView world = Find<WorldView>(GetTree().Root)!;
+        Attention.Close();
+        Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
+        await Wait(0.8);
+        float Across() => world.Corners()[0].DistanceTo(world.Corners()[2]);
+        float before = Across();
+        Vector2I size = GetWindow().Size;
+        GetWindow().Size = size * 2;
+        await Wait(0.8);
+        Expect(Mathf.Abs(Across() - before) < before * 0.1f, "the town keeps its scale when the window grows");
+        GetWindow().Size = size;
+        await Wait(0.8);
+        Expect(Mathf.Abs(Across() - before) < before * 0.1f, "and when it shrinks again");
+
+        Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
+        Hover(new Vector2(size.X - 160, size.Y / 2));
+        await Wait(0.6);
+        Attention.Toggle(PageKind.Journal);
+        await Wait(0.8);
+        await Shot("29b-panel-under-pointer");
+        Attention.Close();
+        Hover(new Vector2(500, 360));
     }
 
     private async Task Ending()

@@ -92,7 +92,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
             {
                 (Campaign.Hope, "Hope: wins hearts fastest"),
                 (Campaign.Fear, "Fear: slower, weakens police"),
-                (Campaign.Order, "Order: slower, cools heat"),
+                (Campaign.Order, "Order: slower, calms the police"),
                 (Campaign.None, "Silence"),
             })
             {
@@ -142,7 +142,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         }
 
         VBoxContainer favours = into.Card();
-        favours.Heading("Favours");
+        favours.Heading("Favors");
         foreach (PowerKind power in powers)
         {
             string words = power switch
