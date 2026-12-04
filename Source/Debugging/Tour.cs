@@ -251,8 +251,8 @@ internal sealed partial class Tour : Node
         await Shot("15-plan");
         Board.Launch(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
         Attention.Close();
-        Clock.Speed = 8;
-        await Wait(6);
+        Clock.Speed = Clock.Fastest;
+        await Wait(10);
         await Dismiss();
         await Shot("16-pamphlets");
         Clock.Speed = 1;
@@ -378,7 +378,7 @@ internal sealed partial class Tour : Node
     {
         for (int i = 0; i < 200 && !met(); i++)
         {
-            Clock.Speed = 8;
+            Clock.Speed = Clock.Fastest;
             await Wait(0.25);
             if (i % 8 == 7 && !met())
             {

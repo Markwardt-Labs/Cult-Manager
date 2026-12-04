@@ -93,11 +93,22 @@ internal sealed partial class GameServices : ServiceManager
 #endif
         AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<ISoundSettings>()));
         simulation = Provider.GetRequiredService<ISimulation>();
-        // The game is saved as each new day dawns.
+        // The game is saved every two game hours, and as each new day dawns.
         IGameSession session = Provider.GetRequiredService<IGameSession>();
         ISaveStore saves = Provider.GetRequiredService<ISaveStore>();
         IJournal journal = Provider.GetRequiredService<IJournal>();
-        Provider.GetRequiredService<IGameClock>().DayPassed += async _ =>
+        IGameClock clock = Provider.GetRequiredService<IGameClock>();
+        clock.DayPassed += _ => Autosave();
+        clock.HourPassed += hour =>
+        {
+            // Midnight is left to the new day, which saves once its accounts are settled.
+            if (hour % 2 == 0 && hour != 0)
+            {
+                Autosave();
+            }
+        };
+
+        async void Autosave()
         {
             try
             {
@@ -107,7 +118,7 @@ internal sealed partial class GameServices : ServiceManager
             {
                 journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
             }
-        };
+        }
     }
 
     /// <inheritdoc />

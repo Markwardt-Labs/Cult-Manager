@@ -106,7 +106,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
             Kind = index < 2 ? 7 : random.Next(7),
             Street = street,
             Direction = random.Next(2) == 0 ? 1 : -1,
-            Speed = 5f + (float)(random.NextDouble() * 2.5),
+            Speed = 4.5f + (float)(random.NextDouble() * 1.5),
         };
         car.Along = random.Next((int)Length(car));
         return car;

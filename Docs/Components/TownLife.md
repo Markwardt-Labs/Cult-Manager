@@ -12,6 +12,8 @@ Routes follow a cached A* that prefers sidewalks and crossings over road. They a
 
 ## Speed
 
+Walking speed is set in cells per real second at normal speed, not per game minute, so it looks lifelike whatever the length of a day. Fast forward speeds walking up with the clock, since arriving matters to the rules; traffic is only seen and speeds up at most three times.
+
 Cult members on business walk faster, and faster still once the cult controls the gas station.
 
 ## Presence

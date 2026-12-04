@@ -29,10 +29,11 @@ internal interface ITownLife
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock) : ITownLife
 {
-    private readonly float walk = 1.8f;
-    private readonly float hurry = 3.2f;
+    // Cells a real second at normal speed, so that walking looks like walking however long a day is.
+    private readonly float walk = 0.9f;
+    private readonly float hurry = 1.4f;
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -44,6 +45,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
 
         GameState state = session.State;
         TownMap town = session.Town;
+        float seconds = (float)(minutes / clock.Rate);
         int gathering = town.Base(state.Cult.SanctumLevel).Id;
         float fuelled = holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
         foreach (Person person in state.People)
@@ -88,7 +90,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
             }
 
-            Walk(person, (float)minutes * (person.Mission != 0 || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
+            Walk(person, seconds * (person.Mission != 0 || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
         }
     }
 

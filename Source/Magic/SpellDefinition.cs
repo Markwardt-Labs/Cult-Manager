@@ -21,7 +21,7 @@ internal sealed record SpellDefinition
     public required int Cost { get; init; }
 
     /// <summary>Gets the game minutes before it can be cast again.</summary>
-    public required int Cooldown { get; init; }
+    public required double Cooldown { get; init; }
 
     /// <summary>Gets whether it only works in a fight.</summary>
     public bool CombatOnly { get; init; }

@@ -7,6 +7,7 @@ namespace Markwardt.CultManager;
 internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
+    private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
     private double time;
 
     /// <summary>
@@ -63,9 +64,10 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
 
             sprite.Position = Feet(person);
             int column = 0;
+            float walked = Stride(person);
             if (person.IsMoving)
             {
-                column = 1 + (Math.Abs((int)MathF.Floor((person.X + person.Y) * 3f)) % 4);
+                column = 1 + ((int)(walked * 4.5f) % 4);
             }
             else if (person.Mission != 0 && (person.IsFollower || person.IsProphet) && (int)((time * 1.6) + person.Id) % 2 == 0)
             {
@@ -75,6 +77,15 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
             sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)person.Facing) * 20, 12, 20);
             sprite.GetNode<ColorRect>("Pip").Visible = person.IsFollower;
         }
+    }
+
+    // The legs follow the ground covered, in whatever direction.
+    private float Stride(Person person)
+    {
+        (Vector2 at, float walked) = strides.GetValueOrDefault(person.Id, (person.Position, 0f));
+        walked = (walked + at.DistanceTo(person.Position)) % 64f;
+        strides[person.Id] = (person.Position, walked);
+        return walked;
     }
 
     private Sprite2D Make(Person person)

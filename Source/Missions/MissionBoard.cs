@@ -528,7 +528,8 @@ internal sealed class MissionBoard : IMissionBoard
         {
             Person target = state.People[mission.Target];
             ready = team.All(member => (member.At >= 0 && member.At == target.At) || member.Position.DistanceTo(target.Position) <= 2.5f);
-            foreach (Person member in team.Where(member => !ready && (!member.IsMoving || (int)mission.Elapsed % 6 == 0)))
+            // Somebody who has wandered well away from where a member is heading is headed for afresh.
+            foreach (Person member in team.Where(member => !ready && (!member.IsMoving || member.Path.Last().Center.DistanceTo(target.Position) > 3f)))
             {
                 Approach(member, target);
             }
@@ -585,7 +586,7 @@ internal sealed class MissionBoard : IMissionBoard
     private void Perform(Mission mission, MissionDefinition definition, double minutes)
     {
         // Now and then somebody at work shows what they are about.
-        if (!dice.Chance(minutes / 20))
+        if (!dice.Chance(minutes / 4))
         {
             return;
         }

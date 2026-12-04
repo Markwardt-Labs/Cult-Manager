@@ -296,10 +296,10 @@ internal sealed partial class Hud : CanvasLayer
                 Clock.Speed = 1;
                 break;
             case Key.Key2 when timed:
-                Clock.Speed = 3;
+                Clock.Speed = Clock.Fast;
                 break;
             case Key.Key3 when timed:
-                Clock.Speed = 8;
+                Clock.Speed = Clock.Fastest;
                 break;
             case Key.Escape when Attention.Page != PageKind.None || Attention.Aiming is not null:
                 Attention.Close();
@@ -356,7 +356,7 @@ internal sealed partial class Hud : CanvasLayer
         time = row.Tag(string.Empty, "Heading");
         speedRow = new HBoxContainer();
         row.AddChild(speedRow);
-        foreach ((int speed, Icon icon, string tip) in new[] { (0, Icon.Pause, "Pause (Space)"), (1, Icon.Play, "Normal (1)"), (3, Icon.Fast, "Fast (2)"), (8, Icon.Fastest, "Fastest (3)") })
+        foreach ((int speed, Icon icon, string tip) in new[] { (0, Icon.Pause, "Pause (Space)"), (1, Icon.Play, "Normal (1)"), (Clock.Fast, Icon.Fast, $"{Clock.Fast} times as fast (2)"), (Clock.Fastest, Icon.Fastest, $"{Clock.Fastest} times as fast (3)") })
         {
             int value = speed;
             speeds[speed] = IconButton(speedRow, icon, tip, () => Clock.Speed = value, 20);

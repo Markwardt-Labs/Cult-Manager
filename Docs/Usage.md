@@ -12,7 +12,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Right click | Walk the prophet there |
 | C | Find the prophet |
 | P, F, H, J, M, T, G | Prospects, followers, home, journal, missions, town, dark arts |
-| Space, 1, 2, 3 | Pause, normal, fast, fastest |
+| Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
 | Esc | Close, or the pause menu |
 
 Panel and time keys work once their buttons have appeared.
@@ -38,4 +38,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself as each day begins, and from the pause menu. There is one save, in Godot's user folder; Continue on the main menu loads it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, and from the pause menu. There is one save, in Godot's user folder; Continue on the main menu loads it. Saves carry a format version, and a save of another version is not loaded.

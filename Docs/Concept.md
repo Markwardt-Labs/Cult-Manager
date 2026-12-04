@@ -16,7 +16,7 @@ The player names the cult and its prophet, a man or a woman, and chooses its sym
 
 ## Learning curve
 
-A new game shows only money, one objective and one button. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used.
+A new game shows only money, one objective, one button and the time controls. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used.
 
 ## Acts and stages
 
@@ -62,7 +62,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Time
 
-A real second is two game minutes at normal speed. Some missions only run in the evening or at night, and many go better when the town's routine leaves a place empty or crowded.
+A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Missions, waits and cooldowns are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and many go better when the town's routine leaves a place empty or crowded.
 
 ## Patrons
 

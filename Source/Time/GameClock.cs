@@ -26,6 +26,16 @@ internal interface IGameClock
     double Rate { get; }
 
     /// <summary>
+    /// Gets the speed of the fast forward.
+    /// </summary>
+    int Fast { get; }
+
+    /// <summary>
+    /// Gets the speed of the fastest forward.
+    /// </summary>
+    int Fastest { get; }
+
+    /// <summary>
     /// Moves the game time on.
     /// </summary>
     /// <param name="seconds">Real seconds that passed.</param>
@@ -46,7 +56,13 @@ internal sealed class GameClock(IGameSession session) : IGameClock
     public int Speed { get; set; } = 1;
 
     /// <inheritdoc />
-    public double Rate { get; } = 2;
+    public double Rate { get; } = 1440.0 / (2 * 60 * 60);
+
+    /// <inheritdoc />
+    public int Fast { get; } = 10;
+
+    /// <inheritdoc />
+    public int Fastest { get; } = 60;
 
     /// <inheritdoc />
     public double Advance(double seconds)
