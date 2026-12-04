@@ -90,6 +90,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IRecruiting Recruiting { get; init; }
 
+    /// <summary>Gets the passing of time, which is held while something covers the game.</summary>
+    [Inject]
+    public required ISimulation Simulation { get; init; }
+
     /// <summary>Gets the sky.</summary>
     [Inject]
     public required IWeather Weather { get; init; }
@@ -195,10 +199,10 @@ internal sealed partial class WorldView : TextureRect
     {
         switch (@event)
         {
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp } when !Covered():
                 Zoom(1);
                 break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown } when !Covered():
                 Zoom(-1);
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle:
@@ -220,19 +224,30 @@ internal sealed partial class WorldView : TextureRect
     }
 
     /// <summary>
-    /// Names what is under the pointer.
+    /// Marks what is under the pointer, so that it can be seen to be clickable, and names it.
     /// </summary>
-    /// <param name="pointer">The pointer in the interface's coordinates.</param>
+    /// <param name="pointer">The pointer in the interface's coordinates, or null while it is over the interface.</param>
     /// <returns>The name, or nothing.</returns>
-    public string Describe(Vector2 pointer)
+    public string Point(Vector2? pointer)
     {
-        Vector2 point = ToWorld(pointer);
+        (overlay.HoveredPerson, overlay.HoveredSite) = pointer is Vector2 at ? Under(ToWorld(at)) : (-1, -1);
+        if (overlay.HoveredPerson >= 0)
+        {
+            Person found = Session.State.People[overlay.HoveredPerson];
+            string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
+            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
+        }
+
+        return overlay.HoveredSite >= 0 ? Headquarters.NameOf(Session.Town.Sites[overlay.HoveredSite]) : string.Empty;
+    }
+
+    // A person stands in front of whatever is behind them. Open ground has no picture: its cell names it.
+    private (int Person, int Site) Under(Vector2 point)
+    {
         int person = actors.Pick(point);
         if (person >= 0)
         {
-            Person found = Session.State.People[person];
-            string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
-            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
+            return (person, -1);
         }
 
         int site = scenery.Pick(point);
@@ -241,7 +256,7 @@ internal sealed partial class WorldView : TextureRect
             site = Session.Town.SiteAt(GridCell.At(Projection.ToGrid(point))) is { Type.Outdoor: true } open ? open.Id : -1;
         }
 
-        return site >= 0 ? Headquarters.NameOf(Session.Town.Sites[site]) : string.Empty;
+        return (-1, site);
     }
 
     private void Click(Vector2 point)
@@ -260,19 +275,12 @@ internal sealed partial class WorldView : TextureRect
             return;
         }
 
-        int person = actors.Pick(point);
+        (int person, int site) = Under(point);
         if (person >= 0)
         {
             Signals.Play(Cue.Click);
             Attention.PickPerson(person);
             return;
-        }
-
-        int site = scenery.Pick(point);
-        if (site < 0)
-        {
-            // Open ground has no picture of its own: the cell under the pointer names it.
-            site = Session.Town.SiteAt(GridCell.At(Projection.ToGrid(point))) is { Type.Outdoor: true } open ? open.Id : -1;
         }
 
         if (site >= 0)
@@ -296,8 +304,19 @@ internal sealed partial class WorldView : TextureRect
 
         Person prophet = Session.State.Prophet;
         GridCell cell = GridCell.At(Projection.ToGrid(point));
-        if (!Flock.Free(prophet) || !Session.Town.Has(cell))
+        if (!Session.Town.Has(cell))
         {
+            return;
+        }
+
+        if (!Flock.Free(prophet))
+        {
+            Signals.Play(Cue.Failure);
+            string why = prophet.JailedUntil > Session.State.Minutes ? "You are in jail."
+                : prophet.HurtUntil > Session.State.Minutes ? "You are laid up."
+                : prophet.Mission != 0 ? "You are busy with an errand."
+                : "You are in a fight.";
+            Signals.Say(why);
             return;
         }
 
@@ -311,6 +330,9 @@ internal sealed partial class WorldView : TextureRect
             Life.Send(prophet, cell, Activity.Waiting);
         }
     }
+
+    private bool Covered()
+        => GetViewport().GuiGetHoveredControl() is { MouseFilter: not MouseFilterEnum.Ignore };
 
     private void Zoom(int step)
     {
@@ -342,7 +364,8 @@ internal sealed partial class WorldView : TextureRect
     private void Pan(float delta)
     {
         // Letters typed into a name must not move the camera.
-        Vector2 direction = GetViewport().GuiGetFocusOwner() is LineEdit ? Vector2.Zero : new(
+        // Nor while a dialog or a screen over the game holds time.
+        Vector2 direction = Simulation.Held || GetViewport().GuiGetFocusOwner() is LineEdit ? Vector2.Zero : new(
             (Held(Key.D, Key.Right) ? 1 : 0) - (Held(Key.A, Key.Left) ? 1 : 0),
             (Held(Key.S, Key.Down) ? 1 : 0) - (Held(Key.W, Key.Up) ? 1 : 0));
         if (direction != Vector2.Zero)

@@ -61,6 +61,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         GameState state = session.State;
         CultState cult = state.Cult;
         Accounts accounts = Reckon(state.Minutes);
+        cult.CampaignOwed = false;
         bool unpaid = cult.Money + accounts.Net < 0;
         cult.Money = Math.Max(0, cult.Money + accounts.Net);
         if (unpaid)
@@ -114,6 +115,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             return;
         }
 
+        cult.CampaignOwed |= cult.Campaign != Campaign.None;
         double air = cult.Campaign switch
         {
             Campaign.Hope => 8,
@@ -144,7 +146,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             // A business whose head has joined is owned outright, and pays nothing on top.
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
             Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
-            Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None ? 0 : campaignCost),
+            Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None && !cult.CampaignOwed ? 0 : campaignCost),
             SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
             Cooling = cooling,
             SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0),

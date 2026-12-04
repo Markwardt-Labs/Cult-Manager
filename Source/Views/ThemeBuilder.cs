@@ -54,6 +54,16 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         theme.SetColor("font_outline_color", "Toast", new Color(0.03f, 0.01f, 0.05f));
         theme.SetConstant("outline_size", "Toast", 10);
 
+        // A line of news that can be clicked looks like words, not a button.
+        theme.SetTypeVariation("News", "Button");
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
+        {
+            theme.SetStylebox(state, "News", new StyleBoxEmpty());
+        }
+
+        theme.SetColor("font_outline_color", "News", new Color(0.03f, 0.01f, 0.05f));
+        theme.SetConstant("outline_size", "News", 10);
+
         theme.SetTypeVariation("Chosen", "Button");
         theme.SetStylebox("disabled", "Button", Plate(new Color(0.13f, 0.11f, 0.14f), Palette.Faint with { A = 0.3f }, 10, 4));
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());

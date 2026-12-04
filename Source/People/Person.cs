@@ -78,6 +78,11 @@ internal sealed class Person
     public Rank Rank { get; set; }
 
     /// <summary>
+    /// Gets or sets the highest rank whose talents they already have, kept if they leave and come back.
+    /// </summary>
+    public Rank Rewarded { get; set; }
+
+    /// <summary>
     /// Gets or sets whether they were given to the dark and are no longer anywhere.
     /// </summary>
     public bool Gone { get; set; }

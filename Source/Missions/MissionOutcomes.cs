@@ -37,7 +37,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
         string report = Resolve(mission, team, success);
         // What is done to one person already names them.
-        journal.Write(definition.ForPerson ? $"{definition.Name}: {report}" : $"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad);
+        journal.Write(definition.ForPerson ? $"{definition.Name}: {report}" : $"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, definition.ForPerson ? mission.Target : -1, definition.ForPerson ? -1 : mission.Site);
         signals.Play(success ? Cue.Success : Cue.Failure);
 
         foreach (Person person in team.Where(person => person.IsFollower || person.IsProphet))
@@ -200,7 +200,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             case MissionKind.OddJobs:
                 return Earn(success ? dice.Range(22, 34) * hands : dice.Range(6, 10) * hands);
             case MissionKind.Collection:
-                return Earn(state.Followers.Sum(_ => dice.Range(4, 9)) + dice.Range(3, 8));
+                return Earn(state.Followers.Where(person => person.JailedUntil <= state.Minutes).Sum(_ => dice.Range(4, 9)) + dice.Range(3, 8));
             case MissionKind.BakeSale:
                 {
                     Preach(Audience(mission.Site, 6), success ? 8 : 2, Bubble.Question);
@@ -323,7 +323,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
                 cult.Tally(Counter.PrecinctStormed);
                 Release();
-                cult.Heat = 35;
+                cult.Heat = Math.Min(cult.Heat, 35);
                 cult.Money += 600;
                 return "The precinct is yours for a night. The evidence burns.";
             case MissionKind.Blackmail:

@@ -89,6 +89,11 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                         person.Activity = step.Activity;
                     }
                 }
+                else if (person.Activity is Activity.Jailed or Activity.Recovering)
+                {
+                    // The prophet keeps no routine to take them out of it.
+                    person.Activity = Activity.Waiting;
+                }
             }
 
             Walk(person, seconds * (person.Mission != 0 || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));

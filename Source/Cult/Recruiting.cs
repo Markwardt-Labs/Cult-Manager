@@ -119,7 +119,7 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
                 if (fullNoticeDay != session.State.Day)
                 {
                     fullNoticeDay = session.State.Day;
-                    journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad);
+                    journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad, person.Id);
                 }
             }
         }

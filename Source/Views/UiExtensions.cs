@@ -59,6 +59,24 @@ internal static class UiExtensions
         }
 
         /// <summary>
+        /// Adds a line of news that is clicked to look at what it speaks of.
+        /// </summary>
+        /// <param name="text">The words.</param>
+        /// <param name="color">Their color.</param>
+        /// <param name="pressed">What a click does.</param>
+        /// <returns>The line.</returns>
+        public Button News(string text, Color color, Action pressed)
+        {
+            Button button = new() { Text = $"{text}  \u00bb", ThemeTypeVariation = "News", AutowrapMode = TextServer.AutowrapMode.WordSmart, TooltipText = "Click to look.", FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+            button.AddThemeColorOverride("font_color", color);
+            button.AddThemeColorOverride("font_hover_color", Colors.White);
+            button.AddThemeColorOverride("font_pressed_color", Colors.White);
+            button.Pressed += pressed;
+            parent.AddChild(button);
+            return button;
+        }
+
+        /// <summary>
         /// Adds a horizontal row.
         /// </summary>
         /// <param name="gap">The space between its parts.</param>

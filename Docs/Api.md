@@ -19,6 +19,8 @@ Commands that can be refused have a matching query returning the reason, or null
 
 Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering, and `Expected` says how many a gathering would invite. `IDuties` assigns repeating work, and `Waiting` explains why somebody with a duty is not out on it. `ILedger` words the forecasts the interface shows on hover, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `ICircles` who knows whom and `IChronicle` the tally of deeds.
 
+`IJournal.Write` takes an optional person or site, which `IGlance` turns into a page and a camera move. `ISignals.Said` carries remarks too slight for the journal.
+
 ## Sky
 
 `IWeather` gives the sky at any time and when it next changes; `IAlmanac` says what today means for takings, in numbers and in words.

@@ -20,6 +20,8 @@ Controlling a place is not stored: it follows from its head being a follower. Lo
 
 ## Depths and ranks
 
+A rank's talents are given once for each person, so casting somebody out and winning them back cannot stack them.
+
 The heads of places and elected officials cannot be sacrificed: they would be missed too loudly, and the campaign needs them. A depth takes time to settle before the next. Ranks are limited by depth, which ties promotion to sacrifice.
 
 ## Not free

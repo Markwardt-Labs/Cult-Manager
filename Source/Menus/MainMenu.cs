@@ -99,7 +99,7 @@ internal sealed partial class MainMenu : Control
 
         // The new game saves itself over the old one within minutes, so this is the moment to ask.
         dialogs.Ask("Start Anew?", $"There is a saved game: {saved.Text}.\n\nA new cult will be saved over it.",
-            new Choice("Keep the saved game", () => { }),
+            new Choice("Keep the saved game", () => { }, Escape: true),
             new Choice("Found a new cult", Found));
     }
 

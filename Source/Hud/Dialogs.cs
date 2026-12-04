@@ -8,6 +8,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
 {
     private readonly Queue<(string Title, string Body, Choice[] Choices)> waiting = new();
     private bool open;
+    private Action? escape;
 
     /// <summary>Gets whether a dialog is showing.</summary>
     public bool Open => open;
@@ -19,6 +20,17 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
+    /// <inheritdoc />
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (open && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Escape })
+        {
+            // Taken here even when nothing answers to it, so that nothing underneath acts on it.
+            GetViewport().SetInputAsHandled();
+            escape?.Invoke();
+        }
+    }
+
     /// <summary>
     /// Shows a dialog now, or after those already waiting.
     /// </summary>
@@ -27,7 +39,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     /// <param name="choices">Its buttons; with none it has one to continue.</param>
     public void Ask(string title, string body, params Choice[] choices)
     {
-        waiting.Enqueue((title, body, choices.Length > 0 ? choices : [new Choice("Continue", () => { })]));
+        waiting.Enqueue((title, body, choices.Length > 0 ? choices : [new Choice("Continue", () => { }, Escape: true)]));
         if (!open)
         {
             Next();
@@ -55,20 +67,28 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
         column.Heading(dialog.Title).HorizontalAlignment = HorizontalAlignment.Center;
         column.Text(dialog.Body);
         VBoxContainer buttons = column.Column(6);
+        escape = null;
         foreach (Choice choice in dialog.Choices)
         {
             Choice chosen = choice;
-            buttons.Action(chosen.Text, () =>
+            void Choose()
             {
                 shade.QueueFree();
                 open = false;
+                escape = null;
                 simulation.Release();
                 chosen.Chosen();
                 if (!open)
                 {
                     Next();
                 }
-            }, chosen.Refusal);
+            }
+
+            buttons.Action(chosen.Text, Choose, chosen.Refusal);
+            if (chosen.Escape)
+            {
+                escape = Choose;
+            }
         }
     }
 }

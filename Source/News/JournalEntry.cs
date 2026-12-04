@@ -13,4 +13,10 @@ internal sealed record JournalEntry
 
     /// <summary>Gets how it reads.</summary>
     public required Tone Tone { get; init; }
+
+    /// <summary>Gets who it is about, or -1.</summary>
+    public int Person { get; init; } = -1;
+
+    /// <summary>Gets where it happened, or -1.</summary>
+    public int Site { get; init; } = -1;
 }

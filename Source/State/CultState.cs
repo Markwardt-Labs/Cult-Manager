@@ -50,6 +50,15 @@ internal sealed class CultState
     /// <summary>Gets or sets the propaganda on air.</summary>
     public Campaign Campaign { get; set; }
 
+    /// <summary>Gets or sets whether a campaign has been on air since the last bill for one.</summary>
+    public bool CampaignOwed { get; set; }
+
+    /// <summary>Gets or sets the evening of the last meeting.</summary>
+    public int LastMeetingDay { get; set; }
+
+    /// <summary>Gets or sets the evening of the last vigil.</summary>
+    public int LastVigilDay { get; set; }
+
     /// <summary>Gets or sets whether the mayor is the cult's.</summary>
     public bool ElectionWon { get; set; }
 

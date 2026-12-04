@@ -77,8 +77,8 @@ internal sealed class PoliceWork : IPoliceWork
         List<int> defenders = [.. state.People.Where(person => flock.Free(person)).OrderByDescending(person => person.Level(Skill.Muscle)).Take(12).Select(person => person.Id)];
         if (cult.Relics.Contains(Relic.BlackCodex) && defenders.Count > 0)
         {
-            journal.Write("The police are raiding your home!", Tone.Bad);
             int sanctum = session.Town.Base(cult.SanctumLevel).Id;
+            journal.Write("The police are raiding your home!", Tone.Bad, site: sanctum);
             foreach (int id in defenders)
             {
                 // Everyone able runs to the door.
@@ -116,7 +116,7 @@ internal sealed class PoliceWork : IPoliceWork
         int taken = (int)(cult.Money * 0.25);
         cult.Money -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
-        journal.Write($"The police search your home and seize ${taken}.", Tone.Bad);
+        journal.Write($"The police search your home and seize ${taken}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         signals.Alarm();
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
         {

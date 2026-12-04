@@ -4,11 +4,13 @@
 
 ## Kinds of order
 
-Most early actions are direct: one click, one person, chosen by the board. Errands, printing among them, go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there. A vigil takes six, a meeting eight and two more per helper, a rally forty. The collection plate goes round once an evening, which lasts past midnight, and a plate called back does not count.
+Most early actions are direct: one click, one person, chosen by the board. Errands, printing among them, go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there. A vigil takes six, a meeting eight and two more per helper, a rally forty. The collection plate, a meeting and a vigil each happen once an evening, which lasts past midnight, and one called off before it starts does not count: repeated at will they would make loyalty and brainwashing free of time. For the same reason a vigil passes over anyone still resting from a rite.
 
 ## Phases
 
 A mission first gathers its team at the target (or follows a person), then works for its duration. Costs are paid at launch. A team that cannot all arrive within eight game hours proceeds or gives up with whoever made it.
+
+Anyone arrested, laid up or gone from the cult drops out of their mission, and an offering is called off if somebody to be given has walked away. Paths are not saved, so guests on their way are sent again after a load.
 
 A standing mission is one a follower took up as a duty: it is silent and teaches nothing.
 

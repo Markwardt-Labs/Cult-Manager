@@ -88,6 +88,8 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
             skirmish.Fighters.Add(Faithful(session.State.People[members[i]], front + new Vector2(((i % 7) - 3) * 1.1f, 6f + (i / 7))));
         }
 
+        // Fear that has done its work is paid for, however soon it is taken off the air.
+        session.State.Cult.CampaignOwed |= session.State.Cult.Campaign == Campaign.Fear;
         for (int i = 0; i < officers + riot; i++)
         {
             bool armoured = i >= officers;
@@ -106,7 +108,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 
         session.State.Skirmishes.Add(skirmish);
         signals.Play(Cue.Siren);
-        journal.Write($"A fight breaks out at {place.Name}!", Tone.Bad);
+        journal.Write($"A fight breaks out at {place.Name}!", Tone.Bad, site: place.Id);
         signals.Alarm();
         Began?.Invoke(skirmish);
     }

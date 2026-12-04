@@ -110,6 +110,8 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         return power switch
         {
             PowerKind.ReleasePrisoners when !Jailed().Any() => "Nobody is behind bars.",
+            // The chief's word holds from anywhere; an officer must be out of the cells to use theirs.
+            PowerKind.ReleasePrisoners when !Controls(SiteKind.PoliceStation) && !state.Followers.Any(person => person.Role == Role.Officer && person.JailedUntil <= state.Minutes) => "Your officer is behind bars too.",
             PowerKind.DropCharges when state.Cult.Heat < 1 => "There are no charges to drop.",
             PowerKind.HouseCalls when !Hurt().Any() => "Nobody is laid up.",
             _ => null,
@@ -134,7 +136,7 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
                 {
                     person.JailedUntil = 0;
                     person.Goal = -1;
-                    journal.Write($"{person.Name} walks out of the cells.", Tone.Good);
+                    journal.Write($"{person.Name} walks out of the cells.", Tone.Good, person.Id);
                 }
 
                 break;

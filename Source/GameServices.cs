@@ -13,7 +13,9 @@ internal sealed partial class GameServices : ServiceManager
 #endif
 
     private ISimulation? simulation;
-    private bool closing;
+    private readonly ulong patience = 30_000;
+    private bool saving;
+    private ulong? failed;
 
     /// <summary>
     /// Registers the options and every scene and asset of the project.
@@ -143,21 +145,40 @@ internal sealed partial class GameServices : ServiceManager
         }
     }
 
-    // If the game cannot be written the window stays, and asking a second time closes it anyway.
+    // If the game cannot be written the window stays, and asking again soon after closes it anyway.
     [ExcludeFromCodeCoverage]
     private async void Close()
     {
-        IGameSession session = Provider.GetRequiredService<IGameSession>();
-        if (!closing && GetTree().CurrentScene is GameView && session.Active)
+        // A write under way is let finish.
+        if (saving)
         {
-            closing = true;
+            return;
+        }
+
+        IGameSession session = Provider.GetRequiredService<IGameSession>();
+        bool insisted = failed is ulong at && Time.GetTicksMsec() - at < patience;
+        if (!insisted && GetTree().CurrentScene is GameView && session.Active)
+        {
+            saving = true;
+            bool written = false;
             try
             {
                 await Provider.GetRequiredService<ISaveStore>().Write(session.State);
+                written = true;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                Provider.GetRequiredService<IJournal>().Write($"The game could not be saved: {exception.Message} Close again to leave anyway.", Tone.Bad);
+                Provider.GetRequiredService<IJournal>().Write($"The game could not be saved: {exception.Message} Close again within half a minute to leave anyway.", Tone.Bad);
+            }
+            finally
+            {
+                // Cleared whatever went wrong, or the window could never be closed.
+                saving = false;
+                failed = written ? null : Time.GetTicksMsec();
+            }
+
+            if (!written)
+            {
                 return;
             }
         }

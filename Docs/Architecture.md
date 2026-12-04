@@ -12,6 +12,10 @@ Only the seed is saved for the town; `TownPlanner` lays out the same streets, bu
 
 Loudness and full screen belong to whoever is at the machine, not to a cult, so they live in their own file and survive a new game. Failing to write them is ignored.
 
+## News that points somewhere
+
+A journal line may carry who it is about or where it happened, saved with it, so the pop-up and the journal can both lead there without reading names back out of the words.
+
 ## Revealed by stage
 
 Each stage lists the features it reveals, and `IUnlocks` answers whether one is in view. The interface asks it instead of comparing stage numbers, so the order of the tutorial lives in the stage list alone.

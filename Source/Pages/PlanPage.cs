@@ -7,8 +7,10 @@ internal interface IPlanPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock) : IPlanPage
+internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock, ISignals signals) : IPlanPage
 {
+    private (MissionKind Plan, int Site) kept = (default, -1);
+
     /// <inheritdoc />
     public PageKind Kind => PageKind.Plan;
 
@@ -144,12 +146,24 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         MissionDefinition mission = catalog.Get(attention.Plan);
         attention.Team.RemoveWhere(id => !flock.Free(session.State.People[id]));
         IReadOnlyList<Site> targets = board.Targets(mission.Kind);
-        bool fits = attention.Site >= 0 && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id));
-        if (!fits)
+        if (Fits(mission, attention.Site))
         {
-            attention.PickSite(targets.Count > 0 ? targets[0].Id : -1);
+            kept = (mission.Kind, attention.Site);
+            return;
         }
+
+        // Only a click on the wrong building goes back; a plan begun afresh starts with an allowed target.
+        bool back = attention.Site >= 0 && kept.Plan == mission.Kind && Fits(mission, kept.Site);
+        if (back)
+        {
+            signals.Play(Cue.Failure);
+        }
+
+        attention.PickSite(back ? kept.Site : targets.Count > 0 ? targets[0].Id : -1);
     }
+
+    private bool Fits(MissionDefinition mission, int site)
+        => site >= 0 && (mission.Targets.Contains(session.Town.Sites[site].Kind) || (mission.AtHome && site == headquarters.Base.Id));
 
     private string? Refusal()
     {

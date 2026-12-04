@@ -117,7 +117,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         }
 
         arts.Dress();
-        journal.Write($"You move into {next.Phrase}.", Tone.Omen);
+        journal.Write($"You move into {next.Phrase}.", Tone.Omen, site: Base.Id);
         signals.Play(Cue.Stage);
         Rebuilt?.Invoke();
         return true;
@@ -158,7 +158,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         session.State.Cult.Money -= Price(definition.Money);
         session.State.Cult.Supplies -= definition.Supplies;
         session.State.Cult.Upgrades.Add(upgrade);
-        journal.Write($"The {definition.Name} is ready.", Tone.Good);
+        journal.Write($"The {definition.Name} is ready.", Tone.Good, site: Base.Id);
         signals.Play(Cue.Coin);
         return true;
     }

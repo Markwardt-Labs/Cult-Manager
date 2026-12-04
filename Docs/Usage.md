@@ -15,9 +15,9 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | F11 | Full screen |
 | P, F, H, J, M, T, G | Prospects, followers, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
-| Esc | Close, or the pause menu |
+| Esc | Close the panel, map or screen on top, or open the pause menu |
 
-Panel, map and time keys work once their buttons have appeared.
+Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking.
 
 ## Your cult
 
@@ -26,6 +26,10 @@ New Game first asks for the cult's name, symbol and colors and the prophet's nam
 ## First steps
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+
+## News
+
+A line at the bottom of the screen or in the journal that ends in » can be clicked to look at the person or place it speaks of.
 
 ## Circles
 
@@ -50,6 +54,10 @@ Once the journal appears, hover over money to see what midnight will bring. Supp
 ## Planning
 
 The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails) and, for a gathering, how many would be invited. Casting a follower out asks for confirmation.
+
+## Gatherings
+
+One meeting and one vigil can be held an evening. Calling one back before it starts does not count. A vigil only takes those rested since their last rite.
 
 ## Weather and the week
 
@@ -84,4 +92,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.

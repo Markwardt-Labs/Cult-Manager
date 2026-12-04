@@ -133,7 +133,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             (int money, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
-            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, "Every talent grows by 2, and they fight and lead far better.");
+            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, and they fight and lead far better." : "They kept the talents of this rank, and will fight and lead far better again.");
             if (refusal is not null)
             {
                 into.Text(refusal, "Faint");

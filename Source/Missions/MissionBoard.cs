@@ -263,13 +263,15 @@ internal sealed class MissionBoard : IMissionBoard
         return kind switch
         {
             MissionKind.Collection when cult.LastCollectionDay == state.Evening => "The plate has gone round today.",
-            MissionKind.Collection when !state.Followers.Any() => "You have nobody to give.",
+            MissionKind.Collection when !state.Followers.Any(person => person.JailedUntil <= state.Minutes) => "You have nobody to give.",
             MissionKind.Bail or MissionKind.Jailbreak when !state.People.Any(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > state.Minutes) => "Nobody is behind bars.",
             MissionKind.StealCodex when cult.Relics.Contains(Relic.BlackCodex) => "The Codex is already yours.",
             MissionKind.MidnightRite when cult.DarkLevel < 1 => "Nothing will answer until you have made an offering.",
             MissionKind.Curse when cult.DarkLevel < 2 => "Needs the second depth of dark magic.",
             MissionKind.FinalRite when cult.DarkLevel < 4 => "Needs the fourth depth of dark magic.",
-            MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you enough can come.",
+            MissionKind.Meeting when cult.LastMeetingDay == state.Evening => "You have held a meeting this evening.",
+            MissionKind.Vigil when cult.LastVigilDay == state.Evening => "You have kept a vigil this evening.",
+            MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you enough is rested and able to come.",
             MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know can come. Meet more people.",
             MissionKind.Election when cult.ElectionWon => "Your mayor already sits.",
             MissionKind.Blackmail when state.OfficialsHeld >= state.People.Count(person => person.Role is Role.Mayor or Role.Councillor) => "Every official is yours.",
@@ -475,9 +477,19 @@ internal sealed class MissionBoard : IMissionBoard
         cult.Supplies -= definition.Supplies;
         cult.Pamphlets -= definition.Pamphlets;
         cult.Essence -= definition.Essence;
-        if (kind == MissionKind.Collection)
+        switch (kind)
         {
-            cult.LastCollectionDay = state.Evening;
+            case MissionKind.Collection:
+                cult.LastCollectionDay = state.Evening;
+                break;
+            case MissionKind.Meeting:
+                cult.LastMeetingDay = state.Evening;
+                break;
+            case MissionKind.Vigil:
+                cult.LastVigilDay = state.Evening;
+                break;
+            default:
+                break;
         }
 
         Mission mission = Begin(kind, definition.AtPerson ? -1 : site, definition.ForPerson ? person : -1, team);
@@ -532,14 +544,17 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
-        // Whoever was arrested or laid up on the way drops out.
-        foreach (int id in mission.Members.Where(id => state.People[id].JailedUntil > state.Minutes || state.People[id].HurtUntil > state.Minutes).ToList())
+        // Whoever was arrested or laid up on the way, or has left the cult, drops out.
+        foreach (int id in mission.Members.Where(id => state.People[id] is { IsFollower: false, IsProphet: false } || state.People[id].JailedUntil > state.Minutes || state.People[id].HurtUntil > state.Minutes).ToList())
         {
             state.People[id].Mission = 0;
+            state.People[id].Goal = -1;
             mission.Members.Remove(id);
         }
 
-        if (mission.Members.Count == 0 || (definition.AtPerson && state.People[mission.Target].IsFollower))
+        // Nobody is given up who has already walked away.
+        if (mission.Members.Count == 0 || (definition.AtPerson && state.People[mission.Target].IsFollower)
+            || (mission.Kind == MissionKind.Offering && mission.Guests.Any(id => !state.People[id].IsFollower)))
         {
             Abandon(mission);
             return;
@@ -552,6 +567,8 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
+        // Guests still on the way when a save was loaded must be sent again.
+        Escort(mission);
         Perform(mission, definition, minutes);
         if (mission.Elapsed < definition.Duration)
         {
@@ -591,10 +608,7 @@ internal sealed class MissionBoard : IMissionBoard
                 life.Send(member, mission.Site, Activity.Mission);
             }
 
-            foreach (Person guest in mission.Guests.Select(id => state.People[id]).Where(guest => guest.Goal != mission.Site))
-            {
-                life.Send(guest, mission.Site, Activity.Gathering);
-            }
+            Escort(mission);
 
             // A rally starts without the stragglers; anything held at home waits for those expected.
             ready = team.All(member => !member.IsMoving && member.At == mission.Site)
@@ -658,6 +672,14 @@ internal sealed class MissionBoard : IMissionBoard
         }
     }
 
+    private void Escort(Mission mission)
+    {
+        foreach (Person guest in mission.Guests.Select(id => session.State.People[id]).Where(guest => guest.Mission == mission.Id && guest.Goal != mission.Site))
+        {
+            life.Send(guest, mission.Site, Activity.Gathering);
+        }
+    }
+
     private void Approach(Person member, Person target)
     {
         if (target.At >= 0 && !target.IsMoving && !session.Town.Sites[target.At].Type.Outdoor)
@@ -703,7 +725,7 @@ internal sealed class MissionBoard : IMissionBoard
             && !state.Missions.Any(mission => mission.Target == person.Id));
         return kind switch
         {
-            MissionKind.Vigil => open.Where(person => person.Confidence >= recruiting.Trust),
+            MissionKind.Vigil => open.Where(person => person.Confidence >= recruiting.Trust && person.NextRitual <= state.Minutes),
             MissionKind.Meeting => open.Where(person => person.Known && person.Confidence < 100),
             _ => open,
         };
@@ -844,10 +866,20 @@ internal sealed class MissionBoard : IMissionBoard
 
     private void Abandon(Mission mission)
     {
-        // A plate nobody passed has not gone round.
-        if (mission.Kind == MissionKind.Collection)
+        // A plate nobody passed has not gone round, nor was a gathering held that never began.
+        switch (mission.Phase == MissionPhase.Gathering ? mission.Kind : (MissionKind?)null)
         {
-            session.State.Cult.LastCollectionDay = 0;
+            case MissionKind.Collection:
+                session.State.Cult.LastCollectionDay = 0;
+                break;
+            case MissionKind.Meeting:
+                session.State.Cult.LastMeetingDay = 0;
+                break;
+            case MissionKind.Vigil:
+                session.State.Cult.LastVigilDay = 0;
+                break;
+            default:
+                break;
         }
 
         Release(mission);

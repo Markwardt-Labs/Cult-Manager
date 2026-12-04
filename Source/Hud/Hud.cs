@@ -10,7 +10,8 @@ internal sealed partial class Hud : CanvasLayer
     private readonly Dictionary<PageKind, ISidePage> pages = [];
     private readonly Dictionary<Icon, (Control Box, Label Value)> stats = [];
     private readonly Dictionary<int, Button> speeds = [];
-    private readonly List<(Label Label, double Born)> toasts = [];
+    private readonly List<(Control Line, double Born)> toasts = [];
+    private readonly float toastWidth = 600;
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
@@ -227,6 +228,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IChronicle Chronicle { get; init; }
 
+    /// <summary>Gets the way from news to what it is about.</summary>
+    [Inject]
+    public required IGlance Glance { get; init; }
+
     /// <summary>Gets the journal page.</summary>
     [Inject]
     public required IJournalPage JournalPage { get; init; }
@@ -258,6 +263,7 @@ internal sealed partial class Hud : CanvasLayer
         depthSeen = Session.State.Cult.DarkLevel;
         seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
         Journal.Written += Toast;
+        Signals.Said += Remark;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
         Happenings.Arose += Happened;
@@ -284,6 +290,7 @@ internal sealed partial class Hud : CanvasLayer
     public override void _ExitTree()
     {
         Journal.Written -= Toast;
+        Signals.Said -= Remark;
         Progression.Advanced -= Advanced;
         Progression.Won -= Ending;
         Happenings.Arose -= Happened;
@@ -362,8 +369,14 @@ internal sealed partial class Hud : CanvasLayer
     public void Open(PageKind page)
     {
         Signals.Play(Cue.Click);
+        // A page opened under the map could not be reached, and one already open there is not shut.
+        bool hidden = map is not null && Attention.Page == page;
+        CloseMap();
         seenTabs.Add(page);
-        Attention.Toggle(page);
+        if (!hidden)
+        {
+            Attention.Toggle(page);
+        }
         Refresh();
     }
 
@@ -615,17 +628,24 @@ internal sealed partial class Hud : CanvasLayer
         BattleBox();
         aimText.Visible = Attention.Aiming is not null;
         aimText.Text = $"Click in town to cast {Attention.Aiming}. Right-click to cancel.";
+        // While a click in town is choosing a target, news lets it through.
+        bool choosing = Attention.Aiming is not null || Attention.Page == PageKind.Plan;
         for (int i = toasts.Count - 1; i >= 0; i--)
         {
+            if (toasts[i].Line is Button news)
+            {
+                news.MouseFilter = choosing ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+            }
+
             double age = now - toasts[i].Born;
             if (age > 9)
             {
-                toasts[i].Label.QueueFree();
+                toasts[i].Line.QueueFree();
                 toasts.RemoveAt(i);
             }
             else
             {
-                toasts[i].Label.Modulate = new Color(1, 1, 1, (float)Math.Clamp(9 - age, 0, 1));
+                toasts[i].Line.Modulate = new Color(1, 1, 1, (float)Math.Clamp(9 - age, 0, 1));
             }
         }
 
@@ -900,22 +920,68 @@ internal sealed partial class Hud : CanvasLayer
         WorldView world = GetNode<WorldView>(World);
         Vector2 pointer = root.GetGlobalMousePosition();
         // Over a panel the world beneath is not being pointed at.
-        string text = dialogs.Open || GetViewport().GuiGetHoveredControl() is { MouseFilter: not Control.MouseFilterEnum.Ignore } ? string.Empty : world.Describe(GetViewport().GetMousePosition());
+        bool covered = dialogs.Open || GetViewport().GuiGetHoveredControl() is { MouseFilter: not Control.MouseFilterEnum.Ignore };
+        string text = world.Point(covered ? null : GetViewport().GetMousePosition());
         hover.Visible = text.Length > 0;
         hoverText.Text = text;
         hover.ResetSize();
-        hover.Position = pointer + new Vector2(14, 14);
+        // Turned to the other side of the pointer rather than run off the screen.
+        Vector2 at = pointer + new Vector2(14, 14);
+        hover.Position = new Vector2(at.X + hover.Size.X > root.Size.X ? pointer.X - hover.Size.X - 8 : at.X, at.Y + hover.Size.Y > root.Size.Y ? pointer.Y - hover.Size.Y - 8 : at.Y);
     }
 
     private void Toast(JournalEntry entry)
     {
-        Label label = new() { Text = entry.Text, ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
-        label.AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
+        Control line;
+        if (Glance.Leads(entry))
+        {
+            Button news = toastList.News(entry.Text, Palette.Of(entry.Tone), () =>
+            {
+                if (!dialogs.Open && editor is null && settings is null)
+                {
+                    CloseMap();
+                    Glance.Follow(entry);
+                }
+            });
+            // Only as wide as its words, so the town beside it can still be clicked.
+            float width = root.GetThemeDefaultFont().GetStringSize(news.Text, fontSize: root.GetThemeDefaultFontSize()).X + 24;
+            news.CustomMinimumSize = new Vector2(Math.Min(toastWidth, width), 0);
+            news.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+            line = news;
+        }
+        else
+        {
+            Label label = new() { Text = entry.Text, ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+            label.AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
+            toastList.AddChild(label);
+            line = label;
+        }
+
+        Post(line);
+    }
+
+    private void Remark(string words)
+    {
+        // Said again while it is still showing, it is only kept up longer.
+        int shown = toasts.FindIndex(toast => toast.Line is Label said && said.Text == words);
+        if (shown >= 0)
+        {
+            toasts[shown] = (toasts[shown].Line, now);
+            return;
+        }
+
+        Label label = new() { Text = words, ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        label.AddThemeColorOverride("font_color", Palette.Bone);
         toastList.AddChild(label);
-        toasts.Add((label, now));
+        Post(label);
+    }
+
+    private void Post(Control line)
+    {
+        toasts.Add((line, now));
         while (toasts.Count > 4)
         {
-            toasts[0].Label.QueueFree();
+            toasts[0].Line.QueueFree();
             toasts.RemoveAt(0);
         }
     }
@@ -1007,7 +1073,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void Ending()
         => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
-            new Choice("Stay a while in your town", () => { }),
+            new Choice("Stay a while in your town", () => { }, Escape: true),
             new Choice("Return to the main menu", async () =>
             {
                 // The win is written first, or Continue would come back to the night before it.
@@ -1057,7 +1123,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void Pause()
         => dialogs.Ask("Paused", "The town holds its breath.",
-            new Choice("Resume", () => { }),
+            new Choice("Resume", () => { }, Escape: true),
             new Choice("Save game", async () => await Save()),
             new Choice("How to play", HowTo),
             new Choice("Name and looks of the cult", Customize),

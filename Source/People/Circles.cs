@@ -88,7 +88,7 @@ internal sealed class Circles(IGameSession session, IJournal journal) : ICircles
             person.Known = true;
         }
 
-        journal.Write($"{joiner.Name} tells you about {string.Join(" and ", named.Select(person => person.Name))}.", Tone.Good);
+        journal.Write($"{joiner.Name} tells you about {string.Join(" and ", named.Select(person => person.Name))}.", Tone.Good, named[0].Id);
     }
 
     private bool Close(Person person, Person other)

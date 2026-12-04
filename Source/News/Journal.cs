@@ -15,7 +15,9 @@ internal interface IJournal
     /// </summary>
     /// <param name="text">The words.</param>
     /// <param name="tone">How it reads.</param>
-    void Write(string text, Tone tone = Tone.Plain);
+    /// <param name="person">Who it is about, or -1.</param>
+    /// <param name="site">Where it happened, or -1.</param>
+    void Write(string text, Tone tone = Tone.Plain, int person = -1, int site = -1);
 }
 
 /// <inheritdoc />
@@ -27,9 +29,9 @@ internal sealed class Journal(IGameSession session) : IJournal
     public event Action<JournalEntry>? Written;
 
     /// <inheritdoc />
-    public void Write(string text, Tone tone = Tone.Plain)
+    public void Write(string text, Tone tone = Tone.Plain, int person = -1, int site = -1)
     {
-        JournalEntry entry = new() { Minutes = session.State.Minutes, Text = text, Tone = tone };
+        JournalEntry entry = new() { Minutes = session.State.Minutes, Text = text, Tone = tone, Person = person, Site = site };
         List<JournalEntry> lines = session.State.Journal;
         lines.Add(entry);
         if (lines.Count > limit)

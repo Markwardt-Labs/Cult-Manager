@@ -104,7 +104,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Confidence = 100;
         person.Brainwash = 100;
         person.Loyalty = session.State.Cult.Patron == Patron.DrownedMother ? 75 : 60;
-        journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good);
+        journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good, person.Id);
         signals.Show(person, Bubble.Heart);
         signals.Play(Cue.Join);
         session.State.Cult.Tally(Counter.Joined);
@@ -117,6 +117,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.IsFollower = false;
         person.Confidence = 40;
         person.Brainwash = 0;
+        person.Rewarded = (Rank)Math.Max((int)person.Rewarded, (int)person.Rank);
         person.Rank = Rank.Follower;
         person.Duty = null;
         if (person.Look is 19 or 20)
@@ -124,7 +125,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
             person.Look = 0;
         }
 
-        journal.Write(reason, Tone.Bad);
+        journal.Write(reason, Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Departed);
     }
 
@@ -132,7 +133,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     public void Jail(Person person, double days)
     {
         person.JailedUntil = session.State.Minutes + (days * 1440);
-        journal.Write($"{person.Name} has been arrested.", Tone.Bad);
+        journal.Write($"{person.Name} has been arrested.", Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Arrests);
         signals.Alarm();
     }
@@ -152,7 +153,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         if (person.Experience % every == 0 && person.Skills[(int)skill] < mastery)
         {
             person.Skills[(int)skill]++;
-            journal.Write($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good);
+            journal.Write($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good, person.Id);
         }
     }
 }

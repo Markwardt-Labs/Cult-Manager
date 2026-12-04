@@ -262,6 +262,7 @@ internal sealed partial class Tour : Node
         await Page(PageKind.Missions, "11-missions");
         await Page(PageKind.Flock, "12-flock");
         await Page(PageKind.Journal, "13-journal");
+        await News();
         Attention.Close();
         await Map();
         await Happening();
@@ -389,6 +390,35 @@ internal sealed partial class Tour : Node
         await Shot("13i-money-tooltip");
         Input.ParseInputEvent(new InputEventMouseMotion { Position = at + new Vector2(0, 300), GlobalPosition = at + new Vector2(0, 300) });
         await Wait(0.3);
+    }
+
+    // A line of the journal is clicked, and the wheel is turned over the panel it opens.
+    private async Task News()
+    {
+        await Press(button => button.ThemeTypeVariation == "News", "a line of news");
+        await Wait(0.8);
+        Expect(Attention.Page is PageKind.Person or PageKind.Site, "news takes the player to what it speaks of");
+        await Shot("13b-news-followed");
+        WorldView world = Find<WorldView>(GetTree().Root)!;
+        float across = world.Corners()[0].DistanceTo(world.Corners()[2]);
+        Vector2 panel = new(DisplayServer.WindowGetSize().X - 120, 300);
+        Hover(panel);
+        await Wait(0.2);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = panel });
+        await Wait(0.5);
+        Expect(Mathf.IsEqualApprox(across, world.Corners()[0].DistanceTo(world.Corners()[2])), "the wheel over a panel leaves the town's zoom alone");
+        // A page asked for from under the map brings the map down.
+        Attention.Close();
+        await Tap(Key.N);
+        await Tap(Key.F);
+        Expect(Attention.Page == PageKind.Flock && Find<MapPanel>(GetTree().Root) is null, "opening a panel closes the map");
+        Hover(new Vector2(500, 360));
+    }
+
+    private void Hover(Vector2 at)
+    {
+        Input.WarpMouse(at);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
     }
 
     // Somebody beside a follower is looked at, then a follower is made to waver and put right again.
@@ -563,6 +593,11 @@ internal sealed partial class Tour : Node
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
         await Wait(0.6);
         await Shot("33-pause");
+        await Tap(Key.Escape);
+        Expect(Find<Dialogs>(GetTree().Root) is { Open: false }, "Escape closes the pause menu");
+        await Tap(Key.Escape);
+        await Wait(0.4);
+        Expect(Find<Dialogs>(GetTree().Root) is { Open: true }, "Escape opens it again");
         await Press("Settings");
         await Wait(0.6);
         Expect(Find<PreferencesPanel>(GetTree().Root) is not null, "the settings open from the pause menu");
@@ -647,9 +682,13 @@ internal sealed partial class Tour : Node
 
     private async Task Wheel(MouseButton button, int times)
     {
+        Vector2 over = new(500, 360);
+        Input.WarpMouse(over);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = over, GlobalPosition = over });
+        await Wait(0.1);
         for (int i = 0; i < times; i++)
         {
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = new Vector2(500, 360) });
+            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = over });
             await Wait(0.15);
         }
 
@@ -668,7 +707,19 @@ internal sealed partial class Tour : Node
         Attention.Close();
         await Click(middle + new Vector2(-200, 140), MouseButton.Right);
         Expect(Session.State.Prophet.IsMoving, "right-clicking the ground walks the prophet");
+        await Shot("03b-walking");
 
+        Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
+        await Wait(0.5);
+        Hover(middle);
+        await Wait(0.5);
+        await Shot("03c-hover");
+        // At the edge of the window the name must turn back inward.
+        Attention.Watch(Session.Town.First(SiteKind.Park).Center);
+        await Wait(0.5);
+        Hover(new Vector2(DisplayServer.WindowGetSize().X - 6, DisplayServer.WindowGetSize().Y / 2));
+        await Wait(0.5);
+        await Shot("03d-hover-edge");
         Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
         await Wait(0.5);
         await Click(middle, MouseButton.Left);

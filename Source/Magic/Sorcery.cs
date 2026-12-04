@@ -165,7 +165,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 6);
         }
 
-        journal.Write($"{victim.Name} is struck by a wasting hex.", Tone.Omen);
+        journal.Write($"{victim.Name} is struck by a wasting hex.", Tone.Omen, victim.Id);
         return true;
     }
 

@@ -87,7 +87,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         {
             VBoxContainer air = into.Card();
             air.Heading("On the air");
-            air.Text("A campaign costs $80 a day and works hour by hour.", "Faint");
+            air.Text("A campaign works hour by hour and costs $80 for any day it airs.", "Faint");
             foreach ((Campaign campaign, string words) in new[]
             {
                 (Campaign.Hope, "Hope: wins hearts fastest"),

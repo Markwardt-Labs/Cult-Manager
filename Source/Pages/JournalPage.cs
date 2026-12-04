@@ -7,7 +7,7 @@ internal interface IJournalPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class JournalPage(IGameSession session, IChronicle chronicle) : IJournalPage
+internal sealed class JournalPage(IGameSession session, IChronicle chronicle, IGlance glance) : IJournalPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Journal;
@@ -27,7 +27,15 @@ internal sealed class JournalPage(IGameSession session, IChronicle chronicle) : 
         {
             int day = (int)(entry.Minutes / 1440) + 1;
             int clock = (int)(entry.Minutes % 1440);
-            into.Text($"Day {day}, {clock / 60:00}:{clock % 60:00}  {entry.Text}").AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
+            string line = $"Day {day}, {clock / 60:00}:{clock % 60:00}  {entry.Text}";
+            if (glance.Leads(entry))
+            {
+                into.News(line, Palette.Of(entry.Tone), () => glance.Follow(entry)).Alignment = HorizontalAlignment.Left;
+            }
+            else
+            {
+                into.Text(line).AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
+            }
         }
     }
 }

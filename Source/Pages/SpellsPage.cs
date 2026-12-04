@@ -19,7 +19,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     {
         Settle();
         CultState cult = session.State.Cult;
-        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}"))}|{board.SacrificeRefusal([.. chosen])}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
+        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
     }
 
     /// <inheritdoc />
@@ -108,7 +108,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     private void Use(SpellDefinition spell)
     {
         // A hex in a fight finds its own mark; outside one it must be pointed at somebody.
-        if (spell.Aimed && battlefield.Current is null)
+        if (spell.Aimed && (battlefield.Current is null || spell.Kind != SpellKind.Hex))
         {
             attention.Aim(spell.Kind);
         }

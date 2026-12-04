@@ -54,6 +54,12 @@ internal sealed partial class OverlayView : Node2D
     /// <summary>Gets or sets the world pixel under the pointer, for aiming.</summary>
     public Vector2 Pointer { get; set; }
 
+    /// <summary>Gets or sets who is under the pointer, or -1.</summary>
+    public int HoveredPerson { get; set; } = -1;
+
+    /// <summary>Gets or sets which place is under the pointer, or -1.</summary>
+    public int HoveredSite { get; set; } = -1;
+
     /// <inheritdoc />
     public override void _EnterTree()
     {
@@ -128,6 +134,24 @@ internal sealed partial class OverlayView : Node2D
             Vector2 head = (actors.Feet(person) - new Vector2(0, 23)).Round();
             DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), new Color(0.08f, 0.05f, 0.08f));
             DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
+        }
+
+        // Where the prophet is walking to.
+        if (state.Prophet.IsMoving)
+        {
+            Vector2 goal = projection.ToScreen(state.Prophet.Path.Last().Center).Round();
+            float reach = 4 + (MathF.Sin((float)time * 5f) > 0 ? 1 : 0);
+            DrawPolyline([goal + new Vector2(0, -reach / 2), goal + new Vector2(reach, 0), goal + new Vector2(0, reach / 2), goal + new Vector2(-reach, 0), goal + new Vector2(0, -reach / 2)], new Color(1f, 0.82f, 0.35f), 1f);
+        }
+
+        if (HoveredPerson >= 0 && HoveredPerson != attention.Person && crowds.Visible(state.People[HoveredPerson]))
+        {
+            DrawTexture(shelf.Get<Texture2D>(TextureKeys.Marker), actors.Feet(state.People[HoveredPerson]) - new Vector2(16, 8), new Color(1, 1, 1, 0.55f));
+        }
+
+        if (HoveredSite >= 0 && HoveredSite != attention.Site)
+        {
+            Outline(session.Town.Sites[HoveredSite], new Color(1f, 1f, 1f, 0.55f));
         }
 
         if (attention.Person >= 0 && crowds.Visible(state.People[attention.Person]))

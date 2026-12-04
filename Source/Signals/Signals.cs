@@ -31,6 +31,11 @@ internal interface ISignals
     event Action? Completed;
 
     /// <summary>
+    /// Raised when the player should be told something not worth writing down.
+    /// </summary>
+    event Action<string>? Said;
+
+    /// <summary>
     /// Asks for a balloon.
     /// </summary>
     /// <param name="person">Over whom.</param>
@@ -59,6 +64,12 @@ internal interface ISignals
     /// Tells that something ordered has been done.
     /// </summary>
     void Complete();
+
+    /// <summary>
+    /// Tells the player something in passing.
+    /// </summary>
+    /// <param name="words">The words.</param>
+    void Say(string words);
 }
 
 /// <inheritdoc />
@@ -80,6 +91,9 @@ internal sealed class Signals : ISignals
     public event Action? Completed;
 
     /// <inheritdoc />
+    public event Action<string>? Said;
+
+    /// <inheritdoc />
     public void Show(Person person, Bubble bubble)
         => Bubbled?.Invoke(person, bubble);
 
@@ -98,4 +112,8 @@ internal sealed class Signals : ISignals
     /// <inheritdoc />
     public void Complete()
         => Completed?.Invoke();
+
+    /// <inheritdoc />
+    public void Say(string words)
+        => Said?.Invoke(words);
 }

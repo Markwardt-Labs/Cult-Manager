@@ -226,8 +226,13 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
         session.State.Cult.Essence -= essence;
         person.Rank = rank;
         person.Loyalty = 100;
-        person.Skills = [.. person.Skills.Select(skill => skill + 2)];
-        journal.Write($"{person.Name} is raised to {(rank == Rank.Acolyte ? "Acolyte" : "High Priest")}.", Tone.Omen);
+        if (rank > person.Rewarded)
+        {
+            person.Skills = [.. person.Skills.Select(skill => skill + 2)];
+            person.Rewarded = rank;
+        }
+
+        journal.Write($"{person.Name} is raised to {(rank == Rank.Acolyte ? "Acolyte" : "High Priest")}.", Tone.Omen, person.Id);
         signals.Show(person, Bubble.Eye);
         signals.Play(Cue.Join);
         return true;
