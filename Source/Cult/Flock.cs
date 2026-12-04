@@ -99,6 +99,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Confidence = 40;
         person.Brainwash = 0;
         person.Rank = Rank.Follower;
+        person.Duty = null;
         if (person.Look is 19 or 20)
         {
             person.Look = 0;
@@ -112,6 +113,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     {
         person.JailedUntil = session.State.Minutes + (days * 1440);
         journal.Write($"{person.Name} has been arrested.", Tone.Bad);
+        signals.Alarm();
     }
 
     /// <inheritdoc />

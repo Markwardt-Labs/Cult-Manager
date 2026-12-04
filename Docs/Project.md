@@ -35,4 +35,4 @@ Run `Scripts/Publish.cs` locally to cut a release:
 
 ## Screenshot tour
 
-Debug builds accept `-- --tour=<folder>`, which walks through the game saving screenshots, for checking visuals on a virtual display.
+Debug builds accept `-- --tour=<folder>`, which walks through the game saving screenshots, for checking visuals on a virtual display. Each check prints `Tour: ok` or `Tour: FAILED`. It ends by deleting its save and closing the window, so `save.json` should be in the folder afterwards.

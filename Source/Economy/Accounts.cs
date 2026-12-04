@@ -23,6 +23,9 @@ internal sealed record Accounts
     /// <summary>Gets how much police attention cools.</summary>
     public required double Cooling { get; init; }
 
+    /// <summary>Gets the supplies that arrive overnight.</summary>
+    public required int SuppliesGained { get; init; }
+
     /// <summary>Gets the money gained, which can be negative.</summary>
     public int Net => Tithes + Protection + Business - Upkeep;
 }

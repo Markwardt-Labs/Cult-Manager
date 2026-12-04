@@ -93,8 +93,9 @@ internal interface IMissionBoard
     /// <param name="site">The target place, or -1.</param>
     /// <param name="person">The target person, or -1.</param>
     /// <param name="members">The team.</param>
+    /// <param name="standing">Whether it is a standing duty, taken up without an order.</param>
     /// <returns>Why it could not start, or null if it did.</returns>
-    string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members);
+    string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing = false);
 
     /// <summary>
     /// Calls a team back, abandoning their mission.
@@ -113,6 +114,8 @@ internal interface IMissionBoard
 internal sealed class MissionBoard : IMissionBoard
 {
     private readonly double patience = 480;
+    private readonly double breather = 120;
+    private readonly double calledBack = 180;
     private readonly IGameSession session;
     private readonly IMissionCatalog catalog;
     private readonly IMissionOdds odds;
@@ -326,6 +329,7 @@ internal sealed class MissionBoard : IMissionBoard
                 _ => true,
             })
             .OrderBy(person => person.IsProphet == errand)
+            .ThenBy(person => person.Duty is not null)
             .ThenByDescending(person => person.Level(definition.Skill))
             .Select(person => person.Id)
             .DefaultIfEmpty(-1)
@@ -397,7 +401,7 @@ internal sealed class MissionBoard : IMissionBoard
     }
 
     /// <inheritdoc />
-    public string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members)
+    public string? Launch(MissionKind kind, int site, int person, IReadOnlyList<int> members, bool standing = false)
     {
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
@@ -444,6 +448,7 @@ internal sealed class MissionBoard : IMissionBoard
         cult.Essence -= definition.Essence;
 
         Mission mission = Begin(kind, definition.AtPerson ? -1 : site, definition.ForPerson ? person : -1, team);
+        mission.Standing = standing;
         if (definition.Visits)
         {
             mission.Guests = [person];
@@ -454,7 +459,11 @@ internal sealed class MissionBoard : IMissionBoard
             Invite(mission);
         }
 
-        signals.Play(Cue.Click);
+        if (!standing)
+        {
+            signals.Play(Cue.Click);
+        }
+
         Changed?.Invoke();
         return null;
     }
@@ -467,6 +476,8 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
+        // Somebody called back from a duty stays within reach for a while.
+        Rest(mission, calledBack);
         Release(mission);
         Changed?.Invoke();
     }
@@ -777,8 +788,22 @@ internal sealed class MissionBoard : IMissionBoard
     private void Finish(Mission mission, bool success)
     {
         outcomes.Apply(mission, success);
+        Rest(mission, breather);
         Release(mission);
         Changed?.Invoke();
+    }
+
+    private void Rest(Mission mission, double minutes)
+    {
+        if (!mission.Standing)
+        {
+            return;
+        }
+
+        foreach (int id in mission.Members)
+        {
+            session.State.People[id].DutyResumes = session.State.Minutes + minutes;
+        }
     }
 
     private void Release(Mission mission)

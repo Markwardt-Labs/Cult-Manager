@@ -13,4 +13,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether the game fills the screen.</summary>
     public bool Fullscreen { get; init; }
+
+    /// <summary>Gets whether fast forward drops back to normal speed on bad news.</summary>
+    public bool SlowOnTrouble { get; init; } = true;
 }

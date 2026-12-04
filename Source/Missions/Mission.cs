@@ -23,6 +23,9 @@ internal sealed class Mission
     /// <summary>Gets or sets the townsfolk invited along.</summary>
     public List<int> Guests { get; set; } = [];
 
+    /// <summary>Gets or sets whether somebody took it up as their standing duty rather than being sent.</summary>
+    public bool Standing { get; set; }
+
     /// <summary>Gets or sets the phase.</summary>
     public MissionPhase Phase { get; set; }
 

@@ -169,6 +169,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IHappenings Happenings { get; init; }
 
+    /// <summary>Gets where money and trouble are heading.</summary>
+    [Inject]
+    public required ILedger Ledger { get; init; }
+
     /// <summary>Gets the town map's projection.</summary>
     [Inject]
     public required IMapProjection MapProjection { get; init; }
@@ -533,6 +537,9 @@ internal sealed partial class Hud : CanvasLayer
         Stat(Icon.Heat, $"{(int)cult.Heat}", Unlocks.Has(Feature.Heat));
         stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= 75 ? Palette.Bad : cult.Heat >= 50 ? Palette.Gold : Palette.Bone);
         Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
+        Explain(Icon.Money, Ledger.Money);
+        Explain(Icon.Supplies, Ledger.Supplies);
+        Explain(Icon.Heat, Ledger.Heat);
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
@@ -597,6 +604,15 @@ internal sealed partial class Hud : CanvasLayer
         stats[icon].Value.Text = value;
     }
 
+    // Set only when it changes, so that a tooltip being read is left alone.
+    private void Explain(Icon icon, string words)
+    {
+        if (stats[icon].Box.TooltipText != words)
+        {
+            stats[icon].Box.TooltipText = words;
+        }
+    }
+
     private void StageBox()
     {
         GameState state = Session.State;
@@ -633,14 +649,17 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         missionsPanel.Visible = state.Missions.Count > 0;
-        string signature = string.Join('|', state.Missions.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"));
+        // Standing duties are only counted, so that what was ordered stays in sight.
+        List<Mission> ordered = [.. state.Missions.Where(mission => !mission.Standing)];
+        int standing = state.Missions.Count - ordered.Count;
+        string signature = $"{standing}|{string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"))}";
         if (signature != missionSignature)
         {
             missionSignature = signature;
             missionList.Clear();
             progress.Clear();
             missionList.Heading($"Under way: {state.Missions.Count}");
-            foreach (Mission mission in state.Missions.TakeLast(4))
+            foreach (Mission mission in ordered.TakeLast(4))
             {
                 Mission current = mission;
                 VBoxContainer card = missionList.Card();
@@ -662,9 +681,14 @@ internal sealed partial class Hud : CanvasLayer
                 progress[mission.Id] = (status, bar);
             }
 
-            if (state.Missions.Count > 4)
+            if (ordered.Count > 4)
             {
-                missionList.Text($"And {state.Missions.Count - 4} more.", "Faint");
+                missionList.Text($"And {ordered.Count - 4} more.", "Faint");
+            }
+
+            if (standing > 0)
+            {
+                missionList.Text($"{standing} out on standing duties.", "Faint");
             }
         }
 
@@ -886,6 +910,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
             Feature.Pamphlets => "Pamphlets.",
             Feature.Supplies => "Supplies. Followers eat them.",
+            Feature.Duties => "Standing duties, from a follower's page or the faithful (F).",
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
             Feature.DarkArts => "Dark Arts (G) and essence.",
@@ -926,6 +951,11 @@ internal sealed partial class Hud : CanvasLayer
         if (Unlocks.Has(Feature.Map))
         {
             lines.Add("N shows the town map; click it to go somewhere.");
+        }
+
+        if (Unlocks.Has(Feature.Journal))
+        {
+            lines.Add("Hover over money, supplies or police attention to see where they are heading.");
         }
 
         lines.Add("People keep their own hours. The objectives at the top left lead you on.");

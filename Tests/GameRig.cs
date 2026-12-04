@@ -56,11 +56,12 @@ internal sealed class GameRig
     {
         ISimulation simulation = Get<ISimulation>();
         IGameClock clock = Get<IGameClock>();
-        clock.Speed = clock.Fastest;
         double until = State.Minutes + minutes;
         // A fight slows time down, so the loop is bounded by ticks too.
         for (int tick = 0; State.Minutes < until && tick < 100000; tick++)
         {
+            // Set afresh each time, since trouble slows the game.
+            clock.Speed = clock.Fastest;
             simulation.Tick(0.1);
         }
     }

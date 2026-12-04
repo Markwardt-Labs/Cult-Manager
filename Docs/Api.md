@@ -17,7 +17,11 @@ The game publishes no library API. This describes the surface the interface uses
 
 Commands that can be refused have a matching query returning the reason, or null (`IMissionBoard.Refusal`, `TargetRefusal` and `OrderRefusal`, `ISorcery.Refusal`, `IHeadquarters.ExpandRefusal` and `FitRefusal`, `IDarkArts.Refusal` and `PromoteRefusal`, `IHoldings.Refusal`, `IHappenings.Refusal`), so a button can be disabled with its explanation.
 
-Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering.
+Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering. `IDuties` assigns repeating work, and `Waiting` explains why somebody with a duty is not out on it. `ILedger` words the forecasts the interface shows on hover.
+
+## Trouble
+
+Rules call `ISignals.Alarm` for bad news worth stopping a fast forward. The simulation acts on it at the end of the tick, according to the player's preferences.
 
 ## Holding time
 

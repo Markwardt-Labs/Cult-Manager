@@ -117,6 +117,7 @@ internal sealed class PoliceWork : IPoliceWork
         cult.Money -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
         journal.Write($"The police search your home and seize ${taken}.", Tone.Bad);
+        signals.Alarm();
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
         {
             flock.Jail(person, 2);

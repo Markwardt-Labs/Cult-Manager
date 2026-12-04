@@ -44,6 +44,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the last few things that happened, oldest first, so that they do not come round at once.</summary>
     public List<HappeningKind> RecentHappenings { get; set; } = [];
 
+    /// <summary>Gets or sets what standing duties have brought in since the last report.</summary>
+    public DutyTake DutyTake { get; set; } = new();
+
     /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
     public bool Finished { get; set; }
 
@@ -58,6 +61,10 @@ internal sealed class GameState
     /// <summary>Gets whether it is dark.</summary>
     [JsonIgnore]
     public bool IsNight => Clock >= 20 * 60 || Clock < 6 * 60;
+
+    /// <summary>Gets a line telling this game from another.</summary>
+    [JsonIgnore]
+    public string Summary => $"{Identity.Name}, day {Day}, stage {Cult.Stage}";
 
     /// <summary>Gets the player's character.</summary>
     [JsonIgnore]

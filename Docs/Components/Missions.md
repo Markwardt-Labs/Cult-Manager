@@ -4,11 +4,13 @@
 
 ## Kinds of order
 
-Most early actions are direct: one click, one person, chosen by the board. Errands go to followers so the prophet stays free to win people; winning people goes to him first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there.
+Most early actions are direct: one click, one person, chosen by the board. Errands go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there.
 
 ## Phases
 
 A mission first gathers its team at the target (or follows a person), then works for its duration. Costs are paid at launch. A team that cannot all arrive within eight game hours proceeds or gives up with whoever made it.
+
+A standing mission is one a follower took up as a duty: it is silent and teaches nothing.
 
 ## Odds
 

@@ -64,6 +64,10 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Missions, waits and cooldowns are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and many go better when the town's routine leaves a place empty or crowded.
 
+## Standing duties
+
+Early on every errand is ordered by hand. Once the cult is a small crowd, followers can be given harmless work to repeat daily, trading the growth and goodwill of a personal order for not having to give it.
+
 ## Happenings
 
 From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a storm, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, and nothing touches what the player has not yet been shown.

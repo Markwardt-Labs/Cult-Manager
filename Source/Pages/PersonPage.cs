@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties) : IPersonPage
 {
     private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
@@ -24,7 +24,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
         Person person = session.State.People[attention.Person];
         string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}"));
-        return $"{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
+        string duty = person.IsFollower ? $"{person.Duty}{duties.Waiting(person)}{duties.Offered.Count}{Errand(person)?.Id}" : string.Empty;
+        return $"{duty}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
     }
 
     /// <inheritdoc />
@@ -129,11 +130,42 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             }
         }
 
+        Duty(into, person);
+
         if (flock.Free(person))
         {
             into.Action("Cast out", () => flock.Lose(person, $"{person.Name} was cast out."), tooltip: "Frees a place under your roof.");
         }
     }
+
+    private void Duty(VBoxContainer into, Person person)
+    {
+        if (duties.Offered.Count == 0)
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        card.Text(person.Duty is MissionKind held ? $"Standing duty: {catalog.Get(held).Name}" : "No standing duty");
+        card.Text(duties.Waiting(person) ?? "Done each day without being asked. It teaches nothing and stirs no loyalty.", "Faint");
+        GridContainer choices = new() { Columns = 2 };
+        card.AddChild(choices);
+        foreach (MissionKind? kind in duties.Offered.Select(kind => (MissionKind?)kind).Prepend(null))
+        {
+            MissionKind? choice = kind;
+            Button button = choices.Action(choice is MissionKind named ? catalog.Get(named).Name : "None", () => duties.Assign(person, choice), tooltip: choice is MissionKind told ? catalog.Get(told).Description : "Wait to be asked.");
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.Modulate = person.Duty == choice ? new Color(1.25f, 1.15f, 0.8f) : Colors.White;
+        }
+
+        if (Errand(person) is Mission errand)
+        {
+            card.Action("Call back", () => board.Recall(errand), tooltip: "They stay within reach for a few hours.");
+        }
+    }
+
+    private Mission? Errand(Person person)
+        => session.State.Missions.FirstOrDefault(mission => mission.Id == person.Mission && mission.Standing);
 
     private void Standing(VBoxContainer card, Person person)
     {

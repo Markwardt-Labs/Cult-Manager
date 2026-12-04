@@ -42,7 +42,9 @@ internal sealed class Simulation : ISimulation
     private readonly IBattlefield battlefield;
     private readonly IProgression progression;
     private readonly IRoadway roadway;
+    private readonly IPreferenceStore preferences;
     private int holds;
+    private bool alarmed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Simulation"/> class.
@@ -57,7 +59,10 @@ internal sealed class Simulation : ISimulation
     /// <param name="daily">Accounts.</param>
     /// <param name="police">The law.</param>
     /// <param name="happenings">Chance events.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings)
+    /// <param name="duties">Standing duties.</param>
+    /// <param name="signals">Word of trouble.</param>
+    /// <param name="preferences">What the player wants done about trouble.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, ISignals signals, IPreferenceStore preferences)
     {
         this.session = session;
         this.clock = clock;
@@ -66,6 +71,8 @@ internal sealed class Simulation : ISimulation
         this.battlefield = battlefield;
         this.progression = progression;
         this.roadway = roadway;
+        this.preferences = preferences;
+        signals.Alarmed += () => alarmed = true;
         clock.DayPassed += _ =>
         {
             daily.Midnight();
@@ -76,6 +83,7 @@ internal sealed class Simulation : ISimulation
             daily.Hour();
             police.Hour(hour);
             happenings.Hour(hour);
+            duties.Hour(hour);
         };
     }
 
@@ -102,6 +110,7 @@ internal sealed class Simulation : ISimulation
             return;
         }
 
+        alarmed = false;
         // A fight is watched at its own pace, however fast time was running.
         int speed = clock.Speed;
         if (battlefield.Current is not null)
@@ -116,6 +125,6 @@ internal sealed class Simulation : ISimulation
         battlefield.Update(step * clock.Speed);
         progression.Check();
         roadway.Update(step * Math.Min(clock.Speed, 3));
-        clock.Speed = speed;
+        clock.Speed = alarmed && preferences.Current.SlowOnTrouble ? 1 : speed;
     }
 }

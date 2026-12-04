@@ -23,7 +23,7 @@ internal interface IDailyRound
 }
 
 /// <inheritdoc />
-internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, IDice dice) : IDailyRound
+internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, IDice dice, ISignals signals) : IDailyRound
 {
     private readonly int campaignCost = 80;
 
@@ -45,6 +45,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None ? 0 : campaignCost),
             SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
             Cooling = cooling,
+            SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0),
         };
     }
 
@@ -61,10 +62,11 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         {
             cult.Campaign = Campaign.None;
             journal.Write("The bills could not be paid.", Tone.Bad);
+            signals.Alarm();
         }
 
         cult.Pamphlets += (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0);
-        cult.Supplies += (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0);
+        cult.Supplies += accounts.SuppliesGained;
         cult.Essence += (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2) + (state.Followers.Count(person => person.Rank == Rank.HighPriest) * 4);
 
         bool hungry = cult.Supplies < accounts.SuppliesUsed;
@@ -80,6 +82,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         if (hungry)
         {
             journal.Write("There is not enough to feed the faithful.", Tone.Bad);
+            signals.Alarm();
         }
 
         foreach (Person person in state.Followers.ToList())
@@ -88,6 +91,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             if (person.Loyalty < 15)
             {
                 flock.Lose(person, $"{person.Name} has lost faith and left.");
+                signals.Alarm();
             }
         }
 

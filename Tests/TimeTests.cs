@@ -76,4 +76,34 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         roadway.Cars.ShouldNotBeEmpty();
         roadway.Cars.ShouldAllBe(car => car.Speed >= 4.5f && car.Speed <= 6f);
     }
+
+    [Test]
+    public void BadNewsEndsTheFastForwardUnlessThePlayerWouldRatherItDidNot()
+    {
+        GameRig rig = new();
+        IGameClock clock = rig.Get<IGameClock>();
+        ISimulation simulation = rig.Get<ISimulation>();
+        IPreferenceStore preferences = rig.Get<IPreferenceStore>();
+        rig.Cult.Stage = 9;
+        rig.Cult.SanctumLevel = 2;
+
+        // The rent falls due at midnight with nothing to pay it.
+        rig.State.Minutes = 1439;
+        clock.Speed = clock.Fastest;
+        for (int tick = 0; tick < 100; tick++)
+        {
+            simulation.Tick(0.1);
+        }
+
+        rig.State.Day.ShouldBe(2);
+        clock.Speed.ShouldBe(1);
+
+        preferences.Change(preferences.Current with { SlowOnTrouble = false });
+        rig.State.Minutes = (2 * 1440) - 1;
+        clock.Speed = clock.Fastest;
+        simulation.Tick(0.1);
+
+        rig.State.Day.ShouldBe(3);
+        clock.Speed.ShouldBe(clock.Fastest);
+    }
 }

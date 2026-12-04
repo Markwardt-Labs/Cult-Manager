@@ -13,6 +13,7 @@ internal sealed partial class GameServices : ServiceManager
 #endif
 
     private ISimulation? simulation;
+    private bool closing;
 
     /// <summary>
     /// Registers the options and every scene and asset of the project.
@@ -97,6 +98,8 @@ internal sealed partial class GameServices : ServiceManager
             return;
         }
 #endif
+        // Closing the window is held back long enough to save the game.
+        GetTree().AutoAcceptQuit = false;
         AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>()));
         ApplyPreferences(Provider.GetRequiredService<IPreferenceStore>());
         simulation = Provider.GetRequiredService<ISimulation>();
@@ -126,6 +129,39 @@ internal sealed partial class GameServices : ServiceManager
                 journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
             }
         }
+    }
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage]
+    public override void _Notification(int what)
+    {
+        base._Notification(what);
+        if (what == NotificationWMCloseRequest && simulation is not null)
+        {
+            Close();
+        }
+    }
+
+    // If the game cannot be written the window stays, and asking a second time closes it anyway.
+    [ExcludeFromCodeCoverage]
+    private async void Close()
+    {
+        IGameSession session = Provider.GetRequiredService<IGameSession>();
+        if (!closing && GetTree().CurrentScene is GameView && session.Active)
+        {
+            closing = true;
+            try
+            {
+                await Provider.GetRequiredService<ISaveStore>().Write(session.State);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Provider.GetRequiredService<IJournal>().Write($"The game could not be saved: {exception.Message} Close again to leave anyway.", Tone.Bad);
+                return;
+            }
+        }
+
+        GetTree().Quit();
     }
 
     /// <inheritdoc />

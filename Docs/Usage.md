@@ -27,6 +27,14 @@ New Game first asks for the cult's name, symbol and colors and the prophet's nam
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
 
+## Standing duties
+
+Once learned, give a follower a duty from their page, or give everyone without one the same from the faithful (F). They do it each day unasked; Call back on their page brings one home early.
+
+## Accounts
+
+Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way.
+
 ## Town map
 
 The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to go there.
@@ -37,7 +45,7 @@ Now and then something happens and asks for an answer. Time stands still until o
 
 ## Settings
 
-Settings, on the main menu and the pause menu, sets how loud the music and sounds are and whether the game fills the screen. They are kept apart from the saved game.
+Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. They are kept apart from the saved game.
 
 ## Marks over heads
 
@@ -52,4 +60,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, and from the pause menu. There is one save, in Godot's user folder; Continue on the main menu loads it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, from the pause menu and when its window is closed. If that last save fails the window stays open; closing again leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.

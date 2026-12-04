@@ -102,6 +102,7 @@ internal sealed partial class Tour : Node
             await Middle();
             await Late();
             await Ending();
+            await CloseWindow();
         }
         finally
         {
@@ -251,6 +252,8 @@ internal sealed partial class Tour : Node
         Attention.Close();
         await Map();
         await Happening();
+        await Duties();
+        await Tooltip();
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         await Wait(0.6);
         await Shot("14-site");
@@ -313,6 +316,60 @@ internal sealed partial class Tour : Node
         await Shot("13d-happening");
         await Press("Ignore them");
         Expect(Happenings.Waiting is null, "a happening can be answered");
+    }
+
+    // Everyone is given the same standing duty from the faithful, which they should set out on at once.
+    private async Task Duties()
+    {
+        CultState cult = Session.State.Cult;
+        cult.Stage = 9;
+        Session.State.Minutes = (Session.State.Day * 1440) + 600;
+        await Page(PageKind.Flock, "13e-duties");
+        await Press(button => button.Text == "Beg for Change", "Beg for Change as a duty");
+        await Wait(0.8);
+        Expect(Session.State.Followers.All(person => person.Duty == MissionKind.Beg), "everyone is given the duty");
+        Expect(Session.State.Missions.Any(mission => mission.Standing), "they set out on it");
+        await Shot("13f-duties-given");
+        Person bound = Session.State.Followers.First();
+        Attention.Close();
+        Attention.PickPerson(bound.Id);
+        await Wait(0.6);
+        await Shot("13g-duty-page");
+        await Press("Call back");
+        Expect(bound.Mission == 0, "somebody on a duty can be called back");
+        await Page(PageKind.Flock, "13h-duties-after");
+        await Press("Stand everyone down");
+        foreach (Mission mission in Session.State.Missions.Where(mission => mission.Standing).ToList())
+        {
+            Board.Recall(mission);
+        }
+
+        Attention.Close();
+        cult.Stage = 8;
+    }
+
+    private async Task Tooltip()
+    {
+        Control money = GetTree().Root.FindChildren("*", nameof(HBoxContainer), true, false).OfType<Control>().First(box => box.TooltipText.StartsWith("Money", StringComparison.Ordinal));
+        Vector2 at = GetViewport().GetScreenTransform() * (money.GlobalPosition + (money.Size / 2));
+        Input.WarpMouse(at);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+        await Wait(1.5);
+        Expect(money.TooltipText.Contains("At midnight", StringComparison.Ordinal), "the money tells what midnight will bring");
+        await Shot("13i-money-tooltip");
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at + new Vector2(0, 300), GlobalPosition = at + new Vector2(0, 300) });
+        await Wait(0.3);
+    }
+
+    // Closing the window must write the game before it goes. The tour ends here, so what was written
+    // is looked for by whoever ran it.
+    private async Task CloseWindow()
+    {
+        File.Delete(Path.Combine(folder, "save.json"));
+        GD.Print("Tour: closing the window");
+        GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
+        await Wait(5);
+        Expect(false, "closing the window closes the game");
     }
 
     private async Task Late()
@@ -415,6 +472,12 @@ internal sealed partial class Tour : Node
         await Press("Save and return to main menu");
         await Wait(1);
         await Shot("34-menu-again");
+        await Press("New Game");
+        await Wait(0.5);
+        await Shot("34b-new-over-save");
+        await Press("Keep the saved game");
+        await Wait(0.3);
+        Expect(Find<IdentityPanel>(GetTree().Root) is null, "a saved game is not written over unasked");
         await Press("Continue");
         await Wait(1.5);
         await Dismiss();

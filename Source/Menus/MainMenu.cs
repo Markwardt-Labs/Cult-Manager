@@ -7,7 +7,9 @@ namespace Markwardt.CultManager;
 internal sealed partial class MainMenu : Control
 {
     private VBoxContainer column = null!;
+    private Dialogs dialogs = null!;
     private Label notice = null!;
+    private Label saved = null!;
 
     /// <summary>Gets the assets.</summary>
     [Inject]
@@ -41,6 +43,10 @@ internal sealed partial class MainMenu : Control
     [Inject]
     public required ISignals Signals { get; init; }
 
+    /// <summary>Gets what holds time still, which a question asks of it.</summary>
+    [Inject]
+    public required ISimulation Simulation { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -63,12 +69,41 @@ internal sealed partial class MainMenu : Control
         column = panel.Column(10);
         column.Action("New Game", New);
         column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
+        saved = column.Text(string.Empty, "Faint");
+        saved.HorizontalAlignment = HorizontalAlignment.Center;
+        saved.Visible = false;
         column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { })));
         column.Action("Quit", () => GetTree().Quit());
         notice = column.Text(string.Empty, "Faint");
+        dialogs = new Dialogs(Simulation);
+        AddChild(dialogs);
+        Look();
+    }
+
+    private async void Look()
+    {
+        if (Saves.Exists)
+        {
+            saved.Text = (await Saves.Read())?.Summary ?? "A saved game that cannot be read";
+            saved.Visible = true;
+        }
     }
 
     private void New()
+    {
+        if (!Saves.Exists)
+        {
+            Found();
+            return;
+        }
+
+        // The new game saves itself over the old one within minutes, so this is the moment to ask.
+        dialogs.Ask("Start Anew?", $"There is a saved game: {saved.Text}.\n\nA new cult will be saved over it.",
+            new Choice("Keep the saved game", () => { }),
+            new Choice("Found a new cult", Found));
+    }
+
+    private void Found()
         => AddChild(new IdentityPanel(Livery, Themes, Identities, new CultIdentity(), "Found Your Cult", "Begin", Begin, () => { }));
 
     private async void Begin(CultIdentity identity)

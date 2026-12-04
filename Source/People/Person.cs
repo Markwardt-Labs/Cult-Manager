@@ -109,6 +109,12 @@ internal sealed class Person
     /// <summary>Gets or sets the mission that holds them, or 0.</summary>
     public int Mission { get; set; }
 
+    /// <summary>Gets or sets the work a follower takes up unasked, or null.</summary>
+    public MissionKind? Duty { get; set; }
+
+    /// <summary>Gets or sets the game minute from which they will take their duty up again.</summary>
+    public double DutyResumes { get; set; }
+
     /// <summary>Gets or sets the game minute they are released from jail.</summary>
     public double JailedUntil { get; set; }
 

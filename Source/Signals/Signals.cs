@@ -21,6 +21,11 @@ internal interface ISignals
     event Action<Cue>? Cued;
 
     /// <summary>
+    /// Raised when something has gone wrong that the player will want to see to.
+    /// </summary>
+    event Action? Alarmed;
+
+    /// <summary>
     /// Asks for a balloon.
     /// </summary>
     /// <param name="person">Over whom.</param>
@@ -39,6 +44,11 @@ internal interface ISignals
     /// </summary>
     /// <param name="cue">Which.</param>
     void Play(Cue cue);
+
+    /// <summary>
+    /// Raises the alarm.
+    /// </summary>
+    void Alarm();
 }
 
 /// <inheritdoc />
@@ -54,6 +64,9 @@ internal sealed class Signals : ISignals
     public event Action<Cue>? Cued;
 
     /// <inheritdoc />
+    public event Action? Alarmed;
+
+    /// <inheritdoc />
     public void Show(Person person, Bubble bubble)
         => Bubbled?.Invoke(person, bubble);
 
@@ -64,4 +77,8 @@ internal sealed class Signals : ISignals
     /// <inheritdoc />
     public void Play(Cue cue)
         => Cued?.Invoke(cue);
+
+    /// <inheritdoc />
+    public void Alarm()
+        => Alarmed?.Invoke();
 }

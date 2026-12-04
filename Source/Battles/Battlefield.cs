@@ -107,6 +107,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         session.State.Skirmishes.Add(skirmish);
         signals.Play(Cue.Siren);
         journal.Write($"A fight breaks out at {place.Name}!", Tone.Bad);
+        signals.Alarm();
         Began?.Invoke(skirmish);
     }
 

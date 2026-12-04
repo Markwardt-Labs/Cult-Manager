@@ -16,6 +16,8 @@ internal interface IMissionOutcomes
 /// <inheritdoc />
 internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks) : IMissionOutcomes
 {
+    private bool hushed;
+
     /// <inheritdoc />
     public void Apply(Mission mission, bool success)
     {
@@ -25,6 +27,13 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
         string place = mission.Site >= 0 ? session.Town.Sites[mission.Site].Name : mission.Target >= 0 ? state.People[mission.Target].Name : string.Empty;
         cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2)), 0, 100);
+
+        // Standing duties are reported together in the evening, and teach and stir nobody.
+        if (mission.Standing)
+        {
+            Tally(mission, team, success);
+            return;
+        }
 
         string report = Resolve(mission, team, success);
         // What is done to one person already names them.
@@ -52,6 +61,20 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 flock.Jail(person, person.IsProphet ? 0.4 : 1.5);
             }
         }
+    }
+
+    private void Tally(Mission mission, List<Person> team, bool success)
+    {
+        CultState cult = session.State.Cult;
+        (int money, int supplies, int pamphlets) = (cult.Money, cult.Supplies, cult.Pamphlets);
+        hushed = true;
+        Resolve(mission, team, success);
+        hushed = false;
+        DutyTake take = session.State.DutyTake;
+        take.Errands++;
+        take.Money += cult.Money - money;
+        take.Supplies += cult.Supplies - supplies;
+        take.Pamphlets += Math.Max(0, cult.Pamphlets - pamphlets);
     }
 
     private string Resolve(Mission mission, List<Person> team, bool success)
@@ -423,7 +446,11 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
     private string Earn(int money)
     {
         session.State.Cult.Money += money;
-        signals.Play(Cue.Coin);
+        if (!hushed)
+        {
+            signals.Play(Cue.Coin);
+        }
+
         return $"${money}.";
     }
 

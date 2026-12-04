@@ -38,6 +38,9 @@ internal enum Feature
     /// <summary>Supplies, which followers also eat.</summary>
     Supplies,
 
+    /// <summary>Work that followers take up by themselves.</summary>
+    Duties,
+
     /// <summary>Police attention.</summary>
     Heat,
 

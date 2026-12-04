@@ -56,6 +56,9 @@ internal sealed partial class PreferencesPanel : Control
             DisplayServer.WindowSetMode(on ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
         };
         column.AddChild(full);
+        CheckButton slow = new() { Text = "Slow time on bad news", ButtonPressed = preferences.Current.SlowOnTrouble, FocusMode = FocusModeEnum.None, TooltipText = "Arrests, raids, fights and desertions end the fast forward." };
+        slow.Toggled += on => preferences.Change(preferences.Current with { SlowOnTrouble = on });
+        column.AddChild(slow);
         column.Action("Done", Leave);
     }
 

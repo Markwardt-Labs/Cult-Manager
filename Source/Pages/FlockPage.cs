@@ -7,14 +7,14 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IMissionCatalog catalog) : IFlockPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}"))}";
+        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}{person.Duty}"))}|{duties.Offered.Count}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -25,6 +25,8 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         {
             into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         }
+
+        Orders(into);
 
         foreach (Person person in Members())
         {
@@ -49,12 +51,39 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             }
 
             words.Text(person.Status(session.State.Minutes), "Faint");
+            if (person.Duty is MissionKind duty)
+            {
+                words.Text($"Duty: {catalog.Get(duty).Name}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            }
+
             row.Action("Find", () =>
             {
                 attention.PickPerson(person.Id);
                 attention.Watch(person.Id);
             });
         }
+    }
+
+    private void Orders(VBoxContainer into)
+    {
+        if (duties.Offered.Count == 0 || !session.State.Followers.Any())
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        int idle = session.State.Followers.Count(person => person.Duty is null);
+        card.Text(idle == 0 ? "Everyone has a standing duty." : $"Give those with no duty ({idle}):");
+        GridContainer choices = new() { Columns = 2 };
+        card.AddChild(choices);
+        foreach (MissionKind kind in duties.Offered)
+        {
+            MissionKind duty = kind;
+            Button button = choices.Action(catalog.Get(kind).Name, () => duties.AssignRest(duty), idle == 0 ? "Everyone has a duty." : null, catalog.Get(kind).Description);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
+
+        card.Action("Stand everyone down", duties.StandDown, idle == session.State.Followers.Count() ? "Nobody has a duty." : null);
     }
 
     private IEnumerable<Person> Members()
