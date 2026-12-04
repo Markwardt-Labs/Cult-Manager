@@ -18,7 +18,9 @@ Cult members on business walk faster, and faster still once the cult controls th
 
 ## Traffic
 
-A `Street` defines its own lanes, two each way on an avenue and one on a lesser street, and both the painted lines and the cars follow them, so the two cannot disagree. Cars keep to the right in the middle of a lane and follow only the car ahead in the same lane. They do not change lanes between junctions; where there are two lanes, the curb lane turns right and the lane by the center line turns left, each ending in the matching lane of the crossing street. Cars start in any lane with equal chance, so avenues carry more of them.
+A `Street` defines its own lanes, two each way on an avenue and one on a lesser street, and both the painted lines and the cars follow them, so the two cannot disagree. Cars keep to the right in the middle of a lane. They do not change lanes between junctions; where there are two lanes, the curb lane turns right and the lane by the center line turns left, each ending in the matching lane of the crossing street. Cars start in any lane with equal chance, so avenues carry more of them.
+
+`TrafficLights` times every junction, out of step with each other. Both roads are red for a moment between turns, long enough to clear the widest junction. A car stops short of the crosswalk on red, and on amber if it is not about to cross; it also waits on green while there is no room beyond the junction. It keeps its distance from the car ahead, and stops for crossing traffic or somebody on foot just in front. Only that last kind of wait runs out after a few seconds, so that nothing can jam the town for ever. A turn is not taken if somebody is where it would end.
 
 ## Presence
 

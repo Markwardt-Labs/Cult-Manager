@@ -124,4 +124,7 @@ internal enum Icon
 
     /// <summary>The prophet.</summary>
     Prophet,
+
+    /// <summary>The town map.</summary>
+    Map,
 }

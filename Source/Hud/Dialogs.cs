@@ -68,7 +68,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
                 {
                     Next();
                 }
-            });
+            }, chosen.Refusal);
         }
     }
 }

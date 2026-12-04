@@ -7,7 +7,7 @@ internal interface IPlanPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery) : IPlanPage
+internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock) : IPlanPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Plan;
@@ -45,7 +45,8 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             card.Text(mission.Fight ? factor.Reason : $"{(factor.Percent >= 0 ? "+" : string.Empty)}{factor.Percent}  {factor.Reason}", "Faint");
         }
 
-        card.Text($"Takes about {Hours(mission.Duration)} once there.{(mission.Crime ? $" Draws {mission.Heat} heat." : string.Empty)}", "Faint");
+        double real = mission.Duration / clock.Rate / 60;
+        card.Text($"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed).{(mission.Crime ? $" Draws {mission.Heat} heat." : string.Empty)}", "Faint");
 
         string? refusal = Refusal();
         into.Action("Begin", () =>
@@ -176,7 +177,4 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         attention.PickSite(next.Id);
         attention.Watch(next.Entrance.Center);
     }
-
-    private string Hours(int minutes)
-        => minutes < 60 ? $"{minutes} minutes" : $"{minutes / 60.0:0.#} hours";
 }

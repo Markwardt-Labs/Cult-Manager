@@ -1,0 +1,98 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The settings screen. It covers whatever is behind it, takes effect as it is changed and writes the
+/// preferences as it closes.
+/// </summary>
+[ExcludeFromCodeCoverage]
+internal sealed partial class PreferencesPanel : Control
+{
+    private readonly IPreferenceStore preferences;
+    private readonly ISignals signals;
+    private readonly Action closed;
+    private CheckButton full = null!;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PreferencesPanel"/> class.
+    /// </summary>
+    /// <param name="preferences">The preferences.</param>
+    /// <param name="signals">Sounds, to let a loudness be heard.</param>
+    /// <param name="closed">What happens once the screen has gone.</param>
+    public PreferencesPanel(IPreferenceStore preferences, ISignals signals, Action closed)
+    {
+        this.preferences = preferences;
+        this.signals = signals;
+        this.closed = closed;
+        Name = nameof(PreferencesPanel);
+    }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop;
+        ColorRect shade = new() { Color = new Color(0.02f, 0.01f, 0.04f, 0.7f), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(shade);
+        shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        CenterContainer middle = new() { MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(middle);
+        middle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        PanelContainer panel = new() { CustomMinimumSize = new Vector2(420, 0) };
+        middle.AddChild(panel);
+        VBoxContainer column = panel.Column(12);
+        column.Heading("Settings").HorizontalAlignment = HorizontalAlignment.Center;
+
+        Loudness(column, "Music", preferences.Current.Music, value => preferences.Change(preferences.Current with { Music = value }));
+        Loudness(column, "Sounds", preferences.Current.Effects, value =>
+        {
+            preferences.Change(preferences.Current with { Effects = value });
+            signals.Play(Cue.Click);
+        });
+
+        full = new() { Text = "Full screen (F11)", ButtonPressed = preferences.Current.Fullscreen, FocusMode = FocusModeEnum.None };
+        full.Toggled += on =>
+        {
+            preferences.Change(preferences.Current with { Fullscreen = on });
+            DisplayServer.WindowSetMode(on ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+        };
+        column.AddChild(full);
+        column.Action("Done", Leave);
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+        => full.SetPressedNoSignal(preferences.Current.Fullscreen);
+
+    /// <inheritdoc />
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Escape })
+        {
+            GetViewport().SetInputAsHandled();
+            Leave();
+        }
+    }
+
+    private void Loudness(Container parent, string name, double value, Action<double> changed)
+    {
+        HBoxContainer row = parent.Row(10);
+        row.Tag(name).CustomMinimumSize = new Vector2(80, 0);
+        HSlider slider = new() { MinValue = 0, MaxValue = 1, Step = 0.05, Value = value, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, FocusMode = FocusModeEnum.None };
+        row.AddChild(slider);
+        Label shown = row.Tag($"{value:P0}");
+        shown.CustomMinimumSize = new Vector2(52, 0);
+        shown.HorizontalAlignment = HorizontalAlignment.Right;
+        slider.ValueChanged += to =>
+        {
+            shown.Text = $"{to:P0}";
+            changed(to);
+        };
+    }
+
+    private async void Leave()
+    {
+        QueueFree();
+        closed();
+        await preferences.Save();
+    }
+}

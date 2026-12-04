@@ -12,7 +12,7 @@ internal sealed partial class Hud : CanvasLayer
     private readonly Dictionary<int, Button> speeds = [];
     private readonly List<(Label Label, double Born)> toasts = [];
     private readonly Dictionary<PageKind, Button> tabs = [];
-    private readonly Dictionary<int, ProgressBar> bars = [];
+    private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
     private readonly (PageKind Page, Icon Icon, Key Key, string Tip, Feature Feature)[] tabbed =
     [
@@ -55,6 +55,9 @@ internal sealed partial class Hud : CanvasLayer
     private bool patronAsked;
     private bool stageHidden;
     private IdentityPanel? editor;
+    private PreferencesPanel? settings;
+    private MapPanel? map;
+    private Button mapButton = null!;
     private Button cultButton = null!;
     private AtlasTexture prophetFace = null!;
 
@@ -134,9 +137,9 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ISaveStore Saves { get; init; }
 
-    /// <summary>Gets the sound settings.</summary>
+    /// <summary>Gets the player's preferences.</summary>
     [Inject]
-    public required ISoundSettings Sound { get; init; }
+    public required IPreferenceStore Preferences { get; init; }
 
     /// <summary>Gets what has come into view.</summary>
     [Inject]
@@ -161,6 +164,14 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the prospects page.</summary>
     [Inject]
     public required IProspectsPage ProspectsPage { get; init; }
+
+    /// <summary>Gets the things that happen unasked.</summary>
+    [Inject]
+    public required IHappenings Happenings { get; init; }
+
+    /// <summary>Gets the town map's projection.</summary>
+    [Inject]
+    public required IMapProjection MapProjection { get; init; }
 
     /// <summary>Gets the main menu.</summary>
     [Inject(SceneKeys.MainMenu)]
@@ -231,6 +242,7 @@ internal sealed partial class Hud : CanvasLayer
         Journal.Written += Toast;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
+        Happenings.Arose += Happened;
 
         if (Session.State.Journal.Count == 0)
         {
@@ -239,6 +251,12 @@ internal sealed partial class Hud : CanvasLayer
         else if (Session.State.Finished)
         {
             Ending();
+        }
+
+        // A saved game may have been left with something still waiting.
+        if (Happenings.Waiting is not null)
+        {
+            Happened();
         }
 
         Refresh();
@@ -250,6 +268,7 @@ internal sealed partial class Hud : CanvasLayer
         Journal.Written -= Toast;
         Progression.Advanced -= Advanced;
         Progression.Won -= Ending;
+        Happenings.Arose -= Happened;
     }
 
     /// <inheritdoc />
@@ -269,7 +288,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key || dialogs.Open || editor is not null)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key || dialogs.Open || editor is not null || settings is not null)
         {
             return;
         }
@@ -286,6 +305,12 @@ internal sealed partial class Hud : CanvasLayer
         bool timed = Unlocks.Has(Feature.Speed);
         switch (key.PhysicalKeycode)
         {
+            case Key.N when Unlocks.Has(Feature.Map):
+                ToggleMap();
+                break;
+            case Key.Escape when map is not null:
+                CloseMap();
+                break;
             case Key.C:
                 Attention.Watch(0);
                 break;
@@ -362,6 +387,7 @@ internal sealed partial class Hud : CanvasLayer
             speeds[speed] = IconButton(speedRow, icon, tip, () => Clock.Speed = value, 20);
         }
 
+        mapButton = IconButton(row, Icon.Map, "Town map (N)", ToggleMap, 20);
         IconButton(row, Icon.Help, "How to play", HowTo, 20);
         IconButton(row, Icon.Menu, "Menu (Esc)", Pause, 20);
     }
@@ -462,6 +488,31 @@ internal sealed partial class Hud : CanvasLayer
         hover.AddChild(hoverText);
     }
 
+    private void ToggleMap()
+    {
+        Signals.Play(Cue.Click);
+        if (map is not null)
+        {
+            CloseMap();
+            return;
+        }
+
+        map = new MapPanel(Session, MapProjection, Identities, Crowds, Headquarters, Unlocks, () => GetNode<WorldView>(World).Corners(), spot =>
+        {
+            Attention.Watch(spot);
+            CloseMap();
+        }, CloseMap);
+        root.AddChild(map);
+        // Whatever must be answered still comes up over the map.
+        root.MoveChild(map, dialogs.GetIndex());
+    }
+
+    private void CloseMap()
+    {
+        map?.QueueFree();
+        map = null;
+    }
+
     private Button IconButton(Container row, Icon icon, string tip, Action pressed, int size)
     {
         Button button = new() { Icon = Shelf.Icon(icon), TooltipText = tip, FocusMode = Control.FocusModeEnum.None, ExpandIcon = true, CustomMinimumSize = new Vector2(size + 12, size + 6), IconAlignment = HorizontalAlignment.Center };
@@ -487,7 +538,8 @@ internal sealed partial class Hud : CanvasLayer
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
         prophetFace.Region = prophetFace.Region with { Position = new Vector2(0, ((state.Prophet.Look * 4) + (int)Facing.SouthEast) * 20) };
         speedRow.Visible = Unlocks.Has(Feature.Speed);
-        time.Text = $"Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60 / 10 * 10:00}";
+        mapButton.Visible = Unlocks.Has(Feature.Map);
+        time.Text = $"Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";
         ((AtlasTexture)sky.Texture).Region = new Rect2((int)(state.IsNight ? Icon.Moon : Icon.Sun) * 32, 0, 32, 32);
         foreach ((int speed, Button button) in speeds)
         {
@@ -586,7 +638,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             missionSignature = signature;
             missionList.Clear();
-            bars.Clear();
+            progress.Clear();
             missionList.Heading($"Under way: {state.Missions.Count}");
             foreach (Mission mission in state.Missions.TakeLast(4))
             {
@@ -604,18 +656,32 @@ internal sealed partial class Hud : CanvasLayer
                 name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 name.ClipText = true;
                 row.Action("x", () => Board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, "Call them back");
-                card.Text($"{where}: {(mission.Phase == MissionPhase.Gathering ? "on the way" : mission.Phase == MissionPhase.Fighting ? "fighting" : "at work")}", "Faint");
+                Label status = card.Text(string.Empty, "Faint");
                 ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5) };
                 card.AddChild(bar);
-                bars[mission.Id] = bar;
+                progress[mission.Id] = (status, bar);
+            }
+
+            if (state.Missions.Count > 4)
+            {
+                missionList.Text($"And {state.Missions.Count - 4} more.", "Faint");
             }
         }
 
         foreach (Mission mission in state.Missions)
         {
-            if (bars.TryGetValue(mission.Id, out ProgressBar? bar))
+            if (progress.TryGetValue(mission.Id, out (Label Status, ProgressBar Bar) shown))
             {
-                bar.Value = mission.Phase == MissionPhase.Working ? mission.Elapsed / Missions.Get(mission.Kind).Duration * 100 : 0;
+                int duration = Missions.Get(mission.Kind).Duration;
+                string where = mission.Target >= 0 ? state.People[mission.Target].Name : Headquarters.NameOf(Session.Town.Sites[mission.Site]);
+                string doing = mission.Phase switch
+                {
+                    MissionPhase.Gathering => "on the way",
+                    MissionPhase.Fighting => "fighting",
+                    _ => $"{(duration - mission.Elapsed).Spelled} left",
+                };
+                shown.Status.Text = $"{where}: {doing}";
+                shown.Bar.Value = mission.Phase == MissionPhase.Working ? mission.Elapsed / duration * 100 : 0;
             }
         }
     }
@@ -791,6 +857,21 @@ internal sealed partial class Hud : CanvasLayer
         dialogs.Ask($"{stage.Number}. {stage.Title}", Session.State.Identity.Speak($"{stage.Story}\n\n{stage.Advice}") + learned);
     }
 
+    private void Happened()
+    {
+        if (Happenings.Waiting is not Happening waiting)
+        {
+            return;
+        }
+
+        Choice[] answers = [.. waiting.Choices.Select((choice, index) =>
+        {
+            string cost = choice.Money > 0 ? $" (${choice.Money})" : choice.Supplies > 0 ? $" ({choice.Supplies} supplies)" : string.Empty;
+            return new Choice(choice.Text + cost, () => Happenings.Choose(index), Happenings.Refusal(index));
+        })];
+        dialogs.Ask(waiting.Title, Happenings.Story, answers);
+    }
+
     private string News(Feature feature)
         => feature switch
         {
@@ -800,6 +881,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Home => "Home (H): where you live and what it costs.",
             Feature.Followers => "The faithful (F). Your followers can run errands.",
             Feature.Journal => "Journal (J).",
+            Feature.Map => "The town map (N), top right.",
             Feature.Missions => "Missions (M).",
             Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
             Feature.Pamphlets => "Pamphlets.",
@@ -841,6 +923,11 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add($"Panels: {shortcuts}.");
         }
 
+        if (Unlocks.Has(Feature.Map))
+        {
+            lines.Add("N shows the town map; click it to go somewhere.");
+        }
+
         lines.Add("People keep their own hours. The objectives at the top left lead you on.");
         dialogs.Ask("How to Play", string.Join("\n\n", lines));
     }
@@ -851,7 +938,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("Save game", async () => await Save()),
             new Choice("How to play", HowTo),
             new Choice("Name and looks of the cult", Customize),
-            new Choice(Sound.Muted ? "Turn sound on" : "Turn sound off", () => Sound.Muted = !Sound.Muted),
+            new Choice("Settings", Configure),
             new Choice("Save and return to main menu", async () =>
             {
                 // Waited for, so the menu finds the save it offers to continue; stays here if it failed.
@@ -868,14 +955,27 @@ internal sealed partial class Hud : CanvasLayer
                 }
             }));
 
+    private void Configure()
+    {
+        CloseMap();
+        Simulation.Hold();
+        settings = new PreferencesPanel(Preferences, Signals, () =>
+        {
+            settings = null;
+            Simulation.Release();
+        });
+        root.AddChild(settings);
+    }
+
     // Time stands still while the cult is being changed.
     private void Customize()
     {
-        if (editor is not null || dialogs.Open)
+        if (editor is not null || settings is not null || dialogs.Open)
         {
             return;
         }
 
+        CloseMap();
         Simulation.Hold();
         editor = new IdentityPanel(Livery, Themes, Identities, Session.State.Identity, "Your Cult", "Done", Adopt, () =>
         {

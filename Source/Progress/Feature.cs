@@ -23,6 +23,9 @@ internal enum Feature
     /// <summary>The journal and the nightly accounts.</summary>
     Journal,
 
+    /// <summary>The map of the whole town.</summary>
+    Map,
+
     /// <summary>Planned missions with teams.</summary>
     Missions,
 

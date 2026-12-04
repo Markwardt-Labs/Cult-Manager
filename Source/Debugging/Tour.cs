@@ -71,6 +71,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IGameClock Clock { get; init; }
 
+    /// <summary>Gets the things that happen unasked.</summary>
+    [Inject]
+    public required IHappenings Happenings { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -83,6 +87,8 @@ internal sealed partial class Tour : Node
         await Shot("01-menu");
         await Founding();
         Session.New(1234);
+        // Nothing happens by chance during the tour; one thing is made to happen where it is wanted.
+        Session.State.NextHappening = 1e12;
         await GameScene.Open();
         await Wait(1.5);
         await Shot("02-welcome");
@@ -243,6 +249,8 @@ internal sealed partial class Tour : Node
         await Page(PageKind.Flock, "12-flock");
         await Page(PageKind.Journal, "13-journal");
         Attention.Close();
+        await Map();
+        await Happening();
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         await Wait(0.6);
         await Shot("14-site");
@@ -252,7 +260,9 @@ internal sealed partial class Tour : Node
         Board.Launch(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
         Attention.Close();
         Clock.Speed = Clock.Fastest;
-        await Wait(10);
+        await Wait(3);
+        await Shot("15b-under-way");
+        await Wait(7);
         await Dismiss();
         await Shot("16-pamphlets");
         Clock.Speed = 1;
@@ -276,6 +286,33 @@ internal sealed partial class Tour : Node
         Attention.Watch(Session.Town.First(SiteKind.Headquarters).Center);
         await Wait(1.5);
         await Shot("20-empty-lot");
+    }
+
+    // The map is opened with its key, looked at and clicked, which should take the camera there.
+    private async Task Map()
+    {
+        await Tap(Key.N);
+        await Wait(0.6);
+        MapPanel? map = Find<MapPanel>(GetTree().Root);
+        Expect(map is not null, "the map opens with its key");
+        await Shot("13b-map");
+        await Click(GetViewport().GetScreenTransform() * (GetViewport().GetVisibleRect().Size / 2), MouseButton.Left);
+        await Wait(0.6);
+        Expect(Find<MapPanel>(GetTree().Root) is null, "a click on the map goes there");
+        await Shot("13c-from-the-map");
+        await Tap(Key.N);
+        await Tap(Key.Escape);
+        await Wait(0.3);
+        Expect(Find<MapPanel>(GetTree().Root) is null && Find<Dialogs>(GetTree().Root) is not { Open: true }, "Escape closes the map and nothing more");
+    }
+
+    private async Task Happening()
+    {
+        Expect(Happenings.Raise(HappeningKind.RivalPreacher), "something can happen");
+        await Wait(0.6);
+        await Shot("13d-happening");
+        await Press("Ignore them");
+        Expect(Happenings.Waiting is null, "a happening can be answered");
     }
 
     private async Task Late()
@@ -366,6 +403,14 @@ internal sealed partial class Tour : Node
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
         await Wait(0.6);
         await Shot("33-pause");
+        await Press("Settings");
+        await Wait(0.6);
+        Expect(Find<PreferencesPanel>(GetTree().Root) is not null, "the settings open from the pause menu");
+        await Shot("33b-settings");
+        await Press("Done");
+        Expect(Find<PreferencesPanel>(GetTree().Root) is null, "the settings close");
+        await Tap(Key.Escape);
+        await Wait(0.6);
         int stage = Session.State.Cult.Stage;
         await Press("Save and return to main menu");
         await Wait(1);
@@ -399,6 +444,14 @@ internal sealed partial class Tour : Node
     private int VisibleTabs()
         => GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>()
             .Count(button => button.IsVisibleInTree() && button.Icon is not null && button.CustomMinimumSize.X is >= 48 and < 60);
+
+    private async Task Tap(Key key)
+    {
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = true });
+        await Wait(0.1);
+        Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = key, Keycode = key, Pressed = false });
+        await Wait(0.2);
+    }
 
     private async Task Wait(double seconds)
         => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);

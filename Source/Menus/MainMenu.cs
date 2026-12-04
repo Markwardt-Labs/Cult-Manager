@@ -33,6 +33,14 @@ internal sealed partial class MainMenu : Control
     [Inject]
     public required ISaveStore Saves { get; init; }
 
+    /// <summary>Gets the player's preferences.</summary>
+    [Inject]
+    public required IPreferenceStore Preferences { get; init; }
+
+    /// <summary>Gets sights and sounds.</summary>
+    [Inject]
+    public required ISignals Signals { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -55,6 +63,7 @@ internal sealed partial class MainMenu : Control
         column = panel.Column(10);
         column.Action("New Game", New);
         column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
+        column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { })));
         column.Action("Quit", () => GetTree().Quit());
         notice = column.Text(string.Empty, "Faint");
     }

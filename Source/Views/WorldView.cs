@@ -121,7 +121,7 @@ internal sealed partial class WorldView : TextureRect
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
-        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, entities);
+        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, town, Planner.Streets, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities);
         world.AddChild(overlay);
         camera = new Camera2D();
@@ -161,7 +161,7 @@ internal sealed partial class WorldView : TextureRect
         tint.Color = light;
         scenery.Update(Light.Darkness(state.Clock), light);
         actors.Update(delta);
-        traffic.Update(delta);
+        traffic.Update(delta, light);
         List<Vector2> keepSeen = [];
         if (Crowds.Visible(state.Prophet))
         {
@@ -342,6 +342,16 @@ internal sealed partial class WorldView : TextureRect
 
     private bool Held(Key first, Key second)
         => Input.IsPhysicalKeyPressed(first) || Input.IsPhysicalKeyPressed(second);
+
+    /// <summary>
+    /// Gets the corners of what the camera shows, going round.
+    /// </summary>
+    /// <returns>The corners, as grid positions.</returns>
+    public Vector2[] Corners()
+    {
+        Vector2 half = new Vector2(world.Size.X, world.Size.Y) / 2f;
+        return [.. new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) }.Select(corner => Projection.ToGrid(camera.Position + (half * corner)))];
+    }
 
     /// <summary>
     /// Follows a change of the cult's name or looks made during play.

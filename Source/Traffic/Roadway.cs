@@ -29,16 +29,39 @@ internal interface IRoadway
     /// <param name="car">The car.</param>
     /// <returns>Its heading.</returns>
     Facing FacingOf(Car car);
+
+    /// <summary>
+    /// Gets the ground a car covers, in cells.
+    /// </summary>
+    /// <param name="car">The car.</param>
+    /// <returns>Its footprint.</returns>
+    Rect2 FootprintOf(Car car);
+
+    /// <summary>
+    /// Gets what the light now shows to a street at one of its crossings.
+    /// </summary>
+    /// <param name="street">The street that is looking, an index into the planner's streets.</param>
+    /// <param name="crossing">The street it meets there.</param>
+    /// <returns>The lamp that is lit.</returns>
+    Lamp LampFor(int street, int crossing);
 }
 
 /// <inheritdoc />
-internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoadway
+internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITrafficLights lights, ICrowds crowds) : IRoadway
 {
     private readonly List<Car> cars = [];
+    private readonly List<Vector2> walkers = [];
     private readonly Random random = new(5);
     private readonly int busy = 20;
     private readonly int quiet = 7;
+    private readonly float halfLength = 1.15f;
+    private readonly float halfWidth = 0.55f;
+    private readonly float spacing = 3f;
+
+    // Nothing is allowed to jam the town for ever: after this long a car squeezes by.
+    private readonly float patience = 4f;
     private TownMap? town;
+    private double driven;
 
     /// <inheritdoc />
     public IReadOnlyList<Car> Cars => cars;
@@ -49,13 +72,18 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
         if (town != session.Town)
         {
             town = session.Town;
+            driven = 0;
             cars.Clear();
         }
+
+        driven += seconds;
+        walkers.Clear();
+        walkers.AddRange(session.State.People.Where(person => crowds.Visible(person) && OnRoad(person.Position)).Select(person => person.Position));
 
         int wanted = session.State.IsNight ? quiet : busy;
         while (cars.Count < wanted)
         {
-            cars.Add(Spawn(cars.Count));
+            cars.Add(Spawn(cars.Count, false));
         }
 
         for (int i = cars.Count - 1; i >= 0; i--)
@@ -70,8 +98,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
                 }
                 else
                 {
-                    cars[i] = Spawn(i);
-                    cars[i].Along = cars[i].Direction > 0 ? -2 : Length(cars[i]) + 2;
+                    cars[i] = Spawn(i, true);
                 }
             }
         }
@@ -91,7 +118,37 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
             ? car.Direction > 0 ? Facing.SouthEast : Facing.NorthWest
             : car.Direction > 0 ? Facing.SouthWest : Facing.NorthEast;
 
-    private Car Spawn(int index)
+    /// <inheritdoc />
+    public Rect2 FootprintOf(Car car)
+    {
+        Vector2 half = planner.Streets[car.Street].AlongX ? new Vector2(halfLength, halfWidth) : new Vector2(halfWidth, halfLength);
+        return new Rect2(PositionOf(car) - half, half * 2);
+    }
+
+    /// <inheritdoc />
+    public Lamp LampFor(int street, int crossing)
+        => lights.At(street, crossing, driven);
+
+    private bool OnRoad(Vector2 position)
+    {
+        GridCell cell = GridCell.At(position);
+        return session.Town.Has(cell) && session.Town.GroundAt(cell) is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast
+            or Ground.DashSouth or Ground.DashEast or Ground.CrossingX or Ground.CrossingY;
+    }
+
+    // A new car, either anywhere on the roads or just coming into town, and never on top of another.
+    private Car Spawn(int index, bool entering)
+    {
+        Car car = Place(index, entering);
+        for (int attempt = 0; attempt < 30 && !Clear(car, car); attempt++)
+        {
+            car = Place(index, entering);
+        }
+
+        return car;
+    }
+
+    private Car Place(int index, bool entering)
     {
         // Every lane is as likely as any other, so a wider road carries more of the traffic.
         int lane = random.Next(planner.Streets.Sum(each => each.LanesEachWay));
@@ -110,8 +167,17 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
             Direction = random.Next(2) == 0 ? 1 : -1,
             Speed = 4.5f + (float)(random.NextDouble() * 1.5),
         };
-        car.Along = random.Next((int)Length(car));
+        car.Along = entering ? car.Direction > 0 ? -2 : Length(car) + 2 : random.Next((int)Length(car));
         return car;
+    }
+
+    // Whether there is room for a car where it is about to be put.
+    private bool Clear(Car car, Car except)
+    {
+        Rect2 room = FootprintOf(car).Grow(0.4f);
+        return cars.All(other => other == except
+            || (!room.Intersects(FootprintOf(other))
+                && (other.Street != car.Street || other.Direction != car.Direction || other.Lane != car.Lane || Math.Abs(other.Along - car.Along) >= spacing)));
     }
 
     private float Length(Car car)
@@ -120,23 +186,117 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
     private bool Left(Car car)
         => car.Along < -3 || car.Along > Length(car) + 3;
 
-    private void Drive(Car car, float seconds)
+    private bool SameLane(Car car, Car other)
+        => other.Street == car.Street && other.Direction == car.Direction && other.Lane == car.Lane;
+
+    // How far the car ahead in the same lane lets this one go.
+    private float RoomBehind(Car car, float reach)
     {
-        float speed = car.Speed;
         foreach (Car other in cars)
         {
-            if (other != car && other.Street == car.Street && other.Direction == car.Direction && other.Lane == car.Lane)
+            float gap = (other.Along - car.Along) * car.Direction;
+            if (other != car && SameLane(car, other) && gap > 0)
             {
-                float gap = (other.Along - car.Along) * car.Direction;
-                if (gap is > 0 and < 4.5f)
-                {
-                    speed = Math.Min(speed, gap < 3.2f ? 0f : other.Speed * 0.8f);
-                }
+                reach = Math.Min(reach, Math.Max(0, gap - spacing));
             }
         }
 
+        return reach;
+    }
+
+    // How far the lights let a car go.
+    private float RoomBeforeLights(Car car, float reach, float seconds)
+    {
+        Street street = planner.Streets[car.Street];
+        for (int i = 0; i < planner.Streets.Count; i++)
+        {
+            Street cross = planner.Streets[i];
+            if (cross.AlongX == street.AlongX)
+            {
+                continue;
+            }
+
+            // The line is just short of the crosswalk.
+            float line = car.Direction > 0 ? cross.Start - 0.5f - halfLength : cross.End - 0.5f + halfLength;
+            float distance = (line - car.Along) * car.Direction;
+            if (distance < -0.05f || distance > reach + 3f)
+            {
+                continue;
+            }
+
+            bool stop = LampFor(car.Street, i) switch
+            {
+                Lamp.Red => true,
+                Lamp.Amber => distance > car.Speed * 0.8f,
+                _ => Full(car, cross),
+            };
+            if (stop)
+            {
+                float easing = car.Speed * seconds * Math.Clamp(distance / 3f, 0.3f, 1f);
+                reach = Math.Min(reach, Math.Min(Math.Max(0, distance), easing));
+            }
+        }
+
+        return reach;
+    }
+
+    // Nobody drives into a junction they could not drive out of.
+    private bool Full(Car car, Street cross)
+    {
+        float exit = car.Direction > 0 ? cross.End - 0.5f : cross.Start - 0.5f;
+        return cars.Any(other => other != car && SameLane(car, other) && other.Pace < 0.5f
+            && (other.Along - car.Along) * car.Direction > 0 && (other.Along - exit) * car.Direction < spacing + halfLength);
+    }
+
+    // Whether crossing traffic, or somebody on foot, is just ahead.
+    private bool Obstructed(Car car, float reach)
+    {
+        Vector2 heading = planner.Streets[car.Street].AlongX ? new Vector2(car.Direction, 0) : new Vector2(0, car.Direction);
+        Vector2 position = PositionOf(car);
+        Rect2 ahead = FootprintOf(car);
+        ahead.Position += heading * (reach + 0.4f);
+        if (cars.Any(other => other != car && !SameLane(car, other) && (PositionOf(other) - position).Dot(heading) > 0.1f && ahead.Intersects(FootprintOf(other))))
+        {
+            return true;
+        }
+
+        return walkers.Any(walker =>
+        {
+            Vector2 apart = walker - position;
+            float forward = apart.Dot(heading);
+            return forward > 0.3f && forward < halfLength + reach + 1f && Math.Abs(apart.Dot(new Vector2(-heading.Y, heading.X))) < 0.9f;
+        });
+    }
+
+    private void Drive(Car car, float seconds)
+    {
+        if (seconds <= 0)
+        {
+            return;
+        }
+
+        float reach = RoomBeforeLights(car, RoomBehind(car, car.Speed * seconds), seconds);
+        if (reach > 0 && Obstructed(car, reach))
+        {
+            car.Held += seconds;
+            if (car.Held < patience)
+            {
+                reach = 0;
+            }
+        }
+        else if (reach > 0)
+        {
+            car.Held = 0;
+        }
+
+        car.Pace = reach / seconds;
         float before = car.Along;
-        car.Along += speed * seconds * car.Direction;
+        car.Along += reach * car.Direction;
+        Turn(car, before);
+    }
+
+    private void Turn(Car car, float before)
+    {
         Street street = planner.Streets[car.Street];
         for (int i = 0; i < planner.Streets.Count; i++)
         {
@@ -158,14 +318,15 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
             if ((before - turn) * (car.Along - turn) <= 0f && before != car.Along)
             {
                 car.Junction = i;
-                if (random.NextDouble() < 0.25)
+                Car turned = new() { Street = i, Direction = direction, Lane = lane, Along = street.LaneMiddle(car.Direction, car.Lane) };
+                // Straight on instead, if somebody is where the turn would end.
+                if (random.NextDouble() < 0.25 && Clear(turned, car))
                 {
-                    float position = street.LaneMiddle(car.Direction, car.Lane);
                     car.Junction = car.Street;
-                    car.Street = i;
-                    car.Direction = direction;
-                    car.Lane = lane;
-                    car.Along = position;
+                    car.Street = turned.Street;
+                    car.Direction = turned.Direction;
+                    car.Lane = turned.Lane;
+                    car.Along = turned.Along;
                     return;
                 }
             }

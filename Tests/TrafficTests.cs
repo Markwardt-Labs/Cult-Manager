@@ -82,6 +82,128 @@ internal sealed class TrafficTests(Node testScene) : TestClass(testScene)
         lefts.ShouldBeGreaterThan(0);
     }
 
+    [Test]
+    public void ACrossingNeverLetsBothRoadsGoAtOnce()
+    {
+        GameRig rig = new();
+        ITrafficLights lights = rig.Get<ITrafficLights>();
+        IReadOnlyList<Street> streets = rig.Get<ITownPlanner>().Streets;
+        int[] easts = [.. Enumerable.Range(0, streets.Count).Where(street => streets[street].AlongX)];
+        int[] souths = [.. Enumerable.Range(0, streets.Count).Where(street => !streets[street].AlongX)];
+
+        foreach (int east in easts)
+        {
+            foreach (int south in souths)
+            {
+                List<(Lamp East, Lamp South)> cycle = [.. Enumerable.Range(0, 120).Select(tick => (lights.At(east, south, tick * 0.25), lights.At(south, east, tick * 0.25)))];
+
+                cycle.ShouldAllBe(shown => shown.East == Lamp.Red || shown.South == Lamp.Red);
+                cycle.ShouldContain(shown => shown.East == Lamp.Green);
+                cycle.ShouldContain(shown => shown.South == Lamp.Green);
+            }
+        }
+    }
+
+    [Test]
+    public void NoCarCrossesTheLineOnRedAndTrafficKeepsMoving()
+    {
+        GameRig rig = new();
+        IRoadway roadway = rig.Get<IRoadway>();
+        IReadOnlyList<Street> streets = rig.Get<ITownPlanner>().Streets;
+        Dictionary<Car, (int Street, float Along)> before = [];
+        Dictionary<Car, double> waiting = [];
+        int crossed = 0;
+        int waited = 0;
+
+        for (int tick = 0; tick < steps; tick++)
+        {
+            roadway.Update(step);
+            foreach (Car car in roadway.Cars)
+            {
+                if (before.TryGetValue(car, out (int Street, float Along) last) && last.Street == car.Street)
+                {
+                    for (int cross = 0; cross < streets.Count; cross++)
+                    {
+                        if (streets[cross].AlongX == streets[car.Street].AlongX)
+                        {
+                            continue;
+                        }
+
+                        float line = car.Direction > 0 ? streets[cross].Start - 1.65f : streets[cross].End + 0.65f;
+                        if ((line - last.Along) * car.Direction >= 0 && (car.Along - line) * car.Direction > 0.05f)
+                        {
+                            roadway.LampFor(car.Street, cross).ShouldNotBe(Lamp.Red);
+                            crossed++;
+                        }
+                    }
+                }
+
+                before[car] = (car.Street, car.Along);
+                waiting[car] = car.Pace > 0 ? 0 : waiting.GetValueOrDefault(car) + step;
+                waited += car.Pace > 0 ? 0 : 1;
+                waiting[car].ShouldBeLessThan(60);
+            }
+        }
+
+        crossed.ShouldBeGreaterThan(100);
+        waited.ShouldBeGreaterThan(0);
+    }
+
+    [Test]
+    public void CarsDoNotDriveThroughEachOtherAtNormalSpeedOrFastForward()
+    {
+        // Fast forward takes traffic on in strides three times as long.
+        foreach (double stride in new[] { step, step * 3 })
+        {
+            GameRig rig = new();
+            IRoadway roadway = rig.Get<IRoadway>();
+            int overlaps = 0;
+
+            for (int tick = 0; tick < steps; tick++)
+            {
+                roadway.Update(stride);
+                for (int i = 0; i < roadway.Cars.Count; i++)
+                {
+                    for (int j = i + 1; j < roadway.Cars.Count; j++)
+                    {
+                        overlaps += roadway.FootprintOf(roadway.Cars[i]).Intersects(roadway.FootprintOf(roadway.Cars[j])) ? 1 : 0;
+                    }
+                }
+            }
+
+            GD.Print($"Cars overlapping in {overlaps} of {steps} looks, {stride:0.0} seconds apart");
+            overlaps.ShouldBeLessThan(steps / 200);
+        }
+    }
+
+    [Test]
+    public void ACarWaitsForSomebodyInItsWay()
+    {
+        GameRig rig = new();
+        IRoadway roadway = rig.Get<IRoadway>();
+        roadway.Update(0);
+        Car car = roadway.Cars[0];
+        foreach (Car other in roadway.Cars.Skip(1))
+        {
+            other.Speed = 0;
+        }
+
+        // A stretch of road well clear of any crossing, on the first street.
+        (car.Street, car.Direction, car.Lane, car.Along) = (0, 1, 0, 10);
+        Vector2 spot = roadway.PositionOf(car) + new Vector2(2.2f, 0);
+        rig.State.Prophet.Position = spot;
+
+        for (int tick = 0; tick < 20; tick++)
+        {
+            roadway.Update(step);
+        }
+
+        car.Along.ShouldBe(10);
+        rig.State.Prophet.Position = new Vector2(2, 2);
+        roadway.Update(step);
+        car.Along.ShouldBeGreaterThan(10);
+    }
+
     private Vector2 Heading(Street street, int direction)
         => street.AlongX ? new Vector2(direction, 0) : new Vector2(0, direction);
 

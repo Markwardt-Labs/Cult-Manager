@@ -1,0 +1,16 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// How the player likes the game to sound and sit on the screen. It is kept apart from the saved game.
+/// </summary>
+internal sealed record Preferences
+{
+    /// <summary>Gets how loud the music is, 0 to 1.</summary>
+    public double Music { get; init; } = 1;
+
+    /// <summary>Gets how loud the other sounds are, 0 to 1.</summary>
+    public double Effects { get; init; } = 1;
+
+    /// <summary>Gets whether the game fills the screen.</summary>
+    public bool Fullscreen { get; init; }
+}

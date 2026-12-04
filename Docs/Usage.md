@@ -11,11 +11,13 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Left click | Inspect a person or building; pick a mission target |
 | Right click | Walk the prophet there |
 | C | Find the prophet |
+| N | Town map |
+| F11 | Full screen |
 | P, F, H, J, M, T, G | Prospects, followers, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
 | Esc | Close, or the pause menu |
 
-Panel and time keys work once their buttons have appeared.
+Panel, map and time keys work once their buttons have appeared.
 
 ## Your cult
 
@@ -24,6 +26,18 @@ New Game first asks for the cult's name, symbol and colors and the prophet's nam
 ## First steps
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+
+## Town map
+
+The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to go there.
+
+## Happenings
+
+Now and then something happens and asks for an answer. Time stands still until one is chosen. An answer that costs more than you have is greyed out.
+
+## Settings
+
+Settings, on the main menu and the pause menu, sets how loud the music and sounds are and whether the game fills the screen. They are kept apart from the saved game.
 
 ## Marks over heads
 

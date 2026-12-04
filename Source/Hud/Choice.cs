@@ -5,4 +5,5 @@ namespace Markwardt.CultManager;
 /// </summary>
 /// <param name="Text">Its words.</param>
 /// <param name="Chosen">What it does after the dialog closes.</param>
-internal readonly record struct Choice(string Text, Action Chosen);
+/// <param name="Refusal">Why it cannot be chosen, or null if it can.</param>
+internal readonly record struct Choice(string Text, Action Chosen, string? Refusal = null);

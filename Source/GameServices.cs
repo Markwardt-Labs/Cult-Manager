@@ -26,6 +26,11 @@ internal sealed partial class GameServices : ServiceManager
         save = Tour.Folder() is string folder ? Path.Combine(folder, "save.json") : save;
 #endif
         services.AddSingleton(new SaveOptions { Path = save });
+        string preferences = Godot.ProjectSettings.GlobalizePath("user://preferences.json");
+#if DEBUG
+        preferences = Tour.Folder() is string away ? Path.Combine(away, "preferences.json") : preferences;
+#endif
+        services.AddSingleton(new PreferenceOptions { Path = preferences });
         services.AddScene(SceneKeys.MainMenu, "res://Scenes/MainMenu.tscn");
         services.AddScene(SceneKeys.Game, "res://Scenes/Game.tscn");
 
@@ -33,6 +38,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Ground, "res://Assets/Tiles/Ground.png");
         Shelve<Texture2D>(TextureKeys.People, "res://Assets/Characters/People.png");
         Shelve<Texture2D>(TextureKeys.Cars, "res://Assets/Vehicles/Cars.png");
+        Shelve<Texture2D>(TextureKeys.Lamps, "res://Assets/Props/TrafficLamps.png");
         Shelve<Texture2D>(TextureKeys.Effects, "res://Assets/Effects/Effects.png");
         Shelve<Texture2D>(TextureKeys.Bubbles, "res://Assets/Effects/Bubbles.png");
         Shelve<Texture2D>(TextureKeys.Marker, "res://Assets/Effects/Marker.png");
@@ -91,7 +97,8 @@ internal sealed partial class GameServices : ServiceManager
             return;
         }
 #endif
-        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<ISoundSettings>()));
+        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>()));
+        ApplyPreferences(Provider.GetRequiredService<IPreferenceStore>());
         simulation = Provider.GetRequiredService<ISimulation>();
         // The game is saved every two game hours, and as each new day dawns.
         IGameSession session = Provider.GetRequiredService<IGameSession>();
@@ -118,6 +125,30 @@ internal sealed partial class GameServices : ServiceManager
             {
                 journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
             }
+        }
+    }
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage]
+    public override async void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.F11 } && simulation is not null)
+        {
+            IPreferenceStore preferences = Provider.GetRequiredService<IPreferenceStore>();
+            preferences.Change(preferences.Current with { Fullscreen = !preferences.Current.Fullscreen });
+            DisplayServer.WindowSetMode(preferences.Current.Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
+            await preferences.Save();
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void ApplyPreferences(IPreferenceStore preferences)
+    {
+        await preferences.Load();
+        // A window is left as it was asked for on the command line unless the player chose the full screen.
+        if (preferences.Current.Fullscreen)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
         }
     }
 

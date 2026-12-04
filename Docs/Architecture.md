@@ -8,6 +8,10 @@ Rules are plain classes with no nodes, so tests (including a bot that plays the 
 
 Only the seed is saved for the town; `TownPlanner` lays out the same streets, buildings and props from it. The layout is hand-placed with seeded variety, which keeps wide roads and large buildings readable where a free generator would not.
 
+## Preferences apart from the game
+
+Loudness and full screen belong to whoever is at the machine, not to a cult, so they live in their own file and survive a new game. Failing to write them is ignored.
+
 ## Revealed by stage
 
 Each stage lists the features it reveals, and `IUnlocks` answers whether one is in view. The interface asks it instead of comparing stage numbers, so the order of the tutorial lives in the stage list alone.

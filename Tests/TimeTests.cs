@@ -57,6 +57,15 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void LengthsOfGameTimeAreSpelledOutRoundedUp()
+    {
+        0.0.Spelled.ShouldBe("0 min");
+        44.2.Spelled.ShouldBe("45 min");
+        60.0.Spelled.ShouldBe("1 h");
+        130.0.Spelled.ShouldBe("2 h 10 min");
+    }
+
+    [Test]
     public void CarsKeepToATownPace()
     {
         GameRig rig = new();

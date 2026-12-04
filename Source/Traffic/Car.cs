@@ -20,8 +20,14 @@ internal sealed class Car
     /// <summary>Gets or sets how far along the street it is, in cells.</summary>
     public float Along { get; set; }
 
-    /// <summary>Gets or sets its speed in cells a second.</summary>
+    /// <summary>Gets or sets the speed it drives at on a clear road, in cells a second.</summary>
     public float Speed { get; set; }
+
+    /// <summary>Gets or sets the speed it is really making, 0 while it waits.</summary>
+    public float Pace { get; set; }
+
+    /// <summary>Gets or sets how long something in the way has held it, in seconds.</summary>
+    public float Held { get; set; }
 
     /// <summary>Gets or sets the street it last turned from or passed, so one junction is not weighed twice.</summary>
     public int Junction { get; set; } = -1;

@@ -35,6 +35,15 @@ internal sealed class GameState
     /// <summary>Gets or sets the identifier of the next mission.</summary>
     public int NextMission { get; set; } = 1;
 
+    /// <summary>Gets or sets what has happened and waits for an answer, or null.</summary>
+    public PendingHappening? Happening { get; set; }
+
+    /// <summary>Gets or sets the game minute from which something else may happen, or 0 before the first is due.</summary>
+    public double NextHappening { get; set; }
+
+    /// <summary>Gets or sets the last few things that happened, oldest first, so that they do not come round at once.</summary>
+    public List<HappeningKind> RecentHappenings { get; set; } = [];
+
     /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
     public bool Finished { get; set; }
 

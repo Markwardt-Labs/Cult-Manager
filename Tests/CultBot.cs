@@ -54,6 +54,7 @@ internal sealed class CultBot(GameRig rig)
             return;
         }
 
+        Answer();
         if (Cult.Relics.Contains(Relic.BlackCodex) && Cult.Patron == Patron.None)
         {
             Cult.Patron = Patron.HollowKing;
@@ -70,6 +71,19 @@ internal sealed class CultBot(GameRig rig)
         Direct();
         Recruit();
         Errands();
+    }
+
+    // Whatever happens is answered, taking the choices in turn from one day to the next.
+    private void Answer()
+    {
+        IHappenings happenings = rig.Get<IHappenings>();
+        if (happenings.Waiting is not Happening waiting)
+        {
+            return;
+        }
+
+        int[] open = [.. Enumerable.Range(0, waiting.Choices.Count).Where(choice => happenings.Refusal(choice) is null)];
+        happenings.Choose(open[State.Day % open.Length]);
     }
 
     private void Build()

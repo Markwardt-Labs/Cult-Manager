@@ -8,6 +8,7 @@ internal static class TextureKeys
     internal const string Ground = nameof(Ground);
     internal const string People = nameof(People);
     internal const string Cars = nameof(Cars);
+    internal const string Lamps = nameof(Lamps);
     internal const string Effects = nameof(Effects);
     internal const string Bubbles = nameof(Bubbles);
     internal const string Marker = nameof(Marker);

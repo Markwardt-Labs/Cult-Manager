@@ -56,7 +56,8 @@ internal sealed class Simulation : ISimulation
     /// <param name="roadway">Traffic.</param>
     /// <param name="daily">Accounts.</param>
     /// <param name="police">The law.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police)
+    /// <param name="happenings">Chance events.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings)
     {
         this.session = session;
         this.clock = clock;
@@ -74,6 +75,7 @@ internal sealed class Simulation : ISimulation
         {
             daily.Hour();
             police.Hour(hour);
+            happenings.Hour(hour);
         };
     }
 

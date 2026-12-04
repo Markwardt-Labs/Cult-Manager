@@ -2243,6 +2243,7 @@ static class IconArt
         "Sanctum", "Town", "Spells", "Log", "Help", "Menu", "Whisper", "Veil",
         "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
         "Business", "Police", "Jail", "Warning", "Check", "Lock", "Sigil", "Prophet",
+        "Map",
     ];
 
     // w cream, y gold, o orange, r red, g green, b blue, v violet, p pale violet, n tan, s skin, a grey,
@@ -2648,6 +2649,16 @@ static class IconArt
             ".nnnnnnnnnnnn.", ".nnnnnddnnnnn.",
             "..nnnnnnnnnn..", "...nnnnnnnn...",
             "....nnnnnn....", "......nn......",
+        ],
+        // Map
+        [
+            "..............", ".nnn.....nnn..",
+            "nnnnNNNNnnnnn.", "nnnnNNNNnnnnn.",
+            "nngnNNNNnnnnn.", "nggnNNrNnnbbn.",
+            "nnnnNrrrnnbbn.", "nnnnNNrNnnnbn.",
+            "nnrnNNNNnnnnn.", "nnnrNNNNnnggn.",
+            "nnnnNNNNnnggn.", "nnnnNNNNnnnnn.",
+            "....NNNN......", "..............",
         ],
     ];
 

@@ -62,6 +62,20 @@ foreach (Plan plan in Plans.Props())
     props.Add((plan.Id, Build(plan, "Props")));
 }
 
+// The lit lamps laid over the traffic lights in play: one picture the size of the pole for each state, in
+// the order of the game's Lamp.
+Canvas pole = props.First(prop => prop.Id == "TrafficLight").Image;
+Canvas lamps = new(3 * pole.Width, pole.Height);
+for (int state = 0; state < 3; state++)
+{
+    Lot lot = new(1, 1) { Outlined = false };
+    PropArt.LitLamp(lot, state);
+    Canvas lit = lot.Compose();
+    lamps.Blit(lit, state * pole.Width, pole.Height - lit.Height);
+}
+
+Save("Props/TrafficLamps.png", lamps);
+
 Canvas banners = Symbols.Banners();
 Save("Ui/Banners.png", banners);
 Canvas symbols = Symbols.Icons();
@@ -6078,11 +6092,12 @@ static class PropArt
         s.Drum(0.5, 0.5, 3, 0, 3, Pal.Iron[2]);
         s.Post(0.5, 0.5, 2, 28, Pal.Iron[3], 2);
         s.Box(0.3125, 0.3125, 27, 0.6875, 0.6875, 46, Pal.Iron[1]);
-        foreach (Face f in new[] { s.Front(0.6875, 0.3125, 0.6875), s.SideFace(0.6875, 0.3125, 0.6875) })
+        foreach (Face f in LampFaces(s))
         {
-            f.Rect(1, 40, 4, 4, Pal.Red);
-            f.Rect(1, 35, 4, 4, Pal.Yellow.Darker(0.35));
-            f.Rect(1, 30, 4, 4, Rgb.Of(100, 200, 120));
+            // All dark here: the game lays the lit one over them.
+            f.Rect(1, 40, 4, 4, Pal.Red.Darker(0.68));
+            f.Rect(1, 35, 4, 4, Pal.Yellow.Darker(0.7));
+            f.Rect(1, 30, 4, 4, Rgb.Of(100, 200, 120).Darker(0.7));
             f.Rect(0, 44, 6, 1, Pal.Black);
             f.Rect(0, 39, 6, 1, Pal.Black);
             f.Rect(0, 34, 6, 1, Pal.Black);
@@ -6090,6 +6105,31 @@ static class PropArt
 
         s.Box(0.375, 0.375, 46, 0.625, 0.625, 48, Pal.Yellow.Darker(0.1));
     }
+
+    /// <summary>One lamp alight on both faces of a traffic light and nothing else: red, amber or green.</summary>
+    public static void LitLamp(Lot lot, int state)
+    {
+        (int v, Rgb color) = state switch
+        {
+            0 => (40, Rgb.Of(255, 74, 60)),
+            1 => (35, Rgb.Of(255, 204, 64)),
+            _ => (30, Rgb.Of(104, 255, 150)),
+        };
+        foreach (Face f in LampFaces(lot.S))
+        {
+            for (int u = 1; u < 5; u++)
+            {
+                for (int up = 0; up < 4; up++)
+                {
+                    // Not Set, which would shade the lamp with the side of the box it is on.
+                    f.Raw(u, v + up, color);
+                }
+            }
+        }
+    }
+
+    // The left face looks at traffic on streets along Y, the right face at traffic on streets along X.
+    private static Face[] LampFaces(Scene s) => [s.Front(0.6875, 0.3125, 0.6875), s.SideFace(0.6875, 0.3125, 0.6875)];
 
     public static void Hydrant(Lot lot) => lot.S.Hydrant(0.5, 0.5);
 
