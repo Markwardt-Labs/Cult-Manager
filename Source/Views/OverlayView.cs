@@ -15,6 +15,7 @@ internal sealed partial class OverlayView : Node2D
     private readonly IAttention attention;
     private readonly ISignals signals;
     private readonly ICrowds crowds;
+    private readonly IRecruiting recruiting;
     private readonly ActorsView actors;
     private double time;
 
@@ -28,8 +29,9 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="attention">What is picked.</param>
     /// <param name="signals">Sights asked for.</param>
     /// <param name="crowds">Who is in view.</param>
+    /// <param name="recruiting">Who is ready for a rite.</param>
     /// <param name="actors">Where people are drawn.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, ActorsView actors)
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors)
     {
         this.shelf = shelf;
         this.session = session;
@@ -38,6 +40,7 @@ internal sealed partial class OverlayView : Node2D
         this.attention = attention;
         this.signals = signals;
         this.crowds = crowds;
+        this.recruiting = recruiting;
         this.actors = actors;
         ZIndex = 100;
     }
@@ -101,6 +104,24 @@ internal sealed partial class OverlayView : Node2D
                 Vector2 pin = projection.ToScreen(site.Entrance.Center) - new Vector2(5, 40 + (MathF.Sin((float)time * 4f) > 0 ? 1 : 0));
                 DrawTextureRectRegion(shelf.Get<Texture2D>(TextureKeys.Bubbles), new Rect2(pin.Round(), new Vector2(11, 11)), new Rect2((int)Bubble.Eye * 11, 0, 11, 11));
             }
+        }
+
+        // A pennant marks where the cult lives.
+        Site home = session.Town.Base(state.Cult.SanctumLevel);
+        Vector2 foot = (projection.ToScreen(home.Entrance.Center) - new Vector2(0, 30)).Round();
+        DrawRect(new Rect2(foot - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
+        DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], new Color(0.62f, 0.3f, 0.85f));
+
+        // A small mark over everybody the cult is working on, so they can be found in a crowd.
+        foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && crowds.Visible(person)))
+        {
+            Color color = person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
+                : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null ? new Color(1f, 0.4f, 0.5f)
+                : person.Susceptibility >= 1 ? new Color(0.5f, 0.9f, 0.6f)
+                : new Color(0.75f, 0.75f, 0.8f);
+            Vector2 head = (actors.Feet(person) - new Vector2(0, 23)).Round();
+            DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), new Color(0.08f, 0.05f, 0.08f));
+            DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
         }
 
         if (attention.Person >= 0 && crowds.Visible(state.People[attention.Person]))

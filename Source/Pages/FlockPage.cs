@@ -7,31 +7,45 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IShelf shelf) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, IShelf shelf) : IFlockPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}"))}";
+        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}"))}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
         into.Heading($"The Faithful: {flock.Count} of {flock.Capacity}");
-        into.Text("Followers keep their jobs and pay tithes. Any who are idle will answer your call.", "Faint");
+        into.Text("Followers keep their jobs and pay tithes each night. The idle ones run your errands.", "Faint");
+        if (flock.Count >= flock.Capacity)
+        {
+            into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
+
         foreach (Person person in Members())
         {
             HBoxContainer row = into.Card().Row(8);
             row.AddChild(UiExtensions.Picture(shelf.Likeness(person.Look), new Vector2(24, 40)));
             VBoxContainer words = row.Column(0);
-            words.Text(person.Name);
-            string skills = string.Join(' ', Enum.GetValues<Skill>().Select(skill => $"{skill.ToString()[..3]} {person.Level(skill)}"));
-            words.Text(person.IsProphet ? skills : $"{person.Title}. Loyalty {(int)person.Loyalty}%", "Faint");
+            string rank = person.Rank switch
+            {
+                Rank.Acolyte => "  (Acolyte)",
+                Rank.HighPriest => "  (High Priest)",
+                _ => string.Empty,
+            };
+            words.Text(person.Name + rank);
             if (!person.IsProphet)
             {
-                words.Text(skills, "Faint");
+                words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%", "Faint");
+            }
+
+            if (unlocks.Has(Feature.Skills))
+            {
+                words.Text(string.Join(' ', Enum.GetValues<Skill>().Select(skill => $"{skill.ToString()[..3]} {person.Level(skill)}")), "Faint");
             }
 
             words.Text(person.Status(session.State.Minutes), "Faint");
@@ -41,24 +55,8 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
                 attention.Watch(person.Id);
             });
         }
-
-        if (flock.Count == 0)
-        {
-            into.Text("Nobody yet. Hand out pamphlets, then have a word with whoever seems to be listening.", "Faint");
-        }
-
-        int curious = session.State.People.Count(person => !person.IsFollower && !person.IsProphet && person.Conviction >= 20);
-        into.Heading($"Curious souls: {curious}");
-        foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet && person.Conviction >= 20).OrderByDescending(person => person.Conviction).Take(8))
-        {
-            into.Action($"{person.Name}  {(int)person.Conviction}%", () =>
-            {
-                attention.PickPerson(person.Id);
-                attention.Watch(person.Id);
-            }, tooltip: person.Title);
-        }
     }
 
     private IEnumerable<Person> Members()
-        => session.State.People.Where(person => person.IsProphet || person.IsFollower);
+        => session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Rank);
 }

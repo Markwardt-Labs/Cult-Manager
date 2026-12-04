@@ -1,0 +1,147 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The road from stranger to follower: knowing somebody, winning their trust, then the rites.
+/// </summary>
+internal interface IRecruiting
+{
+    /// <summary>
+    /// Gets how much somebody must trust the prophet before they will sit through a rite.
+    /// </summary>
+    int Trust { get; }
+
+    /// <summary>
+    /// Gets the trust small talk alone can reach.
+    /// </summary>
+    int SmallTalk { get; }
+
+    /// <summary>
+    /// Tells why somebody will not yet take the prophet seriously.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The reason, or null if they will.</returns>
+    string? Reluctance(Person person);
+
+    /// <summary>
+    /// Learns who somebody is and what they need.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    void Reveal(Person person);
+
+    /// <summary>
+    /// Builds somebody's trust.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="amount">The strength of the effort, before their nature and standing weigh in.</param>
+    /// <param name="limit">The most trust this kind of effort can reach.</param>
+    /// <returns>The trust gained.</returns>
+    int Warm(Person person, double amount, double limit = 100);
+
+    /// <summary>
+    /// Puts somebody who trusts the cult through a rite; at 100 they join.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="amount">The strength of the rite.</param>
+    /// <returns>The hold gained.</returns>
+    int Wash(Person person, double amount);
+
+    /// <summary>
+    /// Lets a day's neglect cool everybody who has not joined.
+    /// </summary>
+    void Fade();
+}
+
+/// <inheritdoc />
+internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal) : IRecruiting
+{
+    private readonly int[] homeNeeded = [0, 1, 3, 4, 5];
+    private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
+    private readonly double doubtful = 30;
+    private int fullNoticeDay;
+
+    /// <inheritdoc />
+    public int Trust { get; } = 70;
+
+    /// <inheritdoc />
+    public int SmallTalk { get; } = 45;
+
+    /// <inheritdoc />
+    public string? Reluctance(Person person)
+    {
+        int needed = homeNeeded[person.Tier];
+        return session.State.Cult.SanctumLevel >= needed ? null : $"They will not take you seriously until you have {sanctums.Get(needed).Phrase}.";
+    }
+
+    /// <inheritdoc />
+    public void Reveal(Person person)
+        => person.Known = true;
+
+    /// <inheritdoc />
+    public int Warm(Person person, double amount, double limit = 100)
+    {
+        if (person.IsFollower || person.IsProphet || person.Gone || amount <= 0)
+        {
+            return 0;
+        }
+
+        CultState cult = session.State.Cult;
+        double bonus = (cult.DarkLevel >= 2 ? 1.5 : 1) * (Controls(SiteKind.Nightclub) ? 1.15 : 1) * (cult.Patron == Patron.DrownedMother ? 1.1 : 1);
+        double gain = amount * Openness(person) / resistance[person.Tier] * bonus;
+        double ceiling = Math.Min(limit, Reluctance(person) is null ? 100 : doubtful);
+        double before = person.Confidence;
+        // A weak effort never undoes what a stronger one built.
+        person.Confidence = Math.Max(before, Math.Min(ceiling, before + gain));
+        return (int)Math.Round(person.Confidence - before);
+    }
+
+    /// <inheritdoc />
+    public int Wash(Person person, double amount)
+    {
+        if (person.IsFollower || person.IsProphet || person.Gone || person.Confidence < Trust || Reluctance(person) is not null)
+        {
+            return 0;
+        }
+
+        CultState cult = session.State.Cult;
+        double bonus = (cult.DarkLevel >= 3 ? 1.5 : 1) * (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 1.25 : 1);
+        double gain = amount * Openness(person) / Math.Sqrt(resistance[person.Tier]) * bonus;
+        double before = person.Brainwash;
+        person.Brainwash = Math.Min(100, before + gain);
+        if (person.Brainwash >= 100)
+        {
+            if (flock.Count < flock.Capacity)
+            {
+                flock.Join(person);
+            }
+            else
+            {
+                person.Brainwash = 99;
+                if (fullNoticeDay != session.State.Day)
+                {
+                    fullNoticeDay = session.State.Day;
+                    journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad);
+                }
+            }
+        }
+
+        return (int)Math.Round(person.Brainwash - before);
+    }
+
+    /// <inheritdoc />
+    public void Fade()
+    {
+        foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
+        {
+            person.Confidence = Math.Max(0, person.Confidence - 3);
+            person.Brainwash = Math.Max(0, person.Brainwash - 2);
+            person.Opinion = Math.Max(0, person.Opinion - 1);
+        }
+    }
+
+    // Even the most closed mind can be worked on, slowly: the town's heads must be winnable in the end.
+    private double Openness(Person person)
+        => Math.Max(0.35, person.Susceptibility);
+
+    private bool Controls(SiteKind kind)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
+}

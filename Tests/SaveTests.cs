@@ -7,7 +7,11 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         ISaveStore saves = rig.Get<ISaveStore>();
+        rig.Cult.Stage = 7;
+        rig.Cult.Pamphlets = 20;
         rig.Cult.Money = 321;
+        rig.Cult.DarkLevel = 2;
+        rig.State.People[3].Confidence = 55;
         rig.Cult.Tally(Counter.PamphletRuns);
         rig.Cult.Relics.Add(Relic.BlackCodex);
         rig.Get<IMissionBoard>().Launch(MissionKind.Pamphlets, rig.Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
@@ -18,6 +22,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         read.ShouldNotBeNull();
         read.Cult.Money.ShouldBe(321);
         read.Cult.Count(Counter.PamphletRuns).ShouldBe(1);
+        read.Cult.DarkLevel.ShouldBe(2);
+        read.People[3].Confidence.ShouldBe(55);
         read.Cult.Relics.ShouldContain(Relic.BlackCodex);
         read.Missions.Count.ShouldBe(1);
         read.People.Count.ShouldBe(rig.State.People.Count);

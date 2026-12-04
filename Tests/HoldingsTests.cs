@@ -1,0 +1,52 @@
+namespace Markwardt.CultManager;
+
+internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
+{
+    [Test]
+    public void WinningAnOwnerWinsTheBusiness()
+    {
+        GameRig rig = new();
+        Person owner = Head(rig, SiteKind.Diner);
+        IHoldings holdings = rig.Get<IHoldings>();
+        holdings.Controls(SiteKind.Diner).ShouldBeFalse();
+
+        rig.Get<IFlock>().Join(owner);
+
+        holdings.Controls(SiteKind.Diner).ShouldBeTrue();
+        rig.Get<IMissionBoard>().Cost(MissionKind.GiftMeal).ShouldBe(0);
+        rig.Get<IDailyRound>().Forecast().Business.ShouldBe(rig.Session.Town.First(SiteKind.Diner).Type.Income);
+    }
+
+    [Test]
+    public void EveryBusinessAndOfficeHasAHead()
+    {
+        GameRig rig = new();
+        IHoldings holdings = rig.Get<IHoldings>();
+
+        foreach (Site site in rig.Session.Town.Sites.Where(site => holdings.Gift(site.Kind) is not null))
+        {
+            holdings.Head(site.Id).ShouldNotBeNull(site.Name);
+        }
+    }
+
+    [Test]
+    public void ThePoliceChiefFreesTheJailed()
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        IHoldings holdings = rig.Get<IHoldings>();
+        Person prisoner = rig.State.People.First(person => person.Role == Role.Retiree);
+        flock.Join(prisoner);
+        flock.Jail(prisoner, 3);
+        holdings.Use(PowerKind.ReleasePrisoners).ShouldBeFalse();
+
+        flock.Join(Head(rig, SiteKind.PoliceStation));
+
+        holdings.Use(PowerKind.ReleasePrisoners).ShouldBeTrue();
+        prisoner.JailedUntil.ShouldBe(0);
+        holdings.Refusal(PowerKind.ReleasePrisoners).ShouldNotBeNull();
+    }
+
+    private Person Head(GameRig rig, SiteKind kind)
+        => rig.Get<IHoldings>().Head(rig.Session.Town.First(kind).Id)!;
+}

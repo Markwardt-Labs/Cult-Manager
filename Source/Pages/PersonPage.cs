@@ -1,14 +1,16 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The page about one person.
+/// The page about one person: what is known of them and what can be done with them.
 /// </summary>
 internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionBoard board, IFlock flock, IShelf shelf) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf) : IPersonPage
 {
+    private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
+
     /// <inheritdoc />
     public PageKind Kind => PageKind.Person;
 
@@ -21,7 +23,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         }
 
         Person person = session.State.People[attention.Person];
-        return $"{person.Id}|{(int)person.Conviction}|{person.IsFollower}|{(int)person.Loyalty}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{board.Refusal(MissionKind.HaveAWord)}";
+        string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}"));
+        return $"{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
     }
 
     /// <inheritdoc />
@@ -37,35 +40,120 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         header.AddChild(UiExtensions.Picture(shelf.Likeness(person.Look), new Vector2(48, 80)));
         VBoxContainer name = header.Column(2);
         name.Heading(person.Name);
-        name.Text(person.IsProphet ? "Voice of the Open Eye" : person.Title, "Faint");
-        name.Text(person.Status(session.State.Minutes), "Faint");
+        name.Text(person.IsProphet ? "Voice of the Open Eye" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");
+        name.Text(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes), "Faint");
+        if (person.Gone)
+        {
+            return;
+        }
 
-        VBoxContainer card = into.Card();
         if (person.IsProphet)
         {
-            card.Text("Right-click in town to walk. Keep the camera on yourself with Follow.", "Faint");
+            into.Card().Text("This is you. Right-click in town to walk somewhere.", "Faint");
         }
         else if (person.IsFollower)
         {
-            card.Text($"Loyalty {(int)person.Loyalty}%", person.Loyalty < 30 ? "Heading" : string.Empty);
-            card.Text($"Experience {person.Experience}", "Faint");
+            Faithful(into, person);
         }
         else
         {
-            card.Text($"{person.Mind}.");
-            card.Text($"Convinced: {(int)person.Conviction}% (joins at 75%)", "Faint");
-            card.AddChild(new ProgressBar { Value = person.Conviction / 75 * 100, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+            Prospect(into, person);
         }
 
-        if (!person.IsProphet)
+        if (unlocks.Has(Feature.Skills))
         {
-            card.Text($"Lives at {session.Town.Sites[person.Home].Name}.", "Faint");
-            if (person.Work >= 0)
+            Talents(into, person);
+        }
+
+        into.Action("Follow with camera", () => attention.Watch(person.Id));
+    }
+
+    private void Prospect(VBoxContainer into, Person person)
+    {
+        VBoxContainer card = into.Card();
+        if (!person.Known)
+        {
+            card.Text("A stranger. Talk to them to learn who they are and what they need.", "Faint");
+        }
+        else
+        {
+            card.Text($"{person.Mind}.", "Heading");
+            card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
+            card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (a rite needs {recruiting.Trust}%)" : string.Empty)}", "Faint");
+            card.AddChild(new ProgressBar { Value = person.Confidence, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+            if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
             {
-                card.Text($"Works at {session.Town.Sites[person.Work].Name}.", "Faint");
+                card.Text($"Brainwashed {(int)person.Brainwash}% (joins at 100%)", "Faint");
+                card.AddChild(new ProgressBar { Value = person.Brainwash, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+            }
+
+            if (recruiting.Reluctance(person) is string reluctance)
+            {
+                card.Text(reluctance, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            }
+
+            Standing(card, person);
+        }
+
+        foreach (MissionKind kind in Offered(person))
+        {
+            MissionDefinition mission = catalog.Get(kind);
+            int cost = board.Cost(kind);
+            string? refusal = board.OrderRefusal(kind, -1, person.Id);
+            int volunteer = board.Volunteer(kind);
+            string who = volunteer > 0 ? $" {session.State.People[volunteer].Name} will see to it." : string.Empty;
+            into.Action(cost > 0 ? $"{mission.Name} (${cost})" : mission.Name, () => board.Order(kind, -1, person.Id), refusal, mission.Description + who);
+            if (refusal is not null)
+            {
+                into.Text(refusal, "Faint");
+            }
+        }
+    }
+
+    private void Faithful(VBoxContainer into, Person person)
+    {
+        VBoxContainer card = into.Card();
+        card.Text($"Loyalty {(int)person.Loyalty}%", person.Loyalty < 30 ? "Heading" : string.Empty);
+        card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
+        Standing(card, person);
+        if (unlocks.Has(Feature.Ranks) && person.Rank != Rank.HighPriest)
+        {
+            Rank rank = person.Rank + 1;
+            (int money, int essence) = arts.Cost(rank);
+            string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
+            string? refusal = arts.PromoteRefusal(person);
+            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, "Every talent grows by 2, and they fight and lead far better.");
+            if (refusal is not null)
+            {
+                into.Text(refusal, "Faint");
             }
         }
 
+        if (flock.Free(person))
+        {
+            into.Action("Cast out", () => flock.Lose(person, $"{person.Name} was cast out."), tooltip: "Frees a place under your roof.");
+        }
+    }
+
+    private void Standing(VBoxContainer card, Person person)
+    {
+        if (person.Owns < 0)
+        {
+            return;
+        }
+
+        Site place = session.Town.Sites[person.Owns];
+        card.Text($"Runs {place.Name}.", "Faint");
+        if (unlocks.Has(Feature.Town))
+        {
+            string gift = holdings.Gift(place.Kind) is string words ? $" {words}" : string.Empty;
+            string income = place.Type.Income > 0 ? $": ${place.Type.Income} a day" : string.Empty;
+            card.Text($"{(person.IsFollower ? "Yours" : "Convert them and it is yours")}{income}.{gift}", "Faint");
+        }
+    }
+
+    private void Talents(VBoxContainer into, Person person)
+    {
         HBoxContainer skills = into.Card().Row(10);
         foreach (Skill skill in Enum.GetValues<Skill>())
         {
@@ -73,17 +161,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             skills.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(22, 22), skill.ToString()));
             skills.Tag($"{person.Level(skill)}").TooltipText = skill.ToString();
         }
-
-        into.Action("Follow with camera", () => attention.Watch(person.Id));
-        if (!person.IsProphet && !person.IsFollower)
-        {
-            string? refusal = board.Refusal(MissionKind.HaveAWord) ?? board.TargetRefusal(MissionKind.HaveAWord, -1, person.Id);
-            into.Action("Have a word", () => attention.Prepare(MissionKind.HaveAWord, -1, person.Id, board.Suggest(MissionKind.HaveAWord)), refusal);
-        }
-
-        if (person.IsFollower && flock.Free(person))
-        {
-            into.Action("Cast out", () => flock.Lose(person, $"{person.Name} was cast out."), tooltip: "Frees a place in the sanctum.");
-        }
     }
+
+    // Only what the cult has learned to do, and only what makes sense with somebody at this point.
+    private IEnumerable<MissionKind> Offered(Person person)
+        => person.IsProphet || person.IsFollower || person.Gone
+            ? []
+            : approaches.Where(kind => catalog.Get(kind).Stage <= session.State.Cult.Stage && (kind == MissionKind.Talk) != person.Known);
 }

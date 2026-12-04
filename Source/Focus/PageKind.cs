@@ -34,4 +34,7 @@ internal enum PageKind
 
     /// <summary>One place.</summary>
     Site,
+
+    /// <summary>The people being won over.</summary>
+    Prospects,
 }

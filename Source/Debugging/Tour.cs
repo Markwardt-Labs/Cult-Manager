@@ -89,70 +89,157 @@ internal sealed partial class Tour : Node
         await Wait(1);
         await Shot("03-start");
         await CheckClicks();
+        try
+        {
+            await Opening();
+            await Middle();
+            await Late();
+            await Ending();
+        }
+        finally
+        {
+            // A tour that went wrong must not leave the game running.
+            GetTree().Quit();
+        }
+    }
 
-        await Page(PageKind.Missions, "04-missions");
+    // The first stages are played by pressing the buttons a new player would press.
+    private async Task Opening()
+    {
+        CultState cult = Session.State.Cult;
+        Expect(VisibleTabs() == 1, "a new game shows no panels, only the button that finds the prophet");
+        await Press("Beg for Change");
+        Expect(Session.State.Missions.Count == 1, "begging can be ordered");
+        await Shot("04-begging");
+        await Until(() => cult.Count(Counter.Begs) >= 1);
+        await Press("Beg for Change");
+        await Until(() => cult.Count(Counter.Begs) >= 2);
+        cult.Money = Math.Max(cult.Money, 8);
+        await Until(() => cult.Stage >= 2);
+        await Wait(0.5);
+        await Shot("05-stage-two");
+        await Dismiss();
+
+        await Press("Find someone to talk to");
+        await Wait(0.8);
+        await Shot("06-stranger");
+        int stranger = Attention.Person;
+        await Press("Talk");
+        await Until(() => Session.State.People[stranger].Known);
+        await Dismiss();
+        Attention.Close();
+        Attention.PickPerson(stranger);
+        await Wait(0.6);
+        await Shot("07-met");
+
+        cult.Stage = 4;
+        cult.Money = 40;
+        Person target = Session.State.People.First(person => person.Role == Role.Drifter);
+        target.Known = true;
+        target.Confidence = 75;
+        target.Brainwash = 40;
+        Attention.Close();
+        Attention.PickPerson(target.Id);
+        Attention.Watch(target.Id);
+        await Wait(0.8);
+        await Shot("08-rite-ready");
+        await Page(PageKind.Prospects, "09-prospects");
+        Attention.Close();
+    }
+
+    private async Task Middle()
+    {
+        CultState cult = Session.State.Cult;
+        cult.Stage = 8;
+        cult.Money = 600;
+        cult.Supplies = 30;
+        cult.Pamphlets = 30;
+        Headquarters.Expand();
+        foreach (Person person in Session.State.People.Where(person => person.Role == Role.Drifter).Take(2))
+        {
+            Flock.Join(person);
+        }
+
+        await Wait(0.8);
+        await Dismiss();
+        await Page(PageKind.Sanctum, "10-home");
+        await Page(PageKind.Missions, "11-missions");
+        await Page(PageKind.Flock, "12-flock");
+        await Page(PageKind.Journal, "13-journal");
+        Attention.Close();
+        Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
+        await Wait(0.6);
+        await Shot("14-site");
+        Attention.Prepare(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
+        await Wait(0.6);
+        await Shot("15-plan");
         Board.Launch(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
         Attention.Close();
         Clock.Speed = 8;
-        await Wait(8);
+        await Wait(6);
         await Dismiss();
-        await Shot("05-pamphlets");
+        await Shot("16-pamphlets");
         Clock.Speed = 1;
-        await Page(PageKind.Sanctum, "06-sanctum");
-        await Page(PageKind.Town, "07-town");
-        Attention.Close();
-        Attention.PickSite(Session.Town.First(SiteKind.Diner).Id);
-        await Wait(0.6);
-        await Shot("08-site");
-        Attention.PickPerson(5);
-        Attention.Watch(5);
-        await Wait(0.6);
-        await Shot("09-person");
-        Attention.Prepare(MissionKind.Pamphlets, Session.Town.First(SiteKind.Diner).Id, -1, [0]);
-        await Wait(0.6);
-        await Shot("10-plan");
-        Attention.Close();
 
         Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
         await Wheel(MouseButton.WheelDown, 3);
-        await Shot("11-wide");
+        await Shot("17-wide");
         await Wheel(MouseButton.WheelUp, 5);
-        await Shot("12-close");
+        await Shot("18-close");
         await Wheel(MouseButton.WheelDown, 2);
 
         Session.State.Minutes = (Session.State.Day * 1440) - 100;
         await Wait(0.8);
         await Dismiss();
-        await Shot("13-night");
-        await Wheel(MouseButton.WheelDown, 3);
-        await Shot("13-night-wide");
-        await Wheel(MouseButton.WheelUp, 3);
+        await Shot("19-night");
+        Attention.Watch(Session.Town.First(SiteKind.Headquarters).Center);
+        await Wait(1.5);
+        await Shot("20-empty-lot");
+    }
 
+    private async Task Late()
+    {
         CultState cult = Session.State.Cult;
-        cult.Stage = 14;
+        cult.Stage = 19;
         cult.Money = 20000;
-        cult.Supplies = 80;
-        cult.Essence = 60;
+        cult.Supplies = 200;
+        cult.Essence = 80;
         cult.Heat = 55;
         cult.Relics.Add(Relic.BlackCodex);
-        cult.SanctumLevel = 2;
+        cult.DarkLevel = 2;
+        cult.SanctumLevel = 3;
         Headquarters.Expand();
-        foreach (Person person in Session.State.People.Where(person => !person.IsProphet && person.Role != Role.Officer).Take(24))
+        SiteKind[] controlled = [SiteKind.Diner, SiteKind.Hardware, SiteKind.Clinic, SiteKind.TownHall];
+        foreach (SiteKind kind in controlled)
         {
-            Flock.Sway(person, 500);
+            Flock.Join(Session.State.People.First(person => person.Owns == Session.Town.First(kind).Id));
+        }
+
+        foreach (Person person in Session.State.People.Where(person => !person.IsProphet && person.Role != Role.Officer && person.Owns < 0).Take(18))
+        {
+            Flock.Join(person);
         }
 
         Session.State.Minutes = (Session.State.Day * 1440) + 780;
         await Wait(0.8);
-        await Shot("13-patron");
+        await Shot("21-patron");
         await Dismiss();
         Attention.Watch(Session.Town.First(SiteKind.Headquarters).Center);
         await Wait(1.5);
-        await Shot("14-sanctum-grown");
-        await Page(PageKind.Flock, "15-flock");
-        await Page(PageKind.Spells, "16-spells");
-        await Page(PageKind.Missions, "17-late-missions");
-        await Page(PageKind.Journal, "18-journal");
+        await Shot("22-meeting-house");
+        Person raised = Session.State.People.First(person => person.IsFollower && person.Owns < 0);
+        raised.Loyalty = 90;
+        Attention.Close();
+        Attention.PickPerson(raised.Id);
+        await Wait(0.6);
+        await Shot("23-follower");
+        await Page(PageKind.Town, "24-town");
+        await Page(PageKind.Spells, "25-dark-arts");
+        await Page(PageKind.Missions, "26-late-missions");
+        Attention.Close();
+        Attention.PickSite(Session.Town.First(SiteKind.Diner).Id);
+        await Wait(0.6);
+        await Shot("27-business");
         Attention.Close();
 
         Site bank = Session.Town.First(SiteKind.Bank);
@@ -166,43 +253,69 @@ internal sealed partial class Tour : Node
         Battlefield.Start(0, bank.Id, fighters, 5, 2);
         Attention.Watch(bank.Entrance.Center + new Vector2(0, 3));
         await Wait(2);
-        await Shot("19-battle");
+        await Shot("28-battle");
         Sorcery.Cast(SpellKind.Hex);
-        Sorcery.Cast(SpellKind.Shade);
         await Wait(0.3);
-        await Shot("20-spells-in-battle");
-        await Wait(4);
+        await Shot("29-spells-in-battle");
+        await Wait(5);
         await Dismiss();
+    }
 
-        cult.Stage = 19;
+    private async Task Ending()
+    {
+        CultState cult = Session.State.Cult;
+        cult.Stage = 25;
+        cult.Money = 20000;
+        cult.Supplies = 200;
         cult.Billboards.UnionWith(Session.Town.AllOf(SiteKind.Billboard).Select(site => site.Id));
         cult.Campaign = Campaign.Hope;
-        cult.SanctumLevel = 3;
+        cult.SanctumLevel = 5;
         Headquarters.Expand();
         await Wait(1);
         await Dismiss();
         Attention.Watch(Session.Town.First(SiteKind.Billboard).Center);
         await Wait(1.5);
-        await Shot("21-billboard");
+        await Shot("30-billboard");
         Attention.Watch(Session.Town.First(SiteKind.Headquarters).Center);
         await Wait(1.5);
-        await Shot("22-temple");
-        await Page(PageKind.Town, "23-town-late");
+        await Shot("31-temple");
+        await Page(PageKind.Town, "32-town-late");
         Attention.Close();
         Input.ParseInputEvent(new InputEventKey { PhysicalKeycode = Key.Escape, Keycode = Key.Escape, Pressed = true });
         await Wait(0.6);
-        await Shot("24-pause");
+        await Shot("33-pause");
         int stage = Session.State.Cult.Stage;
         await Press("Save and return to main menu");
         await Wait(1);
-        await Shot("25-menu-again");
+        await Shot("34-menu-again");
         await Press("Continue");
         await Wait(1.5);
         await Dismiss();
         Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.Stage == stage, "the saved game continues from the menu");
-        await Shot("26-continued");
-        GetTree().Quit();
+        await Shot("35-continued");
     }
+
+    // Runs the game fast until something has happened, closing any dialog that would hold time.
+    private async Task Until(Func<bool> met)
+    {
+        for (int i = 0; i < 200 && !met(); i++)
+        {
+            Clock.Speed = 8;
+            await Wait(0.25);
+            if (i % 8 == 7 && !met())
+            {
+                await Dismiss();
+            }
+        }
+
+        Clock.Speed = 1;
+        Expect(met(), "the game moved on");
+    }
+
+    // The panel buttons are the large icon buttons along the bottom.
+    private int VisibleTabs()
+        => GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>()
+            .Count(button => button.IsVisibleInTree() && button.Icon is not null && button.CustomMinimumSize.X >= 48);
 
     private async Task Wait(double seconds)
         => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
@@ -240,29 +353,32 @@ internal sealed partial class Tour : Node
         Attention.Watch(0);
         await Wait(0.5);
         await Click(middle - new Vector2(0, 22), MouseButton.Left);
-        Expect(Attention.Page == PageKind.Person && Attention.Person == 0, "clicking the prophet shows him");
+        Expect(Attention.Page == PageKind.Person && Attention.Person == 0, "clicking the prophet shows who he is");
 
         Attention.Close();
         await Click(middle + new Vector2(-200, 140), MouseButton.Right);
         Expect(Session.State.Prophet.IsMoving, "right-clicking the ground walks the prophet");
-
-        Button tab = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().First(button => button.TooltipText == "Missions (M)");
-        await Click(GetViewport().GetScreenTransform() * (tab.GlobalPosition + (tab.Size / 2)), MouseButton.Left);
-        Expect(Attention.Page == PageKind.Missions, "the missions button opens its page");
-        Attention.Close();
 
         Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
         await Wait(0.5);
         await Click(middle, MouseButton.Left);
         Expect(Attention.Site == Session.Town.First(SiteKind.Diner).Id, "clicking a building shows it");
         Attention.Close();
+        // The prophet is stopped again, so the errands that follow start from rest.
+        Session.State.Prophet.Path.Clear();
         Attention.Watch(0);
     }
 
     private async Task Press(string text)
     {
-        Button button = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().First(button => button.Text == text && button.IsVisibleInTree());
-        Expect(!button.Disabled, $"\"{text}\" can be pressed");
+        await Wait(0.3);
+        Button? button = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => button.Text.StartsWith(text, StringComparison.Ordinal) && button.IsVisibleInTree());
+        Expect(button is { Disabled: false }, $"\"{text}\" can be pressed");
+        if (button is null)
+        {
+            return;
+        }
+
         await Click(GetViewport().GetScreenTransform() * (button.GlobalPosition + (button.Size / 2)), MouseButton.Left);
     }
 

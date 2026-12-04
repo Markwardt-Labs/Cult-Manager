@@ -17,7 +17,7 @@ internal interface IMissionOdds
 }
 
 /// <inheritdoc />
-internal sealed class MissionOdds(IGameSession session, ICrowds crowds) : IMissionOdds
+internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings) : IMissionOdds
 {
     /// <inheritdoc />
     public Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members)
@@ -42,11 +42,6 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds) : IMissi
         List<int> levels = [.. members.Select(id => state.People[id].Level(mission.Skill)).OrderDescending()];
         double strength = levels.Count == 0 ? 0 : levels[0] + (levels.Skip(1).Sum() * 0.35);
         factors.Add(new Factor($"Team {mission.Skill.ToString().ToLowerInvariant()}", (int)Math.Round((strength - mission.Difficulty) * 10)));
-        if (mission.Kind == MissionKind.HaveAWord && target >= 0)
-        {
-            factors.Add(new Factor("Their open mind", (int)Math.Round((state.People[target].Susceptibility - 0.8) * 40)));
-        }
-
         if (site >= 0 && mission.Skill == Skill.Stealth && mission.Crime && state.IsNight)
         {
             factors.Add(new Factor("Cover of night", 12));
@@ -91,6 +86,16 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds) : IMissi
         if (members.Any(id => state.People[id].Role == Role.Librarian) && mission.Kind == MissionKind.StealCodex)
         {
             factors.Add(new Factor("A librarian's key", 20));
+        }
+
+        if (holdings.Controls(SiteKind.AutoShop) && mission.Kind is MissionKind.Burglary or MissionKind.BankJob)
+        {
+            factors.Add(new Factor("Getaway cars", 12));
+        }
+
+        if (holdings.Controls(SiteKind.Library) && mission.Kind == MissionKind.StealCodex)
+        {
+            factors.Add(new Factor("The library is yours", 20));
         }
 
         return new Odds { Percent = Math.Clamp(factors.Sum(factor => factor.Percent), 5, 97), Factors = factors };

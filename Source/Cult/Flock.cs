@@ -23,11 +23,10 @@ internal interface IFlock
     bool Free(Person person);
 
     /// <summary>
-    /// Moves somebody toward belief, and takes them in if they are convinced.
+    /// Takes somebody in as a follower.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <param name="amount">The strength of the argument, before their own openness.</param>
-    void Sway(Person person, double amount);
+    void Join(Person person);
 
     /// <summary>
     /// Takes a follower out of the cult.
@@ -61,12 +60,12 @@ internal interface IFlock
 /// <inheritdoc />
 internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals) : IFlock
 {
-    private readonly double conviction = 75;
     private readonly int mastery = 8;
-    private int fullNoticeDay;
 
     /// <inheritdoc />
-    public int Capacity => sanctums.Get(session.State.Cult.SanctumLevel).Capacity + (session.State.Cult.Upgrades.Contains(Upgrade.Dormitory) ? 8 : 0);
+    public int Capacity => sanctums.Get(session.State.Cult.SanctumLevel).Capacity
+        + (session.State.Cult.Upgrades.Contains(Upgrade.Dormitory) ? 8 : 0)
+        + (session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Motel) ? 4 : 0);
 
     /// <inheritdoc />
     public int Count => session.State.Followers.Count();
@@ -76,38 +75,30 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         => (person.IsFollower || person.IsProphet) && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes;
 
     /// <inheritdoc />
-    public void Sway(Person person, double amount)
+    public void Join(Person person)
     {
-        if (person.IsFollower || person.IsProphet || amount <= 0)
+        if (person.IsFollower || person.IsProphet || person.Gone)
         {
             return;
         }
 
-        person.Conviction = Math.Min(conviction, person.Conviction + (amount * person.Susceptibility));
-        if (person.Conviction < conviction)
-        {
-            return;
-        }
-
-        if (Count < Capacity)
-        {
-            Take(person);
-            return;
-        }
-
-        person.Conviction = conviction - 1;
-        if (fullNoticeDay != session.State.Day)
-        {
-            fullNoticeDay = session.State.Day;
-            journal.Write($"{person.Name} would join, but your sanctum is full.", Tone.Bad);
-        }
+        person.IsFollower = true;
+        person.Known = true;
+        person.Confidence = 100;
+        person.Brainwash = 100;
+        person.Loyalty = session.State.Cult.Patron == Patron.DrownedMother ? 75 : 60;
+        journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good);
+        signals.Show(person, Bubble.Heart);
+        signals.Play(Cue.Join);
     }
 
     /// <inheritdoc />
     public void Lose(Person person, string reason)
     {
         person.IsFollower = false;
-        person.Conviction = 30;
+        person.Confidence = 40;
+        person.Brainwash = 0;
+        person.Rank = Rank.Follower;
         if (person.Look is 19 or 20)
         {
             person.Look = 0;
@@ -140,15 +131,5 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
             person.Skills[(int)skill]++;
             journal.Write($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good);
         }
-    }
-
-    private void Take(Person person)
-    {
-        person.IsFollower = true;
-        person.Conviction = 100;
-        person.Loyalty = session.State.Cult.Patron == Patron.DrownedMother ? 75 : 60;
-        journal.Write($"{person.Name}, {person.Role.ToString().ToLowerInvariant()}, has joined the faithful.", Tone.Good);
-        signals.Show(person, Bubble.Heart);
-        signals.Play(Cue.Join);
     }
 }

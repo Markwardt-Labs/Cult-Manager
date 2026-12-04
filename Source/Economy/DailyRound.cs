@@ -23,7 +23,7 @@ internal interface IDailyRound
 }
 
 /// <inheritdoc />
-internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal) : IDailyRound
+internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, IDice dice) : IDailyRound
 {
     private readonly int campaignCost = 80;
 
@@ -34,14 +34,16 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         CultState cult = state.Cult;
         List<Person> followers = [.. state.Followers];
         double cooling = 10 + (cult.Upgrades.Contains(Upgrade.Safehouse) ? 6 : 0) + (cult.Patron == Patron.ManyEyed ? 4 : 0)
-            + (followers.Count(person => person.Role == Role.Officer) * 3) + (cult.ElectionWon ? 8 : 0) + (cult.Campaign == Campaign.Order ? 10 : 0);
+            + (followers.Count(person => person.Role == Role.Officer) * 3) + (holdings.Controls(SiteKind.PoliceStation) ? 8 : 0)
+            + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0) + (cult.Campaign == Campaign.Order ? 10 : 0);
+        int tithes = followers.Where(person => person.JailedUntil <= state.Minutes).Sum(person => person.Work >= 0 ? person.Wealth * 6 : 4);
         return new Accounts
         {
-            Tithes = followers.Where(person => person.JailedUntil <= state.Minutes).Sum(person => person.Work >= 0 ? person.Wealth * 7 : 4),
+            Tithes = (int)(tithes * (holdings.Controls(SiteKind.Factory) ? 1.25 : 1)),
             Protection = cult.Protected.Sum(id => session.Town.Sites[id].Type.Protection),
-            Business = cult.Owned.Sum(id => session.Town.Sites[id].Type.Income),
+            Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
             Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None ? 0 : campaignCost),
-            SuppliesUsed = followers.Count / 5,
+            SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
             Cooling = cooling,
         };
     }
@@ -49,6 +51,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
     /// <inheritdoc />
     public void Midnight()
     {
+        Silence();
         GameState state = session.State;
         CultState cult = state.Cult;
         Accounts accounts = Forecast();
@@ -60,27 +63,20 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             journal.Write("The bills could not be paid.", Tone.Bad);
         }
 
-        if (cult.Upgrades.Contains(Upgrade.PrintingPress))
-        {
-            cult.Pamphlets += 20;
-        }
-
-        if (cult.Upgrades.Contains(Upgrade.Pantry))
-        {
-            cult.Supplies += 4;
-        }
-
-        if (cult.Upgrades.Contains(Upgrade.RitualChamber))
-        {
-            cult.Essence += 5;
-        }
+        cult.Pamphlets += (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0);
+        cult.Supplies += (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0);
+        cult.Essence += (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2) + (state.Followers.Count(person => person.Rank == Rank.HighPriest) * 4);
 
         bool hungry = cult.Supplies < accounts.SuppliesUsed;
         cult.Supplies = Math.Max(0, cult.Supplies - accounts.SuppliesUsed);
         cult.Heat = Math.Max(0, cult.Heat - accounts.Cooling);
-        journal.Write($"The day's takings: ${accounts.Net}.", accounts.Net >= 0 ? Tone.Plain : Tone.Bad);
+        if (accounts.Net != 0)
+        {
+            journal.Write($"The day's takings: ${accounts.Net}.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
+        }
 
-        double devotion = (hungry || unpaid ? -10 : 3) + (cult.Heat > 70 ? -4 : 0) + (cult.Upgrades.Contains(Upgrade.Dormitory) ? 1 : 0) + (cult.Patron == Patron.DrownedMother ? 2 : 0);
+        double devotion = (hungry || unpaid ? -10 : 3) + (cult.Heat > 70 ? -4 : 0) + (cult.Upgrades.Contains(Upgrade.Dormitory) ? 1 : 0) + (cult.Patron == Patron.DrownedMother ? 2 : 0)
+            + (state.Followers.Count(person => person.Rank >= Rank.Acolyte) / 2);
         if (hungry)
         {
             journal.Write("There is not enough to feed the faithful.", Tone.Bad);
@@ -95,17 +91,16 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             }
         }
 
-        // Without reminding, the unconvinced drift back to their own lives.
-        foreach (Person person in state.People.Where(person => !person.IsFollower && !person.IsProphet))
-        {
-            person.Conviction = Math.Max(0, person.Conviction - 1);
-        }
+        recruiting.Fade();
+        Gossip((holdings.Controls(SiteKind.Bar) ? 2 : 0) + (holdings.Controls(SiteKind.Library) ? 2 : 0) + (holdings.Controls(SiteKind.PostOffice) ? 3 : 0));
     }
 
     /// <inheritdoc />
     public void Hour()
     {
-        CultState cult = session.State.Cult;
+        Silence();
+        GameState state = session.State;
+        CultState cult = state.Cult;
         if (cult.Campaign == Campaign.None && cult.Billboards.Count == 0)
         {
             return;
@@ -117,12 +112,37 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Campaign.Fear or Campaign.Order => 4.5,
             _ => 0,
         };
-        air *= cult.Voices >= 2 ? 1.4 : 1;
+        air *= state.Voices >= 2 ? 1.4 : 1;
         air *= cult.Upgrades.Contains(Upgrade.BroadcastBooth) ? 1.33 : 1;
         double daily = air + (cult.Billboards.Count * 0.8);
-        foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
+        foreach (Person person in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
         {
-            flock.Sway(person, daily / 24);
+            person.Opinion = Math.Min(100, person.Opinion + (daily / 24 * Math.Max(0.35, person.Susceptibility)));
+        }
+    }
+
+    // With neither the radio nor the paper left, there is nothing to pay for or to hear.
+    private void Silence()
+    {
+        CultState cult = session.State.Cult;
+        if (cult.Campaign != Campaign.None && session.State.Voices == 0)
+        {
+            cult.Campaign = Campaign.None;
+            journal.Write("You have no voice left in town. The campaign falls silent.", Tone.Bad);
+        }
+    }
+
+    private void Gossip(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            List<Person> strangers = [.. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && !person.Known)];
+            if (strangers.Count == 0)
+            {
+                return;
+            }
+
+            recruiting.Reveal(strangers[dice.Range(0, strangers.Count - 1)]);
         }
     }
 }

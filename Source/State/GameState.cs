@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal sealed class GameState
 {
     /// <summary>Gets or sets the version of the save format.</summary>
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
 
     /// <summary>Gets or sets the seed the town was built from.</summary>
     public int Seed { get; set; }
@@ -61,7 +61,21 @@ internal sealed class GameState
     [JsonIgnore]
     public int OfficialsHeld => People.Count(person => person.Role is Role.Mayor or Role.Councillor && (person.IsFollower || Cult.Blackmailed.Contains(person.Id)));
 
-    /// <summary>Gets how much of the town believes, 0 to 100.</summary>
+    /// <summary>
+    /// Gets the businesses and organizations whose heads have joined the cult.
+    /// </summary>
     [JsonIgnore]
-    public double Support => People.Count <= 1 ? 0 : People.Skip(1).Average(person => person.IsFollower ? 100 : person.Conviction);
+    public IEnumerable<int> Controlled => People.Where(person => person.IsFollower && person.Owns >= 0).Select(person => person.Owns);
+
+    /// <summary>
+    /// Gets how many of the town's two voices, the radio and the newspaper, are the cult's.
+    /// </summary>
+    [JsonIgnore]
+    public int Voices => People.Count(person => person.IsFollower && person.Owns >= 0 && person.Role is Role.Host or Role.Reporter);
+
+    /// <summary>
+    /// Gets how far the whole town leans toward the cult, 0 to 100.
+    /// </summary>
+    [JsonIgnore]
+    public double Support => People.Count <= 1 ? 0 : People.Skip(1).Where(person => !person.Gone).Average(person => person.IsFollower ? 100 : person.Opinion);
 }

@@ -32,8 +32,55 @@ internal sealed class Person
     /// <summary>Gets or sets their talents, indexed by <see cref="Skill"/>.</summary>
     public int[] Skills { get; set; } = [1, 1, 1, 1];
 
-    /// <summary>Gets or sets how far they have been drawn in, 0 to 100.</summary>
-    public double Conviction { get; set; }
+    /// <summary>
+    /// Gets or sets how far the town talk has turned them toward the cult, 0 to 100.
+    /// </summary>
+    public double Opinion { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the cult knows who they are and what they need.
+    /// </summary>
+    public bool Known { get; set; }
+
+    /// <summary>
+    /// Gets or sets how much they trust the prophet, 0 to 100.
+    /// </summary>
+    public double Confidence { get; set; }
+
+    /// <summary>
+    /// Gets or sets how far the rites have taken hold, 0 to 100; at 100 they join.
+    /// </summary>
+    public double Brainwash { get; set; }
+
+    /// <summary>
+    /// Gets or sets the game minute from which they will listen to small talk again.
+    /// </summary>
+    public double NextChat { get; set; }
+
+    /// <summary>
+    /// Gets or sets the game minute from which another gift will mean something.
+    /// </summary>
+    public double NextGift { get; set; }
+
+    /// <summary>
+    /// Gets or sets the game minute from which they can sit through another rite.
+    /// </summary>
+    public double NextRitual { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the business or organization they run, or -1.
+    /// </summary>
+    public int Owns { get; set; } = -1;
+
+    /// <summary>
+    /// Gets or sets their standing within the cult.
+    /// </summary>
+    public Rank Rank { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether they were given to the dark and are no longer anywhere.
+    /// </summary>
+    public bool Gone { get; set; }
 
     /// <summary>Gets or sets whether they belong to the cult.</summary>
     public bool IsFollower { get; set; }

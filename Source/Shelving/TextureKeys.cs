@@ -23,12 +23,12 @@ internal static class TextureKeys
         => $"Site.{kind}";
 
     /// <summary>
-    /// Gets the name of the sanctum's picture at a level.
+    /// Gets the name of the picture of the cult's own lot at a rung of the prophet's homes.
     /// </summary>
-    /// <param name="level">The level, 1 to 4.</param>
+    /// <param name="level">The rung; below 3 the lot still stands empty.</param>
     /// <returns>The key.</returns>
     internal static string Sanctum(int level)
-        => $"Sanctum.{level}";
+        => $"Sanctum.{Math.Clamp(level, 2, 6)}";
 
     /// <summary>
     /// Gets the name of a prop's picture.

@@ -1,28 +1,31 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One size of the cult's headquarters.
+/// One rung of the prophet's homes, from a park bench to a temple.
 /// </summary>
 internal sealed record SanctumLevel
 {
-    /// <summary>Gets the level, 1 to 4.</summary>
+    /// <summary>Gets the rung, from 0.</summary>
     public required int Level { get; init; }
 
-    /// <summary>Gets the name.</summary>
+    /// <summary>Gets its name.</summary>
     public required string Name { get; init; }
+
+    /// <summary>Gets how it is spoken of in a sentence.</summary>
+    public required string Phrase { get; init; }
 
     /// <summary>Gets how many followers it holds.</summary>
     public required int Capacity { get; init; }
 
-    /// <summary>Gets the money to move up to it.</summary>
+    /// <summary>Gets the money to move in.</summary>
     public int Money { get; init; }
 
-    /// <summary>Gets the supplies to move up to it.</summary>
+    /// <summary>Gets the supplies to move in.</summary>
     public int Supplies { get; init; }
 
-    /// <summary>Gets the stage from which it can be built.</summary>
+    /// <summary>Gets the stage from which it can be had.</summary>
     public required int Stage { get; init; }
 
-    /// <summary>Gets the daily running cost.</summary>
+    /// <summary>Gets the money it costs each day.</summary>
     public required int Upkeep { get; init; }
 }

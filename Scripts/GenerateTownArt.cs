@@ -2063,6 +2063,7 @@ static class Plans
         new("Newspaper", 10, 8, Works.Newspaper),
         new("Warehouse", 16, 11, Works.Warehouse),
         new("Factory", 16, 12, Works.Factory),
+        new("HqLot", 14, 14, Headquarters.Vacant),
         new("HqShack", 14, 14, Headquarters.Shack),
         new("HqHouse", 14, 14, Headquarters.House),
         new("HqCompound", 14, 14, Headquarters.Compound),
@@ -5048,6 +5049,171 @@ static class Headquarters
 
     /// <summary>A banner on posts or a wall with the red eye.</summary>
     private static void EyeBanner(Face f, int uc, int top, int w, int h) => f.Banner(uc, top, w, h, Pal.Crimson[2]);
+
+    /// <summary>The empty plot before anything is built: weeds, an old foundation, rubble and a sign.</summary>
+    public static void Vacant(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Dirt, true);
+
+        // A round patch of ground with a torn edge.
+        void Blotch(Rgb[] ramp, double index, double cx, double cy, double rx, double ry, int salt) =>
+            lot.Floor.Quad(cx - rx, cy - ry, cx + rx, cy + ry, 0, hit =>
+            {
+                double dx = (hit.Gx - cx) / rx;
+                double dy = (hit.Gy - cy) / ry;
+                double edge = 1.0 - Math.Sqrt((dx * dx) + (dy * dy)) + ((Dither.Hash01(hit.X / 3, hit.Y / 2, salt) - 0.5) * 0.35);
+                return edge > Dither.Threshold(hit.X, hit.Y) * 0.3
+                    ? Dither.Pick(ramp, index + ((Dither.Hash01(hit.X, hit.Y, salt + 1) - 0.5) * 1.6), hit.X, hit.Y)
+                    : null;
+            });
+
+        Blotch(Pal.Grass, 1.6, 2.6, 2.8, 2.4, 2.4, 201);
+        Blotch(Pal.Grass, 1.8, 11.4, 3.0, 2.3, 2.8, 203);
+        Blotch(Pal.Grass, 1.5, 2.4, 10.4, 2.2, 3.0, 205);
+        Blotch(Pal.Grass, 1.7, 11.2, 11.6, 2.6, 2.0, 207);
+        Blotch(Pal.Soil, 2.4, 11.0, 7.4, 2.2, 1.8, 209);
+        Blotch(Pal.Soil, 2.2, 4.2, 8.8, 1.8, 1.2, 211);
+        Blotch(Pal.Soil, 2.0, 6.5, 5.0, 2.6, 2.0, 213);
+        lot.Patch(Paving.Gravel, 6.0, 7.5, 7.0, 14.0, true);
+
+        // What is left of the floor slab.
+        lot.Patch(Paving.Concrete, 4.0, 3.25, 6.75, 5.5, true);
+        lot.Patch(Paving.Concrete, 7.25, 5.0, 9.0, 7.25, true);
+
+        // Weeds all over, thinner on the old floor and path.
+        for (int n = 0; n < 130; n++)
+        {
+            double x = 0.5 + (Dither.Hash01(n, 1, 215) * 13.0);
+            double y = 0.5 + (Dither.Hash01(n, 2, 215) * 13.0);
+            bool onFloor = x > 3.5 && x < 9.5 && y > 2.75 && y < 7.75;
+            bool onPath = x > 5.7 && x < 7.3 && y > 7.0;
+            if ((!onFloor || n % 5 == 0) && !onPath)
+            {
+                lot.Weeds(x, y, false);
+            }
+        }
+
+        // The leaning rail fence, with whole stretches missing.
+        void Run(double x0, double y0, double x1, double y1, int salt)
+        {
+            double length = Math.Max(x1 - x0, y1 - y0);
+            int posts = Math.Max(1, (int)Math.Round(length));
+            for (int n = 0; n <= posts; n++)
+            {
+                double x = x0 + ((x1 - x0) * n / posts);
+                double y = y0 + ((y1 - y0) * n / posts);
+                double nx = x0 + ((x1 - x0) * (n + 1) / posts);
+                double ny = y0 + ((y1 - y0) * (n + 1) / posts);
+                if (Dither.Hash(n, salt, 217) % 5 == 0)
+                {
+                    if (n < posts)
+                    {
+                        s.Line(x, y, 1, nx, ny, 1, Pal.Weathered[2]);
+                    }
+
+                    continue;
+                }
+
+                s.Post(x, y, 0, 6 + (int)(Dither.Hash(n, salt, 218) % 6), Pal.Weathered[2], 2);
+                if (n < posts && Dither.Hash(n, salt, 219) % 3 != 0)
+                {
+                    s.Line(x, y, 7, nx, ny, Dither.Hash(n, salt, 220) % 3 == 0 ? 1 : 6, Pal.Weathered[3]);
+                    if (Dither.Hash(n, salt, 221) % 2 == 0)
+                    {
+                        s.Line(x, y, 3, nx, ny, 3, Pal.Weathered[1]);
+                    }
+                }
+            }
+        }
+
+        Run(0.25, 0.25, 13.75, 0.25, 1);
+        Run(0.25, 0.25, 0.25, 13.75, 2);
+
+        // A stretch of the old foundation, crumbled to a few courses.
+        void Footing(double x0, double y0, double x1, double y1, int height, Rgb[] ramp)
+        {
+            s.Block(x0, y0, x1, y1, 0, height, Mats.Ashlar(ramp, 223, 3.0, 8, 3));
+            s.Quad(x0, y0, x1, y1, height, hit => Dither.Pick(ramp, 4.1 + ((Dither.Hash01(hit.X / 2, hit.Y, 224) - 0.5) * 1.4), hit.X, hit.Y));
+        }
+
+        Footing(3.75, 3.0, 5.25, 3.375, 7, Pal.GreyStone);
+        Footing(5.25, 3.0, 6.25, 3.375, 4, Pal.GreyStone);
+        Footing(7.25, 3.0, 8.5, 3.375, 5, Pal.GreyStone);
+        Footing(8.5, 3.0, 9.25, 3.375, 9, Pal.GreyStone);
+        Footing(3.75, 3.375, 4.125, 4.75, 6, Pal.GreyStone);
+        Footing(3.75, 4.75, 4.125, 5.5, 3, Pal.GreyStone);
+        Footing(3.75, 6.25, 4.125, 7.5, 4, Pal.GreyStone);
+        Footing(8.875, 3.375, 9.25, 4.5, 6, Pal.GreyStone);
+        Footing(8.875, 5.5, 9.25, 7.125, 3, Pal.GreyStone);
+
+        // The stump of a chimney.
+        Footing(7.75, 3.375, 8.625, 4.0, 13, Pal.DimBrick);
+
+        Footing(4.125, 7.125, 5.25, 7.5, 5, Pal.GreyStone);
+        Footing(5.25, 7.125, 5.875, 7.5, 3, Pal.GreyStone);
+        Footing(7.125, 7.125, 8.0, 7.5, 4, Pal.GreyStone);
+        Footing(8.375, 7.125, 9.25, 7.5, 2, Pal.GreyStone);
+
+        // The doorstep that leads nowhere.
+        s.Box(6.0, 7.5, 0, 7.0, 8.0, 2, Pal.Concrete[3]);
+
+        // A low heap of broken stone, brick and timber.
+        void Heap(double cx, double cy, double radius, int count, int salt)
+        {
+            Rgb[] colors = [Pal.GreyStone[2], Pal.GreyStone[3], Pal.Concrete[3], Pal.Brick[2], Pal.Brick[3], Pal.Weathered[2]];
+            Blotch(Pal.Soil, 2.6, cx, cy, radius * 1.4, radius * 1.4, salt);
+            IEnumerable<(double X, double Y, int N)> pieces = Enumerable.Range(0, count)
+                .Select(n => (
+                    X: cx + ((Dither.Hash01(n, salt, 225) - 0.5) * 2 * radius),
+                    Y: cy + ((Dither.Hash01(n, salt, 226) - 0.5) * 2 * radius),
+                    N: n))
+                .OrderBy(piece => piece.X + piece.Y);
+            foreach ((double x, double y, int n) in pieces)
+            {
+                double near = Math.Max(0, 1.0 - (Math.Sqrt(((x - cx) * (x - cx)) + ((y - cy) * (y - cy))) / radius));
+                double w = 0.2 + (Dither.Hash01(n, salt, 227) * 0.3);
+                double d = 0.15 + (Dither.Hash01(n, salt, 228) * 0.25);
+                int height = 2 + (int)(near * 6) + (int)(Dither.Hash(n, salt, 229) % 2);
+                s.Box(x, y, 0, x + w, y + d, height, colors[Dither.Hash(n, salt, 230) % (uint)colors.Length]);
+            }
+        }
+
+        Heap(5.0, 4.4, 0.6, 11, 231);
+        Heap(11.25, 4.25, 1.0, 22, 232);
+        Heap(2.5, 7.0, 0.8, 16, 233);
+        Heap(10.5, 8.75, 0.7, 12, 234);
+        s.Line(10.4, 3.9, 9, 12.2, 5.1, 2, Pal.Wood[2]);
+        s.Line(10.4, 3.9, 8, 12.2, 5.1, 1, Pal.Wood[1]);
+
+        // Planks and bricks left lying.
+        s.Box(2.5, 11.25, 0, 4.0, 11.5, 2, Pal.Weathered[3]);
+        s.Box(2.75, 11.75, 0, 3.875, 12.0, 2, Pal.Weathered[2]);
+        s.Box(11.0, 10.75, 0, 11.375, 11.0, 3, Pal.Brick[3]);
+        s.Box(11.5, 11.125, 0, 11.875, 11.375, 3, Pal.Brick[2]);
+        s.Tyres(2.0, 9.25, 1);
+
+        Run(13.75, 0.25, 13.75, 13.75, 3);
+        Run(0.25, 13.75, 4.25, 13.75, 4);
+        Run(9.25, 13.75, 13.75, 13.75, 5);
+
+        // The sign by the street.
+        const double signY = 12.25;
+        s.Post(4.5, signY - 0.125, 0, 29, Pal.Wood[2], 2);
+        s.Post(8.5, signY - 0.125, 0, 29, Pal.Wood[2], 2);
+        Face sign = s.Board(4.375, 8.625, signY, 9, 27, Pal.Whitewash[4]);
+        sign.Rect(0, 9, sign.Length, 18, Pal.Red);
+        sign.Rect(2, 11, sign.Length - 4, 14, Pal.Whitewash[5]);
+        sign.TextCentred(sign.Length / 2, 22, "FOR SALE", Pal.Blood, 2);
+
+        lot.Bush(0.9, 12.9, 0.7, true, Nature.Dry);
+        lot.Bush(13.0, 12.6, 0.6, true, Nature.Dry);
+        lot.Bush(12.8, 1.0, 0.8, false, Nature.Dry);
+        lot.Bush(1.2, 1.4, 0.7, false, Nature.Dry);
+        lot.Weeds(4.6, 12.7);
+        lot.Weeds(8.7, 12.6);
+        lot.Weeds(8.4, 12.9);
+    }
 
     public static void Shack(Lot lot)
     {

@@ -32,7 +32,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
 
     private readonly (SiteKind Site, Role Role, int Count)[] jobs =
     [
-        (SiteKind.PoliceStation, Role.Officer, 9), (SiteKind.TownHall, Role.Mayor, 1), (SiteKind.TownHall, Role.Councillor, 4),
+        (SiteKind.Motel, Role.Clerk, 1), (SiteKind.PoliceStation, Role.Officer, 9), (SiteKind.TownHall, Role.Mayor, 1), (SiteKind.TownHall, Role.Councillor, 4),
         (SiteKind.Church, Role.Priest, 1), (SiteKind.Diner, Role.Cook, 1), (SiteKind.Diner, Role.Clerk, 2), (SiteKind.Bar, Role.Bartender, 2),
         (SiteKind.Nightclub, Role.Bartender, 2), (SiteKind.Supermarket, Role.Clerk, 5), (SiteKind.Bank, Role.Banker, 3), (SiteKind.Library, Role.Librarian, 2),
         (SiteKind.RadioStation, Role.Host, 2), (SiteKind.Newspaper, Role.Reporter, 3), (SiteKind.Clinic, Role.Doctor, 1), (SiteKind.Clinic, Role.Nurse, 2),
@@ -46,10 +46,10 @@ internal sealed class PopulationBuilder : IPopulationBuilder
     public List<Person> Populate(TownMap town, int seed)
     {
         Random random = new(seed + 1);
-        Site sanctum = town.First(SiteKind.Headquarters);
+        Site park = town.Base(0);
         List<Person> people =
         [
-            new() { Id = 0, Name = "The Prophet", Look = 16, Role = Role.Prophet, Home = sanctum.Id, Susceptibility = 0, Skills = [4, 2, 2, 1], Loyalty = 100, Conviction = 100 },
+            new() { Id = 0, Name = "The Prophet", Look = 16, Role = Role.Prophet, Home = park.Id, Susceptibility = 0, Skills = [3, 1, 1, 1], Loyalty = 100, Known = true },
         ];
 
         List<(Site Home, string Family)> beds = [];
@@ -96,6 +96,22 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         foreach (Person person in people.Where(person => person.Role is Role.Drifter or Role.Retiree).Take(4))
         {
             person.Susceptibility = 1.6;
+        }
+
+        // Each business and organization has one person at its head; winning them wins the place.
+        SiteKind[] headed =
+        [
+            SiteKind.TownHall, SiteKind.PoliceStation, SiteKind.Church, SiteKind.Motel, SiteKind.Diner, SiteKind.Supermarket, SiteKind.GasStation, SiteKind.Bar,
+            SiteKind.Laundromat, SiteKind.PawnShop, SiteKind.Hardware, SiteKind.Convenience, SiteKind.Bank, SiteKind.PrintShop, SiteKind.AutoShop, SiteKind.Nightclub,
+            SiteKind.Library, SiteKind.Clinic, SiteKind.PostOffice, SiteKind.RadioStation, SiteKind.Newspaper, SiteKind.Warehouse, SiteKind.Factory,
+        ];
+        foreach (SiteKind kind in headed)
+        {
+            int site = town.First(kind).Id;
+            if (people.FirstOrDefault(person => person.Work == site && person.Role != Role.Student && person.Owns < 0) is Person head)
+            {
+                head.Owns = site;
+            }
         }
 
         return people;

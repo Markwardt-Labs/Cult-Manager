@@ -1,0 +1,176 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The businesses and organizations whose heads follow the prophet, and what they do for the cult.
+/// </summary>
+internal interface IHoldings
+{
+    /// <summary>
+    /// Tells whether the cult controls a kind of place.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>Whether it does.</returns>
+    bool Controls(SiteKind kind);
+
+    /// <summary>
+    /// Describes what controlling a place gives, apart from its income.
+    /// </summary>
+    /// <param name="kind">The kind of place.</param>
+    /// <returns>The description, or null if it gives nothing more.</returns>
+    string? Gift(SiteKind kind);
+
+    /// <summary>
+    /// Gets who heads a place.
+    /// </summary>
+    /// <param name="site">The place.</param>
+    /// <returns>The person, or null if nobody does.</returns>
+    Person? Head(int site);
+
+    /// <summary>
+    /// Gets the favours the cult can ask for at all.
+    /// </summary>
+    /// <returns>The favours.</returns>
+    IEnumerable<PowerKind> Favours();
+
+    /// <summary>
+    /// Tells why a favour cannot be asked now.
+    /// </summary>
+    /// <param name="power">The favour.</param>
+    /// <returns>The reason, or null.</returns>
+    string? Refusal(PowerKind power);
+
+    /// <summary>
+    /// Asks a favour.
+    /// </summary>
+    /// <param name="power">The favour.</param>
+    /// <returns>Whether it was granted.</returns>
+    bool Use(PowerKind power);
+}
+
+/// <inheritdoc />
+internal sealed class Holdings(IGameSession session, IJournal journal, ISignals signals) : IHoldings
+{
+    private readonly Dictionary<SiteKind, string> gifts = new()
+    {
+        [SiteKind.Diner] = "Coffee and hot meals to give away cost nothing.",
+        [SiteKind.Motel] = "Spare rooms: 4 more followers.",
+        [SiteKind.Supermarket] = "6 supplies a day.",
+        [SiteKind.Convenience] = "3 supplies a day.",
+        [SiteKind.GasStation] = "Fuel: your people travel much faster.",
+        [SiteKind.Bar] = "Loose tongues: learn of 2 people each night.",
+        [SiteKind.Laundromat] = "Clean money: police attention cools 6 more a day.",
+        [SiteKind.PawnShop] = "No questions: theft pays half as much again.",
+        [SiteKind.Hardware] = "Homes and rooms cost a fifth less.",
+        [SiteKind.Bank] = "Interest of 5% a day, up to $500.",
+        [SiteKind.PrintShop] = "20 pamphlets a day.",
+        [SiteKind.AutoShop] = "Getaway cars: burglaries and the bank are safer.",
+        [SiteKind.Nightclub] = "Open ears: trust is won faster.",
+        [SiteKind.Warehouse] = "Loading dock: smuggling pays half as much again.",
+        [SiteKind.Factory] = "Shift bosses: followers' tithes are a quarter higher.",
+        [SiteKind.Church] = "The pulpit: sermons and meetings are half as strong again.",
+        [SiteKind.Library] = "The records: learn of 2 people each night, and the Codex is easier to reach.",
+        [SiteKind.Clinic] = "House calls: heal everybody laid up.",
+        [SiteKind.PostOffice] = "Opened letters: learn of 3 people each night.",
+        [SiteKind.PoliceStation] = "Weapons for your fighters, jailed followers set free and cooler heat.",
+        [SiteKind.TownHall] = "The mayor can make charges go away.",
+        [SiteKind.RadioStation] = "A voice on the air for your campaigns.",
+        [SiteKind.Newspaper] = "A voice in print for your campaigns.",
+    };
+
+    /// <inheritdoc />
+    public bool Controls(SiteKind kind)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
+
+    /// <inheritdoc />
+    public string? Gift(SiteKind kind)
+        => gifts.GetValueOrDefault(kind);
+
+    /// <inheritdoc />
+    public Person? Head(int site)
+        => session.State.People.FirstOrDefault(person => person.Owns == site);
+
+    /// <inheritdoc />
+    public IEnumerable<PowerKind> Favours()
+        => Enum.GetValues<PowerKind>().Where(Offered);
+
+    /// <inheritdoc />
+    public string? Refusal(PowerKind power)
+    {
+        GameState state = session.State;
+        if (!Offered(power))
+        {
+            return "Nobody of yours can arrange that.";
+        }
+
+        if (state.Cult.PowerReady.GetValueOrDefault(power.ToString()) > state.Minutes)
+        {
+            return $"Not again until day {(int)(state.Cult.PowerReady[power.ToString()] / 1440) + 1}.";
+        }
+
+        return power switch
+        {
+            PowerKind.ReleasePrisoners when !Jailed().Any() => "Nobody is behind bars.",
+            PowerKind.DropCharges when state.Cult.Heat < 1 => "There are no charges to drop.",
+            PowerKind.HouseCalls when !Hurt().Any() => "Nobody is laid up.",
+            _ => null,
+        };
+    }
+
+    /// <inheritdoc />
+    public bool Use(PowerKind power)
+    {
+        if (Refusal(power) is not null)
+        {
+            return false;
+        }
+
+        GameState state = session.State;
+        double days = 2;
+        switch (power)
+        {
+            case PowerKind.ReleasePrisoners:
+                // The chief empties the cells; an officer can only lose one set of paperwork.
+                foreach (Person person in Jailed().Take(Controls(SiteKind.PoliceStation) ? int.MaxValue : 1).ToList())
+                {
+                    person.JailedUntil = 0;
+                    person.Goal = -1;
+                    journal.Write($"{person.Name} walks out of the cells.", Tone.Good);
+                }
+
+                break;
+            case PowerKind.DropCharges:
+                state.Cult.Heat = Math.Max(0, state.Cult.Heat - 40);
+                days = 3;
+                journal.Write("The mayor has a quiet word. Files go missing.", Tone.Good);
+                break;
+            default:
+                foreach (Person person in Hurt().ToList())
+                {
+                    person.HurtUntil = 0;
+                    person.Goal = -1;
+                }
+
+                days = 1;
+                journal.Write("The clinic patches everybody up.", Tone.Good);
+                break;
+        }
+
+        state.Cult.PowerReady[power.ToString()] = state.Minutes + (days * 1440);
+        signals.Play(Cue.Success);
+        return true;
+    }
+
+    private bool Offered(PowerKind power)
+        => power switch
+        {
+            PowerKind.ReleasePrisoners => session.State.Followers.Any(person => person.Role == Role.Officer),
+            PowerKind.DropCharges => Controls(SiteKind.TownHall),
+            _ => Controls(SiteKind.Clinic),
+        };
+
+    private IEnumerable<Person> Jailed()
+        => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > session.State.Minutes);
+
+    private IEnumerable<Person> Hurt()
+        => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes);
+}

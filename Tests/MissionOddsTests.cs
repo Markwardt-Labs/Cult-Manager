@@ -14,7 +14,8 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
         crowds = new Mock<ICrowds>();
         crowds.Setup(c => c.Inside(The<int>.IsAnyValue)).Returns(() => []);
         crowds.Setup(c => c.Near(The<int>.IsAnyValue)).Returns(() => []);
-        odds = new MissionOdds(session, crowds.Object);
+        Mock<IHoldings> holdings = new Mock<IHoldings>();
+        odds = new MissionOdds(session, crowds.Object, holdings.Object);
     }
 
     [Test]

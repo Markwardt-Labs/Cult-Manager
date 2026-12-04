@@ -18,42 +18,53 @@ internal sealed class FlockTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ThePersuadedJoin()
+    public void JoiningMakesAFollower()
     {
         Person person = Add(1);
 
-        flock.Sway(person, 80);
+        flock.Join(person);
 
         person.IsFollower.ShouldBeTrue();
+        person.Known.ShouldBeTrue();
         cues.ShouldBe([Cue.Join]);
     }
 
     [Test]
-    public void AFullSanctumTakesNoMore()
+    public void ABetterHomeHoldsMore()
     {
-        for (int i = 1; i <= 6; i++)
-        {
-            flock.Sway(Add(i), 100);
-        }
+        flock.Capacity.ShouldBe(1);
 
-        Person late = Add(7);
-        flock.Sway(late, 100);
+        state.Cult.SanctumLevel = 3;
 
-        flock.Count.ShouldBe(6);
-        late.IsFollower.ShouldBeFalse();
+        flock.Capacity.ShouldBe(12);
     }
 
     [Test]
     public void TheJailedAreNotFree()
     {
         Person person = Add(1);
-        flock.Sway(person, 100);
+        flock.Join(person);
 
         flock.Jail(person, 1);
 
         flock.Free(person).ShouldBeFalse();
         state.Minutes += 1441;
         flock.Free(person).ShouldBeTrue();
+    }
+
+    [Test]
+    public void ThoseWhoLeaveCanBeWonBack()
+    {
+        Person person = Add(1);
+        flock.Join(person);
+        person.Rank = Rank.Acolyte;
+
+        flock.Lose(person, "Gone home.");
+
+        person.IsFollower.ShouldBeFalse();
+        person.Rank.ShouldBe(Rank.Follower);
+        person.Brainwash.ShouldBe(0);
+        person.Confidence.ShouldBe(40);
     }
 
     private Person Add(int id)

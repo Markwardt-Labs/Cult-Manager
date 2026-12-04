@@ -10,7 +10,7 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
             GameRig rig = new(seed);
             CultBot bot = new(rig);
 
-            bot.Play(120);
+            bot.Play(200);
 
             GD.Print($"Seed {seed}: {bot.Report()}");
             rig.State.Finished.ShouldBeTrue(bot.Report());

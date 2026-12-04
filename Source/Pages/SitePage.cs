@@ -7,7 +7,7 @@ internal interface ISitePage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IShelf shelf) : ISitePage
+internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, IShelf shelf) : ISitePage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Site;
@@ -21,7 +21,8 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
 
         CultState cult = session.State.Cult;
-        return $"{attention.Site}|{string.Join(',', crowds.Inside(attention.Site).Select(person => person.Id))}|{cult.Protected.Contains(attention.Site)}|{cult.Owned.Contains(attention.Site)}|{string.Join(',', Here().Select(mission => board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, attention.Site, -1) ?? "ok"))}";
+        string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
+        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}";
     }
 
     /// <inheritdoc />
@@ -33,18 +34,22 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
 
         Site site = session.Town.Sites[attention.Site];
-        CultState cult = session.State.Cult;
-        into.Heading(site.Kind == SiteKind.Headquarters ? "Your Sanctum" : site.Name);
-        into.Text(site.Type.Blurb, "Faint");
+        bool home = site.Id == headquarters.Base.Id;
+        into.Heading(headquarters.NameOf(site));
+        into.Text(site.Kind == SiteKind.Headquarters && session.State.Cult.SanctumLevel < 3 ? "A weed-choked lot with a house nobody wants. Yet." : site.Type.Blurb, "Faint");
+        if (home)
+        {
+            into.Text("You live here.", "Faint");
+        }
+
         if (!site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24)
         {
             into.Text($"Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00", "Faint");
         }
 
-        if (site.Type.Protection > 0 || site.Type.Income > 0)
+        if (unlocks.Has(Feature.Town))
         {
-            string standing = cult.Owned.Contains(site.Id) ? $"Yours. Earns ${site.Type.Income} a day." : cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day." : "Independent.";
-            into.Card().Text(standing);
+            Hold(into, site);
         }
 
         List<MissionDefinition> missions = [.. Here()];
@@ -53,28 +58,71 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             into.Heading("Do here");
             foreach (MissionDefinition mission in missions)
             {
-                string? refusal = board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, site.Id, -1);
-                into.Action(mission.Name, () => attention.Prepare(mission.Kind, site.Id, -1, board.Suggest(mission.Kind)), refusal, mission.Description);
+                int cost = board.Cost(mission.Kind);
+                string text = cost > 0 ? $"{mission.Name} (${cost})" : mission.Name;
+                into.Action(text, () => Begin(mission, site), Refusal(mission), mission.Description);
             }
         }
 
-        if (site.Kind == SiteKind.Headquarters)
+        if (home && unlocks.Has(Feature.Home))
         {
-            into.Action("Manage the sanctum", () => attention.Toggle(PageKind.Sanctum));
+            into.Action("Open the home panel", () => attention.Toggle(PageKind.Sanctum));
         }
 
-        List<Person> inside = [.. crowds.Inside(site.Id)];
+        List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
         into.Heading($"Here now: {inside.Count}");
         foreach (Person person in inside.Take(24))
         {
             HBoxContainer row = into.Row();
             row.AddChild(UiExtensions.Picture(shelf.Likeness(person.Look), new Vector2(18, 30)));
-            Button button = row.Action($"{person.Name}{(person.IsFollower ? "  (faithful)" : string.Empty)}", () => attention.PickPerson(person.Id), tooltip: person.Title);
+            string mark = person.IsFollower ? "  (faithful)" : person.Known && !person.IsProphet ? "  (met)" : string.Empty;
+            Button button = row.Action($"{person.Name}{mark}", () => attention.PickPerson(person.Id), tooltip: person.Title);
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ClipText = true;
         }
     }
 
+    private void Hold(VBoxContainer into, Site site)
+    {
+        if (holdings.Head(site.Id) is not Person head)
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        bool yours = session.State.Controlled.Contains(site.Id);
+        bool earns = site.Type.Income > 0;
+        card.Text(yours ? earns ? $"Yours. Earns ${site.Type.Income} a day." : "Yours."
+            : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day."
+            : earns ? $"Independent. Would earn you ${site.Type.Income} a day." : "Independent.");
+        if (holdings.Gift(site.Kind) is string gift)
+        {
+            card.Text(gift, "Faint");
+        }
+
+        card.Action($"Run by {head.Name}", () =>
+        {
+            attention.PickPerson(head.Id);
+            attention.Watch(head.Id);
+        }, tooltip: "Convert whoever runs a place and it is yours.");
+    }
+
+    private void Begin(MissionDefinition mission, Site site)
+    {
+        if (mission.Direct)
+        {
+            board.Order(mission.Kind, site.Id);
+        }
+        else
+        {
+            attention.Prepare(mission.Kind, site.Id, -1, board.Suggest(mission.Kind));
+        }
+    }
+
+    private string? Refusal(MissionDefinition mission)
+        => mission.Direct ? board.OrderRefusal(mission.Kind, attention.Site) : board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, attention.Site, -1);
+
     private IEnumerable<MissionDefinition> Here()
-        => catalog.All.Where(mission => mission.Stage <= session.State.Cult.Stage && mission.Targets.Contains(session.Town.Sites[attention.Site].Kind));
+        => catalog.All.Where(mission => !mission.Hidden && !mission.ForPerson && mission.Stage <= session.State.Cult.Stage
+            && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id)));
 }

@@ -29,7 +29,7 @@ internal interface ITownLife
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings) : ITownLife
 {
     private readonly float walk = 1.8f;
     private readonly float hurry = 3.2f;
@@ -44,8 +44,15 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
 
         GameState state = session.State;
         TownMap town = session.Town;
+        int gathering = town.Base(state.Cult.SanctumLevel).Id;
+        float fuelled = holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
         foreach (Person person in state.People)
         {
+            if (person.Gone)
+            {
+                continue;
+            }
+
             if (person.JailedUntil > 0)
             {
                 if (person.JailedUntil > state.Minutes)
@@ -69,7 +76,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
                 else if (!person.IsProphet)
                 {
-                    ScheduleStep step = routine.Next(person, town, state.Minutes);
+                    ScheduleStep step = routine.Next(person, town, state.Minutes, gathering);
                     if (step.Site != person.Goal)
                     {
                         Send(person, step.Site, step.Activity);
@@ -81,7 +88,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
             }
 
-            Walk(person, (float)minutes * (person.Mission != 0 || person.IsProphet ? hurry : walk));
+            Walk(person, (float)minutes * (person.Mission != 0 || person.IsProphet ? hurry : walk) * (person.IsFollower || person.IsProphet ? fuelled : 1f));
         }
     }
 

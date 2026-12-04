@@ -14,8 +14,8 @@ internal sealed record SpellDefinition
     /// <summary>Gets what it does.</summary>
     public required string Effect { get; init; }
 
-    /// <summary>Gets the stage that teaches it.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the depth of dark magic that teaches it.</summary>
+    public required int Level { get; init; }
 
     /// <summary>Gets the essence it costs.</summary>
     public required int Cost { get; init; }

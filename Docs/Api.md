@@ -15,7 +15,9 @@ The game publishes no library API. This describes the surface the interface uses
 
 ## Commands
 
-Commands that can be refused have a matching query returning the reason, or null (`IMissionBoard.Refusal` and `TargetRefusal`, `ISorcery.Refusal`, `IHeadquarters.ExpandRefusal` and `FitRefusal`), so a button can be disabled with its explanation.
+Commands that can be refused have a matching query returning the reason, or null (`IMissionBoard.Refusal`, `TargetRefusal` and `OrderRefusal`, `ISorcery.Refusal`, `IHeadquarters.ExpandRefusal` and `FitRefusal`, `IDarkArts.Refusal` and `PromoteRefusal`, `IHoldings.Refusal`), so a button can be disabled with its explanation.
+
+Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering.
 
 ## Holding time
 

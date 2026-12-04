@@ -10,15 +10,28 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Mouse wheel | Zoom |
 | Left click | Inspect a person or building; pick a mission target |
 | Right click | Walk the prophet there |
-| M, F, H, T, G, J | Missions, followers, sanctum, town, dark arts, journal |
 | C | Find the prophet |
+| P, F, H, J, M, T, G | Prospects, followers, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause, normal, fast, fastest |
 | Esc | Close, or the pause menu |
 
+Panel and time keys work once their buttons have appeared.
+
 ## First steps
 
-Hand out pamphlets where there is a crowd, have a word with drifters and retirees, and follow the objectives at the top left.
+Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+
+## Marks over heads
+
+| Color | Meaning |
+| --- | --- |
+| Grey | Met |
+| Green | Met, and open to the cult |
+| Red | Ready for a rite |
+| Purple | Follower |
+
+A purple pennant marks where the cult lives.
 
 ## Saving
 
-The game saves itself as each day begins, and from the pause menu. There is one save, in Godot's user folder; Continue on the main menu loads it.
+The game saves itself as each day begins, and from the pause menu. There is one save, in Godot's user folder; Continue on the main menu loads it. Saves carry a format version, and a save of another version is not loaded.

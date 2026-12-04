@@ -64,7 +64,7 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
         try
         {
             GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(options.Path, cancellation), format);
-            return state is { Version: 1, People.Count: > 0 } ? state : null;
+            return state is { Version: 2, People.Count: > 0 } ? state : null;
         }
         catch (Exception exception) when (exception is JsonException or IOException or NotSupportedException)
         {

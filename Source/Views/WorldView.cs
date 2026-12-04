@@ -73,6 +73,14 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IFlock Flock { get; init; }
 
+    /// <summary>Gets the cult's home.</summary>
+    [Inject]
+    public required IHeadquarters Headquarters { get; init; }
+
+    /// <summary>Gets what is known of people.</summary>
+    [Inject]
+    public required IRecruiting Recruiting { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -105,7 +113,7 @@ internal sealed partial class WorldView : TextureRect
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, entities);
-        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, actors);
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors);
         world.AddChild(overlay);
         camera = new Camera2D();
         world.AddChild(camera);
@@ -201,7 +209,8 @@ internal sealed partial class WorldView : TextureRect
         if (person >= 0)
         {
             Person found = Session.State.People[person];
-            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{(found.IsFollower ? " (faithful)" : string.Empty)}";
+            string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
+            return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
         }
 
         int site = scenery.Pick(point);
@@ -210,7 +219,7 @@ internal sealed partial class WorldView : TextureRect
             site = Session.Town.SiteAt(GridCell.At(Projection.ToGrid(point))) is { Type.Outdoor: true } open ? open.Id : -1;
         }
 
-        return site >= 0 ? Session.Town.Sites[site].Name : string.Empty;
+        return site >= 0 ? Headquarters.NameOf(Session.Town.Sites[site]) : string.Empty;
     }
 
     private void Click(Vector2 point)

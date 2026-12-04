@@ -10,6 +10,10 @@ A routine is a function of the person, their role and the time, so nothing about
 
 Routes follow a cached A* that prefers sidewalks and crossings over road. They are not saved: after loading, anyone on the way sets out again.
 
+## Speed
+
+Cult members on business walk faster, and faster still once the cult controls the gas station.
+
 ## Presence
 
 People indoors are hidden but still counted at their site, which is what door knocking, burglary odds and crowds read.

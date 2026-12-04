@@ -1,7 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The interface over the world: resources, objectives, missions, the side panel, news and dialogs.
+/// The interface over the world: resources, objectives, quick actions, missions, the side panel, news
+/// and dialogs. It starts nearly bare; each part appears once its stage reveals it.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class Hud : CanvasLayer
@@ -12,6 +13,17 @@ internal sealed partial class Hud : CanvasLayer
     private readonly List<(Label Label, double Born)> toasts = [];
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, ProgressBar> bars = [];
+    private readonly HashSet<PageKind> seenTabs = [];
+    private readonly (PageKind Page, Icon Icon, Key Key, string Tip, Feature Feature)[] tabbed =
+    [
+        (PageKind.Prospects, Icon.Charm, Key.P, "Prospects (P)", Feature.Prospects),
+        (PageKind.Flock, Icon.Flock, Key.F, "The faithful (F)", Feature.Followers),
+        (PageKind.Sanctum, Icon.Sanctum, Key.H, "Home (H)", Feature.Home),
+        (PageKind.Journal, Icon.Journal, Key.J, "Journal (J)", Feature.Journal),
+        (PageKind.Missions, Icon.Missions, Key.M, "Missions (M)", Feature.Missions),
+        (PageKind.Town, Icon.Town, Key.T, "The town (T)", Feature.Town),
+        (PageKind.Spells, Icon.Spells, Key.G, "Dark arts (G)", Feature.DarkArts),
+    ];
     private Control root = null!;
     private Dialogs dialogs = null!;
     private PanelContainer side = null!;
@@ -20,6 +32,11 @@ internal sealed partial class Hud : CanvasLayer
     private VBoxContainer stagePanel = null!;
     private PanelContainer missionsPanel = null!;
     private VBoxContainer missionList = null!;
+    private VBoxContainer corner = null!;
+    private VBoxContainer actionList = null!;
+    private HBoxContainer speedRow = null!;
+    private string actionSignature = string.Empty;
+    private int depthSeen;
     private PanelContainer battlePanel = null!;
     private VBoxContainer battleContent = null!;
     private VBoxContainer toastList = null!;
@@ -110,6 +127,30 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ISoundSettings Sound { get; init; }
 
+    /// <summary>Gets what has come into view.</summary>
+    [Inject]
+    public required IUnlocks Unlocks { get; init; }
+
+    /// <summary>Gets who is in view.</summary>
+    [Inject]
+    public required ICrowds Crowds { get; init; }
+
+    /// <summary>Gets who will listen.</summary>
+    [Inject]
+    public required IRecruiting Recruiting { get; init; }
+
+    /// <summary>Gets the dark magic.</summary>
+    [Inject]
+    public required IDarkArts Arts { get; init; }
+
+    /// <summary>Gets the cult's home.</summary>
+    [Inject]
+    public required IHeadquarters Headquarters { get; init; }
+
+    /// <summary>Gets the prospects page.</summary>
+    [Inject]
+    public required IProspectsPage ProspectsPage { get; init; }
+
     /// <summary>Gets the main menu.</summary>
     [Inject(SceneKeys.MainMenu)]
     public required ISceneAsset MenuScene { get; init; }
@@ -153,7 +194,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage })
         {
             pages[page.Kind] = page;
         }
@@ -163,13 +204,17 @@ internal sealed partial class Hud : CanvasLayer
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         BuildTop();
         BuildStage();
-        BuildMissions();
+        BuildCorner();
         BuildSide();
         BuildTabs();
         BuildNotices();
         dialogs = new Dialogs(Simulation);
         root.AddChild(dialogs);
 
+        // Time may have been left racing by the last game.
+        Clock.Speed = 1;
+        depthSeen = Session.State.Cult.DarkLevel;
+        seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
         Journal.Written += Toast;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
@@ -216,39 +261,31 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
+        foreach ((PageKind page, _, Key shortcut, _, Feature feature) in tabbed)
+        {
+            if (key.PhysicalKeycode == shortcut && Unlocks.Has(feature))
+            {
+                Open(page);
+                return;
+            }
+        }
+
+        bool timed = Unlocks.Has(Feature.Speed);
         switch (key.PhysicalKeycode)
         {
-            case Key.M:
-                Open(PageKind.Missions);
-                break;
-            case Key.F:
-                Open(PageKind.Flock);
-                break;
-            case Key.H:
-                Open(PageKind.Sanctum);
-                break;
-            case Key.T:
-                Open(PageKind.Town);
-                break;
-            case Key.G:
-                Open(PageKind.Spells);
-                break;
-            case Key.J:
-                Open(PageKind.Journal);
-                break;
             case Key.C:
                 Attention.Watch(0);
                 break;
-            case Key.Space:
+            case Key.Space when timed:
                 Clock.Speed = Clock.Speed == 0 ? 1 : 0;
                 break;
-            case Key.Key1:
+            case Key.Key1 when timed:
                 Clock.Speed = 1;
                 break;
-            case Key.Key2:
+            case Key.Key2 when timed:
                 Clock.Speed = 3;
                 break;
-            case Key.Key3:
+            case Key.Key3 when timed:
                 Clock.Speed = 8;
                 break;
             case Key.Escape when Attention.Page != PageKind.None || Attention.Aiming is not null:
@@ -269,6 +306,7 @@ internal sealed partial class Hud : CanvasLayer
     public void Open(PageKind page)
     {
         Signals.Play(Cue.Click);
+        seenTabs.Add(page);
         Attention.Toggle(page);
         Refresh();
     }
@@ -281,7 +319,7 @@ internal sealed partial class Hud : CanvasLayer
         HBoxContainer row = bar.Row(10);
         (Icon Icon, string Tip)[] shownStats =
         [
-            (Icon.Money, "Money"), (Icon.Followers, "Followers and the room your sanctum has"), (Icon.Supplies, "Supplies"), (Icon.Pamphlets, "Pamphlets"),
+            (Icon.Money, "Money"), (Icon.Followers, "Followers and the room your home has"), (Icon.Supplies, "Supplies"), (Icon.Pamphlets, "Pamphlets"),
             (Icon.Essence, "Dark essence"), (Icon.Heat, "Police attention"), (Icon.Support, "Town support"),
         ];
         foreach ((Icon icon, string tip) in shownStats)
@@ -298,10 +336,12 @@ internal sealed partial class Hud : CanvasLayer
         sky = UiExtensions.Picture(Shelf.Icon(Icon.Sun), new Vector2(24, 24));
         row.AddChild(sky);
         time = row.Tag(string.Empty, "Heading");
+        speedRow = new HBoxContainer();
+        row.AddChild(speedRow);
         foreach ((int speed, Icon icon, string tip) in new[] { (0, Icon.Pause, "Pause (Space)"), (1, Icon.Play, "Normal (1)"), (3, Icon.Fast, "Fast (2)"), (8, Icon.Fastest, "Fastest (3)") })
         {
             int value = speed;
-            speeds[speed] = IconButton(row, icon, tip, () => Clock.Speed = value, 20);
+            speeds[speed] = IconButton(speedRow, icon, tip, () => Clock.Speed = value, 20);
         }
 
         IconButton(row, Icon.Help, "How to play", HowTo, 20);
@@ -315,16 +355,21 @@ internal sealed partial class Hud : CanvasLayer
         stagePanel = panel.Column(3);
     }
 
-    private void BuildMissions()
+    private void BuildCorner()
     {
-        missionsPanel = new PanelContainer { CustomMinimumSize = new Vector2(270, 0), GrowVertical = Control.GrowDirection.Begin };
-        root.AddChild(missionsPanel);
-        missionsPanel.AnchorTop = 1;
-        missionsPanel.AnchorBottom = 1;
-        missionsPanel.OffsetLeft = 8;
-        missionsPanel.OffsetBottom = -8;
-        missionsPanel.OffsetTop = -8;
+        corner = new VBoxContainer { CustomMinimumSize = new Vector2(270, 0), GrowVertical = Control.GrowDirection.Begin, MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.AddChild(corner);
+        corner.AnchorTop = 1;
+        corner.AnchorBottom = 1;
+        corner.OffsetLeft = 8;
+        corner.OffsetBottom = -8;
+        corner.OffsetTop = -8;
+        missionsPanel = new PanelContainer { Visible = false };
+        corner.AddChild(missionsPanel);
         missionList = missionsPanel.Column(3);
+        PanelContainer actions = new();
+        corner.AddChild(actions);
+        actionList = actions.Column(4);
     }
 
     private void BuildSide()
@@ -353,11 +398,7 @@ internal sealed partial class Hud : CanvasLayer
         panel.OffsetLeft = -8;
         panel.OffsetTop = -8;
         HBoxContainer row = panel.Row(4);
-        foreach ((PageKind page, Icon icon, string tip) in new[]
-        {
-            (PageKind.Missions, Icon.Missions, "Missions (M)"), (PageKind.Flock, Icon.Flock, "The faithful (F)"), (PageKind.Sanctum, Icon.Sanctum, "Sanctum (H)"),
-            (PageKind.Town, Icon.Town, "The town (T)"), (PageKind.Spells, Icon.Spells, "Dark arts (G)"), (PageKind.Journal, Icon.Journal, "Journal (J)"),
-        })
+        foreach ((PageKind page, Icon icon, _, string tip, _) in tabbed)
         {
             PageKind target = page;
             tabs[page] = IconButton(row, icon, tip, () => Open(target), 36);
@@ -411,13 +452,14 @@ internal sealed partial class Hud : CanvasLayer
         GameState state = Session.State;
         CultState cult = state.Cult;
         Stat(Icon.Money, $"${cult.Money}", true);
-        Stat(Icon.Followers, $"{Flock.Count}/{Flock.Capacity}", true);
-        Stat(Icon.Supplies, $"{cult.Supplies}", true);
-        Stat(Icon.Pamphlets, $"{cult.Pamphlets}", true);
-        Stat(Icon.Essence, $"{cult.Essence}", cult.Relics.Contains(Relic.BlackCodex));
-        Stat(Icon.Heat, $"{(int)cult.Heat}", cult.Stage >= 6);
+        Stat(Icon.Followers, $"{Flock.Count}/{Flock.Capacity}", Unlocks.Has(Feature.Faithful));
+        Stat(Icon.Supplies, $"{cult.Supplies}", Unlocks.Has(Feature.Supplies));
+        Stat(Icon.Pamphlets, $"{cult.Pamphlets}", Unlocks.Has(Feature.Pamphlets));
+        Stat(Icon.Essence, $"{cult.Essence}", Unlocks.Has(Feature.DarkArts));
+        Stat(Icon.Heat, $"{(int)cult.Heat}", Unlocks.Has(Feature.Heat));
         stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= 75 ? Palette.Bad : cult.Heat >= 50 ? Palette.Gold : Palette.Bone);
-        Stat(Icon.Support, $"{(int)state.Support}%", cult.Stage >= 16);
+        Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
+        speedRow.Visible = Unlocks.Has(Feature.Speed);
         time.Text = $"Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60 / 10 * 10:00}";
         ((AtlasTexture)sky.Texture).Region = new Rect2((int)(state.IsNight ? Icon.Moon : Icon.Sun) * 32, 0, 32, 32);
         foreach ((int speed, Button button) in speeds)
@@ -425,12 +467,18 @@ internal sealed partial class Hud : CanvasLayer
             button.Modulate = Clock.Speed == speed ? Colors.White : new Color(1, 1, 1, 0.5f);
         }
 
-        foreach ((PageKind page, Button button) in tabs)
+        foreach ((PageKind page, _, _, _, Feature feature) in tabbed)
         {
-            button.Modulate = Attention.Page == page ? new Color(1.25f, 1.15f, 0.9f) : Colors.White;
+            Button button = tabs[page];
+            button.Visible = Unlocks.Has(feature);
+            // A tab that has just appeared pulses gold until it is opened.
+            bool fresh = button.Visible && !seenTabs.Contains(page);
+            float pulse = fresh ? 1.2f + (0.6f * Math.Abs(MathF.Sin((float)now * 3f))) : 1.25f;
+            button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Attention.Page == page ? new Color(1.25f, 1.15f, 0.9f) : Colors.White;
         }
 
         StageBox();
+        ActionBox();
         MissionBox();
         SideBox();
         BattleBox();
@@ -448,6 +496,13 @@ internal sealed partial class Hud : CanvasLayer
             {
                 toasts[i].Label.Modulate = new Color(1, 1, 1, (float)Math.Clamp(9 - age, 0, 1));
             }
+        }
+
+        if (cult.DarkLevel > depthSeen)
+        {
+            depthSeen = cult.DarkLevel;
+            DarkDepth depth = Arts.Depths[depthSeen - 1];
+            dialogs.Ask(depth.Name, depth.Boon);
         }
 
         if (!patronAsked && cult.Relics.Contains(Relic.BlackCodex) && cult.Patron == Patron.None)
@@ -506,12 +561,12 @@ internal sealed partial class Hud : CanvasLayer
             missionList.Clear();
             bars.Clear();
             missionList.Heading($"Under way: {state.Missions.Count}");
-            foreach (Mission mission in state.Missions.TakeLast(5))
+            foreach (Mission mission in state.Missions.TakeLast(4))
             {
                 Mission current = mission;
                 VBoxContainer card = missionList.Card();
                 HBoxContainer row = card.Row();
-                string where = mission.Site >= 0 ? Session.Town.Sites[mission.Site].Name : state.People[mission.Target].Name;
+                string where = mission.Target >= 0 ? state.People[mission.Target].Name : Headquarters.NameOf(Session.Town.Sites[mission.Site]);
                 Button name = row.Action($"{Missions.Get(mission.Kind).Name} ({mission.Members.Count})", () =>
                 {
                     if (current.Members.Count > 0)
@@ -536,6 +591,51 @@ internal sealed partial class Hud : CanvasLayer
                 bar.Value = mission.Phase == MissionPhase.Working ? mission.Elapsed / Missions.Get(mission.Kind).Duration * 100 : 0;
             }
         }
+    }
+
+    private void ActionBox()
+    {
+        int stage = Session.State.Cult.Stage;
+        List<MissionKind> errands = [.. new[] { MissionKind.Beg, MissionKind.Dig }.Where(kind => Missions.Get(kind).Stage <= stage)];
+        bool seeking = Unlocks.Has(Feature.Prospects);
+        Person? stranger = seeking ? Stranger() : null;
+        string signature = $"{stage}|{stranger is null}|{string.Join(',', errands.Select(kind => $"{Board.OrderRefusal(kind)}{Board.Volunteer(kind)}"))}";
+        if (signature == actionSignature)
+        {
+            return;
+        }
+
+        actionSignature = signature;
+        actionList.Clear();
+        if (seeking)
+        {
+            actionList.Action("Find someone to talk to", () =>
+            {
+                if (Stranger() is Person found)
+                {
+                    Signals.Play(Cue.Click);
+                    Attention.PickPerson(found.Id);
+                    Attention.Watch(found.Id);
+                }
+            }, stranger is null ? "Nobody new is out and about just now." : null, "Shows the nearest stranger who might listen.");
+        }
+
+        foreach (MissionKind kind in errands)
+        {
+            MissionKind errand = kind;
+            int volunteer = Board.Volunteer(kind);
+            string who = volunteer > 0 ? $" ({Session.State.People[volunteer].Name.Split(' ')[0]})" : string.Empty;
+            Button button = actionList.Action(Missions.Get(kind).Name + who, () => Board.Order(errand), Board.OrderRefusal(kind), Missions.Get(kind).Description);
+            button.ClipText = true;
+        }
+    }
+
+    private Person? Stranger()
+    {
+        Vector2 from = Session.State.Prophet.Position;
+        return Session.State.People
+            .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && Crowds.Visible(person) && Recruiting.Reluctance(person) is null)
+            .MinBy(person => person.Position.DistanceSquaredTo(from));
     }
 
     private void SideBox()
@@ -575,7 +675,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Stage <= Session.State.Cult.Stage && Session.State.Cult.Relics.Contains(Relic.BlackCodex) && spell.Kind != SpellKind.Whisper)];
+        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind != SpellKind.Whisper)];
         int faithful = skirmish.Fighters.Count(fighter => !fighter.Police && !fighter.Down);
         int police = skirmish.Fighters.Count(fighter => fighter.Police && !fighter.Down);
         string signature = $"{faithful}|{police}|{Session.State.Cult.Essence}|{string.Join(',', spells.Select(spell => Sorcery.Refusal(spell.Kind) ?? "ok"))}";
@@ -634,10 +734,7 @@ internal sealed partial class Hud : CanvasLayer
     private void Welcome()
     {
         Journal.Write("You have seen what sleeps beneath the valley.", Tone.Omen);
-        Dialogs queue = dialogs;
-        queue.Ask("The Open Eye", "Pine Valley is a quiet town. People go to work, eat at the diner, drink at the Rusty Nail and lock their doors at night.\n\nThey have no idea what turns over in its sleep beneath their streets. You do. Today you begin.");
         Tell(Progression.Current);
-        HowTo();
     }
 
     private void Tell(Stage stage)
@@ -645,7 +742,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void Advanced(Stage stage)
     {
-        if ((stage.Number - 1) % 5 == 0)
+        if (stage.Act != Stages.Get(stage.Number - 1).Act)
         {
             dialogs.Ask($"Act {stage.Act}: {Stages.Acts[stage.Act - 1]}", stage.Act switch
             {
@@ -656,11 +753,37 @@ internal sealed partial class Hud : CanvasLayer
             });
         }
 
-        string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number).Select(mission => mission.Name)];
-        string[] spells = [.. Sorcery.All.Where(spell => spell.Stage == stage.Number).Select(spell => spell.Name)];
-        string learned = (missions.Length > 0 ? $"\n\nNew missions: {string.Join(", ", missions)}." : string.Empty) + (spells.Length > 0 ? $"\nNew spells: {string.Join(", ", spells)}." : string.Empty);
+        List<string> news = [.. stage.Reveals.Select(News).Where(words => words.Length > 0)];
+        string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number && !mission.Hidden).Select(mission => mission.Name)];
+        if (missions.Length > 0)
+        {
+            news.Add($"You can now: {string.Join(", ", missions)}.");
+        }
+
+        string learned = news.Count > 0 ? "\n\nNew:\n" + string.Join('\n', news) : string.Empty;
         dialogs.Ask($"{stage.Number}. {stage.Title}", $"{stage.Story}\n\n{stage.Advice}{learned}");
     }
+
+    private string News(Feature feature)
+        => feature switch
+        {
+            Feature.Speed => "Time controls, top right (Space, 1, 2, 3).",
+            Feature.Prospects => "Prospects (P): everyone you have met.",
+            Feature.Faithful => "Rites, and a count of your followers.",
+            Feature.Home => "Home (H): where you live and what it costs.",
+            Feature.Followers => "The faithful (F). Your followers can run errands.",
+            Feature.Journal => "Journal (J).",
+            Feature.Missions => "Missions (M).",
+            Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
+            Feature.Pamphlets => "Pamphlets.",
+            Feature.Supplies => "Supplies. Followers eat them.",
+            Feature.Heat => "Police attention.",
+            Feature.Town => "The town (T): businesses you control.",
+            Feature.DarkArts => "Dark Arts (G) and essence.",
+            Feature.Ranks => "Followers can be raised in rank, from their own page.",
+            Feature.Support => "Town support.",
+            _ => string.Empty,
+        };
 
     private void ChoosePatron()
         => dialogs.Ask("The Codex Asks a Name", "The pages stop turning at three names. To which do you swear the faithful?",
@@ -674,7 +797,26 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("Return to the main menu", Leave));
 
     private void HowTo()
-        => dialogs.Ask("How to Play", "Look: WASD or arrows to pan, mouse wheel to zoom, middle-drag to move.\nClick a person or building to learn about them and act on them. Right-click to walk the prophet there.\n\nM missions, F the faithful, H sanctum, T town, G dark arts, J journal, C find yourself.\nSpace pauses; 1, 2 and 3 set the speed.\n\nPeople keep their own hours. The objectives at the top left lead you on.");
+    {
+        List<string> lines =
+        [
+            "Look: WASD or arrows to pan, mouse wheel to zoom, middle-drag to move.",
+            "Click a person or building to learn about them and act on them. Right-click to walk. C finds yourself.",
+        ];
+        if (Unlocks.Has(Feature.Speed))
+        {
+            lines.Add("Space pauses; 1, 2 and 3 set the speed.");
+        }
+
+        string shortcuts = string.Join(", ", tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Tip));
+        if (shortcuts.Length > 0)
+        {
+            lines.Add($"Panels: {shortcuts}.");
+        }
+
+        lines.Add("People keep their own hours. The objectives at the top left lead you on.");
+        dialogs.Ask("How to Play", string.Join("\n\n", lines));
+    }
 
     private void Pause()
         => dialogs.Ask("Paused", "The town holds its breath.",

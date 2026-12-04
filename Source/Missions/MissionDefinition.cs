@@ -56,9 +56,6 @@ internal sealed record MissionDefinition
     /// <summary>Gets when it may start.</summary>
     public Timing Timing { get; init; }
 
-    /// <summary>Gets whether the prophet must lead it.</summary>
-    public bool NeedsProphet { get; init; }
-
     /// <summary>Gets whether it cannot fail.</summary>
     public bool Certain { get; init; }
 
@@ -67,4 +64,28 @@ internal sealed record MissionDefinition
 
     /// <summary>Gets whether it breaks the law.</summary>
     public bool Crime => Heat > 0;
+
+    /// <summary>Gets what it is for.</summary>
+    public required MissionGroup Group { get; init; }
+
+    /// <summary>Gets who must take part.</summary>
+    public Leader Leader { get; init; }
+
+    /// <summary>Gets whether it can be done where the cult lives.</summary>
+    public bool AtHome { get; init; }
+
+    /// <summary>Gets whether the chosen person comes home with the cult for it.</summary>
+    public bool Visits { get; init; }
+
+    /// <summary>Gets whether it is ordered with one click, sending whoever is best placed.</summary>
+    public bool Direct { get; init; }
+
+    /// <summary>Gets whether it is ordered from somewhere other than the list of missions.</summary>
+    public bool Hidden { get; init; }
+
+    /// <summary>Gets how strongly it works on a person, where it does.</summary>
+    public int Strength { get; init; }
+
+    /// <summary>Gets whether it is aimed at a person.</summary>
+    public bool ForPerson => AtPerson || Visits;
 }

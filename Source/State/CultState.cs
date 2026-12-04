@@ -6,13 +6,13 @@ namespace Markwardt.CultManager;
 internal sealed class CultState
 {
     /// <summary>Gets or sets the money in hand.</summary>
-    public int Money { get; set; } = 40;
+    public int Money { get; set; }
 
     /// <summary>Gets or sets the stock of supplies.</summary>
     public int Supplies { get; set; }
 
     /// <summary>Gets or sets the stack of pamphlets.</summary>
-    public int Pamphlets { get; set; } = 30;
+    public int Pamphlets { get; set; }
 
     /// <summary>Gets or sets the dark essence gathered.</summary>
     public int Essence { get; set; }
@@ -21,7 +21,7 @@ internal sealed class CultState
     public double Heat { get; set; }
 
     /// <summary>Gets or sets the sanctum level, 1 to 4.</summary>
-    public int SanctumLevel { get; set; } = 1;
+    public int SanctumLevel { get; set; }
 
     /// <summary>Gets or sets the rooms fitted.</summary>
     public HashSet<Upgrade> Upgrades { get; set; } = [];
@@ -40,12 +40,6 @@ internal sealed class CultState
 
     /// <summary>Gets or sets the businesses paying protection.</summary>
     public HashSet<int> Protected { get; set; } = [];
-
-    /// <summary>Gets or sets the businesses owned.</summary>
-    public HashSet<int> Owned { get; set; } = [];
-
-    /// <summary>Gets or sets how many of the town's two voices, radio and newspaper, are owned.</summary>
-    public int Voices { get; set; }
 
     /// <summary>Gets or sets the officials under the cult's thumb.</summary>
     public HashSet<int> Blackmailed { get; set; } = [];
@@ -67,6 +61,26 @@ internal sealed class CultState
 
     /// <summary>Gets or sets the game minute each spell is ready again, by spell name.</summary>
     public Dictionary<string, double> SpellReady { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets how deep into the dark magic the cult has gone, 0 to 4.
+    /// </summary>
+    public int DarkLevel { get; set; }
+
+    /// <summary>
+    /// Gets or sets how much of the prophet's skill from better homes has been added.
+    /// </summary>
+    public int GrownHome { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many depths of dark magic have been added to the prophet's skills.
+    /// </summary>
+    public int GrownDepth { get; set; }
+
+    /// <summary>
+    /// Gets or sets when each business or organization power can next be used, by name.
+    /// </summary>
+    public Dictionary<string, double> PowerReady { get; set; } = [];
 
     /// <summary>
     /// Gets how often a deed was done.

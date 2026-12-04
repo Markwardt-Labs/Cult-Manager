@@ -43,10 +43,11 @@ internal sealed partial class GameServices : ServiceManager
             Shelve<Texture2D>(TextureKeys.Site(site.Kind), $"res://Assets/Buildings/{site.Kind}.png");
         }
 
-        string[] sanctums = ["HqShack", "HqHouse", "HqCompound", "HqTemple"];
-        for (int level = 1; level <= sanctums.Length; level++)
+        // The empty lot stands until the shack, the third rung of the prophet's homes.
+        string[] sanctums = ["HqLot", "HqShack", "HqHouse", "HqCompound", "HqTemple"];
+        for (int i = 0; i < sanctums.Length; i++)
         {
-            Shelve<Texture2D>(TextureKeys.Sanctum(level), $"res://Assets/Buildings/{sanctums[level - 1]}.png");
+            Shelve<Texture2D>(TextureKeys.Sanctum(i + 2), $"res://Assets/Buildings/{sanctums[i]}.png");
         }
 
         foreach (PropKind prop in Enum.GetValues<PropKind>())

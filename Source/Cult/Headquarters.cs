@@ -11,6 +11,25 @@ internal interface IHeadquarters
     event Action? Rebuilt;
 
     /// <summary>
+    /// Gets the place the cult calls home now.
+    /// </summary>
+    Site Base { get; }
+
+    /// <summary>
+    /// Names a place as the cult knows it.
+    /// </summary>
+    /// <param name="site">The place.</param>
+    /// <returns>Its name.</returns>
+    string NameOf(Site site);
+
+    /// <summary>
+    /// Gets what something costs the cult, after any discount.
+    /// </summary>
+    /// <param name="money">The list price.</param>
+    /// <returns>The price.</returns>
+    int Price(int money);
+
+    /// <summary>
     /// Tells why the sanctum cannot move up a level.
     /// </summary>
     /// <returns>The reason, or null if it can.</returns>
@@ -38,18 +57,34 @@ internal interface IHeadquarters
 }
 
 /// <inheritdoc />
-internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals) : IHeadquarters
+internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, IDarkArts arts, ITownLife life, IJournal journal, ISignals signals) : IHeadquarters
 {
     /// <inheritdoc />
     public event Action? Rebuilt;
 
     /// <inheritdoc />
+    public Site Base => session.Town.Base(session.State.Cult.SanctumLevel);
+
+    /// <inheritdoc />
+    public string NameOf(Site site)
+        => site.Kind switch
+        {
+            SiteKind.Headquarters when session.State.Cult.SanctumLevel < 3 => "Vacant Lot",
+            SiteKind.Headquarters => "Your Sanctum",
+            _ => site.Name,
+        };
+
+    /// <inheritdoc />
+    public int Price(int money)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Hardware) ? (int)(money * 0.8) : money;
+
+    /// <inheritdoc />
     public string? ExpandRefusal()
     {
         CultState cult = session.State.Cult;
-        if (cult.SanctumLevel >= sanctums.Levels.Count)
+        if (cult.SanctumLevel >= sanctums.Levels.Count - 1)
         {
-            return "Your sanctum can grow no further.";
+            return "There is nowhere grander to go.";
         }
 
         SanctumLevel next = sanctums.Get(cult.SanctumLevel + 1);
@@ -58,7 +93,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             return "The time has not yet come.";
         }
 
-        return Short(next.Money, next.Supplies);
+        return Short(Price(next.Money), next.Supplies);
     }
 
     /// <inheritdoc />
@@ -71,10 +106,18 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
 
         CultState cult = session.State.Cult;
         SanctumLevel next = sanctums.Get(cult.SanctumLevel + 1);
-        cult.Money -= next.Money;
+        cult.Money -= Price(next.Money);
         cult.Supplies -= next.Supplies;
         cult.SanctumLevel = next.Level;
-        journal.Write($"The faithful move into {next.Name}.", Tone.Omen);
+        Person prophet = session.State.Prophet;
+        prophet.Home = Base.Id;
+        if (prophet.Mission == 0)
+        {
+            life.Send(prophet, Base.Id, Activity.Waiting);
+        }
+
+        arts.Dress();
+        journal.Write($"You move into {next.Phrase}.", Tone.Omen);
         signals.Play(Cue.Stage);
         Rebuilt?.Invoke();
         return true;
@@ -100,7 +143,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             return $"Needs {sanctums.Get(definition.Level).Name}.";
         }
 
-        return Short(definition.Money, definition.Supplies);
+        return Short(Price(definition.Money), definition.Supplies);
     }
 
     /// <inheritdoc />
@@ -112,7 +155,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         }
 
         UpgradeDefinition definition = sanctums.Upgrades.First(candidate => candidate.Upgrade == upgrade);
-        session.State.Cult.Money -= definition.Money;
+        session.State.Cult.Money -= Price(definition.Money);
         session.State.Cult.Supplies -= definition.Supplies;
         session.State.Cult.Upgrades.Add(upgrade);
         journal.Write($"The {definition.Name} is ready.", Tone.Good);

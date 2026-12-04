@@ -61,10 +61,10 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     {
         town = planner.Plan(seed);
         state = new GameState { Seed = seed, People = population.Populate(town, seed) };
-        Site sanctum = town.First(SiteKind.Headquarters);
-        state.Prophet.Position = sanctum.Entrance.Center;
-        state.Prophet.At = sanctum.Id;
-        state.Prophet.Goal = sanctum.Id;
+        Site park = town.Base(0);
+        state.Prophet.Position = park.Entrance.Center;
+        state.Prophet.At = park.Id;
+        state.Prophet.Goal = park.Id;
         state.Prophet.Activity = Activity.Waiting;
         Started?.Invoke();
     }

@@ -35,7 +35,7 @@ internal sealed class Crowds(IGameSession session) : ICrowds
     /// <inheritdoc />
     public bool Visible(Person person)
     {
-        if (person.JailedUntil > session.State.Minutes)
+        if (person.Gone || person.JailedUntil > session.State.Minutes)
         {
             return false;
         }
@@ -46,7 +46,7 @@ internal sealed class Crowds(IGameSession session) : ICrowds
 
     /// <inheritdoc />
     public IEnumerable<Person> Inside(int site)
-        => session.State.People.Where(person => person.At == site && !person.IsMoving && person.JailedUntil <= session.State.Minutes);
+        => session.State.People.Where(person => !person.Gone && person.At == site && !person.IsMoving && person.JailedUntil <= session.State.Minutes);
 
     /// <inheritdoc />
     public IEnumerable<Person> Near(int site)
@@ -54,6 +54,6 @@ internal sealed class Crowds(IGameSession session) : ICrowds
         Site place = session.Town.Sites[site];
         float reach = earshot + (place.Type.Outdoor ? Math.Max(place.Type.Width, place.Type.Depth) / 2f : 0f);
         Vector2 middle = place.Type.Outdoor ? place.Center : place.Entrance.Center;
-        return session.State.People.Where(person => (person.At == site && person.JailedUntil <= session.State.Minutes) || (Visible(person) && person.Position.DistanceTo(middle) <= reach));
+        return session.State.People.Where(person => (!person.Gone && person.At == site && person.JailedUntil <= session.State.Minutes) || (Visible(person) && person.Position.DistanceTo(middle) <= reach));
     }
 }

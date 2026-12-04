@@ -185,8 +185,15 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
     private Fighter Faithful(Person person, Vector2 position)
     {
         CultState cult = session.State.Cult;
-        double health = person.IsProphet ? 100 + (cult.Stage * 4) : 35 + (person.Level(Skill.Muscle) * 10);
-        double power = person.IsProphet ? 8 + (cult.Stage * 0.4) : 3 + (person.Level(Skill.Muscle) * 1.4);
+        double rank = 1 + ((int)person.Rank * 0.35);
+        double health = person.IsProphet ? 100 + (cult.DarkLevel * 25) : (35 + (person.Level(Skill.Muscle) * 10)) * rank;
+        double power = person.IsProphet ? 8 + (cult.DarkLevel * 2.5) : (3 + (person.Level(Skill.Muscle) * 1.4)) * rank;
+        // Guns from the evidence room: a few from a friendly officer, plenty from the chief.
+        if (session.State.Followers.Any(follower => follower.Role == Role.Officer))
+        {
+            power *= session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.PoliceStation) ? 1.5 : 1.25;
+        }
+
         if (cult.Upgrades.Contains(Upgrade.TrainingYard))
         {
             health *= 1.15;
@@ -200,7 +207,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 
         power *= cult.Patron == Patron.HollowKing ? 1.2 : 1;
         health *= cult.Patron == Patron.DrownedMother ? 1.2 : 1;
-        int look = person.IsProphet ? person.Look : 19;
+        int look = person.IsProphet ? person.Look : cult.Relics.Contains(Relic.BlackCodex) ? 19 : person.Look;
         return new Fighter { Person = person.Id, Look = look, Health = health, MaxHealth = health, Power = power, Position = position, Facing = Facing.NorthEast };
     }
 

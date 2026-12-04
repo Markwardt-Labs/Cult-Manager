@@ -1,24 +1,58 @@
 # Concept
 
-The player manages a secret cult that worships dark gods in a modern small town. The town runs on its own: everyone has a home, a role and a daily routine. The player recruits followers and gathers money and resources by sending teams on missions, and grows from a crank handing out pamphlets into the power that runs the town.
+The player manages a secret cult that worships dark gods in a modern small town. The town runs on its own: everyone has a home, a role and a daily routine, and everyone is an adult. The prophet starts with nothing on a park bench and grows into the power that runs the town.
+
+## Core loop
+
+1. **Find.** Talk to people to learn how vulnerable they are.
+2. **Earn.** Beg and search the trash; later, work, collect and steal.
+3. **Befriend.** Chat and give gifts until they trust the prophet.
+4. **Brainwash.** Hold rites until they join.
+5. **Grow.** Followers pay tithes, run errands and make bigger ways of doing all of the above possible. A better home holds more of them.
+
+## Learning curve
+
+A new game shows only money, one objective and one button. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used.
 
 ## Acts and stages
 
-Twenty stages, five to an act. A stage ends when all its objectives are met; reaching a stage unlocks missions, upgrades and spells.
+Twenty-six stages in four acts. A stage ends when all its objectives are met.
 
 | Act | Stages | What the cult does |
 | --- | --- | --- |
-| The Street Prophet | 1-5 | Pamphlets, sermons, meetings, odd jobs; a first real meeting house. |
-| The Syndicate | 6-10 | Theft, burglary, protection money, owned businesses, smuggling, the bank. |
-| The Dark Awakening | 11-15 | The Black Codex, a patron god, rites and spells, fights with the police, storming the precinct. |
-| Dominion | 16-20 | Blackmail, radio and newspaper, propaganda, billboards, the election, the Final Rite. |
+| The Street Prophet | 1-10 | Begging, talking, gifts, the first rite; motel room, apartment, shack; pamphlets, meetings, vigils. |
+| The Syndicate | 11-16 | Theft, burglary, protection, converting business owners, smuggling, the bank, a police officer. |
+| The Dark Awakening | 17-21 | The Black Codex, sacrifices, spells, Acolytes, fights with the police, the precinct. |
+| Dominion | 22-26 | Officials, radio and newspaper, propaganda, billboards, the election, the Final Rite. |
+
+## Homes
+
+| Home | Followers |
+| --- | --- |
+| Park bench | 1 |
+| Motel room | 3 |
+| Apartment | 6 |
+| Rented shack | 12 |
+| Meeting House | 20 |
+| Compound | 32 |
+| Black Temple | 56 |
+
+Homes cost money (the later ones supplies too) and rent. Rooms and a controlled motel add space.
+
+## The town's people
+
+The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers want a prophet with a roof; business owners, police, officials and above all the mayor and the police chief need a far grander home and far more effort. Winning whoever heads a business or office hands it to the cult: daily income and an ability of its own, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
+
+## Dark magic
+
+The Codex's four depths are each bought by sacrificing followers, who are gone for good; deeper levels demand more of them, and higher ranked ones. Each depth strengthens the prophet and teaches spells or boons. Followers can be raised to Acolyte and High Priest, which makes them far more capable.
 
 ## Resources
 
-- **Money** pays for missions, property, the sanctum and upkeep.
-- **Followers** staff missions. The sanctum caps their number; each has loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
+- **Money** pays for gifts, missions, homes and upkeep.
+- **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
-- **Essence** pays for spells and rites.
+- **Essence** pays for spells and promotions.
 - **Heat** is police attention: it brings arrests, then raids, and cools daily.
 - **Support** is how far the whole town leans toward the cult.
 

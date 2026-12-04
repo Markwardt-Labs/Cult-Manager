@@ -27,7 +27,7 @@ internal interface ISorcery
 }
 
 /// <inheritdoc />
-internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals) : ISorcery
+internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IRecruiting recruiting) : ISorcery
 {
     private readonly float whisperReach = 10f;
     private readonly float aimReach = 3f;
@@ -35,12 +35,12 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     /// <inheritdoc />
     public IReadOnlyList<SpellDefinition> All { get; } =
     [
-        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose hears the voices and is drawn toward you.", Stage = 12, Cost = 12, Cooldown = 120, Aimed = true },
-        new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Stage = 12, Cost = 15, Cooldown = 360 },
-        new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Stage = 13, Cost = 8, Cooldown = 8, Aimed = true },
-        new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Stage = 13, Cost = 10, Cooldown = 16 },
-        new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Stage = 14, Cost = 15, Cooldown = 30, CombatOnly = true },
-        new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Stage = 15, Cost = 25, Cooldown = 40, CombatOnly = true },
+        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose is laid bare to you and drawn toward you.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true },
+        new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
+        new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 8, Aimed = true },
+        new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 16 },
+        new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Level = 3, Cost = 15, Cooldown = 30, CombatOnly = true },
+        new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Level = 4, Cost = 25, Cooldown = 40, CombatOnly = true },
     ];
 
     /// <inheritdoc />
@@ -48,9 +48,9 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     {
         SpellDefinition spell = All.First(candidate => candidate.Kind == kind);
         GameState state = session.State;
-        if (state.Cult.Stage < spell.Stage || !state.Cult.Relics.Contains(Relic.BlackCodex))
+        if (state.Cult.DarkLevel < spell.Level)
         {
-            return "Not yet learned.";
+            return $"Needs depth {spell.Level} of dark magic.";
         }
 
         if (state.Cult.Essence < spell.Cost)
@@ -61,6 +61,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         if (state.Cult.SpellReady.GetValueOrDefault(kind.ToString()) > state.Minutes)
         {
             return "Still gathering.";
+        }
+
+        if (kind == SpellKind.Mend && battlefield.Current is null && !Hurt().Any())
+        {
+            return "Nobody is laid up.";
         }
 
         return spell.CombatOnly && battlefield.Current is null ? "Only in a fight." : null;
@@ -102,12 +107,14 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         signals.Show(EffectKind.Whisper, aim);
         List<Person> heard =
         [
-            .. session.State.People.Where(person => !person.IsFollower && !person.IsProphet
+            .. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone
                 && (crowds.Visible(person) ? person.Position : session.Town.Sites[Math.Max(0, person.At)].Entrance.Center).DistanceTo(aim) <= whisperReach),
         ];
         foreach (Person person in heard)
         {
-            flock.Sway(person, 20);
+            recruiting.Reveal(person);
+            recruiting.Warm(person, 20);
+            person.Opinion = Math.Min(100, person.Opinion + (20 * Math.Max(0.35, person.Susceptibility)));
             signals.Show(person, Bubble.Eye);
         }
 
@@ -138,7 +145,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         }
 
         Person? victim = session.State.People
-            .Where(person => !person.IsFollower && !person.IsProphet && crowds.Visible(person) && person.HurtUntil <= session.State.Minutes && person.Position.DistanceTo(aim) <= aimReach)
+            .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && crowds.Visible(person) && person.HurtUntil <= session.State.Minutes && person.Position.DistanceTo(aim) <= aimReach)
             .MinBy(person => person.Position.DistanceSquaredTo(aim));
         if (victim is null)
         {
@@ -165,7 +172,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             return true;
         }
 
-        List<Person> hurt = [.. session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes)];
+        List<Person> hurt = [.. Hurt()];
         foreach (Person person in hurt)
         {
             person.HurtUntil = 0;
@@ -179,6 +186,9 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
         return hurt.Count > 0;
     }
+
+    private IEnumerable<Person> Hurt()
+        => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes);
 
     private bool Dread()
     {

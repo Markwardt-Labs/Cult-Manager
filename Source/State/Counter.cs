@@ -34,4 +34,16 @@ internal enum Counter
 
     /// <summary>Final rites performed.</summary>
     FinalRites,
+
+    /// <summary>Spells of begging.</summary>
+    Begs,
+
+    /// <summary>People talked to for the first time.</summary>
+    Talks,
+
+    /// <summary>Gifts given.</summary>
+    Gifts,
+
+    /// <summary>Group vigils held.</summary>
+    Vigils,
 }

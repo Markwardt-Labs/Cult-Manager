@@ -12,8 +12,9 @@ internal interface IRoutine
     /// <param name="person">Who.</param>
     /// <param name="town">The town.</param>
     /// <param name="minutes">The game time in minutes since the start.</param>
+    /// <param name="gathering">Where the cult gathers of an evening.</param>
     /// <returns>The place and activity.</returns>
-    ScheduleStep Next(Person person, TownMap town, double minutes);
+    ScheduleStep Next(Person person, TownMap town, double minutes, int gathering);
 }
 
 /// <inheritdoc />
@@ -24,7 +25,7 @@ internal sealed class Routine : IRoutine
     private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner];
 
     /// <inheritdoc />
-    public ScheduleStep Next(Person person, TownMap town, double minutes)
+    public ScheduleStep Next(Person person, TownMap town, double minutes, int gathering)
     {
         // Everyone keeps slightly different hours, so the town does not move all at once.
         int jitter = (int)(Hash(person.Id, 0, 7) % 61) - 30;
@@ -35,7 +36,7 @@ internal sealed class Routine : IRoutine
         ScheduleStep home = new(person.Home, hour is >= 22 or < 6 ? Activity.Sleeping : Activity.AtHome);
         if (person.IsFollower && hour is >= 19 and < 21.5 && Hash(person.Id, day, 3) % 3 == 0)
         {
-            return new ScheduleStep(town.First(SiteKind.Headquarters).Id, Activity.Gathering);
+            return new ScheduleStep(gathering, Activity.Gathering);
         }
 
         return person.Role switch

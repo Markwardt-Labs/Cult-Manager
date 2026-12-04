@@ -57,9 +57,9 @@ internal sealed class Progression(IGameSession session, IStageCatalog stages, IJ
 
         state.Cult.Stage++;
         Stage stage = Current;
-        // The prophet dresses the part as his power grows.
-        state.Prophet.Look = stage.Number >= 11 ? 18 : stage.Number >= 4 ? 17 : 16;
-        state.Prophet.Skills = [4 + (stage.Number / 5), 2 + (stage.Number / 6), 2 + (stage.Number / 6), 1 + (stage.Number / 3)];
+        // Something to begin with, as each new resource comes into view.
+        state.Cult.Pamphlets += stage.Reveals.Contains(Feature.Pamphlets) ? 20 : 0;
+        state.Cult.Supplies += stage.Reveals.Contains(Feature.Supplies) ? 4 : 0;
         journal.Write($"A new stage: {stage.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);
         Advanced?.Invoke(stage);

@@ -1,36 +1,51 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Every kind of mission.
+/// Every order the cult can give.
 /// </summary>
 internal enum MissionKind
 {
+    /// <summary>Beg for change.</summary>
+    Beg,
+
+    /// <summary>Meet somebody and learn what they need.</summary>
+    Talk,
+
+    /// <summary>Small talk with somebody already known.</summary>
+    Chat,
+
+    /// <summary>Search the trash.</summary>
+    Dig,
+
+    /// <summary>Buy somebody a coffee.</summary>
+    GiftCoffee,
+
+    /// <summary>Buy somebody a hot meal.</summary>
+    GiftMeal,
+
+    /// <summary>A rite for one person.</summary>
+    Ritual,
+
     /// <summary>Hand out pamphlets.</summary>
     Pamphlets,
-
-    /// <summary>Beg for change.</summary>
-    Panhandle,
 
     /// <summary>Print more pamphlets.</summary>
     Print,
 
-    /// <summary>Search dumpsters.</summary>
-    DumpsterDive,
+    /// <summary>Honest work for pay.</summary>
+    OddJobs,
 
-    /// <summary>Talk with one person.</summary>
-    HaveAWord,
-
-    /// <summary>Preach in the open.</summary>
-    Sermon,
-
-    /// <summary>Knock on doors.</summary>
+    /// <summary>Go door to door.</summary>
     DoorKnocking,
 
-    /// <summary>Hold a meeting at the sanctum.</summary>
+    /// <summary>An evening meeting for the curious.</summary>
     Meeting,
 
-    /// <summary>Honest work.</summary>
-    OddJobs,
+    /// <summary>A thoughtful present.</summary>
+    GiftPresent,
+
+    /// <summary>Preach in public.</summary>
+    Sermon,
 
     /// <summary>Pass the collection plate.</summary>
     Collection,
@@ -38,29 +53,32 @@ internal enum MissionKind
     /// <summary>Sell cakes.</summary>
     BakeSale,
 
-    /// <summary>Scavenge materials.</summary>
-    Scavenge,
+    /// <summary>A rite for several at once.</summary>
+    Vigil,
 
-    /// <summary>Recruit among drinkers.</summary>
+    /// <summary>Listen to the lonely at a bar.</summary>
     NightRecruiting,
 
-    /// <summary>Shoplift.</summary>
+    /// <summary>Gather building materials.</summary>
+    Scavenge,
+
+    /// <summary>Steal from a shop.</summary>
     Shoplift,
 
     /// <summary>Pick pockets.</summary>
     Pickpocket,
 
+    /// <summary>Buy followers out of jail.</summary>
+    Bail,
+
     /// <summary>Break into a home.</summary>
     Burglary,
 
-    /// <summary>Post bail.</summary>
-    Bail,
+    /// <summary>A lavish gift.</summary>
+    GiftLavish,
 
-    /// <summary>Extort a business.</summary>
+    /// <summary>Sell protection to a business.</summary>
     Racket,
-
-    /// <summary>Take a business over.</summary>
-    TakeOver,
 
     /// <summary>Move contraband.</summary>
     Smuggling,
@@ -71,42 +89,39 @@ internal enum MissionKind
     /// <summary>Steal the Black Codex.</summary>
     StealCodex,
 
-    /// <summary>Perform a midnight rite.</summary>
+    /// <summary>Give followers to the dark.</summary>
+    Offering,
+
+    /// <summary>A rite that draws essence.</summary>
     MidnightRite,
 
-    /// <summary>Gather reagents among the graves.</summary>
+    /// <summary>Collect essence from graves.</summary>
     Reagents,
 
-    /// <summary>Lay a curse.</summary>
+    /// <summary>Curse those who oppose the cult.</summary>
     Curse,
 
     /// <summary>Ambush a police patrol.</summary>
     Ambush,
 
-    /// <summary>Break followers out of jail.</summary>
+    /// <summary>Free the jailed.</summary>
     Jailbreak,
 
-    /// <summary>Storm the police station.</summary>
+    /// <summary>Attack the police station.</summary>
     StormPrecinct,
 
     /// <summary>Blackmail an official.</summary>
     Blackmail,
 
-    /// <summary>Seize the radio station.</summary>
-    SeizeRadio,
-
-    /// <summary>Buy the newspaper.</summary>
-    BuyNewspaper,
-
-    /// <summary>Put the message on a billboard.</summary>
+    /// <summary>Put the cult's message on a billboard.</summary>
     RaiseBillboard,
 
-    /// <summary>Win the election.</summary>
+    /// <summary>Win the mayor's chair.</summary>
     Election,
 
-    /// <summary>Hold a rally.</summary>
+    /// <summary>A great public rally.</summary>
     Rally,
 
-    /// <summary>Perform the final rite.</summary>
+    /// <summary>Take the town.</summary>
     FinalRite,
 }

@@ -67,7 +67,7 @@ internal sealed class PoliceWork : IPoliceWork
     {
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (hour != 21 || cult.Heat < 75 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
+        if (hour != 21 || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
         {
             return;
         }
@@ -77,8 +77,8 @@ internal sealed class PoliceWork : IPoliceWork
         List<int> defenders = [.. state.People.Where(person => flock.Free(person)).OrderByDescending(person => person.Level(Skill.Muscle)).Take(12).Select(person => person.Id)];
         if (cult.Relics.Contains(Relic.BlackCodex) && defenders.Count > 0)
         {
-            journal.Write("The police are raiding your sanctum!", Tone.Bad);
-            int sanctum = session.Town.First(SiteKind.Headquarters).Id;
+            journal.Write("The police are raiding your home!", Tone.Bad);
+            int sanctum = session.Town.Base(cult.SanctumLevel).Id;
             foreach (int id in defenders)
             {
                 // Everyone able runs to the door.
@@ -86,7 +86,7 @@ internal sealed class PoliceWork : IPoliceWork
                 state.People[id].Path.Clear();
             }
 
-            battlefield.Start(0, sanctum, defenders, 6, cult.Stage >= 15 ? 2 : 0);
+            battlefield.Start(0, sanctum, defenders, 6, cult.Stage >= 22 ? 2 : 0);
             return;
         }
 
@@ -116,7 +116,7 @@ internal sealed class PoliceWork : IPoliceWork
         int taken = (int)(cult.Money * 0.25);
         cult.Money -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
-        journal.Write($"The police search your sanctum and seize ${taken}.", Tone.Bad);
+        journal.Write($"The police search your home and seize ${taken}.", Tone.Bad);
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
         {
             flock.Jail(person, 2);

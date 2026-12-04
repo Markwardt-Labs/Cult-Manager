@@ -1,22 +1,22 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The twenty stages of the cult's rise, in four acts.
+/// The campaign, stage by stage.
 /// </summary>
 internal interface IStageCatalog
 {
     /// <summary>
-    /// Gets the stages in order.
+    /// Gets every stage in order.
     /// </summary>
     IReadOnlyList<Stage> All { get; }
 
     /// <summary>
-    /// Gets the names of the acts in order.
+    /// Gets the names of the acts.
     /// </summary>
     IReadOnlyList<string> Acts { get; }
 
     /// <summary>
-    /// Gets one stage.
+    /// Gets a stage.
     /// </summary>
     /// <param name="number">Its number, from 1.</param>
     /// <returns>The stage.</returns>
@@ -33,86 +33,112 @@ internal sealed class StageCatalog : IStageCatalog
     {
         All =
         [
-            Make(1, "The Man on the Corner",
-                "Nobody believes you. You have seen what sleeps beneath the valley, and all you have to show for it is a stack of pamphlets and a rented shack.",
-                "Open Missions and hand out pamphlets where people gather. The town keeps its own hours, so go where the crowd is. Right-click the ground to walk.",
-                Did("Hand out pamphlets", Counter.PamphletRuns, 2)),
-            Make(2, "A Listening Ear",
-                "A man alone is a lunatic. Two men are a congregation.",
-                "Click somebody in town and Have a Word with them. Drifters and retirees listen most readily. You can now preach sermons and knock on doors.",
-                Followers(1)),
-            Make(3, "Basement Meetings",
-                "Folding chairs, burnt coffee and the first questions you cannot answer in daylight.",
-                "Hold an evening meeting: the curious come to your door if they are free. Followers hand over part of their wages each night.",
-                Followers(3), Did("Hold a meeting", Counter.Meetings, 1)),
-            Make(4, "The Collection Plate",
-                "Revelation does not pay rent.",
-                "Pass the collection plate, hold bake sales and fit out your sanctum.",
-                Followers(5), new Objective("Have $250 in hand", 250, state => state.Cult.Money)),
-            Make(5, "A Name and a Symbol",
-                "They have started calling themselves the Open Eye. They need somewhere worthy of the name.",
-                "Gather supplies and money, then expand your sanctum in the Sanctum panel.",
-                new Objective("Move into the Meeting House", 2, state => state.Cult.SanctumLevel)),
-            Make(6, "Petty Offerings",
+            Make(1, 1, "Rock Bottom",
+                "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, and you own the clothes you stand in.",
+                "Press \"Beg for Change\" at the bottom left. Click anybody or anything in town to learn about it.",
+                [], Did("Beg for change", Counter.Begs, 2), new Objective("Have $8", 8, state => state.Cult.Money)),
+            Make(2, 1, "Faces in the Crowd",
+                "You cannot do this alone. Somewhere in this town is somebody lonely enough to listen.",
+                "Click a person, then Talk. Talking shows how open they are. Look for the ones who are searching or open-minded. A man with no roof is only taken seriously by drifters and retirees.",
+                [Feature.Speed, Feature.Prospects], new Objective("Find someone vulnerable", 1, state => state.People.Count(person => person.IsFollower || (person.Known && person.Susceptibility >= 1)))),
+            Make(3, 1, "Small Kindnesses",
+                "A coffee. A hot meal. Nobody has done as much for them in months.",
+                "Earn money by begging and searching the trash, then give your prospect gifts. Chatting helps, but only takes you so far.",
+                [], Did("Give a gift", Counter.Gifts, 1), new Objective("Win somebody's trust (%)", 70, state => (int)state.People.Skip(1).Select(person => person.Confidence).DefaultIfEmpty(0).Max())),
+            Make(4, 1, "The First Rite",
+                "Candles under the bandstand. Words you do not remember learning. They listen without blinking.",
+                "Hold a rite with somebody who trusts you. It takes more than one, with a rest between.",
+                [Feature.Faithful], Followers(1)),
+            Make(5, 1, "A Roof Overhead",
+                "A prophet who smells of the park bench keeps few friends.",
+                "Save up and rent a room at the motel from the Home panel. Followers can now be sent to beg, search and talk for you.",
+                [Feature.Home, Feature.Followers], new Objective("Rent a motel room", 1, state => state.Cult.SanctumLevel)),
+            Make(6, 1, "Many Hands",
+                "They bring what they earn and lay it at your feet.",
+                "Followers hand over part of their wages each night. Keep them busy and win more: a motel room holds three.",
+                [Feature.Journal], Followers(3)),
+            Make(7, 1, "Spreading the Word",
+                "One conversation at a time will take for ever. Paper is patient.",
+                "Open Missions. Pamphlets and door knocking find many open minds at once; odd jobs pay far better than begging.",
+                [Feature.Missions, Feature.Skills, Feature.Pamphlets],
+                Did("Hand out pamphlets", Counter.PamphletRuns, 1), new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower))),
+            Make(8, 1, "A Place of Our Own",
+                "A door that locks, a kettle and a sofa for the curious.",
+                "Move into an apartment, then hold an evening meeting: everyone you know who is warming to you comes at once.",
+                [Feature.Supplies], new Objective("Rent an apartment", 2, state => state.Cult.SanctumLevel), Did("Hold a meeting", Counter.Meetings, 1)),
+            Make(9, 1, "Raising Voices",
+                "You climb on a crate in the square, and this time they do not laugh.",
+                "Preach in the square or the park, and pass the collection plate.",
+                [], Followers(6)),
+            Make(10, 1, "The Shack",
+                "A rotting house on a weed-choked lot at the south edge of town. To them it is holy ground.",
+                "Gather supplies and move into the shack. There you can hold a vigil, a rite for several at once.",
+                [], new Objective("Move into the shack", 3, state => state.Cult.SanctumLevel), Did("Hold a vigil", Counter.Vigils, 1)),
+            Make(11, 2, "Sticky Fingers",
                 "The first sin is small, and it binds them closer than any sermon.",
-                "Shoplift and pick pockets. Crime draws heat: if it climbs, lie low, or post bail for those they take.",
-                Did("Commit petty crimes", Counter.PettyCrimes, 3)),
-            Make(7, "Night Work",
+                "Shoplift and pick pockets. Crime draws police attention: let it cool, and post bail for those they take.",
+                [Feature.Heat], Did("Commit petty crimes", Counter.PettyCrimes, 3)),
+            Make(12, 2, "Night Work",
                 "The town sleeps behind cheap locks.",
-                "Burgle houses after dark when nobody is home.",
-                Did("Burgle houses", Counter.Burglaries, 2), Followers(10)),
-            Make(8, "Protection",
-                "Shopkeepers will pay to be left alone. Let them.",
-                "Offer protection to businesses. Each pays you every night.",
-                new Objective("Businesses paying protection or owned", 2, state => state.Cult.Protected.Count + state.Cult.Owned.Count)),
-            Make(9, "A Legitimate Front",
-                "Money that comes from somewhere is money nobody asks about.",
-                "Take over a business that already pays you.",
-                new Objective("Own a business", 1, state => state.Cult.Owned.Count)),
-            Make(10, "The Syndicate",
+                "Burgle houses after dark when nobody is home, and keep recruiting.",
+                [], Did("Burgle houses", Counter.Burglaries, 2), Followers(10)),
+            Make(13, 2, "Respectable Company",
+                "From a meeting house with a painted sign, even business owners will hear you out.",
+                "Move into the Meeting House, then win over the owner of a business. A converted owner gives you the business and what it can do: see the Town panel.",
+                [Feature.Town], new Objective("Move into the Meeting House", 4, state => state.Cult.SanctumLevel), new Objective("Control a business", 1, state => state.Controlled.Count())),
+            Make(14, 2, "Protection",
+                "Those who will not join can still pay.",
+                "Offer protection to businesses, or convert their owners.",
+                [], new Objective("Businesses paying or controlled", 4, state => state.Cult.Protected.Union(state.Controlled).Count())),
+            Make(15, 2, "The Syndicate",
                 "The Open Eye does not beg any more. It directs.",
-                "Own more of the town. Smuggling and the bank are now within reach.",
-                new Objective("Own businesses", 3, state => state.Cult.Owned.Count), Followers(15), new Objective("Have $3000 in hand", 3000, state => state.Cult.Money)),
-            Make(11, "The Black Codex",
+                "Control more of the town. Smuggling and the bank are now within reach.",
+                [], new Objective("Control businesses", 3, state => state.Controlled.Count()), new Objective("Have $3000", 3000, state => state.Cult.Money)),
+            Make(16, 2, "Friends in Blue",
+                "One officer with doubts is worth twenty without.",
+                "Win over a police officer. An officer on your side can free jailed followers and find you weapons.",
+                [], new Objective("Convert a police officer", 1, state => state.People.Count(person => person.IsFollower && person.Role == Role.Officer))),
+            Make(17, 3, "The Black Codex",
                 "In your dreams a librarian turns a key. The book under Carnegie Library is calling.",
                 "Steal the Codex by night. A librarian among your followers would help enormously.",
-                new Objective("Hold the Black Codex", 1, state => state.Cult.Relics.Count)),
-            Make(12, "First Rites",
-                "The words are older than the valley. When you say them, something says them back.",
-                "Perform midnight rites for essence and expand to a compound. Whisper and Veil are yours to cast.",
-                Did("Perform midnight rites", Counter.Rituals, 2), new Objective("Move into the Compound", 3, state => state.Cult.SanctumLevel)),
-            Make(13, "Curses",
-                "Those who mock you will find their milk sour and their teeth loose.",
-                "Cast the Hex spell, or lay curses on your enemies.",
-                Did("Hex or curse your enemies", Counter.Hexes, 3)),
-            Make(14, "Blood and Badges",
+                [Feature.DarkArts], new Objective("Hold the Black Codex", 1, state => state.Cult.Relics.Count)),
+            Make(18, 3, "The First Offering",
+                "The book is clear. Nothing comes up from below until something goes down.",
+                "Open Dark Arts and choose who to give to the dark. You lead them down after dark. They are gone for good, and the town will notice.",
+                [], new Objective("Reach the first depth of dark magic", 1, state => state.Cult.DarkLevel)),
+            Make(19, 3, "Chosen Ones",
+                "Some of them hear it too. Raise them up.",
+                "Make a second offering, then raise a follower to Acolyte. Acolytes can give gifts and lead rites without you.",
+                [Feature.Ranks], new Objective("Reach the second depth", 2, state => state.Cult.DarkLevel), new Objective("Raise an Acolyte", 1, state => state.Followers.Count(person => person.Rank >= Rank.Acolyte))),
+            Make(20, 3, "Blood and Badges",
                 "The police have started asking questions in a very particular tone.",
-                "Ambush patrols. In a fight, cast your spells from the bar at the bottom of the screen.",
-                Did("Win fights with the police", Counter.PoliceFightsWon, 2)),
-            Make(15, "Break the Precinct",
-                "Their files hold every name you have. Burn them, and break the law in its own house.",
-                "Gather a large, strong team and storm the police station. Bring plenty of essence.",
-                Did("Storm the precinct", Counter.PrecinctStormed, 1), Followers(22)),
-            Make(16, "Friends in High Places",
+                "Build the Compound and ambush patrols. In a fight, cast your spells from the bar at the top.",
+                [], new Objective("Build the Compound", 5, state => state.Cult.SanctumLevel), Did("Win fights with the police", Counter.PoliceFightsWon, 2)),
+            Make(21, 3, "Break the Precinct",
+                "Their files hold every name you have. Burn them, or own the man who guards them.",
+                "Make the third offering. Then storm the police station, or win over the police chief.",
+                [], new Objective("Reach the third depth", 3, state => state.Cult.DarkLevel),
+                new Objective("Storm the precinct or turn the chief", 1, state => state.Cult.Count(Counter.PrecinctStormed) + state.People.Count(person => person.IsFollower && person.Role == Role.Officer && person.Owns >= 0))),
+            Make(22, 4, "Friends in High Places",
                 "With the police cowed, the council is next.",
-                "Blackmail officials at the town hall.",
-                new Objective("Officials blackmailed or converted", 2, state => state.OfficialsHeld)),
-            Make(17, "The Voice of the Town",
+                "Blackmail officials at the town hall, or convert them.",
+                [Feature.Support], new Objective("Officials blackmailed or converted", 2, state => state.OfficialsHeld)),
+            Make(23, 4, "The Voice of the Town",
                 "Whoever speaks on the radio and prints the paper decides what happened yesterday.",
-                "Take the radio station and the newspaper, then put a campaign on air from the Town panel.",
-                new Objective("Control radio and newspaper", 2, state => state.Cult.Voices)),
-            Make(18, "The Ballot",
+                "Win over the heads of the radio station and the newspaper, then put a campaign on air from the Town panel.",
+                [], new Objective("Control radio and newspaper", 2, state => state.Voices)),
+            Make(24, 4, "The Ballot",
                 "Democracy is a very old ritual. You know a few of those.",
                 "Raise the town's support with propaganda and billboards, then win the election at the town hall.",
-                new Objective("Win the election", 1, state => state.Cult.ElectionWon ? 1 : 0)),
-            Make(19, "Hearts and Minds",
+                [], new Objective("Win the election", 1, state => state.Cult.ElectionWon ? 1 : 0)),
+            Make(25, 4, "Hearts and Minds",
                 "The mayor is yours. Now the town must want you.",
                 "Keep your campaign on air, hold rallies and raise the Black Temple.",
-                new Objective("Town support (%)", 65, state => (int)state.Support), new Objective("Raise the Black Temple", 4, state => state.Cult.SanctumLevel)),
-            Make(20, "The Town Is Ours",
+                [], new Objective("Town support (%)", 60, state => (int)state.Support), new Objective("Raise the Black Temple", 6, state => state.Cult.SanctumLevel)),
+            Make(26, 4, "The Town Is Ours",
                 "The stars stand where the book said they would. Beyond the valley the city lights are waiting.",
-                "Gather essence and supplies, then lead the Final Rite in the town square after dark.",
-                Did("Perform the Final Rite", Counter.FinalRites, 1)),
+                "Make the last offering, gather essence and supplies, then lead the Final Rite in the town square after dark.",
+                [], new Objective("Reach the fourth depth", 4, state => state.Cult.DarkLevel), Did("Perform the Final Rite", Counter.FinalRites, 1)),
         ];
     }
 
@@ -126,12 +152,12 @@ internal sealed class StageCatalog : IStageCatalog
     public Stage Get(int number)
         => All[Math.Clamp(number, 1, All.Count) - 1];
 
-    private Stage Make(int number, string title, string story, string advice, params Objective[] objectives)
-        => new() { Number = number, Title = title, Story = story, Advice = advice, Objectives = objectives };
+    private Stage Make(int number, int act, string title, string story, string advice, Feature[] reveals, params Objective[] objectives)
+        => new() { Number = number, Act = act, Title = title, Story = story, Advice = advice, Reveals = reveals, Objectives = objectives };
 
     private Objective Did(string text, Counter counter, int target)
         => new(text, target, state => state.Cult.Count(counter));
 
     private Objective Followers(int target)
-        => new("Followers", target, state => state.Followers.Count());
+        => new(target == 1 ? "Win your first follower" : "Followers", target, state => state.Followers.Count());
 }

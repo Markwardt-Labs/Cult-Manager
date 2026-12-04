@@ -7,7 +7,7 @@ internal interface IPlanPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IShelf shelf) : IPlanPage
+internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, IShelf shelf) : IPlanPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Plan;
@@ -63,19 +63,6 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
 
     private void Target(VBoxContainer card, MissionDefinition mission)
     {
-        if (mission.AtPerson)
-        {
-            card.Text(attention.Person >= 0 ? session.State.People[attention.Person].Name : "Click a person in town.", "Heading");
-            if (attention.Person >= 0)
-            {
-                Person target = session.State.People[attention.Person];
-                card.Text($"{target.Title}. {target.Mind}. {(int)target.Conviction}% convinced.", "Faint");
-                card.Action("Show", () => attention.Watch(target.Id));
-            }
-
-            return;
-        }
-
         IReadOnlyList<Site> targets = board.Targets(mission.Kind);
         if (attention.Site < 0)
         {
@@ -84,9 +71,9 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
 
         Site site = session.Town.Sites[attention.Site];
-        card.Text(site.Name, "Heading");
+        card.Text(headquarters.NameOf(site), "Heading");
         string who = mission.Kind == MissionKind.Burglary ? $"{crowds.Inside(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} at home" : $"{crowds.Near(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} people there now";
-        card.Text(site.Type.Price > 0 && mission.Kind == MissionKind.TakeOver ? $"{who}. Price ${site.Type.Price}, earns ${site.Type.Income} a day." : who + ".", "Faint");
+        card.Text(who + ".", "Faint");
         HBoxContainer row = card.Row();
         row.Action("<", () => Step(targets, -1), targets.Count < 2 ? "Only one place." : null);
         row.Action(">", () => Step(targets, 1), targets.Count < 2 ? "Only one place." : null);
@@ -126,6 +113,10 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
                 {
                     attention.Team.Add(id);
                 }
+                else
+                {
+                    box.SetPressedNoSignal(false);
+                }
             };
             row.AddChild(box);
         }
@@ -139,13 +130,11 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     {
         MissionDefinition mission = catalog.Get(attention.Plan);
         attention.Team.RemoveWhere(id => !flock.Free(session.State.People[id]));
-        if (!mission.AtPerson)
+        IReadOnlyList<Site> targets = board.Targets(mission.Kind);
+        bool fits = attention.Site >= 0 && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id));
+        if (!fits)
         {
-            IReadOnlyList<Site> targets = board.Targets(mission.Kind);
-            if (attention.Site < 0 || !mission.Targets.Contains(session.Town.Sites[attention.Site].Kind))
-            {
-                attention.PickSite(targets.Count > 0 ? targets[0].Id : -1);
-            }
+            attention.PickSite(targets.Count > 0 ? targets[0].Id : -1);
         }
     }
 
@@ -167,7 +156,12 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             return $"Choose at least {mission.MinTeam}.";
         }
 
-        return mission.NeedsProphet && !attention.Team.Contains(0) ? "The prophet must lead this." : null;
+        return mission.Leader switch
+        {
+            Leader.Prophet when !attention.Team.Contains(0) => "The prophet must lead this.",
+            Leader.Trusted when !attention.Team.Any(id => id == 0 || session.State.People[id].Rank >= Rank.Acolyte) => "You or an Acolyte must lead this.",
+            _ => null,
+        };
     }
 
     private void Step(IReadOnlyList<Site> targets, int step)
