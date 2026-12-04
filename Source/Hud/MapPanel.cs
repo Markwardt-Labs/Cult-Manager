@@ -187,7 +187,7 @@ internal sealed partial class MapPanel : Control
             Ground.Sidewalk or Ground.Plaza => new Color(0.52f, 0.5f, 0.46f),
             Ground.Water => new Color(0.2f, 0.36f, 0.5f),
             Ground.Dirt or Ground.Path or Ground.Soil => new Color(0.46f, 0.37f, 0.26f),
-            Ground.Concrete or Ground.Parking => new Color(0.38f, 0.37f, 0.38f),
+            Ground.Concrete or Ground.Parking or Ground.Aisle => new Color(0.38f, 0.37f, 0.38f),
             Ground.Lawn => new Color(0.29f, 0.4f, 0.22f),
             _ => new Color(0.23f, 0.33f, 0.2f),
         };

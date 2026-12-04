@@ -36,14 +36,14 @@ internal sealed class StageCatalog : IStageCatalog
             Make(1, 1, "Rock Bottom",
                 "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, and you own the clothes you stand in.",
                 "Press \"Beg for Change\" at the bottom left. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along. Click anybody or anything in town to learn about it.",
-                [Feature.Speed], Did("Beg for change", Counter.Begs, 2), new Objective("Have $8", 8, state => state.Cult.Money)),
+                [Feature.Speed], Did("Beg for Change", Counter.Begs, 2), new Objective("Have $8", 8, state => state.Cult.Money)),
             Make(2, 1, "Faces in the Crowd",
                 "You cannot do this alone. Somewhere in this town is somebody lonely enough to listen.",
                 "Click a person, then Talk. Talking shows how open they are. Look for the ones who are searching or open-minded. Someone with no roof is only taken seriously by drifters and retirees.",
                 [Feature.Prospects], new Objective("Find someone vulnerable", 1, state => state.People.Count(person => person.IsFollower || (person.Known && person.Susceptibility >= 1)))),
             Make(3, 1, "Small Kindnesses",
                 "A coffee. A hot meal. Nobody has done as much for them in months.",
-                "Earn money by begging and searching the trash, then give your prospect gifts. Chatting helps, but only takes you so far.",
+                "Earn money by begging and searching the trash, then give your prospect gifts. Chatting helps, but only takes you so far. Everybody lacks something, and giving them that goes much further.",
                 [], Did("Give a gift", Counter.Gifts, 1), new Objective("Win somebody's trust (%)", 70, state => (int)state.People.Skip(1).Select(person => person.Confidence).DefaultIfEmpty(0).Max())),
             Make(4, 1, "The First Rite",
                 "Candles under the bandstand. Words you do not remember learning. They listen without blinking.",
@@ -52,7 +52,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(5, 1, "A Roof Overhead",
                 "A prophet who smells of the park bench keeps few friends.",
                 "Save up and rent a room at the motel from the Home panel. Followers can now be sent to beg, search and talk for you.",
-                [Feature.Home, Feature.Followers], new Objective("Rent a motel room", 1, state => state.Cult.SanctumLevel)),
+                [Feature.Home, Feature.Followers], Home("Rent a motel room", 1)),
             Make(6, 1, "Many Hands",
                 "They bring what they earn and lay it at your feet.",
                 "Followers hand over part of their wages each night. Keep them busy and win more: a motel room holds three. The map (N) shows where everyone has got to.",
@@ -61,11 +61,11 @@ internal sealed class StageCatalog : IStageCatalog
                 "One conversation at a time will take for ever. Paper is patient.",
                 "Open Missions. Pamphlets and door knocking find many open minds at once; odd jobs pay far better than begging.",
                 [Feature.Missions, Feature.Skills, Feature.Pamphlets],
-                Did("Hand out pamphlets", Counter.PamphletRuns, 1), new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower))),
+                Did("Hand Out Pamphlets", Counter.PamphletRuns, 1), new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower))),
             Make(8, 1, "A Place of Our Own",
                 "A door that locks, a kettle and a sofa for the curious.",
                 "Move into an apartment, then hold an evening meeting: the people you know who trust you most all come at once, and helpers bring more.",
-                [Feature.Supplies], new Objective("Rent an apartment", 2, state => state.Cult.SanctumLevel), Did("Hold a meeting", Counter.Meetings, 1)),
+                [Feature.Supplies], Home("Rent an apartment", 2), Did("Hold a Meeting", Counter.Meetings, 1)),
             Make(9, 1, "Raising Voices",
                 "You climb on a crate in the square, and this time they do not laugh.",
                 "Preach in the square or the park, and pass the collection plate. Give followers a standing duty from the faithful (F) and they will see to it each day unasked.",
@@ -73,7 +73,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(10, 1, "The Shack",
                 "A rotting house on a weed-choked lot at the south edge of town. To them it is holy ground.",
                 "Gather supplies and move into the shack. There you can hold a vigil, a rite for several at once.",
-                [], new Objective("Move into the shack", 3, state => state.Cult.SanctumLevel), Did("Hold a vigil", Counter.Vigils, 1)),
+                [], Home("Move into the shack", 3), Did("Hold a Vigil", Counter.Vigils, 1)),
             Make(11, 2, "Sticky Fingers",
                 "The first sin is small, and it binds them closer than any sermon.",
                 "Shoplift and pick pockets. Crime draws police attention: let it cool, and post bail for those they take.",
@@ -85,7 +85,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(13, 2, "Respectable Company",
                 "From a meeting house with a painted sign, even business owners will hear you out.",
                 "Move into the Meeting House, then win over the owner of a business. A converted owner gives you the business and what it can do: see the Town panel.",
-                [Feature.Town], new Objective("Move into the Meeting House", 4, state => state.Cult.SanctumLevel), new Objective("Control a business", 1, state => state.Controlled.Count())),
+                [Feature.Town], Home("Move into the Meeting House", 4), new Objective("Control a business", 1, state => state.Controlled.Count())),
             Make(14, 2, "Protection",
                 "Those who will not join can still pay.",
                 "Offer protection to businesses, or convert their owners.",
@@ -113,7 +113,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(20, 3, "Blood and Badges",
                 "The police have started asking questions in a very particular tone.",
                 "Build the Compound and ambush patrols. In a fight, cast your spells from the bar at the top.",
-                [], new Objective("Build the Compound", 5, state => state.Cult.SanctumLevel), Did("Win fights with the police", Counter.PoliceFightsWon, 2)),
+                [], Home("Build the Compound", 5), Did("Win fights with the police", Counter.PoliceFightsWon, 2)),
             Make(21, 3, "Break the Precinct",
                 "Their files hold every name you have. Burn them, or own the man who guards them.",
                 "Make the third offering. Then storm the police station, or win over the police chief.",
@@ -134,7 +134,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(25, 4, "Hearts and Minds",
                 "The mayor is yours. Now the town must want you.",
                 "Keep your campaign on air, hold rallies and raise the Black Temple.",
-                [], new Objective("Town support (%)", 60, state => (int)state.Support), new Objective("Raise the Black Temple", 6, state => state.Cult.SanctumLevel)),
+                [], new Objective("Town support (%)", 60, state => (int)state.Support), Home("Raise the Black Temple", 6)),
             Make(26, 4, "The Town Is Ours",
                 "The stars stand where the book said they would. Beyond the valley the city lights are waiting.",
                 "Make the last offering, gather essence and supplies, then lead the Final Rite in the town square after dark.",
@@ -157,6 +157,10 @@ internal sealed class StageCatalog : IStageCatalog
 
     private Objective Did(string text, Counter counter, int target)
         => new(text, target, state => state.Cult.Count(counter));
+
+    // Done or not done: the number of the home itself means nothing to the player.
+    private Objective Home(string text, int level)
+        => new(text, 1, state => state.Cult.SanctumLevel >= level ? 1 : 0);
 
     private Objective Followers(int target)
         => new(target == 1 ? "Win your first follower" : "Followers", target, state => state.Followers.Count());

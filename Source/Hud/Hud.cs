@@ -451,7 +451,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void BuildSide()
     {
-        side = new PanelContainer { Visible = false };
+        side = new PanelContainer { ThemeTypeVariation = "Side", Visible = false };
         root.AddChild(side);
         side.AnchorLeft = 1;
         side.AnchorRight = 1;
@@ -460,8 +460,13 @@ internal sealed partial class Hud : CanvasLayer
         side.OffsetRight = -8;
         side.OffsetTop = 52;
         side.OffsetBottom = -66;
-        sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        side.AddChild(sideScroll);
+        VBoxContainer column = side.Column(6);
+        // Above the scrolling part, so that it is never scrolled out of reach.
+        HBoxContainer header = column.Row();
+        header.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        header.Action("Close", Attention.Close);
+        sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        column.AddChild(sideScroll);
         sideContent = sideScroll.Column(6);
     }
 
@@ -516,7 +521,7 @@ internal sealed partial class Hud : CanvasLayer
         toastList.OffsetTop = -190;
         toastList.OffsetBottom = -70;
 
-        battlePanel = new PanelContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both };
+        battlePanel = new PanelContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both, CustomMinimumSize = new Vector2(380, 0) };
         root.AddChild(battlePanel);
         battlePanel.AnchorLeft = 0.5f;
         battlePanel.AnchorRight = 0.5f;
@@ -653,7 +658,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             depthSeen = cult.DarkLevel;
             DarkDepth depth = Arts.Depths[depthSeen - 1];
-            dialogs.Ask(depth.Name, depth.Boon);
+            dialogs.Ask($"Depth {depth.Level}: {depth.Name}", depth.Boon);
         }
 
         if (!patronAsked && cult.Relics.Contains(Relic.BlackCodex) && cult.Patron == Patron.None)
@@ -867,9 +872,6 @@ internal sealed partial class Hud : CanvasLayer
         shown = page.Kind;
         sideSignature = signature;
         sideContent.Clear();
-        HBoxContainer close = sideContent.Row();
-        close.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        close.Action("Close", Attention.Close);
         page.Build(sideContent);
         sideScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, scroll);
     }
@@ -895,13 +897,18 @@ internal sealed partial class Hud : CanvasLayer
 
         battleSignature = signature;
         battleContent.Clear();
-        battleContent.Heading($"The faithful {faithful}  against  {police} police").HorizontalAlignment = HorizontalAlignment.Center;
+        battleContent.Heading($"{faithful} faithful against {police} police").HorizontalAlignment = HorizontalAlignment.Center;
+        if (spells.Count > 0)
+        {
+            battleContent.Text($"Each spell costs essence. You hold {Session.State.Cult.Essence}.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
+        }
+
         GridContainer row = new() { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         battleContent.AddChild(row);
         foreach (SpellDefinition spell in spells)
         {
             SpellKind kind = spell.Kind;
-            Button button = row.Action($"{spell.Name} {spell.Cost}", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Effect);
+            Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Effect);
             button.Icon = Shelf.Icon(kind);
             button.ExpandIcon = true;
             button.CustomMinimumSize = new Vector2(168, 34);
@@ -912,7 +919,7 @@ internal sealed partial class Hud : CanvasLayer
             battleContent.Text("Your people fight with fists and fervor.", "Faint");
         }
 
-        row.Action("Watch", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3)));
+        battleContent.Action("Watch the fight", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
     }
 
     private void Hover()
@@ -943,16 +950,14 @@ internal sealed partial class Hud : CanvasLayer
                     Glance.Follow(entry);
                 }
             });
-            // Only as wide as its words, so the town beside it can still be clicked.
-            float width = root.GetThemeDefaultFont().GetStringSize(news.Text, fontSize: root.GetThemeDefaultFontSize()).X + 24;
-            news.CustomMinimumSize = new Vector2(Math.Min(toastWidth, width), 0);
-            news.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+            Fit(news, news.Text);
             line = news;
         }
         else
         {
-            Label label = new() { Text = entry.Text, ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+            Label label = new() { Text = entry.Text, ThemeTypeVariation = "Line", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
             label.AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
+            Fit(label, label.Text);
             toastList.AddChild(label);
             line = label;
         }
@@ -970,10 +975,18 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        Label label = new() { Text = words, ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        Label label = new() { Text = words, ThemeTypeVariation = "Line", HorizontalAlignment = HorizontalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", Palette.Bone);
         toastList.AddChild(label);
         Post(label);
+    }
+
+    // Only as wide as its words, so the plate is no bigger and the town beside it can still be clicked.
+    private void Fit(Control line, string words)
+    {
+        float width = root.GetThemeDefaultFont().GetStringSize(words, fontSize: root.GetThemeDefaultFontSize()).X + 24;
+        line.CustomMinimumSize = new Vector2(Math.Min(toastWidth, width), 0);
+        line.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
     }
 
     private void Post(Control line)

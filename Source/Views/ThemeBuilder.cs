@@ -39,6 +39,7 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
 
         theme.SetColor("font_color", "Label", Palette.Bone);
         theme.SetTypeVariation("Card", "PanelContainer");
+        theme.SetTypeVariation("Side", "PanelContainer");
         theme.SetTypeVariation("Heading", "Label");
         theme.SetFont("font", "Heading", heading);
         theme.SetFontSize("font_size", "Heading", 17);
@@ -54,15 +55,17 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         theme.SetColor("font_outline_color", "Toast", new Color(0.03f, 0.01f, 0.05f));
         theme.SetConstant("outline_size", "Toast", 10);
 
-        // A line of news that can be clicked looks like words, not a button.
-        theme.SetTypeVariation("News", "Button");
-        foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
-        {
-            theme.SetStylebox(state, "News", new StyleBoxEmpty());
-        }
+        // Lines said over the town sit on a dark plate, so that no ground or roof swallows them.
+        StyleBoxFlat plate = Plate(new Color(0.045f, 0.025f, 0.07f, 0.82f), Colors.Transparent, 10, 4);
+        theme.SetTypeVariation("Line", "Label");
+        theme.SetStylebox("normal", "Line", plate);
 
-        theme.SetColor("font_outline_color", "News", new Color(0.03f, 0.01f, 0.05f));
-        theme.SetConstant("outline_size", "News", 10);
+        // A line of news that can be clicked looks like the others until it is pointed at.
+        theme.SetTypeVariation("News", "Button");
+        theme.SetStylebox("normal", "News", plate);
+        theme.SetStylebox("hover", "News", Plate(new Color(0.1f, 0.06f, 0.14f, 0.95f), Palette.Bone with { A = 0.7f }, 10, 4));
+        theme.SetStylebox("pressed", "News", plate);
+        theme.SetStylebox("focus", "News", new StyleBoxEmpty());
 
         theme.SetTypeVariation("Chosen", "Button");
         theme.SetStylebox("disabled", "Button", Plate(new Color(0.13f, 0.11f, 0.14f), Palette.Faint with { A = 0.3f }, 10, 4));
@@ -107,6 +110,7 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
 
         painted.SetStylebox("panel", "PanelContainer", Plate(Palette.Panel, trim with { A = 0.75f }, 10, 6));
         painted.SetStylebox("panel", "Card", Plate(Palette.Card, trim with { A = 0.28f }, 8, 4));
+        painted.SetStylebox("panel", "Side", Plate(Palette.Panel with { A = 1 }, trim with { A = 0.75f }, 10, 6));
         painted.SetColor("font_color", "Heading", trim);
         painted.SetColor("font_color", "Title", trim);
 
@@ -120,6 +124,11 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
             chosen.SetBorderWidthAll(2);
             painted.SetStylebox(state, "Chosen", chosen);
         }
+
+        // Still marked out while it has to wait.
+        StyleBoxFlat waiting = Plate(new Color(0.13f, 0.11f, 0.14f), Colors.White with { A = 0.55f }, 10, 4);
+        waiting.SetBorderWidthAll(2);
+        painted.SetStylebox("disabled", "Chosen", waiting);
 
         foreach (string type in new[] { "CheckBox", "CheckButton" })
         {

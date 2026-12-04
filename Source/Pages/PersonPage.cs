@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, ICircles circles, IDailyRound daily, ILedger ledger) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs) : IPersonPage
 {
     private int doubted = -1;
     private readonly int listed = 6;
@@ -103,6 +103,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
                 card.Text(reluctance, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
             }
 
+            if (needs.Read(person) is Lack lack)
+            {
+                card.Text($"{lack.Story} {lack.Help}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            }
+
             Standing(card, person);
         }
 
@@ -113,7 +118,13 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
             string? refusal = board.OrderRefusal(kind, -1, person.Id);
             int volunteer = board.Volunteer(kind);
             string who = volunteer > 0 ? $" {session.State.People[volunteer].Name} will see to it." : string.Empty;
-            into.Action(cost > 0 ? $"{mission.Name} (${cost})" : mission.Name, () => board.Order(kind, -1, person.Id), refusal, mission.Description + who);
+            Button button = into.Action(cost > 0 ? $"{mission.Name} (${cost})" : mission.Name, () => board.Order(kind, -1, person.Id), refusal, mission.Description + who);
+            // The one approach they need stands out from the rest.
+            if (person.Known && needs.Meets(person, kind))
+            {
+                button.ThemeTypeVariation = "Chosen";
+            }
+
             if (refusal is not null)
             {
                 into.Text(refusal, "Faint");
@@ -279,12 +290,14 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
     private void Talents(VBoxContainer into, Person person)
     {
-        HBoxContainer skills = into.Card().Row(10);
+        GridContainer skills = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        into.Card().AddChild(skills);
         foreach (Skill skill in Enum.GetValues<Skill>())
         {
             Icon icon = (Icon)((int)Icon.Charm + (int)skill);
-            skills.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(22, 22), skill.ToString()));
-            skills.Tag($"{person.Level(skill)}").TooltipText = skill.ToString();
+            HBoxContainer entry = skills.Row();
+            entry.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(22, 22)));
+            entry.Tag($"{skill} {person.Level(skill)}");
         }
     }
 

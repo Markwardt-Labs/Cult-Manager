@@ -7,9 +7,9 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery, ICircles circles) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs) : IProspectsPage
 {
-    private readonly MissionKind[] steps = [MissionKind.Ritual, MissionKind.GiftMeal, MissionKind.GiftCoffee, MissionKind.Chat];
+    private readonly MissionKind[] steps = [MissionKind.Ritual, MissionKind.GiftPresent, MissionKind.GiftMeal, MissionKind.GiftCoffee, MissionKind.Chat];
     private readonly int shown = 25;
 
     /// <inheritdoc />
@@ -17,7 +17,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
 
     /// <inheritdoc />
     public string Signature()
-        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{Voucher(person)}"))}";
+        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{Voucher(person)}:{needs.Read(person)?.Short}"))}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -37,7 +37,8 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(24, 40)));
             VBoxContainer words = row.Column(0);
             words.Text(person.Name);
-            words.Text($"{person.Title}. {person.Mind}.", "Faint");
+            string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
+            words.Text($"{person.Title}. {person.Mind}.{lack}", "Faint");
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
             words.Text(recruiting.Reluctance(person) is null ? $"Trust {(int)person.Confidence}%{wash}" : "Out of your reach for now", "Faint");
 
@@ -78,6 +79,12 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             IReadOnlyList<Person> several => $"{several[0].Name} and {several.Count - 1} more vouch for you",
         };
 
+    // A rite comes first once it can be held; after that what they need, then whatever else will do.
     private MissionKind? Next(Person person)
-        => steps.Cast<MissionKind?>().FirstOrDefault(kind => board.OrderRefusal(kind!.Value, -1, person.Id) is null);
+        => steps
+            .Where(kind => kind != MissionKind.GiftPresent || needs.Meets(person, kind))
+            .OrderByDescending(kind => kind == MissionKind.Ritual)
+            .ThenByDescending(kind => needs.Meets(person, kind))
+            .Cast<MissionKind?>()
+            .FirstOrDefault(kind => board.OrderRefusal(kind!.Value, -1, person.Id) is null);
 }

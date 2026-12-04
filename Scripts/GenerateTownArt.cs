@@ -846,6 +846,9 @@ sealed class Face(Scene scene, Side side, double plane, double from, double to)
         return (int)Math.Floor(ground - 0.5) - v;
     }
 
+    /// <summary>How far to lift column u so that it lies level with column <paramref name="level"/>.</summary>
+    public int Rise(int u, int level) => ScreenY(u, 0) - ScreenY(level, 0);
+
     public Rgb Tone(Rgb color) => side == Side.Right && !color.Reserved ? color.Darker(0.24) : color;
 
     /// <summary>Paints exactly this colour, without the shading of the wall's side.</summary>
@@ -935,16 +938,16 @@ static class Font
         ['K'] = "#.#|#.#|##.|#.#|#.#",
         ['L'] = "#..|#..|#..|#..|###",
         ['M'] = "#...#|##.##|#.#.#|#...#|#...#",
-        ['N'] = "##.|#.#|#.#|#.#|#.#",
+        ['N'] = "#...#|##..#|#.#.#|#..##|#...#",
         ['O'] = ".#.|#.#|#.#|#.#|.#.",
-        ['P'] = "##.|#.#|##.|#..|#..",
+        ['P'] = "###|#.#|###|#..|#..",
         ['Q'] = ".#.|#.#|#.#|##.|.##",
-        ['R'] = "##.|#.#|##.|#.#|#.#",
+        ['R'] = "###|#.#|##.|#.#|#.#",
         ['S'] = ".##|#..|.#.|..#|##.",
         ['T'] = "###|.#.|.#.|.#.|.#.",
         ['U'] = "#.#|#.#|#.#|#.#|###",
         ['V'] = "#.#|#.#|#.#|#.#|.#.",
-        ['W'] = "#...#|#...#|#.#.#|##.##|#...#",
+        ['W'] = "#...#|#...#|#.#.#|#.#.#|.#.#.",
         ['X'] = "#.#|#.#|.#.|#.#|#.#",
         ['Y'] = "#.#|#.#|.#.|.#.|.#.",
         ['Z'] = "###|..#|.#.|#..|###",
@@ -958,7 +961,7 @@ static class Font
         ['7'] = "###|..#|.#.|.#.|.#.",
         ['8'] = "###|#.#|###|#.#|###",
         ['9'] = "###|#.#|###|..#|##.",
-        ['$'] = ".##|##.|.#.|.##|##.",
+        ['$'] = "..#..|.####|#.#..|.###.|..#.#|####.|..#..",
         ['&'] = ".#.|#.#|.#.|#.#|.##",
         ['.'] = ".|.|.|.|#",
         ['!'] = "#|#|#|.|#",
@@ -968,13 +971,15 @@ static class Font
 
     public static int Width(string text, int scale = 1) => (text.Sum(c => Glyphs[c].IndexOf('|') + 1) - 1) * scale;
 
-    /// <summary>Calls <paramref name="plot"/> with (column, row from the top) for every pixel of the text.</summary>
-    public static void Each(string text, int scale, Action<int, int> plot)
+    /// <summary>Calls <paramref name="plot"/> with (middle column of the letter, column, row from the top) for every pixel of the text.</summary>
+    public static void Each(string text, int scale, Action<int, int, int> plot)
     {
         int column = 0;
         foreach (char c in text)
         {
             string[] rows = Glyphs[c].Split('|');
+            // A glyph taller than the others (the dollar sign's bar) sticks out equally above and below them.
+            int raised = (rows.Length - 5) / 2;
             for (int r = 0; r < rows.Length; r++)
             {
                 for (int i = 0; i < rows[r].Length; i++)
@@ -988,7 +993,7 @@ static class Font
                     {
                         for (int b = 0; b < scale; b++)
                         {
-                            plot(column + (i * scale) + a, (r * scale) + b);
+                            plot(column + (rows[0].Length * scale / 2), column + (i * scale) + a, ((r - raised) * scale) + b);
                         }
                     }
                 }
@@ -1059,12 +1064,12 @@ static class Deco
         f.Rect(u - 2, v - 2, w + 4, 1, frame.Darker(0.15));
     }
 
-    public static void Door(this Face f, int uc, Rgb color, Rgb frame, int w = 10, int h = 16, bool glass = false, bool twin = false)
+    public static void Door(this Face f, int uc, Rgb color, Rgb frame, int w = 10, int h = 16, bool glass = false, bool twin = false, int sill = 0)
     {
         int u = uc - (w / 2);
-        f.Rect(u - 1, 0, w + 2, h + 1, frame);
-        f.Rect(u, 0, w, h, color);
-        f.Rect(u, h - 1, w, 1, color.Darker(0.35));
+        f.Rect(u - 1, sill, w + 2, h + 1, frame);
+        f.Rect(u, sill, w, h, color);
+        f.Rect(u, sill + h - 1, w, 1, color.Darker(0.35));
         int leaves = twin ? 2 : 1;
         int leaf = w / leaves;
         for (int n = 0; n < leaves; n++)
@@ -1072,28 +1077,28 @@ static class Deco
             int left = u + (n * leaf);
             if (glass)
             {
-                f.Rect(left + 1, 5, leaf - 2, h - 7, Pal.Window);
+                f.Rect(left + 1, sill + 5, leaf - 2, h - 7, Pal.Window);
             }
             else
             {
-                f.Rect(left + 2, 2, leaf - 4, 4, color.Darker(0.22));
-                f.Rect(left + 2, 8, leaf - 4, h - 11, color.Darker(0.22));
+                f.Rect(left + 2, sill + 2, leaf - 4, 4, color.Darker(0.22));
+                f.Rect(left + 2, sill + 8, leaf - 4, h - 11, color.Darker(0.22));
             }
 
             if (twin)
             {
-                f.Rect(left, 0, 1, h, color.Darker(0.4));
+                f.Rect(left, sill, 1, h, color.Darker(0.4));
             }
         }
 
         if (twin)
         {
-            f.Set(uc - 2, 7, Pal.Gold);
-            f.Set(uc + 1, 7, Pal.Gold);
+            f.Set(uc - 2, sill + 7, Pal.Gold);
+            f.Set(uc + 1, sill + 7, Pal.Gold);
         }
         else
         {
-            f.Set(u + w - 2, 7, Pal.Gold);
+            f.Set(u + w - 2, sill + 7, Pal.Gold);
         }
     }
 
@@ -1122,7 +1127,11 @@ static class Deco
     }
 
     public static void Text(this Face f, int u, int vTop, string text, Rgb ink, int scale = 1) =>
-        Font.Each(text, scale, (i, j) => f.Raw(u + i, vTop - j, f.Tone(ink)));
+        f.Letters(u, vTop, text, f.Tone(ink), scale);
+
+    // Shearing letters a few pixels wide along the wall garbles them, so each stands upright and only the baseline steps.
+    private static void Letters(this Face f, int u, int vTop, string text, Rgb ink, int scale) =>
+        Font.Each(text, scale, (middle, i, j) => f.Raw(u + i, vTop - j + f.Rise(u + i, u + middle), ink));
 
     public static void TextCentred(this Face f, int uc, int vTop, string text, Rgb ink, int scale = 1) =>
         f.Text(uc - (Font.Width(text, scale) / 2), vTop, text, ink, scale);
@@ -1146,8 +1155,8 @@ static class Deco
     public static void Neon(this Face f, int uc, int vTop, string text, Rgb tube, int scale = 1)
     {
         int u = uc - (Font.Width(text, scale) / 2);
-        Font.Each(text, scale, (i, j) => f.Raw(u + i + 1, vTop - j - 1, Pal.Glow));
-        Font.Each(text, scale, (i, j) => f.Raw(u + i, vTop - j, tube));
+        f.Letters(u + 1, vTop - 1, text, Pal.Glow, scale);
+        f.Letters(u, vTop, text, tube, scale);
     }
 
     /// <summary>The red eye of the cult, almond shaped.</summary>
@@ -2304,7 +2313,7 @@ static class Plans
 /// <summary>The ground tiles: four looks of each kind, every one an exact 32x16 diamond.</summary>
 static class GroundArt
 {
-    private const int Kinds = 17;
+    private const int Kinds = 18;
 
     public static Canvas Atlas()
     {
@@ -2445,7 +2454,8 @@ static class GroundArt
             7 when fromX == 0 && gy >= 0.22 && gy < 0.72 => white,
             8 when ((int)Math.Floor(gy * 8) & 1) == 0 && gx >= 0.12 && gx < 0.88 => white,
             9 when ((int)Math.Floor(gx * 8) & 1) == 0 && gy >= 0.12 && gy < 0.88 => white,
-            10 when fromX == 0 => white,
+            // Set in from the edge: the next cell is drawn over the outermost pixels, which would leave the line dotted.
+            10 when (int)Math.Floor((1 - gx) * 32) is 1 or 2 => white,
             _ => road,
         };
     }
@@ -2679,11 +2689,11 @@ static class Parts
     }
 
     /// <summary>Steps down from a door.</summary>
-    public static void Steps(this Scene s, double x0, double x1, double y, int count, int rise = 2)
+    public static void Steps(this Scene s, double x0, double x1, double y, int count, int rise = 2, Rgb? stone = null)
     {
         for (int n = 0; n < count; n++)
         {
-            s.Box(x0, y + (n * 0.25), 0, x1, y + ((n + 1) * 0.25), (count - n) * rise, Pal.Concrete[3]);
+            s.Box(x0, y + (n * 0.25), 0, x1, y + ((n + 1) * 0.25), (count - n) * rise, stone ?? Pal.Concrete[3]);
         }
     }
 
@@ -3685,12 +3695,12 @@ static class Shops
         side.Sign(40, 17, "WE BUY", Pal.Cream[5], Pal.Blood, 1, Pal.Gold);
         side.LitSign(40, 5, "GOLD $", Pal.Cream[5], 1, Pal.Gold);
 
-        Face sign = s.Board(1.25, 5.75, y1 + 0.0625, 23, 38, Pal.Black);
-        sign.Rect(0, 23, sign.Length, 2, Pal.Gold);
-        sign.Rect(0, 36, sign.Length, 2, Pal.Gold);
-        sign.TextCentred(36, 34, "PAWN", Pal.Gold.Lighter(0.2), 2);
-        sign.TextCentred(8, 34, "$", Pal.Glow, 2);
-        sign.TextCentred(64, 34, "$", Pal.Glow, 2);
+        Face sign = s.Board(1.25, 5.75, y1 + 0.0625, 22, 40, Pal.Black);
+        sign.Rect(0, 22, sign.Length, 1, Pal.Gold);
+        sign.Rect(0, 39, sign.Length, 1, Pal.Gold);
+        sign.TextCentred(36, 35, "PAWN", Pal.Gold.Lighter(0.2), 2);
+        sign.TextCentred(8, 35, "$", Pal.Glow, 2);
+        sign.TextCentred(64, 35, "$", Pal.Glow, 2);
 
         // The three golden balls on their bracket, high on the corner.
         s.Post(6.25, 4.75, h + 6, h + 34, Pal.Iron[2], 2);
@@ -3771,7 +3781,7 @@ static class Shops
         Face sign = s.Board(1.75, 7.25, y1 + 0.0625, 29, 50, Pal.Cream[5]);
         sign.Rect(0, 48, sign.Length, 2, Pal.Red);
         sign.Rect(0, 29, sign.Length, 2, Pal.Red);
-        sign.TextCentred(44, 45, "HARDWARE", Pal.Blood, 2);
+        sign.TextCentred(44, 44, "HARDWARE", Pal.Blood, 2);
         s.Front(y1 + 0.0625, 3.25, 5.75).Triangle(20, 50, 18, 8, Pal.Cream[5], Pal.Red);
 
         side.Window(8, 9, 12, 12, Pal.Whitewash[3]);
@@ -3852,10 +3862,10 @@ static class Shops
         front.Rect(8, 12, 13, 7, Pal.Yellow);
         front.Text(9, 17, "ATM", Pal.Blood);
 
-        Face sign = s.Board(1.25, 6.75, y1 + 0.0625, 29, 46, Pal.Cream[5]);
-        sign.Rect(0, 29, sign.Length, 2, Pal.Red);
-        sign.Rect(0, 44, sign.Length, 2, Pal.Orange);
-        sign.TextCentred(44, 42, "24H MART", Pal.Glow, 2);
+        Face sign = s.Board(1.25, 6.75, y1 + 0.0625, 28, 48, Pal.Cream[5]);
+        sign.Rect(0, 28, sign.Length, 2, Pal.Red);
+        sign.Rect(0, 46, sign.Length, 2, Pal.Orange);
+        sign.TextCentred(44, 43, "24H MART", Pal.Glow, 2);
         side.TextCentred(38, 35, "SNACKS", Pal.Blood);
 
         s.Box(0.9, 5.375, 0, 1.9, 5.875, 13, Pal.Whitewash[4]);
@@ -3988,14 +3998,14 @@ static class Shops
         front.Rect(105, 2, 6, 3, Pal.Red);
         front.Rect(118, 1, 4, 5, Pal.Metal[3]);
 
-        Face sign = s.Board(3.5, 10.5, y1 + 0.0625, 33, 48, Pal.Black);
-        sign.Rect(0, 33, sign.Length, 2, Pal.Yellow);
-        sign.Rect(0, 46, sign.Length, 2, Pal.Yellow);
-        sign.TextCentred(56, 44, "AUTO REPAIR", Pal.Yellow, 2);
-        sign.Rect(4, 39, 8, 2, Pal.Metal[4]);
-        sign.Round(4, 40, 2, d => d > 0.5 ? Pal.Metal[4] : Pal.Black);
-        sign.Rect(100, 39, 8, 2, Pal.Metal[4]);
-        sign.Round(107, 40, 2, d => d > 0.5 ? Pal.Metal[4] : Pal.Black);
+        Face sign = s.Board(3.5, 10.5, y1 + 0.0625, 32, 51, Pal.Black);
+        sign.Rect(0, 32, sign.Length, 1, Pal.Yellow);
+        sign.Rect(0, 50, sign.Length, 1, Pal.Yellow);
+        sign.TextCentred(56, 46, "AUTO REPAIR", Pal.Yellow, 2);
+        sign.Rect(4, 40, 8, 2, Pal.Metal[4]);
+        sign.Round(4, 41, 2, d => d > 0.5 ? Pal.Metal[4] : Pal.Black);
+        sign.Rect(100, 40, 8, 2, Pal.Metal[4]);
+        sign.Round(107, 41, 2, d => d > 0.5 ? Pal.Metal[4] : Pal.Black);
 
         s.Tyres(0.8, 6.4, 4);
         s.Tyres(1.5, 6.5, 3);
@@ -4357,11 +4367,11 @@ static class Civic
         front.Rect(door - 2, 46, 5, 1, Pal.Gold.Lighter(0.3));
         front.Rect(door, 44, 1, 5, Pal.Gold.Lighter(0.3));
 
-        Face sign = s.Board(3.625, 7.375, y1 + 0.1875, 25, 40, Pal.Blue);
-        sign.Rect(0, 25, sign.Length, 1, Pal.Whitewash[4]);
-        sign.Rect(0, 39, sign.Length, 1, Pal.Whitewash[4]);
-        sign.Rect(4, 27, 52, 12, Pal.Whitewash[5]);
-        sign.TextCentred(30, 37, "POLICE", Pal.Glow, 2);
+        Face sign = s.Board(3.625, 7.375, y1 + 0.1875, 24, 42, Pal.Blue);
+        sign.Rect(0, 24, sign.Length, 1, Pal.Whitewash[4]);
+        sign.Rect(0, 41, sign.Length, 1, Pal.Whitewash[4]);
+        sign.Rect(4, 26, 52, 15, Pal.Whitewash[5]);
+        sign.TextCentred(30, 38, "POLICE", Pal.Glow, 2);
 
         s.Steps(4.5, 6.5, y1, 3);
 
@@ -4459,10 +4469,10 @@ static class Civic
         side.Window(24, 29, 13, 11, Pal.Stone[4]);
         side.Window(52, 29, 13, 11, Pal.Stone[4]);
 
-        Face sign = s.Board(4.5, 10.0, y1 + 0.0625, 35, 50, Pal.Whitewash[5]);
-        sign.Rect(0, 35, sign.Length, 2, Pal.Gold);
-        sign.Rect(0, 48, sign.Length, 2, Pal.Gold);
-        sign.TextCentred(44, 46, "FIRE DEPT", Pal.Blood, 2);
+        Face sign = s.Board(4.5, 10.0, y1 + 0.0625, 34, 52, Pal.Whitewash[5]);
+        sign.Rect(0, 34, sign.Length, 1, Pal.Gold);
+        sign.Rect(0, 51, sign.Length, 1, Pal.Gold);
+        sign.TextCentred(44, 47, "FIRE DEPT", Pal.Blood, 2);
 
         s.Lantern(3.5, 7.0, 20, Pal.Red.Darker(0.3));
         s.Hydrant(1.0, 7.6);
@@ -4555,7 +4565,7 @@ static class Civic
         lot.Bush(6.4, 10.1, 0.75);
         lot.Bush(7.3, 10.0, 0.85);
         lot.Flowers(2.3, 11.1, 9);
-        lot.Flowers(6.8, 11.1, 9);
+        lot.Flowers(8.2, 11.1, 9);
         Face notice = s.Board(5.75, 7.875, 12.25, 5, 20, Pal.Wood[2]);
         notice.Rect(2, 7, notice.Length - 4, 11, Pal.Whitewash[5]);
         notice.TextCentred(17, 16, "ST JOHN", Pal.Black);
@@ -4811,10 +4821,10 @@ static class Civic
         front.Rect(117, 12, 17, 7, red);
 
         s.Awning(4.25, 6.75, y1, 0.5625, 30, 4, red, Pal.Whitewash[5], 6);
-        Face sign = s.Board(3.75, 7.25, y1 + 0.0625, 31, 46, Pal.Whitewash[5]);
+        Face sign = s.Board(3.75, 7.25, y1 + 0.0625, 31, 48, Pal.Whitewash[5]);
         sign.Rect(0, 31, sign.Length, 1, red);
-        sign.Rect(0, 45, sign.Length, 1, red);
-        sign.TextCentred(28, 43, "CLINIC", Pal.Glow, 2);
+        sign.Rect(0, 47, sign.Length, 1, red);
+        sign.TextCentred(28, 44, "CLINIC", Pal.Glow, 2);
 
         s.Post(5.5, 1.0, h, h + 12, Pal.Metal[3], 2);
         Face cross = s.Board(5.0, 6.0, 1.0, h + 10, h + 28, Pal.Whitewash[5]);
@@ -4862,11 +4872,11 @@ static class Civic
         side.RollDoor(40, 0, 26, 22, Pal.Metal[3]);
         front.Door(front.U(4.5), Pal.Blue, Pal.Whitewash[5], 18, 22, twin: true, glass: true);
 
-        Face sign = s.Board(1.25, 7.75, y1 + 0.0625, 30, 45, Pal.Blue);
-        sign.Rect(0, 30, sign.Length, 1, Pal.Whitewash[5]);
-        sign.Rect(0, 44, sign.Length, 1, Pal.Whitewash[5]);
-        sign.Rect(11, 32, 92, 12, Pal.Whitewash[5]);
-        sign.TextCentred(57, 42, "POST OFFICE", Pal.Glow, 2);
+        Face sign = s.Board(1.25, 7.75, y1 + 0.0625, 29, 47, Pal.Blue);
+        sign.Rect(0, 29, sign.Length, 1, Pal.Whitewash[5]);
+        sign.Rect(0, 46, sign.Length, 1, Pal.Whitewash[5]);
+        sign.Rect(11, 31, 92, 15, Pal.Whitewash[5]);
+        sign.TextCentred(57, 43, "POST OFFICE", Pal.Glow, 2);
 
         // The eagle over the sign.
         string[] eagle = ["w.....w", "ww...ww", "wwwywww", ".wwwww.", "...w...", "..w.w.."];
@@ -4877,7 +4887,7 @@ static class Civic
             {
                 if (eagle[r][i] != '.')
                 {
-                    crest.Set(i, 52 - r, eagle[r][i] == 'y' ? Pal.Gold : Pal.Whitewash[5]);
+                    crest.Set(i, 54 - r, eagle[r][i] == 'y' ? Pal.Gold : Pal.Whitewash[5]);
                 }
             }
         }
@@ -4942,13 +4952,13 @@ static class Works
         side.Window(10, 8, 14, 11, Pal.Iron[2]);
         side.Window(40, 8, 14, 11, Pal.Iron[2]);
 
-        Face sign = s.Board(2.0, 6.75, y1 + 0.0625, 27, 42, Pal.Black);
+        Face sign = s.Board(2.0, 6.75, y1 + 0.0625, 27, 44, Pal.Black);
         sign.Rect(0, 27, sign.Length, 1, Pal.Orange);
-        sign.Rect(0, 41, sign.Length, 1, Pal.Orange);
-        sign.Neon(38, 39, "WDRK 96", Pal.Orange, 2);
+        sign.Rect(0, 43, sign.Length, 1, Pal.Orange);
+        sign.Neon(38, 40, "WDRK 96", Pal.Orange, 2);
 
-        Face onAir = s.Front(y1, 5.25, 6.75);
-        onAir.Sign(12, 13, "ON AIR", Pal.Red, Pal.Glow);
+        Face onAir = s.Front(y1, 5.0, 7.0);
+        onAir.Sign(16, 13, "ON AIR", Pal.Red, Pal.Glow);
 
         s.Fence(7.875, 2.5, 9.9375, 2.5, Pal.Metal[3], 11, 0.1875, [4, 10]);
         s.Fence(7.875, 0.125, 7.875, 2.5, Pal.Metal[2], 11, 0.1875, [4, 10]);
@@ -5020,10 +5030,10 @@ static class Works
             side.Window(u, 33, 12, 13, Pal.Cream[5]);
         }
 
-        Face sign = s.Board(0.75, 8.75, y1 + 0.0625, 25, 40, Pal.Cream[5]);
-        sign.Rect(0, 25, sign.Length, 1, Pal.Black);
+        Face sign = s.Board(0.75, 8.75, y1 + 0.0625, 23, 40, Pal.Cream[5]);
+        sign.Rect(0, 23, sign.Length, 1, Pal.Black);
         sign.Rect(0, 39, sign.Length, 1, Pal.Black);
-        sign.TextCentred(64, 37, "THE GAZETTE", Pal.Black, 2);
+        sign.TextCentred(64, 36, "THE GAZETTE", Pal.Black, 2);
         s.Front(y1 + 0.0625, 3.0, 6.0).Sign(24, 42, "DAILY NEWS", Pal.Cream[5], Pal.Blood);
 
         // Rolls of newsprint and bundles by the door, and a news box.
@@ -5073,8 +5083,8 @@ static class Works
         }
 
         Face gable = s.SideFace(15.25, 0.5, y1);
-        gable.Round(60, h + 9, 7, d => d > 6 ? Pal.Whitewash[3] : Pal.Blue);
-        gable.TextCentred(60, h + 14, "7", Pal.Whitewash[5], 2);
+        gable.Round(60, h + 7, 7, d => d > 6 ? Pal.Whitewash[3] : Pal.Blue);
+        gable.TextCentred(60, h + 12, "7", Pal.Whitewash[5], 2);
         side.RollDoor(40, 0, 36, 30, Pal.Blue);
         side.Window(10, 28, 14, 8, Pal.Iron[2]);
         side.Window(94, 28, 14, 8, Pal.Iron[2]);
@@ -5427,7 +5437,7 @@ static class Headquarters
         (int dx, int dy) = ((int)lot.Behind.P(12.0, 2.5, 0).X, (int)lot.Behind.P(12.0, 2.5, 0).Y);
         Nature.DeadTree(lot.Behind.Canvas, dx, dy);
 
-        // Weeds everywhere.
+        // Weeds everywhere, though those behind the painted sign must not grow over its words.
         for (int n = 0; n < 90; n++)
         {
             double x = 0.4 + (Dither.Hash01(n, 1, 71) * 13.2);
@@ -5436,7 +5446,8 @@ static class Headquarters
             bool onPath = x > 5.7 && x < 7.3 && y > 7.0;
             if (!onHouse && !onPath)
             {
-                lot.Weeds(x, y, x + y > 13);
+                bool behindSign = y < 12.75 && x - y > -5.5 && x - y < -1.6;
+                lot.Weeds(x, y, x + y > 13 && !behindSign);
             }
         }
 
@@ -5561,7 +5572,7 @@ static class Headquarters
             sign.Rect(u, 22 - len, 1, len, EyeRed);
         }
 
-        sign.TextCentred(27, 17, "WE SEE", Pal.Crimson[2]);
+        sign.TextCentred(27, 16, "WE SEE", Pal.Crimson[2]);
 
         lot.Bush(0.9, 13.0, 0.8, true, Nature.Dry);
         lot.Bush(13.0, 12.5, 0.9, true, Nature.Dry);
@@ -5843,7 +5854,8 @@ static class Headquarters
             bool joint = (hit.U + 1600) % 16 < 1 || (hit.V + 1600) % 16 < 1;
             return Dither.Pick(Pal.BlackStone, joint ? 1.2 : 2.9 + ((Dither.Hash01((int)(hit.U / 16), (int)(hit.V / 16), 91) - 0.5) * 0.9) + ((Dither.Hash01(hit.X, hit.Y, 92) - 0.5) * 0.4), hit.X, hit.Y);
         });
-        lot.Patch(hit => Dither.Pick(Pal.Crimson, 2.1 - (Math.Abs(hit.Gx - 6.5) > 0.55 ? -2.0 : 0) + ((Dither.Hash01(hit.X, hit.Y, 93) - 0.5) * 0.4), hit.X, hit.Y), 5.75, 9.75, 7.25, 14.0);
+        Shader runner = hit => Dither.Pick(Pal.Crimson, 2.1 - (Math.Abs(hit.Gx - 6.5) > 0.45 ? -2.0 : 0) + ((Dither.Hash01(hit.X, hit.Y, 93) - 0.5) * 0.4), hit.X, hit.Y);
+        lot.Patch(runner, 5.875, 9.75, 7.125, 14.0);
 
         void LowWall(double x0, double y0, double x1, double y1)
         {
@@ -5942,10 +5954,13 @@ static class Headquarters
         }
 
         int door = front.U(6.5);
-        front.Arch(door - 13, 0, 26, 46, Pal.BlackStone[5], Pal.BlackStone[0], false);
-        front.Arch(door - 10, 0, 20, 38, Pal.Crimson[3], Pal.Black, false);
-        front.Door(door, Pal.Crimson[1], Pal.CultGold.Darker(0.3), 16, 26, twin: true);
-        front.Rect(door - 3, 30, 7, 2, Pal.Glow);
+        front.Arch(door - 13, 6, 26, 46, Pal.BlackStone[5], Pal.BlackStone[0], false);
+        front.Arch(door - 10, 6, 20, 38, Pal.Crimson[3], Pal.Black, false);
+        front.Door(door, Pal.Crimson[1], Pal.CultGold.Darker(0.3), 16, 26, twin: true, sill: 6);
+        front.Rect(door - 3, 36, 7, 2, Pal.Glow);
+        // The arches' frames reach below the threshold, so the plinth is laid again in front of them.
+        s.Quad(4.0, y1, 9.0, 9.25, 6, hit => Dither.Pick(Pal.BlackStone, 3.5, hit.X, hit.Y));
+        s.Line(4.0, 9.25, 6, 9.0, 9.25, 6, Pal.BlackStone[5]);
         Lancet(front, 4, 24, 9, 36);
         Lancet(front, front.Length - 13, 24, 9, 36);
         foreach (int u in new[] { 14, 36, 58 })
@@ -5986,8 +6001,18 @@ static class Headquarters
 
         Spire(9.0, 6.25, 10.75, 8.5, 6, 86, 46, true);
 
-        s.Steps(5.5, 7.5, 9.25, 4, 1);
-        s.Front(8.5, 4.0, 9.0).Shadow(door - 8, 0, 16, 6, 0.25);
+        // Dark steps up to the plinth, the runner carried over them to the threshold.
+        s.Steps(5.5, 7.5, 9.25, 3, 2, Pal.BlackStone[3]);
+        s.Quad(5.875, y1, 7.125, 9.25, 6, runner);
+        for (int n = 0; n < 3; n++)
+        {
+            double edge = 9.5 + (n * 0.25);
+            int z = (3 - n) * 2;
+            s.Quad(5.875, edge - 0.25, 7.125, edge, z, runner);
+            s.LeftFace(edge, [(5.875, z - 2), (7.125, z - 2), (7.125, z), (5.875, z)], _ => Pal.Crimson[1]);
+            s.Line(5.5, edge, z, 5.875, edge, z, Pal.BlackStone[5]);
+            s.Line(7.125, edge, z, 7.5, edge, z, Pal.BlackStone[5]);
+        }
 
         // Obelisks, violet braziers and candles line the way.
         foreach (double x in new[] { 2.5, 10.5 })

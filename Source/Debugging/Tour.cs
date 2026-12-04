@@ -83,6 +83,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required ICircles Circles { get; init; }
 
+    /// <summary>Gets what people lack.</summary>
+    [Inject]
+    public required INeeds Needs { get; init; }
+
     /// <summary>Gets what the day and sky change.</summary>
     [Inject]
     public required IAlmanac Almanac { get; init; }
@@ -126,7 +130,7 @@ internal sealed partial class Tour : Node
     // The screen that makes the cult is tried and then left, so the rest of the tour starts the same each time.
     private async Task Founding()
     {
-        await Press("New Game");
+        await Press("New game");
         await Wait(0.5);
         await Shot("01b-founding");
         await Press("Woman");
@@ -238,6 +242,7 @@ internal sealed partial class Tour : Node
         Attention.Watch(target.Id);
         await Wait(0.8);
         Expect(Board.RitesWaiting > 0, "somebody ready for a rite is counted");
+        Expect(Needs.Read(target) is not null, "what somebody lacks is told");
         await Shot("08-rite-ready");
         await Page(PageKind.Prospects, "09-prospects");
         Attention.Close();
@@ -610,7 +615,7 @@ internal sealed partial class Tour : Node
         await Press("Save and return to main menu");
         await Wait(1);
         await Shot("34-menu-again");
-        await Press("New Game");
+        await Press("New game");
         await Wait(0.5);
         await Shot("34b-new-over-save");
         await Press("Keep the saved game");

@@ -94,8 +94,8 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     {
         // Lots behind the houses are mown; the far margins stay wild.
         map.Pave(7, 6, 147, 138, Ground.Lawn);
-        map.Pave(40, 49, 36, 10, Ground.Parking);
-        map.Pave(55, 94, 21, 7, Ground.Parking);
+        PaveParking(map, 40, 49, 36, 10, [1, 6]);
+        PaveParking(map, 55, 94, 21, 7, [1, 5]);
         map.Pave(8, 80, 22, 11, Ground.Concrete);
         map.Pave(8, 99, 22, 13, Ground.Concrete);
         map.Pave(8, 38, 22, 12, Ground.Concrete);
@@ -105,6 +105,19 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         map.Pave(88, 38, 34, 12, Ground.Sidewalk);
         map.Pave(40, 80, 16, 14, Ground.Sidewalk);
         map.Pave(8, 122, 22, 22, Ground.Dirt);
+    }
+
+    // Each stall tile paints one line, so stalls two cells wide and deep need unpainted tiles between and around them.
+    private void PaveParking(TownMap map, int x, int y, int width, int depth, ReadOnlySpan<int> stallRows)
+    {
+        map.Pave(x, y, width, depth, Ground.Aisle);
+        foreach (int row in stallRows)
+        {
+            for (int column = 0; column < width; column += 2)
+            {
+                map.Pave(x + column, y + row, 1, 2, Ground.Parking);
+            }
+        }
     }
 
     private void PaveStreets(TownMap map)

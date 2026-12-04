@@ -29,6 +29,10 @@ Twenty-six stages in four acts. A stage ends when all its objectives are met.
 | The Dark Awakening | 17-21 | The Black Codex, sacrifices, spells, Acolytes, fights with the police, the precinct. |
 | Dominion | 22-26 | Officials, radio and newspaper, propaganda, billboards, the election, the Final Rite. |
 
+## What people lack
+
+Everybody who can be won lacks one thing: company, warmth, a meal, to be noticed or meaning. Giving them that (a chat, a coffee, a hot meal, a present, a rite) goes much further, so people are worth learning about rather than all treated alike.
+
 ## Who knows whom
 
 People are not won one by one in isolation. Somebody who lives or works beside a follower is readier to listen, and a new follower points out others close to them, so the cult spreads along the town's households and workplaces.

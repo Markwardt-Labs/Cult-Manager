@@ -70,7 +70,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
 
         List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
-        into.Heading($"Here now: {inside.Count}");
+        into.Heading($"{(site.Type.Outdoor ? "Here" : "Inside")} now: {inside.Count}");
         foreach (Person person in inside.Take(24))
         {
             HBoxContainer row = into.Row();

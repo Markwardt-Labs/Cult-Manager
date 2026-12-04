@@ -1,10 +1,14 @@
 # The cult
 
-`Recruiting`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
+`Recruiting`, `Needs`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
 
 ## Winning somebody
 
 A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Chat, pamphlets and sermons can only raise trust part of the way, so money for gifts always matters. Unused trust fades each night. Cooldowns per person make it worth working on several at once.
+
+## Needs
+
+A need is not stored: it follows from the town's seed and who the person is, so it is the same on every load. Drifters, retirees, students and the wealthy each draw from the needs that suit them. The approach that meets it goes half as far again, or far more for a coffee, which would otherwise still lose to an ordinary meal; for company it also lets small talk build more trust. A vigil counts as a rite. It is not told until that approach has been learned, or it would be advice nobody could take.
 
 ## Circles
 

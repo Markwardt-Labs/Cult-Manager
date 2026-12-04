@@ -57,7 +57,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
 
             if (unlocks.Has(Feature.Skills))
             {
-                words.Text(string.Join(' ', Enum.GetValues<Skill>().Select(skill => $"{skill.ToString()[..3]} {person.Level(skill)}")), "Faint");
+                words.Text(string.Join(", ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
             }
 
             words.Text(person.Status(session.State.Minutes), "Faint");

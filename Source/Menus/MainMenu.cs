@@ -67,7 +67,7 @@ internal sealed partial class MainMenu : Control
         PanelContainer panel = new() { Position = new Vector2(86, 200), CustomMinimumSize = new Vector2(300, 0) };
         AddChild(panel);
         column = panel.Column(10);
-        column.Action("New Game", New);
+        column.Action("New game", New);
         column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
         saved = column.Text(string.Empty, "Faint");
         saved.HorizontalAlignment = HorizontalAlignment.Center;
@@ -75,6 +75,7 @@ internal sealed partial class MainMenu : Control
         column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { })));
         column.Action("Quit", () => GetTree().Quit());
         notice = column.Text(string.Empty, "Faint");
+        notice.Visible = false;
         dialogs = new Dialogs(Simulation);
         AddChild(dialogs);
         Look();
@@ -122,6 +123,7 @@ internal sealed partial class MainMenu : Control
         else
         {
             notice.Text = "The saved game could not be read.";
+            notice.Visible = true;
         }
     }
 }

@@ -142,6 +142,7 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly IRecruiting recruiting;
     private readonly IHoldings holdings;
     private readonly IDarkArts arts;
+    private readonly INeeds needs;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MissionBoard"/> class.
@@ -159,7 +160,8 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="recruiting">Winning people.</param>
     /// <param name="holdings">What the cult controls.</param>
     /// <param name="arts">The dark magic.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts)
+    /// <param name="needs">What people lack.</param>
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, INeeds needs)
     {
         this.session = session;
         this.catalog = catalog;
@@ -174,6 +176,7 @@ internal sealed class MissionBoard : IMissionBoard
         this.recruiting = recruiting;
         this.holdings = holdings;
         this.arts = arts;
+        this.needs = needs;
         battlefield.Ended += Fought;
     }
 
@@ -821,7 +824,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (kind == MissionKind.Chat)
         {
-            return target.Confidence >= recruiting.SmallTalk ? "Talk will take you no further. Bring a gift." : target.NextChat > state.Minutes ? Wait(target.NextChat) : null;
+            return target.Confidence >= needs.Chatter(target) ? "Chatting will take you no further. Bring a gift." : target.NextChat > state.Minutes ? Wait(target.NextChat) : null;
         }
 
         return target.Confidence >= 100 ? "They already trust you completely." : target.NextGift > state.Minutes ? Wait(target.NextGift) : null;

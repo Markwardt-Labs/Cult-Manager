@@ -14,7 +14,7 @@ internal interface IMissionOutcomes
 }
 
 /// <inheritdoc />
-internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, IAlmanac almanac) : IMissionOutcomes
+internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, IAlmanac almanac, INeeds needs) : IMissionOutcomes
 {
     private bool hushed;
 
@@ -105,13 +105,17 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             case MissionKind.Talk:
                 return Talk(state.People[mission.Target], definition.Strength * charm);
             case MissionKind.Chat:
-                return Befriend(state.People[mission.Target], definition.Strength * charm, recruiting.SmallTalk, Bubble.Question);
+                {
+                    Person friend = state.People[mission.Target];
+                    return Befriend(friend, definition.Strength * charm * needs.Boost(friend, mission.Kind), needs.Chatter(friend), Bubble.Question);
+                }
+
             case MissionKind.GiftCoffee or MissionKind.GiftMeal or MissionKind.GiftPresent or MissionKind.GiftLavish:
                 {
                     Person target = state.People[mission.Target];
                     target.NextGift = state.Minutes + 300;
                     cult.Tally(Counter.Gifts);
-                    return Befriend(target, definition.Strength * charm, 100, Bubble.Heart);
+                    return Befriend(target, definition.Strength * charm * needs.Boost(target, mission.Kind), 100, Bubble.Heart);
                 }
 
             case MissionKind.Ritual:
@@ -119,7 +123,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     Person target = state.People[mission.Guests[0]];
                     target.NextRitual = state.Minutes + 360;
                     signals.Show(target, Bubble.Eye);
-                    int hold = recruiting.Wash(target, definition.Strength * (state.IsNight ? 1.25 : 1));
+                    int hold = recruiting.Wash(target, definition.Strength * (state.IsNight ? 1.25 : 1) * needs.Boost(target, mission.Kind));
                     return target.IsFollower ? $"{target.Name} opens their eyes and is yours." : hold == 0 ? $"{target.Name} would not sit through it." : $"The words take hold of {target.Name} ({(int)target.Brainwash}%).";
                 }
 
@@ -180,7 +184,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     foreach (Person guest in guests)
                     {
                         signals.Show(guest, Bubble.Eye);
-                        recruiting.Wash(guest, 30);
+                        recruiting.Wash(guest, 30 * needs.Boost(guest, MissionKind.Ritual));
                         guest.NextRitual = state.Minutes + 360;
                     }
 
@@ -431,7 +435,8 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         Befriend(target, amount, recruiting.SmallTalk, Bubble.Question);
         string result = recruiting.Reluctance(target) ?? $"Trust {(int)target.Confidence}%.";
         string openness = target.Susceptibility >= 1.2 ? "lost and looking" : target.Susceptibility >= 1 ? "open to it" : target.Susceptibility >= 0.7 ? "wary" : "closed off";
-        return $"{target.Name} seems {openness}. {result}";
+        string lack = needs.Read(target) is Lack read ? $" {read.Story}" : string.Empty;
+        return $"{target.Name} seems {openness}.{lack} {result}";
     }
 
     private string Befriend(Person target, double amount, double limit, Bubble bubble)

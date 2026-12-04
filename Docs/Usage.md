@@ -21,11 +21,15 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 ## Your cult
 
-New Game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview. Surprise me makes all of it up. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.
+New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview. Surprise me makes all of it up. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.
 
 ## First steps
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+
+## What people lack
+
+From the third stage a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too, and its button there picks that approach when it can.
 
 ## News
 
@@ -92,4 +96,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.

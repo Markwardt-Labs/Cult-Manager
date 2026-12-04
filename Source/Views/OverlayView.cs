@@ -125,7 +125,9 @@ internal sealed partial class OverlayView : Node2D
         DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], identities.Of(livery.Identity.Cloth).Lightened(0.25f));
 
         // A small mark over everybody the cult is working on, so they can be found in a crowd.
-        foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && crowds.Visible(person)))
+        // Fighters wear a health bar instead.
+        HashSet<int> fighting = [.. battlefield.Current?.Fighters.Select(fighter => fighter.Person) ?? []];
+        foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && !fighting.Contains(person.Id) && crowds.Visible(person)))
         {
             Color color = person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
                 : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null ? new Color(1f, 0.4f, 0.5f)
@@ -173,9 +175,10 @@ internal sealed partial class OverlayView : Node2D
 
         foreach (Fighter fighter in battlefield.Current?.Fighters.Where(fighter => !fighter.Down) ?? [])
         {
-            Vector2 at = (projection.ToScreen(fighter.Position) - new Vector2(7, 25)).Round();
-            DrawRect(new Rect2(at, new Vector2(14, 2)), new Color(0.08f, 0.05f, 0.08f));
-            DrawRect(new Rect2(at, new Vector2(MathF.Ceiling(14 * (float)(fighter.Health / fighter.MaxHealth)), 2)), fighter.Police ? new Color(0.35f, 0.6f, 1f) : new Color(0.9f, 0.25f, 0.3f));
+            // Short and framed, so that a crowd of them does not run together into one stripe.
+            Vector2 at = (projection.ToScreen(fighter.Position) - new Vector2(4, 24)).Round();
+            DrawRect(new Rect2(at - Vector2.One, new Vector2(10, 4)), new Color(0.08f, 0.05f, 0.08f));
+            DrawRect(new Rect2(at, new Vector2(MathF.Ceiling(8 * (float)(fighter.Health / fighter.MaxHealth)), 2)), fighter.Police ? new Color(0.35f, 0.6f, 1f) : new Color(0.9f, 0.25f, 0.3f));
         }
 
         if (attention.Aiming is not null)

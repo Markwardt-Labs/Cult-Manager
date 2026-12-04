@@ -55,4 +55,7 @@ internal enum Ground
 
     /// <summary>Turned soil.</summary>
     Soil,
+
+    /// <summary>The unpainted surface of a parking lot, walked like the stalls rather than like a road.</summary>
+    Aisle,
 }

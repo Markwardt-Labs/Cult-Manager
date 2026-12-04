@@ -20,8 +20,8 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         Settle();
         MissionDefinition mission = catalog.Get(attention.Plan);
         Odds chance = odds.Estimate(mission, attention.Site, attention.Person, [.. attention.Team]);
-        int inside = attention.Site >= 0 ? crowds.Near(attention.Site).Count() : 0;
-        return $"{attention.Plan}|{attention.Site}|{attention.Person}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{inside}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
+        string about = !mission.AtHome && attention.Site >= 0 ? Company(mission, session.Town.Sites[attention.Site]) : string.Empty;
+        return $"{attention.Plan}|{attention.Site}|{attention.Person}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{about}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
     }
 
     /// <inheritdoc />
@@ -86,26 +86,47 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
 
         Site site = session.Town.Sites[attention.Site];
         card.Text(headquarters.NameOf(site), "Heading");
-        int near = crowds.Near(site.Id).Count(person => !person.IsFollower && !person.IsProphet);
-        string who = mission.Kind == MissionKind.Burglary ? $"{crowds.Inside(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} at home" : $"{near} {(near == 1 ? "person" : "people")} there now";
-        card.Text(who + ".", "Faint");
+        // Who is about only matters to what is done away from home.
+        if (!mission.AtHome)
+        {
+            card.Text(Company(mission, site), "Faint");
+        }
+
         HBoxContainer row = card.Row();
-        row.Action("<", () => Step(targets, -1), targets.Count < 2 ? "Only one place." : null);
-        row.Action(">", () => Step(targets, 1), targets.Count < 2 ? "Only one place." : null);
+        if (targets.Count > 1)
+        {
+            row.Action("<", () => Step(targets, -1), tooltip: "The place before");
+            row.Action(">", () => Step(targets, 1), tooltip: "The next place");
+        }
+
         row.Action("Show", () => attention.Watch(site.Entrance.Center));
-        row.Tag($"{targets.Count} possible", "Faint");
+        if (targets.Count > 1)
+        {
+            row.Tag($"Place {Math.Max(0, targets.ToList().FindIndex(other => other.Id == site.Id)) + 1} of {targets.Count}", "Faint");
+        }
+    }
+
+    // A break-in or a knock at the door meets only those indoors; anything else reaches the pavement too.
+    private string Company(MissionDefinition mission, Site site)
+    {
+        bool indoors = mission.Kind is MissionKind.Burglary or MissionKind.DoorKnocking;
+        int count = (indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet);
+        string who = count == 1 ? "1 outsider" : $"{count} outsiders";
+        return indoors ? $"{who} indoors now." : $"{who} in or around it now.";
     }
 
     private void Team(VBoxContainer card, MissionDefinition mission)
     {
         HBoxContainer header = card.Row();
-        header.Text($"Team {attention.Team.Count} ({(mission.MinTeam == mission.MaxTeam ? $"{mission.MinTeam}" : $"{mission.MinTeam} to {mission.MaxTeam}")})", "Heading");
+        header.Text($"Team: {attention.Team.Count} chosen", "Heading");
         header.Action("Best", () =>
         {
             attention.Team.Clear();
             attention.Team.UnionWith(board.Suggest(mission.Kind));
         });
         header.Action("None", attention.Team.Clear);
+        string size = mission.MinTeam == mission.MaxTeam ? $"{mission.MinTeam}" : $"{mission.MinTeam} to {mission.MaxTeam}";
+        card.Text($"Takes {size}.", "Faint");
         List<Person> free = [.. Available().OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Level(mission.Skill))];
         if (free.Count == 0)
         {
