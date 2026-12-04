@@ -8,6 +8,9 @@ namespace Markwardt.CultManager;
 /// <param name="Value">Reads the amount reached.</param>
 internal sealed record Objective(string Text, int Target, Func<GameState, int> Value)
 {
+    /// <summary>Gets where it is worked on, or null when there is nowhere in particular to go.</summary>
+    public Lead? Lead { get; init; }
+
     /// <summary>
     /// Tells whether the objective is met.
     /// </summary>

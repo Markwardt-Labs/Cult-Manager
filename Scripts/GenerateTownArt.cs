@@ -966,6 +966,7 @@ static class Font
         ['.'] = ".|.|.|.|#",
         ['!'] = "#|#|#|.|#",
         ['-'] = "..|..|##|..|..",
+        ['\''] = "#|#|.|.|.",
         [' '] = "..|..|..|..|..",
     };
 
@@ -3094,7 +3095,7 @@ static class Homes
         front.Window(53, 8, 8, 11, Pal.Whitewash[3], sill: Pal.Stone[4]);
         front.Window(101, 8, 8, 11, Pal.Whitewash[3], sill: Pal.Stone[4]);
         s.Awning(4.5, 6.5, 6.875, 0.4375, 31, 4, Rgb.Of(64, 96, 78), Rgb.Of(64, 96, 78));
-        s.Front(6.875, 0.5, 11.375).LitSign(80, 32, "OAK COURT", Pal.Cream[5], 1, Pal.Iron[1]);
+        s.Front(6.875, 0.5, 11.375).LitSign(80, 32, "MAPLE COURT", Pal.Cream[5], 1, Pal.Iron[1]);
         s.Steps(5.0, 6.0, 6.875, 3);
 
         lot.Bush(1.3, 7.4, 0.9);
@@ -3192,9 +3193,11 @@ static class Homes
         // The roadside sign.
         s.Post(14.5, 3.75, 0, 40, Pal.Iron[3], 2);
         s.Post(15.25, 3.75, 0, 40, Pal.Iron[3], 2);
-        Face sign = s.Board(13.875, 15.9375, 3.75, 38, 70, Pal.Blue.Darker(0.35));
-        sign.Rect(0, 68, sign.Length, 2, Pal.Red);
+        Face sign = s.Board(13.875, 15.9375, 3.75, 38, 86, Pal.Blue.Darker(0.35));
+        sign.Rect(0, 84, sign.Length, 2, Pal.Red);
         sign.Rect(0, 38, sign.Length, 2, Pal.Red);
+        sign.Neon(16, 81, "SLEEPY", Pal.Green.Lighter(0.35));
+        sign.Neon(16, 73, "PINES", Pal.Green.Lighter(0.35));
         sign.Neon(16, 65, "MOTEL", Pal.Pink);
         sign.LitSign(16, 42, "VACANCY", Pal.Cream[5], 1, Pal.Gold);
         for (int u = 5; u < 28; u += 3)
@@ -3210,7 +3213,7 @@ static class Homes
             sign.Set(5 + k, 55 + k, Pal.Yellow);
         }
 
-        s.Disc(14.9375, 3.65, 74, 5, (_, _, r) => r > 0.65 ? Pal.Yellow : Pal.Glow);
+        s.Disc(14.9375, 3.65, 90, 5, (_, _, r) => r > 0.65 ? Pal.Yellow : Pal.Glow);
 
         s.TrashCan(0.6, 3.35);
         lot.Bush(14.4, 4.4, 0.8);
@@ -3272,16 +3275,17 @@ static class Shops
         s.VentPipe(2.0, 2.0, 40, 6);
         s.Post(2.75, 3.375, 40, 46, Pal.Iron[2], 2);
         s.Post(6.25, 3.375, 40, 46, Pal.Iron[2], 2);
-        Face sign = s.Board(2.25, 6.75, 3.375, 44, 62, Pal.Blood.Darker(0.35));
+        Face sign = s.Board(2.25, 6.75, 3.375, 44, 76, Pal.Blood.Darker(0.35));
         sign.Rect(0, 44, sign.Length, 1, Pal.Yellow);
-        sign.Rect(0, 61, sign.Length, 1, Pal.Yellow);
+        sign.Rect(0, 75, sign.Length, 1, Pal.Yellow);
         for (int u = 2; u < sign.Length; u += 5)
         {
             sign.Raw(u, 45, Pal.Glow);
-            sign.Raw(u, 60, Pal.Glow);
+            sign.Raw(u, 74, Pal.Glow);
         }
 
-        sign.Neon(36, 58, "DINER", Pal.Pink, 2);
+        sign.Neon(36, 73, "DOT'S", Pal.Yellow, 2);
+        sign.Neon(36, 57, "DINER", Pal.Pink, 2);
 
         // A giant cup of coffee.
         s.Drum(7.0, 3.5, 7, 40, 52, Pal.Whitewash[3], Rgb.Of(92, 58, 40));
@@ -3371,7 +3375,7 @@ static class Shops
         sign.Rect(0, 36, sign.Length, 1, Pal.Gold);
         sign.Rect(0, 59, sign.Length, 1, Pal.Gold);
         sign.Rect(22, 44, 82, 14, Pal.Cream[5]);
-        sign.TextCentred(63, 55, "FRESHMART", Pal.Glow, 2);
+        sign.TextCentred(63, 55, "VALUMART", Pal.Glow, 2);
         sign.TextCentred(63, 42, "GROCERIES", Pal.Yellow);
         sign.Round(12, 47, 5, d => d > 4 ? Pal.Blood : Pal.Red);
         sign.Rect(12, 52, 1, 3, Pal.Wood[2]);
@@ -3420,10 +3424,10 @@ static class Shops
 
         // The price pole stands behind the pumps.
         s.Post(9.0, 1.0, 0, 44, Pal.Metal[3], 3);
-        Face price = s.Board(7.875, 9.9375, 1.0625, 42, 74, Pal.Whitewash[4]);
+        Face price = s.Board(7.8125, 10.0, 1.0625, 42, 74, Pal.Whitewash[4]);
         price.Rect(0, 62, price.Length, 12, Pal.Red);
         price.Rect(2, 64, price.Length - 4, 9, Pal.Cream[5]);
-        price.TextCentred(16, 71, "PUMPCO", Pal.Glow);
+        price.TextCentred(17, 71, "STARWAY", Pal.Glow);
         price.Text(3, 58, "REG", Pal.Black);
         price.Text(18, 58, "349", Pal.Glow);
         price.Text(3, 50, "PRM", Pal.Black);
@@ -3518,10 +3522,11 @@ static class Shops
         front.Neon(93, 19, "OPEN", Pal.Green.Lighter(0.35));
 
         // The neon sign over the door.
-        Face board = s.Board(1.875, 5.125, y1 + 0.0625, 24, 44, Pal.Black);
+        Face board = s.Board(1.875, 5.125, y1 + 0.0625, 24, 50, Pal.Black);
         board.Rect(1, 25, board.Length - 2, 1, Pal.Blue.Lighter(0.3));
-        board.Rect(1, 42, board.Length - 2, 1, Pal.Blue.Lighter(0.3));
-        board.Neon(26, 40, "BAR", Pal.Pink, 3);
+        board.Rect(1, 48, board.Length - 2, 1, Pal.Blue.Lighter(0.3));
+        board.Neon(26, 46, "RUSTY NAIL", Pal.Yellow);
+        board.Neon(26, 37, "BAR", Pal.Pink, 2);
 
         // A foaming mug in tubes on the side wall.
         side.Rect(24, 12, 22, 24, Pal.Black);
@@ -3607,10 +3612,11 @@ static class Shops
             Machine(side, u, 14);
         }
 
-        Face sign = s.Board(1.5, 6.25, y1 + 0.0625, 29, 44, Pal.Blue);
+        Face sign = s.Board(1.5, 6.25, y1 + 0.0625, 29, 53, Pal.Blue);
         sign.Rect(0, 29, sign.Length, 1, Pal.Whitewash[5]);
-        sign.Rect(0, 43, sign.Length, 1, Pal.Whitewash[5]);
-        sign.Rect(8, 30, 60, 13, Pal.Cream[5]);
+        sign.Rect(0, 52, sign.Length, 1, Pal.Whitewash[5]);
+        sign.Rect(8, 30, 60, 22, Pal.Cream[5]);
+        sign.TextCentred(38, 50, "SUDS", Pal.Blue.Darker(0.2));
         sign.TextCentred(38, 41, "LAUNDRY", Pal.Glow, 2);
         foreach ((int u, int v, int r) in new[] { (5, 34, 3), (3, 41, 2), (71, 37, 3), (68, 32, 1), (72, 43, 1) })
         {
@@ -3695,9 +3701,10 @@ static class Shops
         side.Sign(40, 17, "WE BUY", Pal.Cream[5], Pal.Blood, 1, Pal.Gold);
         side.LitSign(40, 5, "GOLD $", Pal.Cream[5], 1, Pal.Gold);
 
-        Face sign = s.Board(1.25, 5.75, y1 + 0.0625, 22, 40, Pal.Black);
+        Face sign = s.Board(1.25, 5.75, y1 + 0.0625, 22, 49, Pal.Black);
         sign.Rect(0, 22, sign.Length, 1, Pal.Gold);
-        sign.Rect(0, 39, sign.Length, 1, Pal.Gold);
+        sign.Rect(0, 48, sign.Length, 1, Pal.Gold);
+        sign.TextCentred(36, 46, "GOLD STAR", Pal.Cream[5]);
         sign.TextCentred(36, 35, "PAWN", Pal.Gold.Lighter(0.2), 2);
         sign.TextCentred(8, 35, "$", Pal.Glow, 2);
         sign.TextCentred(64, 35, "$", Pal.Glow, 2);
@@ -3778,11 +3785,12 @@ static class Shops
         s.Awning(5.25, 9.0, y1, 0.4375, 29, 4, Rgb.Of(72, 108, 80), Rgb.Of(226, 214, 186));
 
         // The false front with the name of the shop.
-        Face sign = s.Board(1.75, 7.25, y1 + 0.0625, 29, 50, Pal.Cream[5]);
-        sign.Rect(0, 48, sign.Length, 2, Pal.Red);
+        Face sign = s.Board(1.75, 7.25, y1 + 0.0625, 29, 53, Pal.Cream[5]);
+        sign.Rect(0, 51, sign.Length, 2, Pal.Red);
         sign.Rect(0, 29, sign.Length, 2, Pal.Red);
-        sign.TextCentred(44, 44, "HARDWARE", Pal.Blood, 2);
-        s.Front(y1 + 0.0625, 3.25, 5.75).Triangle(20, 50, 18, 8, Pal.Cream[5], Pal.Red);
+        sign.TextCentred(44, 49, "MILLER", Pal.Wood[0]);
+        sign.TextCentred(44, 41, "HARDWARE", Pal.Blood, 2);
+        s.Front(y1 + 0.0625, 3.25, 5.75).Triangle(20, 53, 18, 8, Pal.Cream[5], Pal.Red);
 
         side.Window(8, 9, 12, 12, Pal.Whitewash[3]);
         side.Sign(54, 20, "TOOLS", Pal.Cream[5], Pal.Black);
@@ -3865,7 +3873,7 @@ static class Shops
         Face sign = s.Board(1.25, 6.75, y1 + 0.0625, 28, 48, Pal.Cream[5]);
         sign.Rect(0, 28, sign.Length, 2, Pal.Red);
         sign.Rect(0, 46, sign.Length, 2, Pal.Orange);
-        sign.TextCentred(44, 43, "24H MART", Pal.Glow, 2);
+        sign.TextCentred(44, 43, "QUICK STOP", Pal.Glow, 2);
         side.TextCentred(38, 35, "SNACKS", Pal.Blood);
 
         s.Box(0.9, 5.375, 0, 1.9, 5.875, 13, Pal.Whitewash[4]);
@@ -3932,13 +3940,13 @@ static class Shops
         Face sign = s.Board(1.125, 6.625, y1 + 0.0625, 30, 47, Pal.Whitewash[5]);
         sign.Rect(0, 30, sign.Length, 1, Pal.Black);
         sign.Rect(0, 46, sign.Length, 1, Pal.Black);
-        sign.TextCentred(44, 43, "COPYPRINT", Pal.Glow, 2);
+        sign.TextCentred(44, 43, "INKWELL", Pal.Glow, 2);
         for (int i = 0; i < 4; i++)
         {
             sign.Rect(2 + (i * 4), 31, 3, 2, inks[i]);
         }
 
-        side.TextCentred(36, 38, "PRINT CO", Pal.Black);
+        side.TextCentred(36, 38, "PRINT & COPY", Pal.Black);
 
         s.Crate(0.6, 5.4, 0, 0.55, Pal.TanBrick[3]);
         s.Crate(1.2, 5.45, 0, 0.45, Pal.TanBrick[4]);
@@ -4001,7 +4009,7 @@ static class Shops
         Face sign = s.Board(3.5, 10.5, y1 + 0.0625, 32, 51, Pal.Black);
         sign.Rect(0, 32, sign.Length, 1, Pal.Yellow);
         sign.Rect(0, 50, sign.Length, 1, Pal.Yellow);
-        sign.TextCentred(56, 46, "AUTO REPAIR", Pal.Yellow, 2);
+        sign.TextCentred(56, 46, "LOU'S AUTO", Pal.Yellow, 2);
         sign.Rect(4, 40, 8, 2, Pal.Metal[4]);
         sign.Round(4, 41, 2, d => d > 0.5 ? Pal.Metal[4] : Pal.Black);
         sign.Rect(100, 40, 8, 2, Pal.Metal[4]);
@@ -4074,12 +4082,13 @@ static class Shops
         front.Round(64, 14, 2, d => d > 1 ? Pal.Gold : Pal.Window);
         s.Awning(3.375, 5.625, y1, 0.5625, 31, 4, Pal.Purple.Darker(0.15), Pal.Purple.Darker(0.4));
 
-        Face sign = s.Board(2.5, 7.0, y1 + 0.0625, 34, 56, Pal.Black);
-        sign.Rect(1, 35, sign.Length - 2, 1, Pal.Violet);
-        sign.Rect(1, 54, sign.Length - 2, 1, Pal.Violet);
-        sign.Rect(1, 35, 1, 20, Pal.Violet);
-        sign.Rect(sign.Length - 2, 35, 1, 20, Pal.Violet);
-        sign.Neon(36, 52, "CLUB", Pal.Pink, 3);
+        Face sign = s.Board(2.5, 7.0, y1 + 0.0625, 33, 66, Pal.Black);
+        sign.Rect(1, 34, sign.Length - 2, 1, Pal.Violet);
+        sign.Rect(1, 64, sign.Length - 2, 1, Pal.Violet);
+        sign.Rect(1, 34, 1, 31, Pal.Violet);
+        sign.Rect(sign.Length - 2, 34, 1, 31, Pal.Violet);
+        sign.Neon(36, 62, "CLUB", Pal.Sky.Lighter(0.2), 2);
+        sign.Neon(36, 46, "NEON", Pal.Pink, 2);
 
         // A tilted glass with its olive, drawn in light on the side wall.
         for (int i = 0; i <= 14; i++)
@@ -4173,7 +4182,7 @@ static class Civic
         Face frieze = s.Front(7.25, 1.25, 7.75);
         frieze.Rect(0, 42, frieze.Length, 1, Pal.Stone[2]);
         frieze.Rect(0, 52, frieze.Length, 1, Pal.Stone[5]);
-        frieze.TextCentred(52, 51, "FIRST BANK", Pal.Wood[0]);
+        frieze.TextCentred(52, 51, "FIRST HARVEST BANK", Pal.Wood[0]);
         s.GableY(1.25, y1, 7.75, 7.25, 53, 20, 0.125, Pal.Slate, Mats.Stucco(Pal.Stone, 28, 4.2));
         Face pediment = s.Front(7.25, 1.25, 7.75);
         s.Line(1.25, 7.25, 53, 4.5, 7.25, 73, Pal.Stone[5]);
@@ -4566,10 +4575,10 @@ static class Civic
         lot.Bush(7.3, 10.0, 0.85);
         lot.Flowers(2.3, 11.1, 9);
         lot.Flowers(8.2, 11.1, 9);
-        Face notice = s.Board(5.75, 7.875, 12.25, 5, 20, Pal.Wood[2]);
-        notice.Rect(2, 7, notice.Length - 4, 11, Pal.Whitewash[5]);
-        notice.TextCentred(17, 16, "ST JOHN", Pal.Black);
-        notice.Rect(7, 9, 20, 1, Pal.Concrete[1]);
+        Face notice = s.Board(5.75, 7.875, 12.25, 5, 25, Pal.Wood[2]);
+        notice.Rect(2, 7, notice.Length - 4, 16, Pal.Whitewash[5]);
+        notice.TextCentred(17, 20, "GRACE", Pal.Black);
+        notice.TextCentred(17, 13, "CHAPEL", Pal.Black);
         s.Post(5.875, 12.25, 0, 5, Pal.Wood[1], 2);
         s.Post(7.75, 12.25, 0, 5, Pal.Wood[1], 2);
         s.Fence(0.1875, 12.8125, 4.0, 12.8125, Pal.Whitewash[4], 8, 0.25, [3, 6]);
@@ -4648,8 +4657,9 @@ static class Civic
         bay.Window(5, 32, 8, 13, Pal.Whitewash[4]);
         bay.Window(20, 32, 8, 13, Pal.Whitewash[4]);
         bay.Window(35, 32, 8, 13, Pal.Whitewash[4]);
-        bay.TextCentred(24, 59, "SCHOOL", Pal.Wood[0]);
-        bay.Rect(2, 47, 44, 1, Pal.Stone[2]);
+        bay.TextCentred(24, 59, "VALLEY", Pal.Wood[0]);
+        bay.TextCentred(24, 52, "COLLEGE", Pal.Wood[0]);
+        bay.Rect(2, 46, 44, 1, Pal.Stone[2]);
         s.Front(7.25, 7.5, 9.5).Triangle(16, h + 12, 15, 11, Pal.Stone[4], Pal.Stone[5]);
         s.Front(7.25, 7.5, 9.5).Round(16, h + 16, 4, d => d > 3 ? Pal.Gold : Pal.Whitewash[5]);
         s.Front(7.25, 7.5, 9.5).Rect(16, h + 16, 1, 3, Pal.Black);
@@ -4955,7 +4965,7 @@ static class Works
         Face sign = s.Board(2.0, 6.75, y1 + 0.0625, 27, 44, Pal.Black);
         sign.Rect(0, 27, sign.Length, 1, Pal.Orange);
         sign.Rect(0, 43, sign.Length, 1, Pal.Orange);
-        sign.Neon(38, 40, "WDRK 96", Pal.Orange, 2);
+        sign.Neon(38, 40, "WPNV 88.1", Pal.Orange, 2);
 
         Face onAir = s.Front(y1, 5.0, 7.0);
         onAir.Sign(16, 13, "ON AIR", Pal.Red, Pal.Glow);
@@ -5033,8 +5043,8 @@ static class Works
         Face sign = s.Board(0.75, 8.75, y1 + 0.0625, 23, 40, Pal.Cream[5]);
         sign.Rect(0, 23, sign.Length, 1, Pal.Black);
         sign.Rect(0, 39, sign.Length, 1, Pal.Black);
-        sign.TextCentred(64, 36, "THE GAZETTE", Pal.Black, 2);
-        s.Front(y1 + 0.0625, 3.0, 6.0).Sign(24, 42, "DAILY NEWS", Pal.Cream[5], Pal.Blood);
+        sign.TextCentred(64, 36, "VALLEY HERALD", Pal.Black, 2);
+        s.Front(y1 + 0.0625, 3.0, 6.0).Sign(24, 42, "THE", Pal.Cream[5], Pal.Blood);
 
         // Rolls of newsprint and bundles by the door, and a news box.
         foreach ((double x, double y) in new[] { (0.9, 6.5), (1.6, 6.6), (1.25, 7.15) })
@@ -5101,8 +5111,9 @@ static class Works
         }
 
         front.Rect(130, 9, 3, 26, Pal.Yellow);
-        Face name = s.Board(6.5, 13.5, y1 + 0.0625, 38, 53, Pal.Blue);
-        name.TextCentred(56, 50, "STORAGE CO", Pal.Whitewash[5], 2);
+        Face name = s.Board(6.5, 13.5, y1 + 0.0625, 38, 64, Pal.Blue);
+        name.TextCentred(56, 61, "FREIGHT", Pal.Whitewash[5], 2);
+        name.TextCentred(56, 47, "WAREHOUSE", Pal.Whitewash[5]);
 
         s.Box(5.5, y1, 0, 15.25, 8.75, 9, Pal.Concrete[3]);
         Face dock = s.Front(8.75, 5.5, 15.25);
@@ -5228,10 +5239,11 @@ static class Works
             s.Line(b, 0.5, h + 22, b, y1, h + 22, Pal.Slate[5]);
         }
 
-        Face name = s.Board(5.25, 11.25, y1 + 0.0625, 40, 55, Pal.Cream[4]);
+        Face name = s.Board(5.25, 11.25, y1 + 0.0625, 40, 65, Pal.Cream[4]);
         name.Rect(0, 40, name.Length, 1, Pal.Black);
-        name.Rect(0, 54, name.Length, 1, Pal.Black);
-        name.TextCentred(48, 52, "ACME MFG", Pal.Blood, 2);
+        name.Rect(0, 64, name.Length, 1, Pal.Black);
+        name.TextCentred(48, 62, "NORTHFIELD", Pal.Blood, 2);
+        name.TextCentred(48, 48, "PACKING", Pal.Wood[0]);
 
         Smokestack(s, 14.5, 2.0, 150);
         Smokestack(s, 14.5, 5.25, 132);

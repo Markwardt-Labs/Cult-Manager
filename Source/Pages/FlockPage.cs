@@ -14,7 +14,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}{person.Duty}{person.Loyalty < flock.Shaky}"))}|{duties.Offered.Count}|{daily.Spirits().Change}";
+        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Duty}{person.Loyalty < flock.Shaky}"))}|{duties.Offered.Count}|{daily.Spirits().Change}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)

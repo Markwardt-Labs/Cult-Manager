@@ -16,7 +16,7 @@ The player names the cult and its prophet, a man or a woman, and chooses its sym
 
 ## Learning curve
 
-A new game shows only money, one objective, one button and the time controls. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used.
+A new game shows only money, one objective, one button and the time controls. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used, and an objective can be clicked to go to where it is worked on, so being told to do something never means hunting for it.
 
 ## Acts and stages
 
@@ -82,7 +82,7 @@ The town's week and weather move its people about, so the best place and time fo
 
 ## Happenings
 
-From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a storm, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, and nothing touches what the player has not yet been shown.
+From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 

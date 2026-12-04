@@ -219,6 +219,12 @@ internal sealed partial class Tour : Node
         await Shot("05-stage-two");
         await Dismiss();
 
+        await Press("Find someone vulnerable");
+        await Wait(0.8);
+        Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "an objective leads to somebody to work on");
+        await Shot("05b-objective-followed");
+        Attention.Close();
+
         await Press("Find someone to talk to");
         await Wait(0.8);
         await Shot("06-stranger");
@@ -352,6 +358,10 @@ internal sealed partial class Tour : Node
         await Shot("13d-happening");
         await Press("Ignore them");
         Expect(Happenings.Waiting is null, "a happening can be answered");
+        Expect(Happenings.Raise(HappeningKind.ShutShelter), "something else can happen");
+        await Wait(0.6);
+        await Shot("13d2-shelter");
+        await Press("Draw the curtains");
     }
 
     // Everyone is given the same standing duty from the faithful, which they should set out on at once.

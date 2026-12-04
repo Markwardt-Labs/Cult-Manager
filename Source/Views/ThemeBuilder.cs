@@ -67,6 +67,15 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         theme.SetStylebox("pressed", "News", plate);
         theme.SetStylebox("focus", "News", new StyleBoxEmpty());
 
+        // An objective reads as a line of the list until it is pointed at.
+        theme.SetTypeVariation("Goal", "Button");
+        foreach (string state in new[] { "normal", "pressed", "focus" })
+        {
+            theme.SetStylebox(state, "Goal", new StyleBoxEmpty { ContentMarginLeft = 4, ContentMarginRight = 4 });
+        }
+
+        theme.SetStylebox("hover", "Goal", Plate(Palette.Bone with { A = 0.12f }, Palette.Bone with { A = 0.4f }, 4, 4));
+
         theme.SetTypeVariation("Chosen", "Button");
         theme.SetStylebox("disabled", "Button", Plate(new Color(0.13f, 0.11f, 0.14f), Palette.Faint with { A = 0.3f }, 10, 4));
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());

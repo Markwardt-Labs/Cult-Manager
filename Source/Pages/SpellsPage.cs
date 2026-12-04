@@ -10,6 +10,7 @@ internal interface ISpellsPage : ISidePage;
 internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkArts arts, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IShelf shelf, IBattlefield battlefield, IFlock flock) : ISpellsPage
 {
     private readonly HashSet<int> chosen = [];
+    private GameState? ticked;
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Spells;
@@ -119,7 +120,16 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     }
 
     private void Settle()
-        => chosen.RemoveWhere(id => id >= session.State.People.Count || !arts.Eligible(session.State.People[id]));
+    {
+        // Another game's choices must not be carried into this one.
+        if (ticked != session.State)
+        {
+            chosen.Clear();
+            ticked = session.State;
+        }
+
+        chosen.RemoveWhere(id => id >= session.State.People.Count || !arts.Eligible(session.State.People[id]));
+    }
 
     private IEnumerable<Person> Eligible()
         => session.State.People.Where(arts.Eligible).OrderBy(person => person.Rank).ThenBy(person => person.Loyalty);

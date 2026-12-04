@@ -4,7 +4,7 @@
 
 ## Timing
 
-The first is due some hours after the stage that opens them, and each schedules the next. One comes only in the daytime, never during a fight, and never while another waits. The last few are not repeated.
+The first is due some hours after the stage that opens them, and each schedules the next. One comes only in the daytime, never during a fight, and never while another waits. The last few are not repeated; where there are too few to choose from, the one longest ago comes round first.
 
 ## What waits
 

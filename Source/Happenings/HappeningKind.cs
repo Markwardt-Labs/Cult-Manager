@@ -49,4 +49,34 @@ internal enum HappeningKind
 
     /// <summary>The town hall takes questions.</summary>
     CandidatesEvening,
+
+    /// <summary>A dog attaches itself to the prophet.</summary>
+    StrayDog,
+
+    /// <summary>The county shelter closes for a while.</summary>
+    ShutShelter,
+
+    /// <summary>A follower's birthday comes round.</summary>
+    Birthday,
+
+    /// <summary>Money is missing from the takings.</summary>
+    LightTin,
+
+    /// <summary>A farmer offers a day's work.</summary>
+    FieldWork,
+
+    /// <summary>Somebody photographs the home.</summary>
+    ParkedCar,
+
+    /// <summary>The home is burgled.</summary>
+    BreakIn,
+
+    /// <summary>The taps run salt.</summary>
+    SaltTaps,
+
+    /// <summary>The patron wants a gift.</summary>
+    PatronsDue,
+
+    /// <summary>A billboard is defaced.</summary>
+    PaintedSign,
 }

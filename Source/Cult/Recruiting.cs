@@ -58,6 +58,7 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
     private readonly double doubtful = 30;
     private int fullNoticeDay;
+    private GameState? fullNoticeGame;
 
     /// <inheritdoc />
     public int Trust { get; } = 70;
@@ -116,9 +117,10 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
             else
             {
                 person.Brainwash = 99;
-                if (fullNoticeDay != session.State.Day)
+                if (fullNoticeDay != session.State.Day || fullNoticeGame != session.State)
                 {
                     fullNoticeDay = session.State.Day;
+                    fullNoticeGame = session.State;
                     journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad, person.Id);
                 }
             }
@@ -130,9 +132,11 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     /// <inheritdoc />
     public void Fade()
     {
+        // Trust was judged when they were asked, so it holds until what they were asked to is over.
+        HashSet<int> awaited = [.. session.State.Missions.SelectMany(mission => mission.Guests.Append(mission.Target))];
         foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
         {
-            person.Confidence = Math.Max(0, person.Confidence - 3);
+            person.Confidence = Math.Max(0, person.Confidence - (awaited.Contains(person.Id) ? 0 : 3));
             person.Brainwash = Math.Max(0, person.Brainwash - 2);
             person.Opinion = Math.Max(0, person.Opinion - 1);
         }

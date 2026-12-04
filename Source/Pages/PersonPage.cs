@@ -10,6 +10,7 @@ internal interface IPersonPage : ISidePage;
 internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs) : IPersonPage
 {
     private int doubted = -1;
+    private GameState? asked;
     private readonly int listed = 6;
     private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
@@ -19,13 +20,20 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
     /// <inheritdoc />
     public string Signature()
     {
+        // A question left open in another game is not carried into this one.
+        if (asked != session.State)
+        {
+            doubted = -1;
+            asked = session.State;
+        }
+
         if (attention.Person < 0)
         {
             return "none";
         }
 
         Person person = session.State.People[attention.Person];
-        string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}"));
+        string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}/{board.Volunteer(kind)}"));
         string duty = person.IsFollower ? $"{person.Duty}{duties.Waiting(person)}{duties.Offered.Count}{Errand(person)?.Id}" : string.Empty;
         return $"{flock.Count > 0}|{duty}|{doubted}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }

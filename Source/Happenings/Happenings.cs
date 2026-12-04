@@ -53,7 +53,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     private readonly int firstStage = 6;
     private readonly int shortest = 10 * 60;
     private readonly int longest = 20 * 60;
-    private readonly int remembered = 4;
+    private readonly int remembered = 8;
 
     /// <inheritdoc />
     public event Action? Arose;
@@ -99,18 +99,16 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             return;
         }
 
-        List<(Happening Happening, int Subject)> possible = [];
-        foreach (Happening happening in catalog.All.Where(happening => happening.Stage <= state.Cult.Stage && !state.RecentHappenings.Contains(happening.Kind)))
+        List<(Happening Happening, int Subject)> possible = Possible();
+        // Where there are too few to choose from, what happened longest ago comes round first.
+        while (possible.Count == 0 && state.RecentHappenings.Count > 0)
         {
-            if (happening.Subject() is int subject)
-            {
-                possible.Add((happening, subject));
-            }
+            state.RecentHappenings.RemoveAt(0);
+            possible = Possible();
         }
 
         if (possible.Count == 0)
         {
-            state.RecentHappenings.Clear();
             return;
         }
 
@@ -161,6 +159,21 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         session.State.Happening = null;
         (string words, Tone tone) = answer.Outcome(concerned);
         journal.Write(session.State.Identity.Speak(words), tone);
+    }
+
+    private List<(Happening Happening, int Subject)> Possible()
+    {
+        List<(Happening Happening, int Subject)> possible = [];
+        GameState state = session.State;
+        foreach (Happening happening in catalog.All.Where(happening => happening.Stage <= state.Cult.Stage && !state.RecentHappenings.Contains(happening.Kind)))
+        {
+            if (happening.Subject() is int subject)
+            {
+                possible.Add((happening, subject));
+            }
+        }
+
+        return possible;
     }
 
     private void Begin(Happening happening, int subject)

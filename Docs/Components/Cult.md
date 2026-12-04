@@ -4,7 +4,7 @@
 
 ## Winning somebody
 
-A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Chat, pamphlets and sermons can only raise trust part of the way, so money for gifts always matters. Unused trust fades each night. Cooldowns per person make it worth working on several at once.
+A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Chat, pamphlets and sermons can only raise trust part of the way, so money for gifts always matters. Unused trust fades each night, though not under somebody already being worked on or on their way to a gathering, or a rite that ran past midnight would find them no longer willing. Cooldowns per person make it worth working on several at once.
 
 ## Needs
 

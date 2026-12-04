@@ -130,7 +130,7 @@ internal sealed partial class OverlayView : Node2D
         foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && !fighting.Contains(person.Id) && crowds.Visible(person)))
         {
             Color color = person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
-                : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null ? new Color(1f, 0.4f, 0.5f)
+                : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null && person.NextRitual <= state.Minutes ? new Color(1f, 0.4f, 0.5f)
                 : person.Susceptibility >= 1 ? new Color(0.5f, 0.9f, 0.6f)
                 : new Color(0.75f, 0.75f, 0.8f);
             Vector2 head = (actors.Feet(person) - new Vector2(0, 23)).Round();

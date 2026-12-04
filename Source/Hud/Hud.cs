@@ -152,9 +152,9 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ICrowds Crowds { get; init; }
 
-    /// <summary>Gets who will listen.</summary>
+    /// <summary>Gets the way from an objective to where it is worked on.</summary>
     [Inject]
-    public required IRecruiting Recruiting { get; init; }
+    public required IGuide Guide { get; init; }
 
     /// <summary>Gets the dark magic.</summary>
     [Inject]
@@ -737,8 +737,33 @@ internal sealed partial class Hud : CanvasLayer
             HBoxContainer row = stagePanel.Row();
             row.AddChild(UiExtensions.Picture(met ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
             string amount = objective.Target > 1 ? $"  {Math.Min(objective.Value(state), objective.Target)}/{objective.Target}" : string.Empty;
-            row.Text(objective.Text + amount).AddThemeColorOverride("font_color", met ? Palette.Good : Palette.Bone);
+            if (!met && objective.Lead is Lead lead)
+            {
+                Button goal = row.Action($"{objective.Text}{amount}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
+                goal.ThemeTypeVariation = "Goal";
+                goal.Alignment = HorizontalAlignment.Left;
+                goal.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                goal.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                goal.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+            }
+            else
+            {
+                row.Text(objective.Text + amount).AddThemeColorOverride("font_color", met ? Palette.Good : Palette.Bone);
+            }
         }
+    }
+
+    private void Follow(Lead lead)
+    {
+        if (dialogs.Open || editor is not null || settings is not null)
+        {
+            return;
+        }
+
+        CloseMap();
+        Guide.Follow(lead);
+        seenTabs.Add(Attention.Page);
+        Refresh();
     }
 
     private void MissionBox()
@@ -811,7 +836,7 @@ internal sealed partial class Hud : CanvasLayer
         int stage = Session.State.Cult.Stage;
         List<MissionKind> errands = [.. new[] { MissionKind.Beg, MissionKind.Dig }.Where(kind => Missions.Get(kind).Stage <= stage)];
         bool seeking = Unlocks.Has(Feature.Prospects);
-        Person? stranger = seeking ? Stranger() : null;
+        Person? stranger = seeking ? Guide.Stranger() : null;
         string signature = $"{stage}|{stranger is null}|{string.Join(',', errands.Select(kind => $"{Board.OrderRefusal(kind)}{Board.Volunteer(kind)}"))}";
         if (signature == actionSignature)
         {
@@ -824,7 +849,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             actionList.Action("Find someone to talk to", () =>
             {
-                if (Stranger() is Person found)
+                if (Guide.Stranger() is Person found)
                 {
                     Signals.Play(Cue.Click);
                     Attention.PickPerson(found.Id);
@@ -841,15 +866,6 @@ internal sealed partial class Hud : CanvasLayer
             Button button = actionList.Action(Missions.Get(kind).Name + who, () => Board.Order(errand), Board.OrderRefusal(kind), Missions.Get(kind).Description);
             button.ClipText = true;
         }
-    }
-
-    private Person? Stranger()
-    {
-        Vector2 from = Session.State.Prophet.Position;
-        return Session.State.People
-            .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && Crowds.Visible(person) && Recruiting.Reluctance(person) is null
-                && !Session.State.Missions.Any(mission => mission.Target == person.Id))
-            .MinBy(person => person.Position.DistanceSquaredTo(from));
     }
 
     private void SideBox()

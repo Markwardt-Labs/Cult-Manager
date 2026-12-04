@@ -25,7 +25,7 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
+Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
 
 ## What people lack
 

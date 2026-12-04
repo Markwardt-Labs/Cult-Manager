@@ -93,6 +93,78 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         File.Delete(rig.Get<SaveOptions>().Path);
     }
 
+    [Test]
+    public void TheSameThingDoesNotComeTwiceRunning()
+    {
+        GameRig rig = new();
+        rig.Cult.Stage = 6;
+        IHappenings happenings = rig.Get<IHappenings>();
+        List<HappeningKind> seen = [];
+        happenings.Arose += () => seen.Add(rig.State.Happening!.Kind);
+
+        for (int turn = 0; turn < 60 && seen.Count < 20; turn++)
+        {
+            rig.State.NextHappening = 1;
+            happenings.Hour(12);
+            rig.State.Happening = null;
+        }
+
+        seen.Count.ShouldBe(20);
+        seen.Zip(seen.Skip(1)).ShouldAllBe(pair => pair.First != pair.Second);
+    }
+
+    [Test]
+    public void NothingIsAskedAboutWhatTheCultDoesNotHave()
+    {
+        GameRig rig = new();
+        IHappenings happenings = rig.Get<IHappenings>();
+
+        happenings.Raise(HappeningKind.PatronsDue).ShouldBeFalse();
+        happenings.Raise(HappeningKind.PaintedSign).ShouldBeFalse();
+        happenings.Raise(HappeningKind.FieldWork).ShouldBeFalse();
+        happenings.Raise(HappeningKind.Birthday).ShouldBeFalse();
+    }
+
+    [Test]
+    public void FieldWorkPaysByTheFreeHand()
+    {
+        GameRig rig = Settled();
+        IHappenings happenings = rig.Get<IHappenings>();
+        rig.State.Followers.First().JailedUntil = rig.State.Minutes + 600;
+        happenings.Raise(HappeningKind.FieldWork);
+
+        happenings.Choose(0);
+
+        rig.Cult.Money.ShouldBe(500 + (3 * 10));
+    }
+
+    [Test]
+    public void NoAnswerToATheftLeavesTheCultRicher()
+    {
+        foreach (HappeningKind kind in new[] { HappeningKind.BreakIn, HappeningKind.LightTin })
+        {
+            for (int choice = 0; choice < 3; choice++)
+            {
+                GameRig rig = Settled();
+                IHappenings happenings = rig.Get<IHappenings>();
+                happenings.Raise(kind).ShouldBeTrue();
+
+                happenings.Choose(choice);
+
+                rig.Cult.Money.ShouldBeLessThanOrEqualTo(500);
+            }
+        }
+    }
+
+    [Test]
+    public void NobodyBreaksInOnAnEmptyStrongbox()
+    {
+        GameRig rig = Settled();
+        rig.Cult.Money = 10;
+
+        rig.Get<IHappenings>().Raise(HappeningKind.BreakIn).ShouldBeFalse();
+    }
+
     // A cult far enough along for any of them: with followers, and enough to pay for any answer.
     private GameRig Settled()
     {
@@ -101,6 +173,8 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         rig.Cult.SanctumLevel = 4;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 20;
+        rig.Cult.Patron = Patron.HollowKing;
+        rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4))
         {
             rig.Get<IFlock>().Join(person);

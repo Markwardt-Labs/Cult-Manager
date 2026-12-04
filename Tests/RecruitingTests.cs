@@ -93,4 +93,26 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
         drifter.Confidence.ShouldBe(47);
         drifter.Brainwash.ShouldBe(18);
     }
+
+    [Test]
+    public void TrustDoesNotFadeUnderSomebodyBeingWaitedOn()
+    {
+        drifter.Confidence = 70;
+        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Ritual, Target = drifter.Id, Members = [0] });
+
+        recruiting.Fade();
+
+        drifter.Confidence.ShouldBe(70);
+    }
+
+    [Test]
+    public void TrustDoesNotFadeUnderAGuest()
+    {
+        drifter.Confidence = 70;
+        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Vigil, Members = [0], Guests = [drifter.Id] });
+
+        recruiting.Fade();
+
+        drifter.Confidence.ShouldBe(70);
+    }
 }

@@ -566,6 +566,392 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.StrayDog, Stage = 6, Title = "A Three-Legged Dog",
+                Story = "A dog with three legs has followed you for two days. This morning it is still there.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed it and keep it", Money = 8,
+                        Outcome = _ =>
+                        {
+                            Devote(4);
+                            return ("It has decided that it belongs here, and the faithful agree.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Buy it a lead and walk it out", Money = 5,
+                        Outcome = _ =>
+                        {
+                            Meet(2, 10);
+                            return ("Everybody stops for a three-legged dog, and you are the one holding it.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Shoo it away",
+                        Outcome = _ => ("It looks back twice.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.ShutShelter, Stage = 8, Title = "The Shelter Is Shut",
+                Story = "The county shelter has locked its doors for repairs, and its people are out on the pavement.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role == Role.Drifter) is null ? null : -1,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed them from your stores", Supplies = 6,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            foreach (Person guest in session.State.People.Where(person => Outsider(person) && !person.Gone && person.Role == Role.Drifter).Take(3))
+                            {
+                                recruiting.Reveal(guest);
+                                recruiting.Warm(guest, 20);
+                            }
+
+                            return ("They eat, and they will remember who fed them.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Sell soup by the bowl", Supplies = 3,
+                        Outcome = _ =>
+                        {
+                            int taken = dice.Range(30, 60);
+                            Cult.Money += taken;
+                            Sway(-2);
+                            return ($"${taken} in small coins, and some hard looks.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Draw the curtains",
+                        Outcome = _ => ("Somebody else will see to it. Perhaps.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Birthday, Stage = 9, Title = "A Birthday",
+                Story = "It is {name}'s birthday, and nobody outside has remembered.",
+                Subject = () => Anyone(Ordinary),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Throw a party", Money = 25,
+                        Outcome = member =>
+                        {
+                            Devote(3);
+                            Devote(member!, 17);
+                            return ($"{member!.Name} cries into the cake.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say a few words at supper",
+                        Outcome = member =>
+                        {
+                            Devote(member!, 6);
+                            return ($"{member!.Name} sits a little straighter.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Birthdays belong to the old life",
+                        Outcome = member =>
+                        {
+                            Devote(2);
+                            Devote(member!, -10);
+                            return ($"The others nod gravely. {member!.Name} goes to bed early.", Tone.Omen);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LightTin, Stage = 10, Title = "A Light Tin",
+                Story = "The tin that holds the week's takings weighs less than it should.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Make up the difference quietly", Money = 40,
+                        Outcome = _ =>
+                        {
+                            Devote(4);
+                            return ("Nobody need ever wonder about anybody.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Turn out every pocket",
+                        Outcome = _ =>
+                        {
+                            Devote(-5);
+                            return ("Every dollar turns up. The good mood does not.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let it go",
+                        Outcome = _ =>
+                        {
+                            Cult.Money -= Math.Min(Cult.Money, 30);
+                            return ("Whoever it was now knows that it can be done.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.FieldWork, Stage = 10, Title = "Work in the Fields",
+                Story = "A farmer past the county line will pay by the head for a long day's picking.",
+                Subject = () => session.State.Followers.Count(flock.Free) >= 3 ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Send every free hand",
+                        Outcome = _ =>
+                        {
+                            int earned = session.State.Followers.Count(flock.Free) * 10;
+                            Cult.Money += earned;
+                            Devote(-5);
+                            return ($"They come home after dark with ${earned} and sore backs.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send only the willing",
+                        Outcome = _ =>
+                        {
+                            int earned = session.State.Followers.Count(flock.Free) * 4;
+                            Cult.Money += earned;
+                            return ($"Those who wanted to go bring back ${earned}.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Keep them close",
+                        Outcome = _ =>
+                        {
+                            Devote(3);
+                            return ("A slow day, spent together.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.ParkedCar, Stage = 12, Title = "The Parked Car",
+                Story = "{name} has been sitting in a parked car, photographing your door.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role != Role.Officer && person.Owns < 0),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Invite them in (charm)",
+                        Outcome = watcher =>
+                        {
+                            if (Persuades())
+                            {
+                                recruiting.Reveal(watcher!);
+                                recruiting.Warm(watcher!, 25);
+                                return ($"{watcher!.Name} stays for tea and forgets the camera.", Tone.Good);
+                            }
+
+                            Heat(8);
+                            return ($"{watcher!.Name} drives straight to the police.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Buy the camera", Money = 80,
+                        Outcome = _ =>
+                        {
+                            Heat(-5);
+                            return ("The pictures burn well.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Wave for the picture",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            Heat(4);
+                            return ("It is a very friendly photograph. Somebody files it anyway.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.BreakIn, Stage = 13, Title = "The Open Strongbox",
+                Story = "Somebody went through your home in the night, and $120 has gone from the strongbox.",
+                Subject = () => Cult.Money >= 120 && session.State.Followers.Any(flock.Free) ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Report it to the police",
+                        Outcome = _ =>
+                        {
+                            Cult.Money -= Math.Min(Cult.Money, 60);
+                            Heat(6);
+                            return ("Officers look into everything, and half the money turns up.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send the faithful after them (muscle)",
+                        Outcome = _ =>
+                        {
+                            if (Overpowers())
+                            {
+                                Devote(3);
+                                return ("They come back with every dollar and somebody's tooth.", Tone.Good);
+                            }
+
+                            Cult.Money -= Math.Min(Cult.Money, 120);
+                            Heat(8);
+                            return ("They break down the wrong door, and the money is gone.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Bear the loss",
+                        Outcome = _ =>
+                        {
+                            Cult.Money -= Math.Min(Cult.Money, 120);
+                            Devote(-3);
+                            return ("It is gone, and the faithful sleep badly.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.SaltTaps, Stage = 18, Title = "Salt in the Pipes",
+                Story = "Every tap in your home runs warm and salt, and smells of low tide.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Let the faithful drink",
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 6;
+                            Devote(-3);
+                            return ("They drink, and speak in their sleep. 6 essence.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Bottle it and sell it",
+                        Outcome = _ =>
+                        {
+                            Cult.Money += 150;
+                            Sway(-2);
+                            return ("$150 of blessed water. Some of the buyers ask for it to stop talking.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call a plumber", Money = 60,
+                        Outcome = _ => ("The plumber leaves without saying what was in the pipe.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.PatronsDue, Stage = 18, Title = "What Is Owed",
+                Story = "The one you swore to wishes to be reminded that you meant it.",
+                Subject = () => Cult.Patron == Patron.None ? null : -1,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Burn money at the altar", Money = 300,
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 15;
+                            Devote(4);
+                            return ("The smoke goes down instead of up. 15 essence.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Keep a night without sleep",
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 6;
+                            Devote(-5);
+                            return ("By dawn something is satisfied. 6 essence.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Make it wait",
+                        Outcome = _ =>
+                        {
+                            int taken = Math.Min(Cult.Essence, 8);
+                            Cult.Essence -= taken;
+                            return (taken > 0 ? $"It helps itself to {taken} essence." : "It waits, and remembers.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.PaintedSign, Stage = 24, Title = "The Moustache",
+                Story = "Somebody has painted an enormous moustache across your billboard.",
+                Subject = () => Cult.Billboards.Count > 0 ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Have it painted out", Money = 80,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            return ("The sign is clean again, and looks grave once more.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call it a sign (charm)",
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(5);
+                                return ("\"Even their mockery serves.\" People repeat it all week.", Tone.Omen);
+                            }
+
+                            Sway(-3);
+                            return ("The town likes the moustache better than your explanation.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it",
+                        Outcome = _ =>
+                        {
+                            Sway(-3);
+                            return ("It is still the funniest thing on the highway.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
@@ -655,6 +1041,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             }
         }
     }
+
+    // The strongest free hand decides how a rough errand goes.
+    private bool Overpowers()
+        => dice.Chance(Math.Clamp(0.3 + (session.State.Followers.Where(flock.Free).Select(person => person.Level(Skill.Muscle)).DefaultIfEmpty(0).Max() * 0.1), 0.3, 0.85));
 
     private bool Persuades()
         => dice.Chance(Math.Clamp(0.3 + (session.State.Prophet.Level(Skill.Charm) * 0.1), 0.3, 0.85));
