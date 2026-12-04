@@ -117,12 +117,12 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                 for (int across = street.Start; across < street.End; across++)
                 {
                     GridCell cell = street.AlongX ? new(along, across) : new(across, along);
-                    bool sidewalk = across < street.Road || across >= street.Road + street.Lanes;
+                    bool sidewalk = across < street.Road || across >= street.Road + street.Asphalt;
                     Ground kind = sidewalk ? Ground.Sidewalk : LaneGround(street, across - street.Road);
                     Street? cross = Streets.Where(other => other.AlongX != street.AlongX && along >= other.Start && along < other.End).Select(other => (Street?)other).FirstOrDefault();
                     if (cross is Street other)
                     {
-                        bool crossSidewalk = along < other.Road || along >= other.Road + other.Lanes;
+                        bool crossSidewalk = along < other.Road || along >= other.Road + other.Asphalt;
                         kind = (sidewalk, crossSidewalk) switch
                         {
                             (true, true) => Ground.Sidewalk,
@@ -138,14 +138,14 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         }
     }
 
-    private Ground LaneGround(Street street, int lane)
+    private Ground LaneGround(Street street, int row)
     {
-        if (lane == (street.Lanes / 2) - 1)
+        if (street.HasCenterLine(row))
         {
             return street.AlongX ? Ground.YellowSouth : Ground.YellowEast;
         }
 
-        if (street.Lanes >= 8 && (lane == 1 || lane == 5))
+        if (street.HasLaneLine(row))
         {
             return street.AlongX ? Ground.DashSouth : Ground.DashEast;
         }

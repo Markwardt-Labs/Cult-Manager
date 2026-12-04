@@ -16,6 +16,10 @@ Walking speed is set in cells per real second at normal speed, not per game minu
 
 Cult members on business walk faster, and faster still once the cult controls the gas station.
 
+## Traffic
+
+A `Street` defines its own lanes, two each way on an avenue and one on a lesser street, and both the painted lines and the cars follow them, so the two cannot disagree. Cars keep to the right in the middle of a lane and follow only the car ahead in the same lane. They do not change lanes between junctions; where there are two lanes, the curb lane turns right and the lane by the center line turns left, each ending in the matching lane of the crossing street. Cars start in any lane with equal chance, so avenues carry more of them.
+
 ## Presence
 
 People indoors are hidden but still counted at their site, which is what door knocking, burglary odds and crowds read.

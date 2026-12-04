@@ -14,6 +14,9 @@ internal sealed class Car
     /// <summary>Gets or sets +1 or -1 along the street.</summary>
     public int Direction { get; set; }
 
+    /// <summary>Gets or sets its lane, counted from 0 beside the center line out to the curb.</summary>
+    public int Lane { get; set; }
+
     /// <summary>Gets or sets how far along the street it is, in cells.</summary>
     public float Along { get; set; }
 

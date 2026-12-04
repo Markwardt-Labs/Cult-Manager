@@ -81,7 +81,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
     public Vector2 PositionOf(Car car)
     {
         Street street = planner.Streets[car.Street];
-        float lane = Lane(street, car.Direction);
+        float lane = street.LaneMiddle(car.Direction, car.Lane);
         return street.AlongX ? new Vector2(car.Along, lane) : new Vector2(lane, car.Along);
     }
 
@@ -91,20 +91,22 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
             ? car.Direction > 0 ? Facing.SouthEast : Facing.NorthWest
             : car.Direction > 0 ? Facing.SouthWest : Facing.NorthEast;
 
-    // Traffic keeps to the right: heading +X on the +Y half, heading +Y on the -X half.
-    private float Lane(Street street, int direction)
-    {
-        bool far = street.AlongX == direction > 0;
-        return street.Road + (street.Lanes * (far ? 0.75f : 0.25f)) - 0.5f;
-    }
-
     private Car Spawn(int index)
     {
-        int street = random.Next(planner.Streets.Count);
+        // Every lane is as likely as any other, so a wider road carries more of the traffic.
+        int lane = random.Next(planner.Streets.Sum(each => each.LanesEachWay));
+        int street = 0;
+        while (lane >= planner.Streets[street].LanesEachWay)
+        {
+            lane -= planner.Streets[street].LanesEachWay;
+            street++;
+        }
+
         Car car = new()
         {
             Kind = index < 2 ? 7 : random.Next(7),
             Street = street,
+            Lane = lane,
             Direction = random.Next(2) == 0 ? 1 : -1,
             Speed = 4.5f + (float)(random.NextDouble() * 1.5),
         };
@@ -123,7 +125,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
         float speed = car.Speed;
         foreach (Car other in cars)
         {
-            if (other != car && other.Street == car.Street && other.Direction == car.Direction)
+            if (other != car && other.Street == car.Street && other.Direction == car.Direction && other.Lane == car.Lane)
             {
                 float gap = (other.Along - car.Along) * car.Direction;
                 if (gap is > 0 and < 4.5f)
@@ -144,17 +146,25 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner) : IRoa
                 continue;
             }
 
-            int direction = random.Next(2) == 0 ? 1 : -1;
-            float turn = Lane(cross, direction);
+            // A right turn goes this way along the crossing street.
+            int right = street.AlongX ? car.Direction : -car.Direction;
+            // With lanes to choose from, the curb lane turns right and the one by the center line turns left.
+            int direction = street.LanesEachWay > 1
+                ? car.Lane == street.LanesEachWay - 1 ? right : -right
+                : random.Next(2) == 0 ? 1 : -1;
+            // A turn ends in the lane on the same side as it began.
+            int lane = direction == right ? cross.LanesEachWay - 1 : 0;
+            float turn = cross.LaneMiddle(direction, lane);
             if ((before - turn) * (car.Along - turn) <= 0f && before != car.Along)
             {
                 car.Junction = i;
                 if (random.NextDouble() < 0.25)
                 {
-                    float position = Lane(street, car.Direction);
+                    float position = street.LaneMiddle(car.Direction, car.Lane);
                     car.Junction = car.Street;
                     car.Street = i;
                     car.Direction = direction;
+                    car.Lane = lane;
                     car.Along = position;
                     return;
                 }

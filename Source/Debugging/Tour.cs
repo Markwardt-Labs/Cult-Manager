@@ -260,6 +260,11 @@ internal sealed partial class Tour : Node
         Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
         await Wheel(MouseButton.WheelDown, 3);
         await Shot("17-wide");
+        // Where the two avenues cross, to see the traffic keep to the painted lanes.
+        Attention.Watch(new Vector2(81.5f, 73.5f));
+        await Wheel(MouseButton.WheelUp, 1);
+        await Wait(1.5);
+        await Shot("17b-avenues");
         await Wheel(MouseButton.WheelUp, 5);
         await Shot("18-close");
         await Wheel(MouseButton.WheelDown, 2);
