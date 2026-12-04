@@ -52,7 +52,7 @@ internal interface IRecruiting
 }
 
 /// <inheritdoc />
-internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal) : IRecruiting
+internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, ICircles circles) : IRecruiting
 {
     private readonly int[] homeNeeded = [0, 1, 3, 4, 5];
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
@@ -86,7 +86,7 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
 
         CultState cult = session.State.Cult;
         double bonus = (cult.DarkLevel >= 2 ? 1.5 : 1) * (Controls(SiteKind.Nightclub) ? 1.15 : 1) * (cult.Patron == Patron.DrownedMother ? 1.1 : 1);
-        double gain = amount * Openness(person) / resistance[person.Tier] * bonus;
+        double gain = amount * Openness(person) / resistance[person.Tier] * bonus * circles.Sway(person);
         double ceiling = Math.Min(limit, Reluctance(person) is null ? 100 : doubtful);
         double before = person.Confidence;
         // A weak effort never undoes what a stronger one built.
@@ -104,7 +104,7 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
 
         CultState cult = session.State.Cult;
         double bonus = (cult.DarkLevel >= 3 ? 1.5 : 1) * (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 1.25 : 1);
-        double gain = amount * Openness(person) / Math.Sqrt(resistance[person.Tier]) * bonus;
+        double gain = amount * Openness(person) / Math.Sqrt(resistance[person.Tier]) * bonus * circles.Sway(person);
         double before = person.Brainwash;
         person.Brainwash = Math.Min(100, before + gain);
         if (person.Brainwash >= 100)

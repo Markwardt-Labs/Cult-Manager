@@ -7,9 +7,10 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, ICircles circles, IDailyRound daily, ILedger ledger) : IPersonPage
 {
     private int doubted = -1;
+    private readonly int listed = 6;
     private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
     /// <inheritdoc />
@@ -26,7 +27,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         Person person = session.State.People[attention.Person];
         string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}"));
         string duty = person.IsFollower ? $"{person.Duty}{duties.Waiting(person)}{duties.Offered.Count}{Errand(person)?.Id}" : string.Empty;
-        return $"{duty}|{doubted}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
+        return $"{flock.Count > 0}|{duty}|{doubted}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }
 
     /// <inheritdoc />
@@ -67,6 +68,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         if (unlocks.Has(Feature.Skills))
         {
             Talents(into, person);
+        }
+
+        // Who knows whom only matters once somebody can vouch.
+        if (!person.IsProphet && (person.Known || person.IsFollower) && flock.Count > 0)
+        {
+            Circle(into, person);
         }
 
         into.Action("Follow with camera", () => attention.Watch(person.Id));
@@ -117,7 +124,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
     private void Faithful(VBoxContainer into, Person person)
     {
         VBoxContainer card = into.Card();
-        card.Text($"Loyalty {(int)person.Loyalty}%", person.Loyalty < 30 ? "Heading" : string.Empty);
+        Loyalty(card, person);
         card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
         Standing(card, person);
         if (unlocks.Has(Feature.Ranks) && person.Rank != Rank.HighPriest)
@@ -189,6 +196,69 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
     private Mission? Errand(Person person)
         => session.State.Missions.FirstOrDefault(mission => mission.Id == person.Mission && mission.Standing);
+
+    private void Loyalty(VBoxContainer card, Person person)
+    {
+        bool nightly = unlocks.Has(Feature.Journal);
+        double change = daily.Spirits().Change;
+        string tonight = nightly ? $" ({change:+0;-0;0} at midnight)" : string.Empty;
+        bool leaving = nightly && person.Loyalty + change < daily.Breaking;
+        bool shaky = leaving || person.Loyalty < flock.Shaky;
+        Label label = card.Text($"Loyalty {(int)person.Loyalty}%{tonight}", shaky ? "Heading" : string.Empty);
+        if (!shaky)
+        {
+            return;
+        }
+
+        label.AddThemeColorOverride("font_color", Palette.Bad);
+        if (leaving)
+        {
+            card.Text("They will leave tonight unless something changes.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+        }
+
+        card.Text($"{(leaving ? string.Empty : "Wavering. ")}{ledger.Mending}", "Faint");
+    }
+
+    private void Circle(VBoxContainer into, Person person)
+    {
+        IReadOnlyList<Person> circle = circles.Of(person);
+        if (circle.Count == 0)
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        card.Text("Their circle");
+        if (!person.IsFollower)
+        {
+            int vouchers = circles.Vouchers(person).Count;
+            string effect = vouchers > 0
+                ? $"{vouchers} of yours {(vouchers == 1 ? "vouches" : "vouch")} for you: trust and rites go {(circles.Sway(person) - 1) * 100:0}% further."
+                : circle.Any(other => other.IsFollower) ? "Yours who are close to them are in jail and cannot speak for you."
+                : "Win somebody close to them and your word will carry further.";
+            card.Text(effect, "Faint").AddThemeColorOverride("font_color", vouchers > 0 ? Palette.Good : Palette.Bone);
+        }
+
+        List<Person> met = [.. circle.Where(other => other.Known || other.IsFollower).OrderByDescending(other => other.IsFollower).Take(listed)];
+        foreach (Person other in met)
+        {
+            int id = other.Id;
+            string faith = other.IsFollower ? ", faithful" : string.Empty;
+            card.Action($"{other.Name}{faith}", () => attention.PickPerson(id), tooltip: $"{other.Title}, {circles.Tie(person, other)}.");
+        }
+
+        int strangers = circle.Count(other => !other.Known && !other.IsFollower);
+        int unlisted = circle.Count - strangers - met.Count;
+        if (unlisted > 0)
+        {
+            card.Text($"And {unlisted} more you know.", "Faint");
+        }
+
+        if (strangers > 0)
+        {
+            card.Text($"{strangers} {(strangers == 1 ? "other is a stranger" : "others are strangers")} to you.", "Faint");
+        }
+    }
 
     private void Standing(VBoxContainer card, Person person)
     {

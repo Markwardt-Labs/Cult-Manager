@@ -7,19 +7,22 @@ internal interface IJournalPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class JournalPage(IGameSession session) : IJournalPage
+internal sealed class JournalPage(IGameSession session, IChronicle chronicle) : IJournalPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Journal;
 
     /// <inheritdoc />
     public string Signature()
-        => session.State.Journal.Count == 0 ? "empty" : $"{session.State.Journal.Count}|{session.State.Journal[^1].Minutes}";
+        => session.State.Journal.Count == 0 ? "empty" : $"{session.State.Journal.Count}|{session.State.Journal[^1].Minutes}|{chronicle.Words}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
         into.Heading("Journal");
+        VBoxContainer record = into.Card();
+        record.Text("The record");
+        record.Text(chronicle.Words, "Faint");
         foreach (JournalEntry entry in session.State.Journal.AsEnumerable().Reverse().Take(60))
         {
             int day = (int)(entry.Minutes / 1440) + 1;

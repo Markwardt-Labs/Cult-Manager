@@ -7,14 +7,14 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IMissionCatalog catalog) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IMissionCatalog catalog, IDailyRound daily) : IFlockPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}{person.Duty}"))}|{duties.Offered.Count}";
+        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes)}{(int)(person.Loyalty / 5)}{person.Duty}{person.Loyalty < flock.Shaky}"))}|{duties.Offered.Count}|{daily.Spirits().Change}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -24,6 +24,12 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         if (flock.Count >= flock.Capacity)
         {
             into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
+
+        if (unlocks.Has(Feature.Journal) && flock.Count > 0)
+        {
+            double change = daily.Spirits().Change;
+            into.Text($"Loyalty at midnight: {change:+0;-0;0} each.", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
         }
 
         Orders(into);
@@ -42,7 +48,11 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             words.Text(person.Name + rank);
             if (!person.IsProphet)
             {
-                words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%", "Faint");
+                Label standing = words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%", "Faint");
+                if (person.Loyalty < flock.Shaky)
+                {
+                    standing.AddThemeColorOverride("font_color", Palette.Bad);
+                }
             }
 
             if (unlocks.Has(Feature.Skills))
@@ -87,5 +97,5 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     }
 
     private IEnumerable<Person> Members()
-        => session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Rank);
+        => session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank);
 }

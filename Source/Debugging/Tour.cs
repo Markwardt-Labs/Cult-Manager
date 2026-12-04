@@ -79,6 +79,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IWeather Weather { get; init; }
 
+    /// <summary>Gets who knows whom.</summary>
+    [Inject]
+    public required ICircles Circles { get; init; }
+
     /// <summary>Gets what the day and sky change.</summary>
     [Inject]
     public required IAlmanac Almanac { get; init; }
@@ -263,6 +267,7 @@ internal sealed partial class Tour : Node
         await Happening();
         await Duties();
         await Tooltip();
+        await Faithful();
         await Skies();
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         await Wait(0.6);
@@ -384,6 +389,38 @@ internal sealed partial class Tour : Node
         await Shot("13i-money-tooltip");
         Input.ParseInputEvent(new InputEventMouseMotion { Position = at + new Vector2(0, 300), GlobalPosition = at + new Vector2(0, 300) });
         await Wait(0.3);
+    }
+
+    // Somebody beside a follower is looked at, then a follower is made to waver and put right again.
+    private async Task Faithful()
+    {
+        Person follower = Session.State.Followers.First();
+        Person neighbour = Circles.Of(follower).First(other => !other.IsFollower);
+        neighbour.Known = true;
+        Expect(Circles.Vouchers(neighbour).Count > 0, "a follower vouches for those close to them");
+        Attention.Close();
+        Attention.PickPerson(neighbour.Id);
+        await Wait(0.6);
+        await Shot("13j-circle");
+        await Page(PageKind.Prospects, "13k-vouched");
+
+        double loyalty = follower.Loyalty;
+        follower.Loyalty = 20;
+        await Page(PageKind.Flock, "13l-wavering");
+        Control count = GetTree().Root.FindChildren("*", nameof(HBoxContainer), true, false).OfType<Control>().First(box => box.TooltipText.StartsWith("Followers", StringComparison.Ordinal));
+        Vector2 at = GetViewport().GetScreenTransform() * (count.GlobalPosition + (count.Size / 2));
+        Input.WarpMouse(at);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+        await Wait(1.5);
+        Expect(count.TooltipText.Contains("Loyalty at midnight", StringComparison.Ordinal), "the followers tell what midnight will do to loyalty");
+        await Shot("13m-loyalty-tooltip");
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at + new Vector2(0, 300), GlobalPosition = at + new Vector2(0, 300) });
+        Attention.Close();
+        Attention.PickPerson(follower.Id);
+        await Wait(0.6);
+        await Shot("13n-wavering-follower");
+        follower.Loyalty = loyalty;
+        Attention.Close();
     }
 
     // Rain, fog and the market are found on the calendar, looked at, and the time put back.
@@ -550,6 +587,14 @@ internal sealed partial class Tour : Node
         Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.Stage == stage, "the saved game continues from the menu");
         Expect(Session.State.Identity.Name == "Daughters of the Deep", "the saved game keeps the cult's name");
         await Shot("35-continued");
+        // The final rite is counted as done, to see the last screen.
+        Session.State.Cult.Stage = 26;
+        Session.State.Cult.DarkLevel = 4;
+        Session.State.Cult.Tally(Counter.FinalRites);
+        await Wait(1.5);
+        Expect(Session.State.Finished, "the final rite ends the game");
+        await Shot("36-ending");
+        await Dismiss();
     }
 
     // Runs the game fast until something has happened, closing any dialog that would hold time.

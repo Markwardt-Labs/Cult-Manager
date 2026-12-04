@@ -55,6 +55,7 @@ internal sealed partial class Hud : CanvasLayer
     private bool patronAsked;
     private bool stageHidden;
     private Label ready = null!;
+    private Label wavering = null!;
     private IdentityPanel? editor;
     private PreferencesPanel? settings;
     private MapPanel? map;
@@ -221,6 +222,10 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the spells page.</summary>
     [Inject]
     public required ISpellsPage SpellsPage { get; init; }
+
+    /// <summary>Gets the tally of the cult's deeds.</summary>
+    [Inject]
+    public required IChronicle Chronicle { get; init; }
 
     /// <summary>Gets the journal page.</summary>
     [Inject]
@@ -463,11 +468,8 @@ internal sealed partial class Hud : CanvasLayer
             tabs[page] = IconButton(row, icon, tip, () => Open(target), 36);
         }
 
-        ready = new Label { ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
-        tabs[PageKind.Prospects].AddChild(ready);
-        ready.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
-        ready.OffsetRight = -3;
-        ready.OffsetTop = -4;
+        ready = Badge(tabs[PageKind.Prospects], Palette.Bone);
+        wavering = Badge(tabs[PageKind.Flock], Palette.Bad);
 
         prophetFace = Livery.Likeness(Session.State.Prophet.Look);
         Button find = IconButton(row, Icon.Check, "Find the prophet (C)", () => Attention.Watch(0), 36);
@@ -475,6 +477,17 @@ internal sealed partial class Hud : CanvasLayer
         find.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         // Only the head and shoulders are worth showing at this size.
         prophetFace.Region = prophetFace.Region with { Size = new Vector2(12, 12) };
+    }
+
+    private Label Badge(Button on, Color color)
+    {
+        Label badge = new() { ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
+        badge.AddThemeColorOverride("font_color", color);
+        on.AddChild(badge);
+        badge.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        badge.OffsetRight = -3;
+        badge.OffsetTop = -4;
+        return badge;
     }
 
     private void BuildNotices()
@@ -557,6 +570,7 @@ internal sealed partial class Hud : CanvasLayer
         Explain(Icon.Money, Ledger.Money);
         Explain(Icon.Supplies, Ledger.Supplies);
         Explain(Icon.Heat, Ledger.Heat);
+        Explain(Icon.Followers, Ledger.Loyalty);
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
@@ -593,6 +607,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         RiteBadge();
+        WaveringBadge();
         StageBox();
         ActionBox();
         MissionBox();
@@ -644,6 +659,19 @@ internal sealed partial class Hud : CanvasLayer
         if (tabs[PageKind.Prospects].TooltipText != tip)
         {
             tabs[PageKind.Prospects].TooltipText = tip;
+        }
+    }
+
+    // The same on the faithful button, for those close to walking out.
+    private void WaveringBadge()
+    {
+        int count = Unlocks.Has(Feature.Followers) ? Flock.Wavering : 0;
+        wavering.Visible = count > 0;
+        wavering.Text = $"{count}";
+        string tip = count > 0 ? $"The faithful (F)\n{count} wavering" : "The faithful (F)";
+        if (tabs[PageKind.Flock].TooltipText != tip)
+        {
+            tabs[PageKind.Flock].TooltipText = tip;
         }
     }
 
@@ -978,7 +1006,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("The Many-Eyed: stealth, and heat that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.",
+        => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
             new Choice("Stay a while in your town", () => { }),
             new Choice("Return to the main menu", async () =>
             {
@@ -1015,6 +1043,11 @@ internal sealed partial class Hud : CanvasLayer
         if (Unlocks.Has(Feature.Journal))
         {
             lines.Add("Hover over money, supplies or police attention to see where they are heading.");
+        }
+
+        if (Unlocks.Has(Feature.Faithful))
+        {
+            lines.Add("A follower who shares a roof or a workplace with someone vouches for you there: their trust and your rites go further.");
         }
 
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");

@@ -19,10 +19,20 @@ internal interface ILedger
     /// Gets how police attention fades and what it brings.
     /// </summary>
     string Heat { get; }
+
+    /// <summary>
+    /// Gets what the next midnight will do to loyalty, and who is closest to leaving.
+    /// </summary>
+    string Loyalty { get; }
+
+    /// <summary>
+    /// Gets what the cult has learned that raises loyalty.
+    /// </summary>
+    string Mending { get; }
 }
 
 /// <inheritdoc />
-internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks unlocks) : ILedger
+internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks unlocks, IFlock flock) : ILedger
 {
     /// <inheritdoc />
     public string Money
@@ -90,4 +100,43 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
     /// <inheritdoc />
     public string Heat
         => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 9 in the evening.");
+
+    /// <inheritdoc />
+    public string Mending
+    {
+        get
+        {
+            int stage = session.State.Cult.Stage;
+            string gatherings = stage >= 10 ? ", as do meetings and vigils" : stage >= 8 ? ", as do meetings" : string.Empty;
+            return $"Errands you order that go well raise it{gatherings}.";
+        }
+    }
+
+    /// <inheritdoc />
+    public string Loyalty
+    {
+        get
+        {
+            string heading = "Followers and the room your home has";
+            // Nightly matters are not spoken of until the journal has been.
+            if (!unlocks.Has(Feature.Journal) || flock.Count == 0)
+            {
+                return heading;
+            }
+
+            Mood mood = daily.Spirits();
+            List<string> lines = [heading, $"Loyalty at midnight  {mood.Change:+0;-0;0}"];
+            lines.AddRange(mood.Causes.Select(cause => $"  {cause.Cause}  {cause.Pull:+0;-0}"));
+            Person lowest = session.State.Followers.MinBy(person => person.Loyalty)!;
+            lines.Add($"Least loyal: {lowest.Name}, {(int)lowest.Loyalty}%");
+            if (flock.Wavering > 0)
+            {
+                lines.Add($"Wavering (under {flock.Shaky}%): {flock.Wavering}");
+            }
+
+            lines.Add($"Under {daily.Breaking}% at midnight they leave.");
+            lines.Add(Mending);
+            return string.Join('\n', lines);
+        }
+    }
 }

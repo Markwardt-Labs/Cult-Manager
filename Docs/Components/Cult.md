@@ -1,10 +1,14 @@
 # The cult
 
-`Recruiting`, `Flock`, `Headquarters`, `Holdings`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
+`Recruiting`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
 
 ## Winning somebody
 
 A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Chat, pamphlets and sermons can only raise trust part of the way, so money for gifts always matters. Unused trust fades each night. Cooldowns per person make it worth working on several at once.
+
+## Circles
+
+A circle is not stored: it is whoever shares a person's home or workplace, which the town already knows. Followers in it, jail aside, make trust and rites go further, so whom to win first is a choice about who comes after. The bonus stops at two, or a crowded workplace would make its last members effortless. A new follower also names a couple of strangers close to them, so each join opens the next lead.
 
 ## Standing
 
@@ -21,6 +25,10 @@ The heads of places and elected officials cannot be sacrificed: they would be mi
 ## Not free
 
 Somebody on a mission, jailed, hurt or in a fight cannot be ordered, sacrificed or cast out. A raid has no mission behind it, so the fight itself is what holds its defenders.
+
+## Loyalty
+
+The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. The forecast judges things as they stand: money, food or police attention that change before midnight change it.
 
 ## Room
 

@@ -27,6 +27,18 @@ New Game first asks for the cult's name, symbol and colors and the prophet's nam
 
 Follow the objectives at the top left. The buttons at the bottom left beg for money, find the nearest stranger and search the trash. A person's own page holds everything that can be done with them: talk, gifts and rites. A new panel button pulses gold until opened.
 
+## Circles
+
+Once somebody follows you, a person's page lists their circle: those who share their roof or workplace. Each follower among them makes trust and rites go 20% further, up to two. Click a name to go to them. A new follower also tells you about up to two strangers close to them.
+
+## Loyalty
+
+Once the journal appears, hover over the follower count to see what midnight will do to loyalty, why, and who is least loyal. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
+
+## The record
+
+The journal keeps a tally of what the cult has done, repeated on the last screen of the game.
+
 ## Standing duties
 
 Once learned, give a follower a duty from their page, or give everyone without one the same from the faithful (F). They do it each day unasked; Call back on their page brings one home early.

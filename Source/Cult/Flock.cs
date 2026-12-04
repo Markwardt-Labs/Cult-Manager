@@ -16,6 +16,16 @@ internal interface IFlock
     int Count { get; }
 
     /// <summary>
+    /// Gets the loyalty below which a follower is wavering.
+    /// </summary>
+    int Shaky { get; }
+
+    /// <summary>
+    /// Gets how many followers are wavering.
+    /// </summary>
+    int Wavering { get; }
+
+    /// <summary>
     /// Tells whether somebody can be sent on a mission now.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -58,7 +68,7 @@ internal interface IFlock
 }
 
 /// <inheritdoc />
-internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals) : IFlock
+internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, ICircles circles) : IFlock
 {
     private readonly int mastery = 8;
 
@@ -69,6 +79,12 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
 
     /// <inheritdoc />
     public int Count => session.State.Followers.Count();
+
+    /// <inheritdoc />
+    public int Shaky { get; } = 30;
+
+    /// <inheritdoc />
+    public int Wavering => session.State.Followers.Count(person => person.Loyalty < Shaky);
 
     /// <inheritdoc />
     public bool Free(Person person)
@@ -91,6 +107,8 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good);
         signals.Show(person, Bubble.Heart);
         signals.Play(Cue.Join);
+        session.State.Cult.Tally(Counter.Joined);
+        circles.Introduce(person);
     }
 
     /// <inheritdoc />
@@ -107,6 +125,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         }
 
         journal.Write(reason, Tone.Bad);
+        session.State.Cult.Tally(Counter.Departed);
     }
 
     /// <inheritdoc />
@@ -114,6 +133,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     {
         person.JailedUntil = session.State.Minutes + (days * 1440);
         journal.Write($"{person.Name} has been arrested.", Tone.Bad);
+        session.State.Cult.Tally(Counter.Arrests);
         signals.Alarm();
     }
 

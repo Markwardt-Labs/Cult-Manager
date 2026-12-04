@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IRecruiting recruiting, ILivery livery, ICircles circles) : IProspectsPage
 {
     private readonly MissionKind[] steps = [MissionKind.Ritual, MissionKind.GiftMeal, MissionKind.GiftCoffee, MissionKind.Chat];
     private readonly int shown = 25;
@@ -17,7 +17,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
 
     /// <inheritdoc />
     public string Signature()
-        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}"))}";
+        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{Voucher(person)}"))}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -41,6 +41,11 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
             words.Text(recruiting.Reluctance(person) is null ? $"Trust {(int)person.Confidence}%{wash}" : "Out of your reach for now", "Faint");
 
+            if (Voucher(person) is string voucher)
+            {
+                words.Text(voucher, "Faint").AddThemeColorOverride("font_color", Palette.Good);
+            }
+
             HBoxContainer actions = card.Row();
             actions.Action("Find", () =>
             {
@@ -61,8 +66,17 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             .OrderByDescending(person => recruiting.Reluctance(person) is null)
             .ThenByDescending(person => person.Brainwash)
             .ThenByDescending(person => person.Confidence)
+            .ThenByDescending(circles.Sway)
             .ThenByDescending(person => person.Susceptibility)
             .ThenBy(person => person.Id);
+
+    private string? Voucher(Person person)
+        => circles.Vouchers(person) switch
+        {
+            [] => null,
+            [Person only] => $"{only.Name} vouches for you",
+            IReadOnlyList<Person> several => $"{several[0].Name} and {several.Count - 1} more vouch for you",
+        };
 
     private MissionKind? Next(Person person)
         => steps.Cast<MissionKind?>().FirstOrDefault(kind => board.OrderRefusal(kind!.Value, -1, person.Id) is null);

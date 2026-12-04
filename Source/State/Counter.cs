@@ -46,4 +46,13 @@ internal enum Counter
 
     /// <summary>Group vigils held.</summary>
     Vigils,
+
+    /// <summary>Followers taken in.</summary>
+    Joined,
+
+    /// <summary>Followers who left or were cast out.</summary>
+    Departed,
+
+    /// <summary>Times one of the cult was locked up.</summary>
+    Arrests,
 }
