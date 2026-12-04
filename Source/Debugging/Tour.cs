@@ -317,6 +317,19 @@ internal sealed partial class Tour : Node
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         await Wait(0.6);
         await Shot("14-site");
+        // The far side of a highlight should pass behind whatever stands on it.
+        Site diner = Session.Town.First(SiteKind.Diner);
+        Attention.PickSite(diner.Id);
+        Attention.Watch(diner.Center);
+        await Wait(1.5);
+        await Shot("14a-highlight-building");
+        Attention.PickPerson(0);
+        Attention.Watch(0);
+        await Wheel(MouseButton.WheelUp, 2);
+        await Wait(1.5);
+        await Shot("14a2-highlight-person");
+        await Wheel(MouseButton.WheelDown, 2);
+        Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         // A few acquaintances, so there is somebody for the meeting to invite.
         foreach (Person person in Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && person.Role is Role.Student or Role.Retiree).Take(4))
         {

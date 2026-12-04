@@ -31,6 +31,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IShelf Shelf { get; init; }
 
+    /// <summary>Gets how outlines on the ground are cut.</summary>
+    [Inject]
+    public required IFootprintOutline Footprints { get; init; }
+
     /// <summary>Gets the pictures in the cult's colours.</summary>
     [Inject]
     public required ILivery Livery { get; init; }
@@ -136,7 +140,7 @@ internal sealed partial class WorldView : TextureRect
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, town, Planner.Streets, floor, entities);
-        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities);
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities));
         world.AddChild(overlay);
         // A layer of its own keeps the weather still as the camera moves.
         CanvasLayer air = new();

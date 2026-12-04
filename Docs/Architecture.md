@@ -30,7 +30,7 @@ Night is one tint over the whole world. Lit windows, signals, street lamps and h
 
 ## Isometric sorting
 
-Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, each sorted by its own depth, so people pass correctly in front of and behind large buildings.
+Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, each sorted by its own depth, so people pass correctly in front of and behind large buildings. Highlights on the ground are cut and sorted the same way, so their far side is hidden by what stands on them and their near side stays in view.
 
 ## Generated assets
 

@@ -1,7 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// What is drawn over the world: balloons, effects, fights, mission pins and the marks of what is picked.
+/// What is drawn over the world: balloons, effects, fights, mission pins and the marks over heads. It also places
+/// the highlights on the ground, which stand among the sorted things instead.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class OverlayView : Node2D
@@ -19,6 +20,7 @@ internal sealed partial class OverlayView : Node2D
     private readonly ActorsView actors;
     private readonly ILivery livery;
     private readonly IIdentityCatalog identities;
+    private readonly GroundMarksView marks;
     private double time;
 
     /// <summary>
@@ -35,8 +37,10 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="actors">Where people are drawn.</param>
     /// <param name="livery">The pictures in the cult's colours.</param>
     /// <param name="identities">The cult's colours.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities)
+    /// <param name="marks">The highlights on the ground.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks)
     {
+        this.marks = marks;
         this.livery = livery;
         this.identities = identities;
         this.shelf = shelf;
@@ -101,6 +105,7 @@ internal sealed partial class OverlayView : Node2D
         }
 
         Fight();
+        Mark();
         QueueRedraw();
     }
 
@@ -138,39 +143,11 @@ internal sealed partial class OverlayView : Node2D
             DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
         }
 
-        // Where the prophet is walking to.
-        if (state.Prophet.IsMoving)
-        {
-            Vector2 goal = projection.ToScreen(state.Prophet.Path.Last().Center).Round();
-            float reach = 4 + (MathF.Sin((float)time * 5f) > 0 ? 1 : 0);
-            DrawPolyline([goal + new Vector2(0, -reach / 2), goal + new Vector2(reach, 0), goal + new Vector2(0, reach / 2), goal + new Vector2(-reach, 0), goal + new Vector2(0, -reach / 2)], new Color(1f, 0.82f, 0.35f), 1f);
-        }
-
-        if (HoveredPerson >= 0 && HoveredPerson != attention.Person && crowds.Visible(state.People[HoveredPerson]))
-        {
-            DrawTexture(shelf.Get<Texture2D>(TextureKeys.Marker), actors.Feet(state.People[HoveredPerson]) - new Vector2(16, 8), new Color(1, 1, 1, 0.55f));
-        }
-
-        if (HoveredSite >= 0 && HoveredSite != attention.Site)
-        {
-            Outline(session.Town.Sites[HoveredSite], new Color(1f, 1f, 1f, 0.55f));
-        }
-
-        if (attention.Person >= 0 && crowds.Visible(state.People[attention.Person]))
-        {
-            DrawTexture(shelf.Get<Texture2D>(TextureKeys.Marker), actors.Feet(state.People[attention.Person]) - new Vector2(16, 8));
-        }
-
         if (crowds.Visible(state.Prophet) && battlefield.Current?.Fighters.Any(fighter => fighter.Person == 0) != true)
         {
             // A small golden arrow marks the player's own figure.
             Vector2 above = (actors.Feet(state.Prophet) - new Vector2(0, 25 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0))).Round();
             DrawColoredPolygon([above + new Vector2(-4, -5), above + new Vector2(4, -5), above], new Color(1f, 0.82f, 0.35f));
-        }
-
-        if (attention.Site >= 0)
-        {
-            Outline(session.Town.Sites[attention.Site], new Color(1f, 0.85f, 0.4f));
         }
 
         foreach (Fighter fighter in battlefield.Current?.Fighters.Where(fighter => !fighter.Down) ?? [])
@@ -188,18 +165,38 @@ internal sealed partial class OverlayView : Node2D
         }
     }
 
-    private void Outline(Site site, Color color)
+    private void Mark()
     {
-        Vector2 low = new(site.Origin.X - 0.5f, site.Origin.Y - 0.5f);
-        Vector2 size = new(site.Type.Width, site.Type.Depth);
-        DrawPolyline(
-        [
-            projection.ToScreen(low),
-            projection.ToScreen(low + new Vector2(size.X, 0)),
-            projection.ToScreen(low + size),
-            projection.ToScreen(low + new Vector2(0, size.Y)),
-            projection.ToScreen(low),
-        ], color, 1f);
+        GameState state = session.State;
+        marks.Begin();
+        // Where the prophet is walking to.
+        if (state.Prophet.IsMoving)
+        {
+            Vector2 goal = projection.ToScreen(state.Prophet.Path.Last().Center).Round();
+            marks.Diamond(goal, 4 + (MathF.Sin((float)time * 5f) > 0 ? 1 : 0), new Color(1f, 0.82f, 0.35f));
+        }
+
+        if (HoveredPerson >= 0 && HoveredPerson != attention.Person && crowds.Visible(state.People[HoveredPerson]))
+        {
+            marks.Stand(actors.Feet(state.People[HoveredPerson]), new Color(1, 1, 1, 0.55f));
+        }
+
+        if (HoveredSite >= 0 && HoveredSite != attention.Site)
+        {
+            marks.Outline(session.Town.Sites[HoveredSite], new Color(1f, 1f, 1f, 0.55f));
+        }
+
+        if (attention.Person >= 0 && crowds.Visible(state.People[attention.Person]))
+        {
+            marks.Stand(actors.Feet(state.People[attention.Person]), Colors.White);
+        }
+
+        if (attention.Site >= 0)
+        {
+            marks.Outline(session.Town.Sites[attention.Site], new Color(1f, 0.85f, 0.4f));
+        }
+
+        marks.End();
     }
 
     private void Balloon(Person person, Bubble bubble)
