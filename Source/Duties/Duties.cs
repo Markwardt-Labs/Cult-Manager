@@ -97,7 +97,8 @@ internal sealed class Duties(IGameSession session, IMissionCatalog catalog, IMis
             return null;
         }
 
-        if (!Daytime(session.State.Clock / 60))
+        // Duties are taken up on the hour, so it is the next one that counts.
+        if (!Daytime((session.State.Clock / 60) + 1))
         {
             return "Resting until morning.";
         }

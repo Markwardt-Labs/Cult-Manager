@@ -40,7 +40,8 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         return new Accounts
         {
             Tithes = (int)(tithes * (holdings.Controls(SiteKind.Factory) ? 1.25 : 1)),
-            Protection = cult.Protected.Sum(id => session.Town.Sites[id].Type.Protection),
+            // A business whose head has joined is owned outright, and pays nothing on top.
+            Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
             Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
             Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None ? 0 : campaignCost),
             SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,

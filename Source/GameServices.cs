@@ -73,6 +73,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Font>(OtherKeys.HeadingFont, "res://Assets/Ui/Fonts/Cinzel.ttf");
         Shelve<Font>(OtherKeys.BodyFont, "res://Assets/Ui/Fonts/CrimsonPro.ttf");
         Shelve<AudioStream>(OtherKeys.Music, "res://Assets/Audio/Music.wav");
+        Shelve<AudioStream>(OtherKeys.Rain, "res://Assets/Audio/Rain.wav");
         foreach (Cue cue in Enum.GetValues<Cue>())
         {
             Shelve<AudioStream>(OtherKeys.Sound(cue), $"res://Assets/Audio/{cue}.wav");
@@ -100,7 +101,7 @@ internal sealed partial class GameServices : ServiceManager
 #endif
         // Closing the window is held back long enough to save the game.
         GetTree().AutoAcceptQuit = false;
-        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>()));
+        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>(), Provider.GetRequiredService<IGameSession>(), Provider.GetRequiredService<IWeather>()));
         ApplyPreferences(Provider.GetRequiredService<IPreferenceStore>());
         simulation = Provider.GetRequiredService<ISimulation>();
         // The game is saved every two game hours, and as each new day dawns.

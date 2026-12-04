@@ -8,7 +8,7 @@ The first is due some hours after the stage that opens them, and each schedules 
 
 ## What waits
 
-Only which happening is pending and whom it concerns are saved, so one left unanswered comes back with the saved game. Choosing among the answers is the interface's business; the rules do not hold time themselves.
+Only which happening is pending and whom it concerns are saved, so one left unanswered comes back with the saved game. Choosing among the answers is the interface's business; the rules do not hold time themselves. Standing duties spend before a happening arises, and one still waiting after an answer is put again, since an unanswered one would block all that follow.
 
 ## Choosing who
 

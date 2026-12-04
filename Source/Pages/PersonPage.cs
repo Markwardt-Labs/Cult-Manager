@@ -9,6 +9,7 @@ internal interface IPersonPage : ISidePage;
 [ExcludeFromCodeCoverage]
 internal sealed class PersonPage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties) : IPersonPage
 {
+    private int doubted = -1;
     private readonly MissionKind[] approaches = [MissionKind.Talk, MissionKind.Chat, MissionKind.GiftCoffee, MissionKind.GiftMeal, MissionKind.GiftPresent, MissionKind.GiftLavish, MissionKind.Ritual];
 
     /// <inheritdoc />
@@ -25,7 +26,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         Person person = session.State.People[attention.Person];
         string actions = string.Join(',', Offered(person).Select(kind => $"{board.OrderRefusal(kind, -1, person.Id) ?? "ok"}{board.Cost(kind)}"));
         string duty = person.IsFollower ? $"{person.Duty}{duties.Waiting(person)}{duties.Offered.Count}{Errand(person)?.Id}" : string.Empty;
-        return $"{duty}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
+        return $"{duty}|{doubted}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{person.Status(session.State.Minutes)}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}";
     }
 
     /// <inheritdoc />
@@ -37,6 +38,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
         }
 
         Person person = session.State.People[attention.Person];
+        // A question left hanging about somebody else is forgotten.
+        doubted = doubted == person.Id ? doubted : -1;
         HBoxContainer header = into.Row(10);
         header.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(48, 80)));
         VBoxContainer name = header.Column(2);
@@ -134,8 +137,28 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IMi
 
         if (flock.Free(person))
         {
-            into.Action("Cast out", () => flock.Lose(person, $"{person.Name} was cast out."), tooltip: "Frees a place under your roof.");
+            CastOut(into, person);
         }
+    }
+
+    // One click too many would lose a business or a rank that took days to win.
+    private void CastOut(VBoxContainer into, Person person)
+    {
+        if (doubted != person.Id)
+        {
+            into.Action("Cast out", () => doubted = person.Id, tooltip: "Frees a place under your roof.");
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        string holding = person.Owns >= 0 ? $" {headquarters.NameOf(session.Town.Sites[person.Owns])} goes with them." : string.Empty;
+        card.Text($"Cast {person.Name} out?{holding}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+        card.Action("Yes, cast them out", () =>
+        {
+            doubted = -1;
+            flock.Lose(person, $"{person.Name} was cast out.");
+        });
+        card.Action("Keep them", () => doubted = -1);
     }
 
     private void Duty(VBoxContainer into, Person person)

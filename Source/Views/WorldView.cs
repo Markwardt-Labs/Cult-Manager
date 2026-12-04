@@ -15,6 +15,7 @@ internal sealed partial class WorldView : TextureRect
     private ActorsView actors = null!;
     private TrafficView traffic = null!;
     private OverlayView overlay = null!;
+    private WeatherView weather = null!;
     private Vector2 focus;
     private Vector2I lastWindow;
     private int zoom;
@@ -89,6 +90,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IRecruiting Recruiting { get; init; }
 
+    /// <summary>Gets the sky.</summary>
+    [Inject]
+    public required IWeather Weather { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -121,9 +126,14 @@ internal sealed partial class WorldView : TextureRect
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
-        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, town, Planner.Streets, entities);
+        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, town, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities);
         world.AddChild(overlay);
+        // A layer of its own keeps the weather still as the camera moves.
+        CanvasLayer air = new();
+        world.AddChild(air);
+        weather = new WeatherView(Weather.Now);
+        air.AddChild(weather);
         camera = new Camera2D();
         world.AddChild(camera);
         camera.MakeCurrent();
@@ -157,11 +167,14 @@ internal sealed partial class WorldView : TextureRect
         camera.Position = focus.Round();
 
         GameState state = Session.State;
-        Color light = Light.Tint(state.Clock);
+        Color daylight = Light.Tint(state.Clock);
+        weather.Update(delta, Weather.Now, daylight);
+        Color light = weather.Shade(daylight);
         tint.Color = light;
         scenery.Update(Light.Darkness(state.Clock), light);
         actors.Update(delta);
-        traffic.Update(delta, light);
+        // Drivers put their headlights on in rain and fog as well as after dark.
+        traffic.Update(delta, light, Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f));
         List<Vector2> keepSeen = [];
         if (Crowds.Visible(state.Prophet))
         {
@@ -238,6 +251,10 @@ internal sealed partial class WorldView : TextureRect
             if (Sorcery.Cast(spell, Projection.ToGrid(point)))
             {
                 Attention.Aim(null);
+            }
+            else
+            {
+                Signals.Play(Cue.Failure);
             }
 
             return;

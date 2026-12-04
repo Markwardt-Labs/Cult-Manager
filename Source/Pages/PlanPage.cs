@@ -19,7 +19,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         MissionDefinition mission = catalog.Get(attention.Plan);
         Odds chance = odds.Estimate(mission, attention.Site, attention.Person, [.. attention.Team]);
         int inside = attention.Site >= 0 ? crowds.Near(attention.Site).Count() : 0;
-        return $"{attention.Plan}|{attention.Site}|{attention.Person}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{inside}|{string.Join(',', Available().Select(person => person.Id))}";
+        return $"{attention.Plan}|{attention.Site}|{attention.Person}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{inside}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
     }
 
     /// <inheritdoc />
@@ -46,7 +46,18 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
 
         double real = mission.Duration / clock.Rate / 60;
-        card.Text($"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed).{(mission.Crime ? $" Draws {mission.Heat} heat." : string.Empty)}", "Faint");
+        card.Text($"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). {mission.Notice}".TrimEnd(), "Faint");
+        string price = mission.Price(board.Cost(mission.Kind));
+        if (price.Length > 0)
+        {
+            card.Text(price + ".", "Faint");
+        }
+
+        int guests = board.Expected(mission.Kind, attention.Team.Count);
+        if (guests > 0)
+        {
+            card.Text($"{guests} would be invited now.", "Faint");
+        }
 
         string? refusal = Refusal();
         into.Action("Begin", () =>
@@ -73,7 +84,8 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
 
         Site site = session.Town.Sites[attention.Site];
         card.Text(headquarters.NameOf(site), "Heading");
-        string who = mission.Kind == MissionKind.Burglary ? $"{crowds.Inside(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} at home" : $"{crowds.Near(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} people there now";
+        int near = crowds.Near(site.Id).Count(person => !person.IsFollower && !person.IsProphet);
+        string who = mission.Kind == MissionKind.Burglary ? $"{crowds.Inside(site.Id).Count(person => !person.IsFollower && !person.IsProphet)} at home" : $"{near} {(near == 1 ? "person" : "people")} there now";
         card.Text(who + ".", "Faint");
         HBoxContainer row = card.Row();
         row.Action("<", () => Step(targets, -1), targets.Count < 2 ? "Only one place." : null);

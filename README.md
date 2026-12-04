@@ -26,4 +26,4 @@ dotnet run --file Scripts/Run.cs
 | [Docs/Architecture.md](Docs/Architecture.md) | Design decisions |
 | [Docs/Api.md](Docs/Api.md) | How the interface drives the rules |
 | [Docs/Project.md](Docs/Project.md) | Scripts, publishing, workflows |
-| [Docs/Components/](Docs/Components) | Missions, standing duties, happenings, the cult, its identity and town life |
+| [Docs/Components/](Docs/Components) | Missions, standing duties, happenings, the cult, its identity, town life and weather |

@@ -106,4 +106,45 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         rig.State.Day.ShouldBe(3);
         clock.Speed.ShouldBe(clock.Fastest);
     }
+
+    [Test]
+    public void AFinishedOrderEndsTheFastForwardOnlyIfAskedTo()
+    {
+        foreach (bool asked in new[] { false, true })
+        {
+            GameRig rig = new();
+            IGameClock clock = rig.Get<IGameClock>();
+            IPreferenceStore preferences = rig.Get<IPreferenceStore>();
+            preferences.Change(preferences.Current with { SlowOnDone = asked });
+            rig.Get<IMissionBoard>().Order(MissionKind.Beg).ShouldBeNull();
+
+            clock.Speed = clock.Fastest;
+            for (int tick = 0; tick < 2000 && rig.State.Missions.Count > 0; tick++)
+            {
+                rig.Get<ISimulation>().Tick(0.1);
+            }
+
+            rig.State.Missions.ShouldBeEmpty();
+            clock.Speed.ShouldBe(asked ? 1 : clock.Fastest);
+        }
+    }
+
+    [Test]
+    public void RitesCanBeCountedBeforeTheyAreHeld()
+    {
+        GameRig rig = new();
+        rig.Cult.Stage = 4;
+        rig.Cult.Money = 20;
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        board.RitesWaiting.ShouldBe(0);
+        foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter).Take(2))
+        {
+            person.Known = true;
+            person.Confidence = 80;
+        }
+
+        board.RitesWaiting.ShouldBe(2);
+        rig.Cult.Money = 0;
+        board.RitesWaiting.ShouldBe(0);
+    }
 }

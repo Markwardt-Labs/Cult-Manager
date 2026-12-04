@@ -58,6 +58,16 @@ internal sealed class GameState
     [JsonIgnore]
     public int Clock => (int)(Minutes % 1440);
 
+    /// <summary>Gets the day of the week.</summary>
+    [JsonIgnore]
+    public Weekday Weekday => (Weekday)((Day - 1) % 7);
+
+    /// <summary>
+    /// Gets the day whose evening this is: the small hours still belong to the night before.
+    /// </summary>
+    [JsonIgnore]
+    public int Evening => (int)((Minutes - 120) / 1440) + 1;
+
     /// <summary>Gets whether it is dark.</summary>
     [JsonIgnore]
     public bool IsNight => Clock >= 20 * 60 || Clock < 6 * 60;

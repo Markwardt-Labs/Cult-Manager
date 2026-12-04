@@ -20,6 +20,10 @@ Each stage lists the features it reveals, and `IUnlocks` answers whether one is 
 
 The world is drawn into its own viewport at an integer zoom with nearest filtering, while the interface is drawn at window resolution. Scaling one canvas for both would blur one or the other.
 
+## Light after dark
+
+Night is one tint over the whole world. Lit windows, signals, street lamps and headlights are divided by that tint so they shine through it; lamps and headlights are additive pools on the ground, which buildings and people stand over. Rain and fog are drawn on a layer of their own above the world, so they stay put as the camera moves.
+
 ## Isometric sorting
 
 Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, each sorted by its own depth, so people pass correctly in front of and behind large buildings.

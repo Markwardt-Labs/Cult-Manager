@@ -10,14 +10,22 @@ The game publishes no library API. This describes the surface the interface uses
 
 1. `IGameSession.New(seed, identity)` or `Restore(state)` starts a game; `Adopt(identity)` renames and redresses the cult during one.
 2. Each frame the composition root calls `ISimulation.Tick` while the game scene is showing.
-3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and stage progress on, and moves traffic.
+3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and stage progress on, and moves traffic. While paused it only checks stage progress, so what is done then counts at once.
 4. Results surface as events: `IJournal.Written`, `ISignals`, `IProgression.Advanced` and `Won`, and `IHappenings.Arose`, which asks for an answer through `Choose`.
 
 ## Commands
 
 Commands that can be refused have a matching query returning the reason, or null (`IMissionBoard.Refusal`, `TargetRefusal` and `OrderRefusal`, `ISorcery.Refusal`, `IHeadquarters.ExpandRefusal` and `FitRefusal`, `IDarkArts.Refusal` and `PromoteRefusal`, `IHoldings.Refusal`, `IHappenings.Refusal`), so a button can be disabled with its explanation.
 
-Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering. `IDuties` assigns repeating work, and `Waiting` explains why somebody with a duty is not out on it. `ILedger` words the forecasts the interface shows on hover.
+Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Sacrifice` leads chosen followers to the offering, and `Expected` says how many a gathering would invite. `IDuties` assigns repeating work, and `Waiting` explains why somebody with a duty is not out on it. `ILedger` words the forecasts the interface shows on hover.
+
+## Sky
+
+`IWeather` gives the sky at any time and when it next changes; `IAlmanac` says what today means for takings, in numbers and in words.
+
+## Finished orders
+
+`ISignals.Completed` is raised when a mission that was not a standing duty finishes, which the simulation may use to end a fast forward.
 
 ## Trouble
 

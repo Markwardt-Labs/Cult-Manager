@@ -7,6 +7,11 @@ internal static class OtherKeys
 {
     internal const string Windows = nameof(Windows);
     internal const string Music = nameof(Music);
+
+    /// <summary>
+    /// The sound of rain.
+    /// </summary>
+    internal const string Rain = nameof(Rain);
     internal const string HeadingFont = nameof(HeadingFont);
     internal const string BodyFont = nameof(BodyFont);
 

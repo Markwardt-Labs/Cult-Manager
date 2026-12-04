@@ -19,7 +19,7 @@ internal interface IFlock
     /// Tells whether somebody can be sent on a mission now.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <returns>Whether they are the prophet or a follower, and idle, free and fit.</returns>
+    /// <returns>Whether they are the prophet or a follower, and idle, free, fit and not in a fight.</returns>
     bool Free(Person person);
 
     /// <summary>
@@ -72,7 +72,8 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
 
     /// <inheritdoc />
     public bool Free(Person person)
-        => (person.IsFollower || person.IsProphet) && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes;
+        => (person.IsFollower || person.IsProphet) && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes
+            && !session.State.Skirmishes.Any(skirmish => skirmish.Fighters.Any(fighter => fighter.Person == person.Id));
 
     /// <inheritdoc />
     public void Join(Person person)

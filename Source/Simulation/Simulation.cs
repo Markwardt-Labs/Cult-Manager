@@ -45,6 +45,7 @@ internal sealed class Simulation : ISimulation
     private readonly IPreferenceStore preferences;
     private int holds;
     private bool alarmed;
+    private bool completed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Simulation"/> class.
@@ -73,6 +74,7 @@ internal sealed class Simulation : ISimulation
         this.roadway = roadway;
         this.preferences = preferences;
         signals.Alarmed += () => alarmed = true;
+        signals.Completed += () => completed = true;
         clock.DayPassed += _ =>
         {
             daily.Midnight();
@@ -82,8 +84,9 @@ internal sealed class Simulation : ISimulation
         {
             daily.Hour();
             police.Hour(hour);
-            happenings.Hour(hour);
+            // Duties spend first, so that what a happening offers can still be paid for.
             duties.Hour(hour);
+            happenings.Hour(hour);
         };
     }
 
@@ -105,12 +108,20 @@ internal sealed class Simulation : ISimulation
     /// <inheritdoc />
     public void Tick(double seconds)
     {
-        if (!session.Active || Held || clock.Speed == 0)
+        if (!session.Active || Held)
         {
             return;
         }
 
+        // What is done while paused, such as moving house, still counts at once.
+        if (clock.Speed == 0)
+        {
+            progression.Check();
+            return;
+        }
+
         alarmed = false;
+        completed = false;
         // A fight is watched at its own pace, however fast time was running.
         int speed = clock.Speed;
         if (battlefield.Current is not null)
@@ -125,6 +136,7 @@ internal sealed class Simulation : ISimulation
         battlefield.Update(step * clock.Speed);
         progression.Check();
         roadway.Update(step * Math.Min(clock.Speed, 3));
-        clock.Speed = alarmed && preferences.Current.SlowOnTrouble ? 1 : speed;
+        bool slow = (alarmed && preferences.Current.SlowOnTrouble) || (completed && preferences.Current.SlowOnDone);
+        clock.Speed = slow ? 1 : speed;
     }
 }

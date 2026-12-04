@@ -40,7 +40,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                 }
 
                 card.Text(mission.Description, "Faint");
-                string cost = Cost(mission);
+                string cost = mission.Price(board.Cost(mission.Kind));
                 if (cost.Length > 0)
                 {
                     card.Text(cost, "Faint");
@@ -64,30 +64,4 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
 
     private string? Refusal(MissionDefinition mission)
         => mission.Direct ? board.OrderRefusal(mission.Kind) : board.Refusal(mission.Kind);
-
-    private string Cost(MissionDefinition mission)
-    {
-        List<string> parts = [];
-        if (mission.Money > 0)
-        {
-            parts.Add($"${mission.Money}");
-        }
-
-        if (mission.Supplies > 0)
-        {
-            parts.Add($"{mission.Supplies} supplies");
-        }
-
-        if (mission.Pamphlets > 0)
-        {
-            parts.Add($"{mission.Pamphlets} pamphlets");
-        }
-
-        if (mission.Essence > 0)
-        {
-            parts.Add($"{mission.Essence} essence");
-        }
-
-        return parts.Count == 0 ? string.Empty : "Costs " + string.Join(", ", parts);
-    }
 }

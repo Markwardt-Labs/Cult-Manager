@@ -29,7 +29,7 @@ internal interface ITownLife
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather) : ITownLife
 {
     // Cells a real second at normal speed, so that walking looks like walking however long a day is.
     private readonly float walk = 0.9f;
@@ -48,6 +48,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         float seconds = (float)(minutes / clock.Rate);
         int gathering = town.Base(state.Cult.SanctumLevel).Id;
         float fuelled = holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
+        Sky sky = weather.Now;
         foreach (Person person in state.People)
         {
             if (person.Gone)
@@ -78,7 +79,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
                 else if (!person.IsProphet)
                 {
-                    ScheduleStep step = routine.Next(person, town, state.Minutes, gathering);
+                    ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
                     if (step.Site != person.Goal)
                     {
                         Send(person, step.Site, step.Activity);

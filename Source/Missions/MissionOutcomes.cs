@@ -14,7 +14,7 @@ internal interface IMissionOutcomes
 }
 
 /// <inheritdoc />
-internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks) : IMissionOutcomes
+internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, IAlmanac almanac) : IMissionOutcomes
 {
     private bool hushed;
 
@@ -91,7 +91,9 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 {
                     cult.Tally(Counter.Begs);
                     int money = dice.Range(3, 7);
-                    return dice.Chance(0.1) ? Earn(money + 5) + " A kind stranger!" : Earn(money);
+                    bool stranger = dice.Chance(0.1);
+                    int given = (int)Math.Max(1, Math.Round((stranger ? money + 5 : money) * almanac.Generosity(mission.Site)));
+                    return stranger ? Earn(given) + " A kind stranger!" : Earn(given);
                 }
 
             case MissionKind.Dig:
@@ -198,12 +200,12 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             case MissionKind.OddJobs:
                 return Earn(success ? dice.Range(22, 34) * hands : dice.Range(6, 10) * hands);
             case MissionKind.Collection:
-                cult.LastCollectionDay = state.Day;
                 return Earn(state.Followers.Sum(_ => dice.Range(4, 9)) + dice.Range(3, 8));
             case MissionKind.BakeSale:
                 {
                     Preach(Audience(mission.Site, 6), success ? 8 : 2, Bubble.Question);
-                    return Earn(success ? dice.Range(40, 70) + (team.Sum(person => person.Level(Skill.Charm)) * 6) : 12);
+                    int takings = success ? dice.Range(40, 70) + (team.Sum(person => person.Level(Skill.Charm)) * 6) : 12;
+                    return Earn((int)(takings * almanac.Generosity(mission.Site)));
                 }
 
             case MissionKind.Scavenge:

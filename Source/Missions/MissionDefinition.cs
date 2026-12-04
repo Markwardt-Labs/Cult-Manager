@@ -89,3 +89,50 @@ internal sealed record MissionDefinition
     /// <summary>Gets whether it is aimed at a person.</summary>
     public bool ForPerson => AtPerson || Visits;
 }
+
+/// <summary>
+/// Words about a mission.
+/// </summary>
+internal static class MissionDefinitionExtensions
+{
+    extension(MissionDefinition mission)
+    {
+        /// <summary>
+        /// Spells out what a mission uses up.
+        /// </summary>
+        /// <param name="money">The money it costs now, which what the cult controls may change.</param>
+        /// <returns>The words, or an empty string if it is free.</returns>
+        public string Price(int money)
+        {
+            List<string> parts = [];
+            if (money > 0)
+            {
+                parts.Add($"${money}");
+            }
+
+            if (mission.Supplies > 0)
+            {
+                parts.Add($"{mission.Supplies} supplies");
+            }
+
+            if (mission.Pamphlets > 0)
+            {
+                parts.Add($"{mission.Pamphlets} pamphlets");
+            }
+
+            if (mission.Essence > 0)
+            {
+                parts.Add($"{mission.Essence} essence");
+            }
+
+            return parts.Count == 0 ? string.Empty : "Costs " + string.Join(", ", parts);
+        }
+
+        /// <summary>
+        /// Gets the police attention it draws, or an empty string if none.
+        /// </summary>
+        public string Notice => !mission.Crime ? string.Empty
+            : mission.Fight || mission.Certain ? $"Draws {mission.Heat} heat."
+            : $"Draws {mission.Heat} heat, twice that if it fails.";
+    }
+}

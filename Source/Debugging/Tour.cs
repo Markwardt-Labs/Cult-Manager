@@ -75,6 +75,14 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IHappenings Happenings { get; init; }
 
+    /// <summary>Gets the sky.</summary>
+    [Inject]
+    public required IWeather Weather { get; init; }
+
+    /// <summary>Gets what the day and sky change.</summary>
+    [Inject]
+    public required IAlmanac Almanac { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -225,6 +233,7 @@ internal sealed partial class Tour : Node
         Attention.PickPerson(target.Id);
         Attention.Watch(target.Id);
         await Wait(0.8);
+        Expect(Board.RitesWaiting > 0, "somebody ready for a rite is counted");
         await Shot("08-rite-ready");
         await Page(PageKind.Prospects, "09-prospects");
         Attention.Close();
@@ -254,9 +263,22 @@ internal sealed partial class Tour : Node
         await Happening();
         await Duties();
         await Tooltip();
+        await Skies();
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
         await Wait(0.6);
         await Shot("14-site");
+        // A few acquaintances, so there is somebody for the meeting to invite.
+        foreach (Person person in Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && person.Role is Role.Student or Role.Retiree).Take(4))
+        {
+            person.Known = true;
+            person.Confidence = 20;
+        }
+
+        Attention.Prepare(MissionKind.Meeting, Headquarters.Base.Id, -1, [0]);
+        await Wait(0.6);
+        Expect(Board.Expected(MissionKind.Meeting, 1) > 0, "a meeting says who would come");
+        await Shot("14b-plan-meeting");
+        Attention.Close();
         Attention.Prepare(MissionKind.Pamphlets, Session.Town.First(SiteKind.TownSquare).Id, -1, [0]);
         await Wait(0.6);
         await Shot("15-plan");
@@ -286,6 +308,9 @@ internal sealed partial class Tour : Node
         await Wait(0.8);
         await Dismiss();
         await Shot("19-night");
+        Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
+        await Wait(1.5);
+        await Shot("19b-night-square");
         Attention.Watch(Session.Town.First(SiteKind.Headquarters).Center);
         await Wait(1.5);
         await Shot("20-empty-lot");
@@ -361,6 +386,42 @@ internal sealed partial class Tour : Node
         await Wait(0.3);
     }
 
+    // Rain, fog and the market are found on the calendar, looked at, and the time put back.
+    private async Task Skies()
+    {
+        double before = Session.State.Minutes;
+        Attention.Close();
+        Attention.Watch(Session.Town.First(SiteKind.TownSquare).Center);
+        await Under(Sky.Rain, 13, "14c-rain");
+        await Under(Sky.Rain, 22, "14d-rain-night");
+        await Under(Sky.Fog, 7, "14e-fog");
+
+        int saturday = Enumerable.Range(1, 40).Select(week => (week * 7) + 5).First(day => Weather.At((day * 1440) + 600) != Sky.Rain);
+        Session.State.Minutes = (saturday * 1440) + 590;
+        // Long enough for people to walk there.
+        Clock.Speed = Clock.Fastest;
+        await Wait(5);
+        Clock.Speed = 1;
+        await Dismiss();
+        await Wait(5);
+        Expect(Almanac.Market, "the market is on");
+        await Shot("14f-market");
+        Session.State.Minutes = before;
+        await Wait(5);
+    }
+
+    private async Task Under(Sky sky, int hour, string name)
+    {
+        double from = Session.State.Minutes;
+        double when = Enumerable.Range(1, 2000).Select(day => (double)((((int)(from / 1440) + day) * 1440) + (hour * 60))).First(time => Weather.At(time) == sky);
+        Session.State.Minutes = when;
+        // The weather eases in.
+        await Wait(5);
+        await Dismiss();
+        Expect(Weather.Now == sky, $"the sky can be {sky.ToString().ToLowerInvariant()}");
+        await Shot(name);
+    }
+
     // Closing the window must write the game before it goes. The tour ends here, so what was written
     // is looked for by whoever ran it.
     private async Task CloseWindow()
@@ -408,6 +469,11 @@ internal sealed partial class Tour : Node
         Attention.PickPerson(raised.Id);
         await Wait(0.6);
         await Shot("23-follower");
+        await Press("Cast out");
+        await Wait(0.4);
+        await Shot("23b-cast-out");
+        await Press("Keep them");
+        Expect(raised.IsFollower, "nobody is cast out by one click");
         await Page(PageKind.Town, "24-town");
         await Page(PageKind.Spells, "25-dark-arts");
         await Page(PageKind.Missions, "26-late-missions");
@@ -582,6 +648,17 @@ internal sealed partial class Tour : Node
         if (button is null)
         {
             return;
+        }
+
+        // A button further down a long panel is brought into sight first, as a player would scroll to it.
+        for (Node? parent = button.GetParent(); parent is not null; parent = parent.GetParent())
+        {
+            if (parent is ScrollContainer scroll)
+            {
+                scroll.EnsureControlVisible(button);
+                await Wait(0.2);
+                break;
+            }
         }
 
         await Click(GetViewport().GetScreenTransform() * (button.GlobalPosition + (button.Size / 2)), MouseButton.Left);

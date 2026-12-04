@@ -35,6 +35,18 @@ Once learned, give a follower a duty from their page, or give everyone without o
 
 Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way.
 
+## Planning
+
+The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails) and, for a gathering, how many would be invited. Casting a follower out asks for confirmation.
+
+## Weather and the week
+
+The top bar names the weekday and shows the sky; hover over it to see what today changes. A dry Saturday brings a market to the square, rain empties open places and rain or fog helps thieves.
+
+## Time savers
+
+A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when something you ordered is done.
+
 ## Town map
 
 The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to go there.
@@ -60,4 +72,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu and when its window is closed. If that last save fails the window stays open; closing again leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New Game asks before a new cult would replace it. Saves carry a format version, and a save of another version is not loaded.

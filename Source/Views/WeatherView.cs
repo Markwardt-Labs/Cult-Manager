@@ -1,0 +1,110 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Rain and fog over the world, drawn in screen space and eased in and out as the sky changes.
+/// </summary>
+[ExcludeFromCodeCoverage]
+internal sealed partial class WeatherView : Node2D
+{
+    private readonly float easing = 4f;
+    private readonly int area = 600;
+    private readonly int banks = 12;
+    private readonly Texture2D bank;
+    private float rain;
+    private float fog;
+    private double time;
+    private Color light = Colors.White;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WeatherView"/> class.
+    /// </summary>
+    /// <param name="sky">The sky as the world is first shown, which is not eased into.</param>
+    public WeatherView(Sky sky)
+    {
+        rain = sky == Sky.Rain ? 1f : 0f;
+        fog = sky == Sky.Fog ? 1f : 0f;
+        bank = Bank();
+    }
+
+    /// <summary>
+    /// Gets how much the weather has dimmed the day, 0 to 1.
+    /// </summary>
+    public float Gloom => Math.Max(rain, fog);
+
+    /// <summary>
+    /// Moves the weather on.
+    /// </summary>
+    /// <param name="seconds">Real seconds that passed.</param>
+    /// <param name="sky">The sky now.</param>
+    /// <param name="daylight">The tint of the hour, which fog takes on.</param>
+    public void Update(double seconds, Sky sky, Color daylight)
+    {
+        time += seconds;
+        light = daylight;
+        rain = Mathf.MoveToward(rain, sky == Sky.Rain ? 1f : 0f, (float)seconds / easing);
+        fog = Mathf.MoveToward(fog, sky == Sky.Fog ? 1f : 0f, (float)seconds / easing);
+        QueueRedraw();
+    }
+
+    /// <summary>
+    /// Dims the light of the hour for the weather.
+    /// </summary>
+    /// <param name="daylight">The tint of the hour.</param>
+    /// <returns>The tint of the world.</returns>
+    public Color Shade(Color daylight)
+        => daylight * Colors.White.Lerp(new Color(0.74f, 0.78f, 0.88f), rain) * Colors.White.Lerp(new Color(0.9f, 0.91f, 0.94f), fog);
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        Vector2 size = GetViewportRect().Size;
+        if (fog > 0f)
+        {
+            Color mist = new(0.74f * light.R, 0.77f * light.G, 0.82f * light.B);
+            DrawRect(new Rect2(Vector2.Zero, size), mist with { A = 0.2f * fog });
+            for (int i = 0; i < banks; i++)
+            {
+                Vector2 span = size + bank.GetSize();
+                float x = ((Scatter(i, 1) * span.X) + ((float)time * (4f + (Scatter(i, 3) * 6f)))) % span.X;
+                DrawTexture(bank, new Vector2(x, Scatter(i, 2) * span.Y) - bank.GetSize(), mist with { A = 0.35f * fog });
+            }
+        }
+
+        if (rain > 0f)
+        {
+            Color water = new(0.72f, 0.8f, 0.95f, (0.2f + (0.2f * light.R)) * rain);
+            int drops = (int)(size.X * size.Y / area);
+            for (int i = 0; i < drops; i++)
+            {
+                float fall = 240f + (Scatter(i, 3) * 90f);
+                Vector2 from = new(
+                    ((Scatter(i, 1) * size.X) + ((float)time * 45f)) % size.X,
+                    ((Scatter(i, 2) * size.Y) + ((float)time * fall)) % size.Y);
+                DrawLine(from, from + new Vector2(1.2f, 6f), water, 1f);
+            }
+        }
+    }
+
+    // A repeatable number from 0 to 1 for each drop or bank, so none need be remembered.
+    private float Scatter(int index, int salt)
+    {
+        float value = MathF.Sin((index * 12.9898f) + (salt * 78.233f)) * 43758.5453f;
+        return value - MathF.Floor(value);
+    }
+
+    private Texture2D Bank()
+    {
+        Image image = Image.CreateEmpty(192, 80, false, Image.Format.Rgba8);
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            for (int x = 0; x < image.GetWidth(); x++)
+            {
+                float distance = new Vector2((x - 95.5f) / 96f, (y - 39.5f) / 40f).Length();
+                // Stepped bands keep the fog in keeping with the pixel art.
+                image.SetPixel(x, y, new Color(1, 1, 1, MathF.Ceiling(Math.Max(0f, 1f - distance) * 6f) / 6f * 0.7f));
+            }
+        }
+
+        return ImageTexture.CreateFromImage(image);
+    }
+}

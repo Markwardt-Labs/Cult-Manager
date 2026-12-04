@@ -30,6 +30,21 @@ Save("Music", Render(Length, t =>
     return (drone * 0.55) + bell;
 }), loop: true);
 
+// Rain: softened noise with the odd heavier drop, its end faded into its start so that it repeats without a click.
+const double Shower = 6;
+const double Overlap = 0.5;
+double soft = 0;
+double drop = 0;
+double[] shower = Render(Shower + Overlap, _ =>
+{
+    soft += (Noise() - soft) * 0.35;
+    drop = random.NextDouble() < 0.002 ? 1 : drop * 0.96;
+    return (soft * 0.32) + (Noise() * drop * 0.12);
+});
+int overlap = (int)(Overlap * Rate);
+int body = (int)(Shower * Rate);
+Save("Rain", [.. Enumerable.Range(0, body).Select(i => i < overlap ? (shower[i] * ((double)i / overlap)) + (shower[body + i] * (1 - ((double)i / overlap))) : shower[i])], loop: true);
+
 double[] Render(double seconds, Func<double, double> wave)
     => [.. Enumerable.Range(0, (int)(seconds * Rate)).Select(i => wave((double)i / Rate))];
 

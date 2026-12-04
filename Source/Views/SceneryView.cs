@@ -85,10 +85,12 @@ internal sealed class SceneryView
     {
         Glass.SetShaderParameter("night", darkness);
         Glass.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+        // The night tint darkens everything drawn, lamplight included, so the light is divided by it.
+        Color lamplight = new(1f / Math.Max(tint.R, 0.25f), 0.82f / Math.Max(tint.G, 0.25f), 0.45f / Math.Max(tint.B, 0.25f), darkness * 0.45f);
         foreach (Sprite2D glow in glows)
         {
             glow.Visible = darkness > 0.05f;
-            glow.Modulate = new Color(1f, 0.82f, 0.45f, darkness * 0.5f);
+            glow.Modulate = lamplight;
         }
 
         if (session.State.Cult.SanctumLevel != sanctumLevel)
@@ -192,12 +194,12 @@ internal sealed class SceneryView
 
     private Texture2D Glow()
     {
-        Image image = Image.CreateEmpty(96, 48, false, Image.Format.Rgba8);
-        for (int y = 0; y < 48; y++)
+        Image image = Image.CreateEmpty(128, 64, false, Image.Format.Rgba8);
+        for (int y = 0; y < 64; y++)
         {
-            for (int x = 0; x < 96; x++)
+            for (int x = 0; x < 128; x++)
             {
-                float distance = new Vector2((x - 47.5f) / 48f, (y - 23.5f) / 24f).Length();
+                float distance = new Vector2((x - 63.5f) / 64f, (y - 31.5f) / 32f).Length();
                 // Stepped bands keep the light in keeping with the pixel art.
                 float strength = MathF.Ceiling(Math.Max(0f, 1f - distance) * 5f) / 5f;
                 image.SetPixel(x, y, new Color(1, 1, 1, strength * 0.6f));

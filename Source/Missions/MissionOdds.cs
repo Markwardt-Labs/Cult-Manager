@@ -17,7 +17,7 @@ internal interface IMissionOdds
 }
 
 /// <inheritdoc />
-internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings) : IMissionOdds
+internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings, IWeather weather) : IMissionOdds
 {
     /// <inheritdoc />
     public Odds Estimate(MissionDefinition mission, int site, int target, IReadOnlyList<int> members)
@@ -45,6 +45,11 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
         if (site >= 0 && mission.Skill == Skill.Stealth && mission.Crime && state.IsNight)
         {
             factors.Add(new Factor("Cover of night", 12));
+        }
+
+        if (mission.Skill == Skill.Stealth && mission.Crime && weather.Now != Sky.Clear)
+        {
+            factors.Add(weather.Now == Sky.Fog ? new Factor("Fog", 12) : new Factor("Rain keeps heads down", 8));
         }
 
         if (mission.Kind == MissionKind.Burglary && site >= 0)

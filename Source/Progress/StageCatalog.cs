@@ -64,7 +64,7 @@ internal sealed class StageCatalog : IStageCatalog
                 Did("Hand out pamphlets", Counter.PamphletRuns, 1), new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower))),
             Make(8, 1, "A Place of Our Own",
                 "A door that locks, a kettle and a sofa for the curious.",
-                "Move into an apartment, then hold an evening meeting: everyone you know who is warming to you comes at once.",
+                "Move into an apartment, then hold an evening meeting: the people you know who trust you most all come at once, and helpers bring more.",
                 [Feature.Supplies], new Objective("Rent an apartment", 2, state => state.Cult.SanctumLevel), Did("Hold a meeting", Counter.Meetings, 1)),
             Make(9, 1, "Raising Voices",
                 "You climb on a crate in the square, and this time they do not laugh.",

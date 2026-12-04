@@ -127,4 +127,10 @@ internal enum Icon
 
     /// <summary>The town map.</summary>
     Map,
+
+    /// <summary>Rain.</summary>
+    Rain,
+
+    /// <summary>Fog.</summary>
+    Fog,
 }

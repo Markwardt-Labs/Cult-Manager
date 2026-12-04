@@ -11,7 +11,10 @@ internal sealed class TrafficView
     private readonly IRoadway roadway;
     private readonly IBattlefield battlefield;
     private readonly Node entities;
+    private readonly Node floor;
     private readonly List<Sprite2D> sprites = [];
+    private readonly List<Sprite2D> beams = [];
+    private readonly Dictionary<Facing, Texture2D> cones = [];
     private readonly List<(Sprite2D Sprite, int Street, int Crossing, int Left)> lamps = [];
     private double time;
 
@@ -25,14 +28,21 @@ internal sealed class TrafficView
     /// <param name="battlefield">Fights.</param>
     /// <param name="town">The town, for its traffic lights.</param>
     /// <param name="streets">The town's streets.</param>
+    /// <param name="floor">The node light on the road goes under.</param>
     /// <param name="entities">The y-sorted layer.</param>
-    public TrafficView(IShelf shelf, IIsometricProjection projection, IRoadway roadway, IBattlefield battlefield, TownMap town, IReadOnlyList<Street> streets, Node entities)
+    public TrafficView(IShelf shelf, IIsometricProjection projection, IRoadway roadway, IBattlefield battlefield, TownMap town, IReadOnlyList<Street> streets, Node floor, Node entities)
     {
         this.shelf = shelf;
         this.projection = projection;
         this.roadway = roadway;
         this.battlefield = battlefield;
+        this.floor = floor;
         this.entities = entities;
+        foreach (Facing facing in Enum.GetValues<Facing>())
+        {
+            cones[facing] = Cone(facing);
+        }
+
         Texture2D pole = shelf.Get<Texture2D>(TextureKeys.Prop(PropKind.TrafficLight));
         foreach (Prop prop in town.Props.Where(prop => prop.Kind == PropKind.TrafficLight))
         {
@@ -55,7 +65,8 @@ internal sealed class TrafficView
     /// </summary>
     /// <param name="seconds">Real seconds that passed.</param>
     /// <param name="tint">The tint of the world, which lit lamps shine through.</param>
-    public void Update(double seconds, Color tint)
+    /// <param name="darkness">How dark it is, which brings on the headlights.</param>
+    public void Update(double seconds, Color tint, float darkness)
     {
         time += seconds;
         Color bright = new(1f / Math.Max(tint.R, 0.25f), 1f / Math.Max(tint.G, 0.25f), 1f / Math.Max(tint.B, 0.25f));
@@ -70,11 +81,17 @@ internal sealed class TrafficView
             Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Cars), RegionEnabled = true, Centered = false, Offset = new Vector2(-32, -34) };
             entities.AddChild(sprite);
             sprites.Add(sprite);
+            Sprite2D beam = new() { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+            floor.AddChild(beam);
+            beams.Add(beam);
         }
+
+        Color headlight = new(bright.R, bright.G * 0.93f, bright.B * 0.72f, darkness * 0.5f);
 
         for (int i = 0; i < sprites.Count; i++)
         {
             sprites[i].Visible = i < roadway.Cars.Count;
+            beams[i].Visible = sprites[i].Visible && darkness > 0.3f;
             if (!sprites[i].Visible)
             {
                 continue;
@@ -85,6 +102,44 @@ internal sealed class TrafficView
             int row = car.Kind == 7 && battlefield.Current is not null ? 7 + ((int)(time * 6) % 2) : car.Kind;
             sprites[i].RegionRect = new Rect2((int)roadway.FacingOf(car) * 64, row * 48, 64, 48);
             sprites[i].Position = projection.ToScreen(roadway.PositionOf(car)).Round();
+            beams[i].Texture = cones[roadway.FacingOf(car)];
+            beams[i].Position = sprites[i].Position;
+            beams[i].Modulate = headlight;
         }
+    }
+
+    // A fan of light on the road ahead of a car, centred on the car and drawn in the town's projection.
+    private Texture2D Cone(Facing facing)
+    {
+        Vector2 heading = facing switch
+        {
+            Facing.SouthEast => Vector2.Right,
+            Facing.NorthWest => Vector2.Left,
+            Facing.SouthWest => Vector2.Down,
+            _ => Vector2.Up,
+        };
+        float nose = 1.2f;
+        float reach = 4f;
+        Image image = Image.CreateEmpty(256, 128, false, Image.Format.Rgba8);
+        for (int y = 0; y < image.GetHeight(); y++)
+        {
+            for (int x = 0; x < image.GetWidth(); x++)
+            {
+                Vector2 cell = projection.ToGrid(new Vector2(x - 127.5f, y - 63.5f));
+                float along = cell.Dot(heading) - nose;
+                float across = Math.Abs(cell.Dot(heading.Orthogonal()));
+                float spread = 0.5f + (along * 0.22f);
+                if (along < 0f || along > reach || across > spread)
+                {
+                    continue;
+                }
+
+                float strength = (1f - (along / reach)) * (1f - (across / spread * 0.6f));
+                // Stepped bands keep the light in keeping with the pixel art.
+                image.SetPixel(x, y, new Color(1, 1, 1, MathF.Ceiling(strength * 5f) / 5f * 0.6f));
+            }
+        }
+
+        return ImageTexture.CreateFromImage(image);
     }
 }

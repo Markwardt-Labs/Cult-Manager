@@ -11,6 +11,11 @@ internal interface IMissionBoard
     event Action? Changed;
 
     /// <summary>
+    /// Gets how many townsfolk are ready for a rite, or 0 while none can be held.
+    /// </summary>
+    int RitesWaiting { get; }
+
+    /// <summary>
     /// Tells why no mission of a kind can be started now, whatever its target.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -85,6 +90,14 @@ internal interface IMissionBoard
     /// <param name="kind">The kind.</param>
     /// <returns>The money.</returns>
     int Cost(MissionKind kind);
+
+    /// <summary>
+    /// Gets how many townsfolk would be invited if a gathering began now.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="members">How many are in the team.</param>
+    /// <returns>The number, 0 for missions that invite nobody.</returns>
+    int Expected(MissionKind kind, int members);
 
     /// <summary>
     /// Starts a mission.
@@ -168,8 +181,18 @@ internal sealed class MissionBoard : IMissionBoard
     public event Action? Changed;
 
     /// <inheritdoc />
+    public int RitesWaiting
+        => Refusal(MissionKind.Ritual) is null && Volunteer(MissionKind.Ritual) >= 0
+            ? session.State.People.Count(person => person.Known && !person.IsFollower && TargetRefusal(MissionKind.Ritual, -1, person.Id) is null)
+            : 0;
+
+    /// <inheritdoc />
     public int Cost(MissionKind kind)
         => kind is MissionKind.GiftCoffee or MissionKind.GiftMeal && holdings.Controls(SiteKind.Diner) ? 0 : catalog.Get(kind).Money;
+
+    /// <inheritdoc />
+    public int Expected(MissionKind kind, int members)
+        => Math.Min(Room(kind, members), Invitees(kind).Count());
 
     /// <inheritdoc />
     public string? Refusal(MissionKind kind)
@@ -232,9 +255,14 @@ internal sealed class MissionBoard : IMissionBoard
             return "A fight is already raging.";
         }
 
+        if (definition.Fight && state.Missions.Any(mission => catalog.Get(mission.Kind).Fight))
+        {
+            return "Your people are already on their way to a fight.";
+        }
+
         return kind switch
         {
-            MissionKind.Collection when cult.LastCollectionDay == state.Day => "The plate has gone round today.",
+            MissionKind.Collection when cult.LastCollectionDay == state.Evening => "The plate has gone round today.",
             MissionKind.Collection when !state.Followers.Any() => "You have nobody to give.",
             MissionKind.Bail or MissionKind.Jailbreak when !state.People.Any(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > state.Minutes) => "Nobody is behind bars.",
             MissionKind.StealCodex when cult.Relics.Contains(Relic.BlackCodex) => "The Codex is already yours.",
@@ -319,7 +347,8 @@ internal sealed class MissionBoard : IMissionBoard
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
         // Errands go to followers, leaving the prophet free to win people; winning people goes to them first.
-        bool errand = definition.Group != MissionGroup.Recruiting;
+        // Printing is filed under recruiting, but anyone can mind a press.
+        bool errand = definition.Group != MissionGroup.Recruiting || kind == MissionKind.Print;
         return state.People
             .Where(flock.Free)
             .Where(person => definition.Leader switch
@@ -446,6 +475,10 @@ internal sealed class MissionBoard : IMissionBoard
         cult.Supplies -= definition.Supplies;
         cult.Pamphlets -= definition.Pamphlets;
         cult.Essence -= definition.Essence;
+        if (kind == MissionKind.Collection)
+        {
+            cult.LastCollectionDay = state.Evening;
+        }
 
         Mission mission = Begin(kind, definition.AtPerson ? -1 : site, definition.ForPerson ? person : -1, team);
         mission.Standing = standing;
@@ -478,8 +511,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         // Somebody called back from a duty stays within reach for a while.
         Rest(mission, calledBack);
-        Release(mission);
-        Changed?.Invoke();
+        Abandon(mission);
     }
 
     /// <inheritdoc />
@@ -509,8 +541,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (mission.Members.Count == 0 || (definition.AtPerson && state.People[mission.Target].IsFollower))
         {
-            Release(mission);
-            Changed?.Invoke();
+            Abandon(mission);
             return;
         }
 
@@ -578,8 +609,13 @@ internal sealed class MissionBoard : IMissionBoard
         // After waiting long enough, whatever the team can do without the late arrivals goes ahead.
         if (!ready && (definition.ForPerson || !team.All(member => member.At == mission.Site)))
         {
-            Release(mission);
-            Changed?.Invoke();
+            Abandon(mission);
+            return;
+        }
+
+        // A raid may have started while they were on the way; they wait for it to end.
+        if (definition.Fight && battlefield.Current is not null)
+        {
             return;
         }
 
@@ -641,13 +677,22 @@ internal sealed class MissionBoard : IMissionBoard
         [
             .. (mission.Kind switch
             {
-                MissionKind.Vigil => open.OrderByDescending(person => person.Brainwash).Take(6),
-                MissionKind.Meeting => open.OrderByDescending(person => person.Confidence).Take(6 + (mission.Members.Count * 2)),
-                _ => open.OrderByDescending(person => person.Opinion + person.Confidence).Take(40),
-            }).Select(person => person.Id),
+                MissionKind.Vigil => open.OrderByDescending(person => person.Brainwash),
+                MissionKind.Meeting => open.OrderByDescending(person => person.Confidence),
+                _ => open.OrderByDescending(person => person.Opinion + person.Confidence),
+            }).Take(Room(mission.Kind, mission.Members.Count)).Select(person => person.Id),
         ];
         Summon(mission);
     }
+
+    private int Room(MissionKind kind, int members)
+        => kind switch
+        {
+            MissionKind.Vigil => 6,
+            MissionKind.Meeting => 6 + (members * 2),
+            MissionKind.Rally => 40,
+            _ => 0,
+        };
 
     // Anybody already on their way to be met is left alone, or they would be pulled two ways.
     private IEnumerable<Person> Invitees(MissionKind kind)
@@ -789,6 +834,22 @@ internal sealed class MissionBoard : IMissionBoard
     {
         outcomes.Apply(mission, success);
         Rest(mission, breather);
+        Release(mission);
+        if (!mission.Standing)
+        {
+            signals.Complete();
+        }
+        Changed?.Invoke();
+    }
+
+    private void Abandon(Mission mission)
+    {
+        // A plate nobody passed has not gone round.
+        if (mission.Kind == MissionKind.Collection)
+        {
+            session.State.Cult.LastCollectionDay = 0;
+        }
+
         Release(mission);
         Changed?.Invoke();
     }

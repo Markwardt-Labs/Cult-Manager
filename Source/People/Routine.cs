@@ -13,8 +13,9 @@ internal interface IRoutine
     /// <param name="town">The town.</param>
     /// <param name="minutes">The game time in minutes since the start.</param>
     /// <param name="gathering">Where the cult gathers of an evening.</param>
+    /// <param name="sky">The weather, which drives idlers indoors and calls off the market.</param>
     /// <returns>The place and activity.</returns>
-    ScheduleStep Next(Person person, TownMap town, double minutes, int gathering);
+    ScheduleStep Next(Person person, TownMap town, double minutes, int gathering, Sky sky);
 }
 
 /// <inheritdoc />
@@ -22,10 +23,11 @@ internal sealed class Routine : IRoutine
 {
     private readonly SiteKind[] errands = [SiteKind.Supermarket, SiteKind.Supermarket, SiteKind.Convenience, SiteKind.Hardware, SiteKind.PostOffice, SiteKind.Bank, SiteKind.Laundromat, SiteKind.GasStation, SiteKind.Library];
     private readonly SiteKind[] leisure = [SiteKind.Park, SiteKind.TownSquare, SiteKind.TownSquare, SiteKind.Diner, SiteKind.Park, SiteKind.Library];
+    private readonly SiteKind[] shelters = [SiteKind.Diner, SiteKind.Library, SiteKind.Supermarket, SiteKind.PostOffice, SiteKind.Laundromat];
     private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner];
 
     /// <inheritdoc />
-    public ScheduleStep Next(Person person, TownMap town, double minutes, int gathering)
+    public ScheduleStep Next(Person person, TownMap town, double minutes, int gathering, Sky sky)
     {
         // Everyone keeps slightly different hours, so the town does not move all at once.
         int jitter = (int)(Hash(person.Id, 0, 7) % 61) - 30;
@@ -39,7 +41,7 @@ internal sealed class Routine : IRoutine
             return new ScheduleStep(gathering, Activity.Gathering);
         }
 
-        return person.Role switch
+        ScheduleStep step = person.Role switch
         {
             Role.Officer => Police(person, town, day, hour, home),
             Role.Bartender => hour is >= 16 or < 2 ? Work(person) : hour is >= 13 and < 15 ? Pick(town, errands, person.Id, day, 1, Activity.Shopping) : home,
@@ -47,7 +49,8 @@ internal sealed class Routine : IRoutine
             Role.Retiree => Retire(person, town, day, hour, home),
             Role.Student => hour switch
             {
-                >= 8.5 and < 14 => new ScheduleStep(person.Work, Activity.Studying),
+                >= 8.5 and < 14 when day % 7 < 5 => new ScheduleStep(person.Work, Activity.Studying),
+                >= 10 and < 14 => Pick(town, leisure, person.Id, day, clock / 120, Activity.Relaxing),
                 >= 14 and < 18 => Pick(town, leisure, person.Id, day, clock / 120, Activity.Relaxing),
                 >= 19 and < 23 when Hash(person.Id, day, 4) % 3 == 0 => new ScheduleStep(town.First(SiteKind.Nightclub).Id, Activity.Drinking),
                 _ => home,
@@ -55,12 +58,31 @@ internal sealed class Routine : IRoutine
             Role.Priest => hour is >= 7 and < 20 ? (hour is >= 12 and < 13 ? new ScheduleStep(town.First(SiteKind.Cemetery).Id, Activity.Praying) : Work(person)) : home,
             _ => Employed(person, town, day, hour, home),
         };
+
+        if (sky != Sky.Rain && day % 7 == 5 && hour is >= 9 and < 15 && AtLeisure(step) && Hash(person.Id, day, 12) % 2 == 0)
+        {
+            return new ScheduleStep(town.First(SiteKind.TownSquare).Id, Activity.Shopping);
+        }
+
+        // Nobody idles out of doors in the rain, though patrols and the cult's own meetings carry on.
+        if (sky == Sky.Rain && AtLeisure(step) && town.Sites[step.Site].Type.Outdoor)
+        {
+            uint shelter = Hash(person.Id, day, 13) % (uint)(shelters.Length + 1);
+            return shelter < shelters.Length ? new ScheduleStep(town.First(shelters[shelter]).Id, Activity.Relaxing) : new ScheduleStep(person.Home, Activity.AtHome);
+        }
+
+        return step;
     }
+
+    // Time that is their own, to spend elsewhere if something draws or drives them.
+    private bool AtLeisure(ScheduleStep step)
+        => step.Activity is Activity.Relaxing or Activity.Shopping or Activity.Eating or Activity.Praying;
 
     private ScheduleStep Employed(Person person, TownMap town, int day, double hour, ScheduleStep home)
     {
         bool sunday = day % 7 == 6;
-        bool dayOff = sunday || (day + person.Id) % 7 == 5;
+        // Half the town has Saturday to itself, which is what fills the market.
+        bool dayOff = sunday || (day + person.Id) % 7 == 5 || (day % 7 == 5 && Hash(person.Id, 0, 14) % 2 == 0);
         if (sunday && hour is >= 9 and < 11 && Hash(person.Id, 0, 11) % 3 == 0)
         {
             return new ScheduleStep(town.First(SiteKind.Church).Id, Activity.Praying);
@@ -91,9 +113,13 @@ internal sealed class Routine : IRoutine
 
         if (hour is >= 19 and < 23)
         {
+            // Friday and Saturday nights fill the bar and the club.
+            bool revel = day % 7 is 4 or 5;
             return (Hash(person.Id, day, 8) % 6) switch
             {
                 0 => new ScheduleStep(town.First(SiteKind.Bar).Id, Activity.Drinking),
+                2 when revel => new ScheduleStep(town.First(SiteKind.Bar).Id, Activity.Drinking),
+                3 when revel => new ScheduleStep(town.First(SiteKind.Nightclub).Id, Activity.Drinking),
                 1 when hour < 21 => Pick(town, leisure, person.Id, day, 9, Activity.Relaxing),
                 _ => home,
             };

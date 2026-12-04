@@ -16,4 +16,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether fast forward drops back to normal speed on bad news.</summary>
     public bool SlowOnTrouble { get; init; } = true;
+
+    /// <summary>Gets whether fast forward drops back to normal speed when something ordered is done.</summary>
+    public bool SlowOnDone { get; init; }
 }

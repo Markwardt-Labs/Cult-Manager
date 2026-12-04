@@ -4,7 +4,7 @@
 
 ## Kinds of order
 
-Most early actions are direct: one click, one person, chosen by the board. Errands go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there.
+Most early actions are direct: one click, one person, chosen by the board. Errands, printing among them, go to followers so the prophet stays free to win people; winning people goes to the prophet first. Gifts and rites need the prophet or somebody of rank. Rites, meetings and vigils happen wherever the cult currently lives, and bring their guests there. A vigil takes six, a meeting eight and two more per helper, a rally forty. The collection plate goes round once an evening, which lasts past midnight, and a plate called back does not count.
 
 ## Phases
 
@@ -18,4 +18,4 @@ Chance is a list of named factors (team skill, night, who is home, police nearby
 
 ## Fights
 
-A mission that fights hands its team to `Battlefield` and waits for the result. Raids use the same battlefield with no mission.
+A mission that fights hands its team to `Battlefield` and waits for the result. Only one can be under way, and a team that arrives during a raid waits for it to end, since only one fight is shown and fought. Raids use the same battlefield with no mission.

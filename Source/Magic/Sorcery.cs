@@ -63,6 +63,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             return "Still gathering.";
         }
 
+        if (kind == SpellKind.Veil && state.Cult.Heat < 1)
+        {
+            return "Nobody is looking your way.";
+        }
+
         if (kind == SpellKind.Mend && battlefield.Current is null && !Hurt().Any())
         {
             return "Nobody is laid up.";

@@ -68,6 +68,10 @@ A day lasts two real hours at normal speed, and time can be run ten or sixty tim
 
 Early on every errand is ordered by hand. Once the cult is a small crowd, followers can be given harmless work to repeat daily, trading the growth and goodwill of a personal order for not having to give it.
 
+## Weather and the week
+
+The town's week and weather move its people about, so the best place and time for an errand changes: markets draw crowds, rain drives them indoors, nights out fill the bars.
+
 ## Happenings
 
 From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a storm, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, and nothing touches what the player has not yet been shown.

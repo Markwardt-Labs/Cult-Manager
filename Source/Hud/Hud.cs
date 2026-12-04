@@ -54,6 +54,7 @@ internal sealed partial class Hud : CanvasLayer
     private double sinceRefresh;
     private bool patronAsked;
     private bool stageHidden;
+    private Label ready = null!;
     private IdentityPanel? editor;
     private PreferencesPanel? settings;
     private MapPanel? map;
@@ -168,6 +169,14 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the things that happen unasked.</summary>
     [Inject]
     public required IHappenings Happenings { get; init; }
+
+    /// <summary>Gets the sky.</summary>
+    [Inject]
+    public required IWeather Weather { get; init; }
+
+    /// <summary>Gets what the day and the sky change.</summary>
+    [Inject]
+    public required IAlmanac Almanac { get; init; }
 
     /// <summary>Gets where money and trouble are heading.</summary>
     [Inject]
@@ -381,8 +390,10 @@ internal sealed partial class Hud : CanvasLayer
 
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         sky = UiExtensions.Picture(Shelf.Icon(Icon.Sun), new Vector2(24, 24));
+        sky.MouseFilter = Control.MouseFilterEnum.Stop;
         row.AddChild(sky);
         time = row.Tag(string.Empty, "Heading");
+        time.MouseFilter = Control.MouseFilterEnum.Stop;
         speedRow = new HBoxContainer();
         row.AddChild(speedRow);
         foreach ((int speed, Icon icon, string tip) in new[] { (0, Icon.Pause, "Pause (Space)"), (1, Icon.Play, "Normal (1)"), (Clock.Fast, Icon.Fast, $"{Clock.Fast} times as fast (2)"), (Clock.Fastest, Icon.Fastest, $"{Clock.Fastest} times as fast (3)") })
@@ -451,6 +462,12 @@ internal sealed partial class Hud : CanvasLayer
             PageKind target = page;
             tabs[page] = IconButton(row, icon, tip, () => Open(target), 36);
         }
+
+        ready = new Label { ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right, Visible = false };
+        tabs[PageKind.Prospects].AddChild(ready);
+        ready.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        ready.OffsetRight = -3;
+        ready.OffsetTop = -4;
 
         prophetFace = Livery.Likeness(Session.State.Prophet.Look);
         Button find = IconButton(row, Icon.Check, "Find the prophet (C)", () => Attention.Watch(0), 36);
@@ -546,8 +563,20 @@ internal sealed partial class Hud : CanvasLayer
         prophetFace.Region = prophetFace.Region with { Position = new Vector2(0, ((state.Prophet.Look * 4) + (int)Facing.SouthEast) * 20) };
         speedRow.Visible = Unlocks.Has(Feature.Speed);
         mapButton.Visible = Unlocks.Has(Feature.Map);
-        time.Text = $"Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";
-        ((AtlasTexture)sky.Texture).Region = new Rect2((int)(state.IsNight ? Icon.Moon : Icon.Sun) * 32, 0, 32, 32);
+        time.Text = $"{state.Weekday.ToString()[..3]}, Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";
+        Icon overhead = Weather.Now switch
+        {
+            Sky.Rain => Icon.Rain,
+            Sky.Fog => Icon.Fog,
+            _ => state.IsNight ? Icon.Moon : Icon.Sun,
+        };
+        ((AtlasTexture)sky.Texture).Region = new Rect2((int)overhead * 32, 0, 32, 32);
+        string today = Almanac.Words;
+        if (time.TooltipText != today)
+        {
+            time.TooltipText = today;
+            sky.TooltipText = today;
+        }
         foreach ((int speed, Button button) in speeds)
         {
             button.Modulate = Clock.Speed == speed ? Colors.White : new Color(1, 1, 1, 0.5f);
@@ -563,6 +592,7 @@ internal sealed partial class Hud : CanvasLayer
             button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Attention.Page == page ? new Color(1.25f, 1.15f, 0.9f) : Colors.White;
         }
 
+        RiteBadge();
         StageBox();
         ActionBox();
         MissionBox();
@@ -602,6 +632,19 @@ internal sealed partial class Hud : CanvasLayer
     {
         stats[icon].Box.Visible = visible;
         stats[icon].Value.Text = value;
+    }
+
+    // A count on the prospects button, so that nobody ready for a rite is kept waiting unnoticed.
+    private void RiteBadge()
+    {
+        int waiting = Unlocks.Has(Feature.Faithful) ? Board.RitesWaiting : 0;
+        ready.Visible = waiting > 0;
+        ready.Text = $"{waiting}";
+        string tip = waiting > 0 ? $"Prospects (P)\n{waiting} ready for a rite" : "Prospects (P)";
+        if (tabs[PageKind.Prospects].TooltipText != tip)
+        {
+            tabs[PageKind.Prospects].TooltipText = tip;
+        }
     }
 
     // Set only when it changes, so that a tooltip being read is left alone.
@@ -751,7 +794,8 @@ internal sealed partial class Hud : CanvasLayer
     {
         Vector2 from = Session.State.Prophet.Position;
         return Session.State.People
-            .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && Crowds.Visible(person) && Recruiting.Reluctance(person) is null)
+            .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && Crowds.Visible(person) && Recruiting.Reluctance(person) is null
+                && !Session.State.Missions.Any(mission => mission.Target == person.Id))
             .MinBy(person => person.Position.DistanceSquaredTo(from));
     }
 
@@ -891,7 +935,15 @@ internal sealed partial class Hud : CanvasLayer
         Choice[] answers = [.. waiting.Choices.Select((choice, index) =>
         {
             string cost = choice.Money > 0 ? $" (${choice.Money})" : choice.Supplies > 0 ? $" ({choice.Supplies} supplies)" : string.Empty;
-            return new Choice(choice.Text + cost, () => Happenings.Choose(index), Happenings.Refusal(index));
+            return new Choice(choice.Text + cost, () =>
+            {
+                Happenings.Choose(index);
+                // Asked again if the answer could no longer be given, or nothing else would ever happen.
+                if (Happenings.Waiting is not null)
+                {
+                    Happened();
+                }
+            }, Happenings.Refusal(index));
         })];
         dialogs.Ask(waiting.Title, Happenings.Story, answers);
     }
@@ -928,7 +980,14 @@ internal sealed partial class Hud : CanvasLayer
     private void Ending()
         => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.",
             new Choice("Stay a while in your town", () => { }),
-            new Choice("Return to the main menu", Leave));
+            new Choice("Return to the main menu", async () =>
+            {
+                // The win is written first, or Continue would come back to the night before it.
+                if (await Save())
+                {
+                    Leave();
+                }
+            }));
 
     private void HowTo()
     {
@@ -958,7 +1017,8 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add("Hover over money, supplies or police attention to see where they are heading.");
         }
 
-        lines.Add("People keep their own hours. The objectives at the top left lead you on.");
+        lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
+        lines.Add("The objectives at the top left lead you on.");
         dialogs.Ask("How to Play", string.Join("\n\n", lines));
     }
 

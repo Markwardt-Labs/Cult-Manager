@@ -26,6 +26,11 @@ internal interface ISignals
     event Action? Alarmed;
 
     /// <summary>
+    /// Raised when something the player ordered has been done.
+    /// </summary>
+    event Action? Completed;
+
+    /// <summary>
     /// Asks for a balloon.
     /// </summary>
     /// <param name="person">Over whom.</param>
@@ -49,6 +54,11 @@ internal interface ISignals
     /// Raises the alarm.
     /// </summary>
     void Alarm();
+
+    /// <summary>
+    /// Tells that something ordered has been done.
+    /// </summary>
+    void Complete();
 }
 
 /// <inheritdoc />
@@ -67,6 +77,9 @@ internal sealed class Signals : ISignals
     public event Action? Alarmed;
 
     /// <inheritdoc />
+    public event Action? Completed;
+
+    /// <inheritdoc />
     public void Show(Person person, Bubble bubble)
         => Bubbled?.Invoke(person, bubble);
 
@@ -81,4 +94,8 @@ internal sealed class Signals : ISignals
     /// <inheritdoc />
     public void Alarm()
         => Alarmed?.Invoke();
+
+    /// <inheritdoc />
+    public void Complete()
+        => Completed?.Invoke();
 }

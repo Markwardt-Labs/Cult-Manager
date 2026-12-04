@@ -147,7 +147,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         {
             string words = power switch
             {
-                PowerKind.ReleasePrisoners => "Police: free the jailed",
+                PowerKind.ReleasePrisoners => holdings.Controls(SiteKind.PoliceStation) ? "Police: free the jailed" : "Police: free one prisoner",
                 PowerKind.DropCharges => "Mayor: drop the charges",
                 _ => "Clinic: heal the hurt",
             };

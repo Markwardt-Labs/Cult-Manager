@@ -5,6 +5,7 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
     private readonly MissionCatalog catalog = new();
     private FakeSession session = null!;
     private Mock<ICrowds> crowds = null!;
+    private FakeWeather weather = null!;
     private MissionOdds odds = null!;
 
     [Setup]
@@ -15,7 +16,8 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
         crowds.Setup(c => c.Inside(The<int>.IsAnyValue)).Returns(() => []);
         crowds.Setup(c => c.Near(The<int>.IsAnyValue)).Returns(() => []);
         Mock<IHoldings> holdings = new Mock<IHoldings>();
-        odds = new MissionOdds(session, crowds.Object, holdings.Object);
+        weather = new FakeWeather();
+        odds = new MissionOdds(session, crowds.Object, holdings.Object, weather);
     }
 
     [Test]
@@ -28,6 +30,20 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
         int occupied = odds.Estimate(catalog.Get(MissionKind.Burglary), house, -1, [0]).Percent;
 
         empty.ShouldBeGreaterThan(occupied);
+    }
+
+    [Test]
+    public void RainAndFogHelpThieves()
+    {
+        int shop = session.Town.First(SiteKind.Supermarket).Id;
+        int dry = odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent;
+        int sermon = odds.Estimate(catalog.Get(MissionKind.Sermon), shop, -1, [0]).Percent;
+
+        weather.Now = Sky.Rain;
+        odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent.ShouldBe(dry + 8);
+        weather.Now = Sky.Fog;
+        odds.Estimate(catalog.Get(MissionKind.Shoplift), shop, -1, [0]).Percent.ShouldBe(dry + 12);
+        odds.Estimate(catalog.Get(MissionKind.Sermon), shop, -1, [0]).Percent.ShouldBe(sermon);
     }
 
     [Test]
