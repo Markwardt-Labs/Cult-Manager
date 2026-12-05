@@ -22,10 +22,15 @@ internal sealed class DepthOrder : IDepthOrder
     {
         List<int>[] later = [.. footings.Select(_ => new List<int>())];
         int[] waiting = new int[footings.Count];
-        for (int i = 0; i < footings.Count; i++)
+        // Only what shares a stretch of the screen from left to right can hide one another, which is few of a large floor.
+        (float Left, int Index)[] across = [.. footings.Select((footing, index) => (Across(footing.Ground).Left - footing.Girth, index)).Order()];
+        for (int first = 0; first < across.Length; first++)
         {
-            for (int j = i + 1; j < footings.Count; j++)
+            int i = across[first].Index;
+            float right = Across(footings[i].Ground).Right + footings[i].Girth;
+            for (int second = first + 1; second < across.Length && across[second].Left < right; second++)
             {
+                int j = across[second].Index;
                 int side = Compare(footings[i], footings[j]);
                 if (side != 0)
                 {

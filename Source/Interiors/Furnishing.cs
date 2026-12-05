@@ -17,6 +17,9 @@ internal sealed record Furnishing
     /// <summary>Gets the cells covered, along X and Y.</summary>
     public Vector2I Size => Turned ? new(Kind.Size.Y, Kind.Size.X) : Kind.Size;
 
+    /// <summary>Gets every cell covered.</summary>
+    public IEnumerable<Vector2I> Cells => Enumerable.Range(0, Size.X * Size.Y).Select(index => Cell + new Vector2I(index % Size.X, index / Size.X));
+
     /// <summary>
     /// Tells whether it covers a cell.
     /// </summary>

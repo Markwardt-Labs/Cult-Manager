@@ -154,6 +154,165 @@ internal enum FurnitureKind
 
     /// <summary>A bench with a barbell over it.</summary>
     WeightBench,
+
+    /// <summary>A bathtub.</summary>
+    Bathtub,
+
+    /// <summary>A toilet.</summary>
+    Toilet,
+
+    /// <summary>A shower stall.</summary>
+    Shower,
+
+    /// <summary>A wardrobe.</summary>
+    Wardrobe,
+
+    /// <summary>A chest of drawers.</summary>
+    Dresser,
+
+    /// <summary>A bedside table with its lamp.</summary>
+    Nightstand,
+
+    /// <summary>A standing lamp.</summary>
+    FloorLamp,
+
+    /// <summary>A low table.</summary>
+    CoffeeTable,
+
+    /// <summary>A kitchen worktop with cupboards.</summary>
+    KitchenCounter,
+
+    /// <summary>A hearth.</summary>
+    Fireplace,
+
+    /// <summary>An upright piano.</summary>
+    Piano,
+
+    /// <summary>A tall clock.</summary>
+    GrandfatherClock,
+
+    /// <summary>A fish tank.</summary>
+    Aquarium,
+
+    /// <summary>A statue.</summary>
+    Statue,
+
+    /// <summary>A laundry basket.</summary>
+    Basket,
+
+    /// <summary>A waste bin.</summary>
+    TrashBin,
+
+    /// <summary>A coat stand.</summary>
+    CoatRack,
+
+    /// <summary>A drinks machine.</summary>
+    VendingMachine,
+
+    /// <summary>A water cooler.</summary>
+    WaterCooler,
+
+    /// <summary>A bench.</summary>
+    Bench,
+
+    /// <summary>A wall of letter boxes.</summary>
+    Mailboxes,
+
+    /// <summary>A queue rope.</summary>
+    RopePost,
+
+    /// <summary>A cash machine.</summary>
+    CashMachine,
+
+    /// <summary>A glass-fronted cold cabinet.</summary>
+    Cooler,
+
+    /// <summary>A stand of fruit and vegetables.</summary>
+    Produce,
+
+    /// <summary>A rail of clothes.</summary>
+    ClothesRail,
+
+    /// <summary>A glass counter of valuables.</summary>
+    DisplayCase,
+
+    /// <summary>A shopping cart.</summary>
+    ShoppingCart,
+
+    /// <summary>A barrel.</summary>
+    Barrel,
+
+    /// <summary>A pallet of crates.</summary>
+    Pallet,
+
+    /// <summary>A rolling tool chest.</summary>
+    ToolChest,
+
+    /// <summary>A stack of tyres.</summary>
+    Tyres,
+
+    /// <summary>A forklift.</summary>
+    Forklift,
+
+    /// <summary>A fire engine.</summary>
+    FireTruck,
+
+    /// <summary>An arcade cabinet.</summary>
+    Arcade,
+
+    /// <summary>A popcorn machine.</summary>
+    Popcorn,
+
+    /// <summary>A treadmill.</summary>
+    Treadmill,
+
+    /// <summary>A punching bag.</summary>
+    PunchingBag,
+
+    /// <summary>A rack of weights.</summary>
+    Dumbbells,
+
+    /// <summary>A photocopier.</summary>
+    Copier,
+
+    /// <summary>A globe on its stand.</summary>
+    Globe,
+
+    /// <summary>A patient monitor and drip.</summary>
+    Monitor,
+
+    /// <summary>A privacy screen.</summary>
+    Curtain,
+
+    /// <summary>A safe.</summary>
+    Safe,
+
+    /// <summary>A rack of electronics.</summary>
+    EquipmentRack,
+
+    /// <summary>A conveyor belt.</summary>
+    Conveyor,
+
+    /// <summary>A pipe organ.</summary>
+    Organ,
+
+    /// <summary>A baptismal font.</summary>
+    Font,
+
+    /// <summary>A tall potted palm.</summary>
+    Palm,
+
+    /// <summary>A blue rug.</summary>
+    BlueRug,
+
+    /// <summary>A length of carpet.</summary>
+    Runner,
+
+    /// <summary>Children's toys.</summary>
+    Toys,
+
+    /// <summary>Suitcases.</summary>
+    Luggage,
 }
 
 /// <summary>
@@ -168,18 +327,26 @@ internal static class FurnitureKindExtensions
         /// </summary>
         public Vector2I Size => kind switch
         {
-            FurnitureKind.Pew or FurnitureKind.Screen => new(3, 1),
-            FurnitureKind.StairsUp or FurnitureKind.StairsDown => new(1, 2),
+            FurnitureKind.Pew or FurnitureKind.Screen or FurnitureKind.FireTruck => new(3, 1),
+            FurnitureKind.StairsUp or FurnitureKind.StairsDown or FurnitureKind.Forklift or FurnitureKind.Treadmill => new(1, 2),
             FurnitureKind.Bed or FurnitureKind.HospitalBed => new(1, 2),
-            FurnitureKind.PoolTable or FurnitureKind.CarLift or FurnitureKind.Press or FurnitureKind.Machine or FurnitureKind.Rug or FurnitureKind.DanceFloor => new(2, 2),
+            FurnitureKind.PoolTable or FurnitureKind.CarLift or FurnitureKind.Press or FurnitureKind.Machine or FurnitureKind.Rug or FurnitureKind.DanceFloor or FurnitureKind.Pallet or FurnitureKind.BlueRug => new(2, 2),
             FurnitureKind.Counter or FurnitureKind.LongTable or FurnitureKind.Booth or FurnitureKind.Sofa or FurnitureKind.Desk or FurnitureKind.Bookshelf or FurnitureKind.Goods or FurnitureKind.Lockers => new(2, 1),
             FurnitureKind.Altar or FurnitureKind.Vault or FurnitureKind.Workbench or FurnitureKind.RadioDesk or FurnitureKind.Sorter or FurnitureKind.BottleShelf or FurnitureKind.WeightBench => new(2, 1),
+            FurnitureKind.Bathtub or FurnitureKind.Wardrobe or FurnitureKind.Dresser or FurnitureKind.KitchenCounter or FurnitureKind.Fireplace or FurnitureKind.Piano or FurnitureKind.Aquarium => new(2, 1),
+            FurnitureKind.Bench or FurnitureKind.Mailboxes or FurnitureKind.Cooler or FurnitureKind.Produce or FurnitureKind.ClothesRail or FurnitureKind.DisplayCase => new(2, 1),
+            FurnitureKind.Dumbbells or FurnitureKind.Curtain or FurnitureKind.Conveyor or FurnitureKind.Organ => new(2, 1),
             _ => new(1, 1),
         };
 
         /// <summary>
         /// Gets whether it lies flat on the floor and can be walked over.
         /// </summary>
-        public bool Flat => kind is FurnitureKind.Rug or FurnitureKind.DanceFloor or FurnitureKind.Mat;
+        public bool Flat => kind is FurnitureKind.Rug or FurnitureKind.DanceFloor or FurnitureKind.Mat or FurnitureKind.BlueRug or FurnitureKind.Runner;
+
+        /// <summary>
+        /// Gets whether it stands high enough to hide what hangs on the wall behind it.
+        /// </summary>
+        public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes;
     }
 }

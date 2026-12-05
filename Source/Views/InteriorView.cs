@@ -30,6 +30,7 @@ internal sealed class InteriorView
     private readonly Node2D underfoot = new();
     private readonly Node2D things = new();
     private readonly Dictionary<Node, Footing> footings = [];
+    private Footing[] arranged = [];
     private readonly Node2D above = new() { ZIndex = 100 };
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, Vector2> feet = [];
@@ -150,6 +151,7 @@ internal sealed class InteriorView
         sprites.Clear();
         feet.Clear();
         footings.Clear();
+        arranged = [];
         FloorPlan plan = building.Floors[storey];
         Shell(building, plan);
         Furnish(plan);
@@ -309,17 +311,18 @@ internal sealed class InteriorView
         // The cult's colours hang on the back wall of its own room, with the wall left bare behind them.
         Rect2I own = building.At(building.Heart).Area;
         float[] hung = building.Seat && building.Heart.Floor == level ? Hangings(plan, own) : [];
+        int looks = Enum.GetValues<WallLook>().Length;
         for (int x = 0; x < plan.Width; x++)
         {
-            WallStyle style = Of(x, 0).Walls;
-            int look = hung.Any(middle => Math.Abs(x + 0.5f - middle) < 1.15f) ? 0 : Look(x, style);
-            Sheet(floor, TextureKeys.Walls, new Rect2(look * 16, (int)style * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
+            Room room = Of(x, 0);
+            WallLook look = hung.Any(middle => Math.Abs(x + 0.5f - middle) < 1.15f) ? WallLook.Plain : Look(x - room.Area.Position.X, room);
+            Sheet(floor, TextureKeys.Walls, new Rect2((int)look * 16, (int)room.Walls * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
         }
 
         for (int y = 0; y < plan.Depth; y++)
         {
-            WallStyle style = Of(0, y).Walls;
-            Sheet(floor, TextureKeys.Walls, new Rect2((3 + Look(y, style)) * 16, (int)style * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
+            Room room = Of(0, y);
+            Sheet(floor, TextureKeys.Walls, new Rect2((looks + (int)Look(y - room.Area.Position.Y, room)) * 16, (int)room.Walls * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
         }
 
         foreach (float middle in hung)
@@ -330,9 +333,25 @@ internal sealed class InteriorView
         Room Of(int x, int y)
             => plan.Rooms[plan.RoomAt(new Vector2I(x, y))];
 
-        // Windows and pictures take turns along each wall.
-        int Look(int cell, WallStyle style)
-            => (cell % 4) switch { 1 => 1, 3 => style is WallStyle.Concrete or WallStyle.Brick ? 0 : 2, _ => 0 };
+    }
+
+    // What takes turns along a wall tells what the room is for.
+    private WallLook Look(int cell, Room room)
+    {
+        WallLook[] turns = room.Use switch
+        {
+            RoomUse.Classroom => [WallLook.Window, WallLook.Board, WallLook.Board, WallLook.Clock],
+            RoomUse.Kitchen or RoomUse.Mess => [WallLook.Shelf, WallLook.Window, WallLook.Plain, WallLook.Clock],
+            RoomUse.Washroom or RoomUse.Restroom => [WallLook.Plain, WallLook.Mirror, WallLook.Window, WallLook.Mirror],
+            RoomUse.Office or RoomUse.Counters or RoomUse.Waiting or RoomUse.Council => [WallLook.Plain, WallLook.Window, WallLook.Clock, WallLook.Plain, WallLook.Board, WallLook.Window],
+            RoomUse.Store or RoomUse.Racks or RoomUse.Workshop or RoomUse.Garage or RoomUse.Loading or RoomUse.Utility => [WallLook.Plain, WallLook.Shelf, WallLook.Window, WallLook.Plain],
+            RoomUse.Barroom or RoomUse.Dance or RoomUse.Foyer or RoomUse.Weights or RoomUse.Cardio or RoomUse.Dining => [WallLook.Poster, WallLook.Window, WallLook.Plain, WallLook.Clock, WallLook.Window, WallLook.Poster],
+            RoomUse.Screen => [WallLook.Plain, WallLook.Plain, WallLook.Poster],
+            RoomUse.Cells or RoomUse.Vault or RoomUse.Bay or RoomUse.Machines => [WallLook.Plain, WallLook.Plain, WallLook.Window, WallLook.Plain],
+            RoomUse.Shrine or RoomUse.Sanctum or RoomUse.Ritual or RoomUse.Sanctuary => [WallLook.Plain, WallLook.Window, WallLook.Plain, WallLook.Picture],
+            _ => [WallLook.Plain, WallLook.Window, WallLook.Picture, WallLook.Plain, WallLook.Window, WallLook.Clock],
+        };
+        return turns[cell % turns.Length];
     }
 
     // Toward either end of the back wall, but clear of whatever stands tall enough before it to hide them; one in the
@@ -343,7 +362,7 @@ internal sealed class InteriorView
         float right = room.End.X - 0.75f;
         // The wall each hides, which from this viewpoint begins a cell before where it stands.
         List<(float From, float To)> hidden = [.. plan.Furnishings
-            .Where(piece => piece.Kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp && piece.Cell.Y == room.Position.Y)
+            .Where(piece => piece.Kind.Tall && piece.Cell.Y == room.Position.Y)
             .Select(piece => ((float)piece.Cell.X - 1, (float)(piece.Cell.X + piece.Size.X)))];
         List<float> clear = [.. Enumerable.Range(0, (int)((right - left) * 4) + 1)
             .Select(step => left + (step * 0.25f))
@@ -502,7 +521,14 @@ internal sealed class InteriorView
     private void Arrange()
     {
         List<Node2D> standing = [.. things.GetChildren().OfType<Node2D>().Where(node => !node.IsQueuedForDeletion())];
-        IReadOnlyList<int> order = depths.Arrange([.. standing.Select(Stood)]);
+        Footing[] stood = [.. standing.Select(Stood)];
+        if (stood.AsSpan().SequenceEqual(arranged))
+        {
+            return;
+        }
+
+        arranged = stood;
+        IReadOnlyList<int> order = depths.Arrange(stood);
         for (int place = 0; place < order.Count; place++)
         {
             Node2D node = standing[order[place]];

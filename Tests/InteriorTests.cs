@@ -26,9 +26,9 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
                     List<int> lodgers = [.. Enumerable.Range(1, type.Kind == SiteKind.Headquarters ? 0 : type.Residents)];
                     BuildingPlan plan = planner.Plan(type, sanctum, seat, lodgers);
                     wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{type.Kind} {sanctum}{(seat ? " as home" : string.Empty)}: {fault}"));
-                    if (type.Kind != SiteKind.Headquarters && (plan.Width != type.Width || plan.Depth != type.Depth))
+                    if (type.Kind is not (SiteKind.Tent or SiteKind.Trailer) && (plan.Width < type.Width || plan.Depth < type.Depth))
                     {
-                        wrong.Add($"{type.Kind} is {plan.Width}x{plan.Depth} on a {type.Width}x{type.Depth} lot");
+                        wrong.Add($"{type.Kind} is only {plan.Width}x{plan.Depth} on a {type.Width}x{type.Depth} lot");
                     }
                 }
             }
@@ -57,6 +57,28 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         after.Lodgings[0].ShouldBe(after.Heart);
         // Nobody is turned out of their room, nor moved, to make way.
         residents.ShouldAllBe(id => after.Lodgings[id] == before.Lodgings[id] && after.Lodgings[id] != after.Heart);
+    }
+
+    [Test]
+    public void AFlatIsSeveralRoomsOfItsTenantsOwn()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        Site apartments = rig.Session.Town.Sites.First(site => site.Kind == SiteKind.Apartments);
+        BuildingPlan plan = rig.Get<IInteriors>().Plan(apartments.Id);
+        Person tenant = rig.State.People[plan.Lodgings.First(lodging => lodging.Key != 0).Key];
+        RoomAddress bedroom = plan.Lodgings[tenant.Id];
+        FloorPlan floor = plan.Floors[bedroom.Floor];
+        int suite = plan.At(bedroom).Suite;
+        floor.Rooms.Where(room => room.Suite == suite).Select(room => room.Use).ShouldBe([RoomUse.Living, RoomUse.Kitchen, RoomUse.Bedroom, RoomUse.Washroom]);
+        floor.Rooms.Where(room => room.Suite == suite).ShouldAllBe(room => room.Private);
+
+        tenant.Activity = Activity.AtHome;
+        stage.Open(plan);
+        stage.Update([tenant], 0);
+
+        RoomActor actor = stage.Actors.Single();
+        floor.Rooms[floor.RoomAt(actor.Position)].Suite.ShouldBe(suite);
+        actor.Floor.ShouldBe(bedroom.Floor);
     }
 
     [Test]

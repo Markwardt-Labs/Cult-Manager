@@ -387,7 +387,11 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         List<Spot> spots = [.. building.Floors.SelectMany(floor => floor.Spots).Where(spot => !taken.Contains((spot.Floor, spot.Position)))];
         if (mine is RoomAddress own)
         {
-            if (Pick(spots.Where(spot => Address(building, spot) == own), activity, person.Id) is Spot found)
+            // A flat of several rooms is all its tenant's, but the rest of the faithful crowd only into the room itself.
+            IEnumerable<Spot> theirs = gathered || !building.Lodgings.ContainsKey(person.Id)
+                ? spots.Where(spot => Address(building, spot) == own)
+                : spots.Where(spot => Within(building, Address(building, spot), own, abed)).OrderBy(spot => Address(building, spot) == own ? 0 : 1);
+            if (Pick(theirs, activity, person.Id) is Spot found)
             {
                 return found;
             }
@@ -409,6 +413,10 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             ?? Spare(building, person.Id, taken, null)
             ?? new Spot { Use = SpotUse.Stand, Position = building.DoorCell + new Vector2(0.5f, 0.5f) };
     }
+
+    // Nobody sleeps outside their own room.
+    private bool Within(BuildingPlan building, RoomAddress address, RoomAddress own, bool abed)
+        => address == own || (!abed && address.Floor == own.Floor && building.At(own).Suite > 0 && building.At(address).Suite == building.At(own).Suite);
 
     private bool Open(BuildingPlan building, Spot spot)
         => !building.At(Address(building, spot)).Private && !(spot.Use == SpotUse.Bed && building.Lodgings.ContainsValue(Address(building, spot)));

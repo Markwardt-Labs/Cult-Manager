@@ -5,6 +5,9 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record Nook
 {
+    /// <summary>Gets the kind of building.</summary>
+    public required SiteKind Site { get; init; }
+
     /// <summary>Gets the floor it is on.</summary>
     public required FloorPlan Floor { get; init; }
 

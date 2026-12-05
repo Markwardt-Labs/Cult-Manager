@@ -420,6 +420,12 @@ internal sealed partial class WorldView : TextureRect
         {
             room.Open(shown, Viewpoint.Arriving);
             roomZoom = FittingRoom();
+            // Home too large to be seen whole opens on the cult's own room.
+            BuildingPlan plan = Interiors.Plan(shown);
+            if (plan.Seat && !Whole())
+            {
+                roomPan = room.Middle(plan.Heart) - room.Extent.GetCenter();
+            }
             // The town's camera waits at the building, to be there on the way out.
             focus = Projection.ToScreen(Session.Town.Sites[shown].Center);
         }
@@ -437,8 +443,8 @@ internal sealed partial class WorldView : TextureRect
         // Lamps are lit once it is dark out.
         tint.Color = Colors.White.Lerp(new Color(0.8f, 0.7f, 0.66f), Light.Darkness(Session.State.Clock));
         room.Update(delta, Simulation.Held ? 0 : delta * Math.Min(Clock.Speed, 3));
-        // Zoomed in closer than shows the whole floor, the view goes along with whoever is followed.
-        if (Viewpoint.Following >= 0 && roomZoom > FittingRoom() && room.Feet(Viewpoint.Following) is Vector2 feet)
+        // Where the whole floor does not fit the window, the view goes along with whoever is followed.
+        if (Viewpoint.Following >= 0 && !Whole() && room.Feet(Viewpoint.Following) is Vector2 feet)
         {
             roomPan = roomPan.Lerp(feet - room.Extent.GetCenter(), Math.Min(1f, (float)delta * 8f));
         }
@@ -668,7 +674,7 @@ internal sealed partial class WorldView : TextureRect
     private int Closeness()
         => shown >= 0 ? roomZoom : zoom;
 
-    // The closest whole zoom at which the room stays clear of most of the interface.
+    // A building is never first looked at from so far off that people are hard to make out, however large its floor.
     private int FittingRoom()
     {
         if (shown < 0)
@@ -678,11 +684,11 @@ internal sealed partial class WorldView : TextureRect
 
         Vector2 window = GetWindow().Size;
         int clear = (int)Math.Min(window.X * 0.62f / room.Extent.Size.X, window.Y * 0.7f / room.Extent.Size.Y);
-        // The largest buildings take more of the window rather than leave people too small to make out, which
-        // takes more pixels on a taller window.
-        int crowded = (int)Math.Min(window.X * 0.78f / room.Extent.Size.X, window.Y * 0.82f / room.Extent.Size.Y);
-        return Math.Max(1, Math.Max(clear, Math.Min(Math.Max(2, Fitting(GetWindow().Size)), crowded)));
+        return Math.Max(clear, Math.Max(2, Fitting(GetWindow().Size)));
     }
+
+    private bool Whole()
+        => room.Extent.Size.X * roomZoom <= lastWindow.X * 0.9f && room.Extent.Size.Y * roomZoom <= lastWindow.Y * 0.9f;
 
     private int Fitting(Vector2I window)
         => Math.Max(1, (int)MathF.Round(window.Y / 360f));
@@ -821,7 +827,7 @@ internal sealed partial class WorldView : TextureRect
             Switch();
         }
 
-        roomZoom = FittingRoom() + 1;
+        roomZoom = FittingRoom();
         roomPan = room.Middle(Interiors.Plan(Viewpoint.Inside).Heart) - room.Extent.GetCenter();
         Layout();
     }

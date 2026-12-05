@@ -14,9 +14,6 @@ internal enum RoomUse
     /// <summary>One lodger's motel room.</summary>
     Unit,
 
-    /// <summary>One tenant's flat, with a kitchen corner.</summary>
-    Flat,
-
     /// <summary>The cult's own room in a motel or apartment house.</summary>
     Shrine,
 
@@ -38,8 +35,35 @@ internal enum RoomUse
     /// <summary>A bedroom of a house.</summary>
     Bedroom,
 
-    /// <summary>A room for washing.</summary>
+    /// <summary>A bathroom of a home.</summary>
     Washroom,
+
+    /// <summary>The toilets of a public place.</summary>
+    Restroom,
+
+    /// <summary>A room for the household's laundry.</summary>
+    Utility,
+
+    /// <summary>A dining room.</summary>
+    DiningRoom,
+
+    /// <summary>A study with a desk and books.</summary>
+    Study,
+
+    /// <summary>A room to take one's ease in, with company.</summary>
+    Lounge,
+
+    /// <summary>A cinema's front hall, with its sweets and amusements.</summary>
+    Foyer,
+
+    /// <summary>Running machines and punching bags.</summary>
+    Cardio,
+
+    /// <summary>Stands of fresh food and cold cabinets.</summary>
+    Grocery,
+
+    /// <summary>Where goods are loaded and unloaded.</summary>
+    Loading,
 
     /// <summary>A diner's counter and tables.</summary>
     Dining,

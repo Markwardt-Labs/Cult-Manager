@@ -20,9 +20,11 @@ One service holds which building and floor are looked into and who is followed, 
 
 ## Buildings, floors and rooms
 
-A building is as large inside as the lot it stands on, a cell for a cell, with as many floors as its picture shows: four of flats, two for the motel, the college, a manor and the like, one for most shops. The cult's own house is instead sized to what stands on its lot at that rung. The largest floors are drawn closer to the edges of the window so that people stay large enough to make out.
+A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. Only a tent is no more than it looks. It has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung.
 
-Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished from what it is for, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
+
+Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
 
 ## What hides what
 
@@ -30,7 +32,7 @@ Walls, furniture, people and candles are ordered by the floor each stands on, no
 
 ## Whose room
 
-Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
+Every motel guest has a unit and every flat tenant a whole flat to themselves, and each member of a household a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. A tenant has the run of all their rooms and nobody else's; they sleep only in their own bed. One motel unit and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
 
 Followers who had no bed there take a free one in a dormitory, and once those run out lay bedrolls in the dormitories, the cult's room and then the halls. Nobody else's bed is taken or moved for them.
 

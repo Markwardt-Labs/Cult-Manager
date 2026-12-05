@@ -6,6 +6,10 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record FloorPlan
 {
+    private readonly List<Furnishing> furnishings = [];
+    private readonly HashSet<Vector2I> solid = [];
+    private int[]? rooms;
+
     /// <summary>Gets the size along X.</summary>
     public required int Width { get; init; }
 
@@ -19,13 +23,40 @@ internal sealed record FloorPlan
     public HashSet<(Vector2I, Vector2I)> Doorways { get; } = [];
 
     /// <summary>Gets the furniture.</summary>
-    public List<Furnishing> Furnishings { get; } = [];
+    public IReadOnlyList<Furnishing> Furnishings => furnishings;
 
     /// <summary>Gets the places people take.</summary>
     public List<Spot> Spots { get; } = [];
 
     /// <summary>Gets or sets the corner of the four by four ritual circle, or null where there is none.</summary>
     public Vector2I? Circle { get; set; }
+
+    /// <summary>
+    /// Puts a piece of furniture on the floor, which must not overlap one standing there already.
+    /// </summary>
+    /// <param name="piece">The piece.</param>
+    public void Add(Furnishing piece)
+    {
+        furnishings.Add(piece);
+        if (!piece.Kind.Flat)
+        {
+            solid.UnionWith(piece.Cells);
+        }
+    }
+
+    /// <summary>
+    /// Takes away the pieces put down last.
+    /// </summary>
+    /// <param name="count">How many.</param>
+    public void TakeBack(int count)
+    {
+        foreach (Furnishing piece in furnishings.TakeLast(count).Where(piece => !piece.Kind.Flat))
+        {
+            solid.ExceptWith(piece.Cells);
+        }
+
+        furnishings.RemoveRange(furnishings.Count - count, count);
+    }
 
     /// <summary>
     /// Tells whether a cell is on this floor.
@@ -41,7 +72,7 @@ internal sealed record FloorPlan
     /// <param name="cell">The cell.</param>
     /// <returns>Whether it can be walked over.</returns>
     public bool Free(Vector2I cell)
-        => Has(cell) && !Furnishings.Any(piece => !piece.Kind.Flat && piece.Covers(cell));
+        => Has(cell) && !solid.Contains(cell);
 
     /// <summary>
     /// Finds the room a cell belongs to.
@@ -49,17 +80,7 @@ internal sealed record FloorPlan
     /// <param name="cell">The cell.</param>
     /// <returns>The room's place in the list, or -1 off the floor.</returns>
     public int RoomAt(Vector2I cell)
-    {
-        for (int i = 0; i < Rooms.Count; i++)
-        {
-            if (Rooms[i].Area.HasPoint(cell))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
+        => Has(cell) ? (rooms ??= Index())[(cell.Y * Width) + cell.X] : -1;
 
     /// <summary>
     /// Finds the room a position lies in.
@@ -77,4 +98,19 @@ internal sealed record FloorPlan
     /// <returns>Whether no wall stands between them.</returns>
     public bool Joined(Vector2I first, Vector2I second)
         => RoomAt(first) == RoomAt(second) || Doorways.Contains(first < second ? (first, second) : (second, first));
+
+    private int[] Index()
+        => [.. Enumerable.Range(0, Width * Depth).Select(index =>
+            {
+                Vector2I cell = new(index % Width, index / Width);
+                for (int i = 0; i < Rooms.Count; i++)
+                {
+                    if (Rooms[i].Area.HasPoint(cell))
+                    {
+                        return i;
+                    }
+                }
+
+                return -1;
+            })];
 }

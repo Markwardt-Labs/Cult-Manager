@@ -27,376 +27,182 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         switch (nook.Room.Use)
         {
             case RoomUse.Lobby:
-                Put(nook, FurnitureKind.Plant, 0, 0);
-                if (width >= 4)
-                {
-                    Sofa(nook, 1, 0);
-                    Put(nook, FurnitureKind.Rug, (width / 2) - 1, (depth / 2) - 1);
-                }
-
-                Right(width, x => Armchair(nook, x, 0));
-                Stand(nook, 0.5f, depth - 1.5f, Facing.SouthEast);
-                Stand(nook, width - 0.5f, depth - 1.5f, Facing.NorthWest);
-                Stand(nook, (width / 2) + 0.5f, (depth / 2) + 0.5f, Facing.SouthWest);
+                Hall(nook);
                 break;
             case RoomUse.Corridor:
-                Right(width, x => Put(nook, FurnitureKind.Plant, x, 0));
-                foreach (int x in Every(2, width - 1, 3))
-                {
-                    Stand(nook, x + 0.5f, 0.5f, Facing.SouthWest);
-                }
-
+                Passage(nook);
                 break;
             case RoomUse.Unit:
-                Left(width, x => Bed(nook, x, 0));
-                Put(nook, FurnitureKind.Cabinet, 1, 0);
-                if (width >= 3)
-                {
-                    Right(width, x => Put(nook, FurnitureKind.Television, x, 0));
-                    Put(nook, FurnitureKind.Rug, width - 2, 1);
-                }
-
-                _ = Armchair(nook, width - 1, depth - 2) || Armchair(nook, 0, depth - 2) || Armchair(nook, width - 1, 1);
-                Stand(nook, width - 0.5f, depth - 0.5f, Facing.NorthWest);
-                break;
-            case RoomUse.Flat:
-                Left(width, x => Bed(nook, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Fridge, x, 0));
-                Right(width, x => Stove(nook, x, 0));
-                Left(width, x => Armchair(nook, x, 0));
-                _ = Table(nook, width - 1, depth - 1) || Table(nook, width - 1, 1) || Table(nook, 2, depth - 1);
-                Stand(nook, 1.5f, depth - 0.5f, Facing.SouthWest);
+                Guestroom(nook);
                 break;
             case RoomUse.Shrine:
-                Left(width, x => Bed(nook, x, 0));
-                Left(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-                _ = width >= 4 && Left(width, x => Put(nook, FurnitureKind.Altar, x, 0));
-                Left(width, x => Armchair(nook, x, 0));
-                Left(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-                Ring(nook, nook.Room.Area.Size / 2, (Math.Min(width, depth) / 2f) - 0.5f, 6);
-                Stand(nook, width - 0.5f, depth - 0.5f, Facing.NorthWest);
+                Shrine(nook);
                 break;
             case RoomUse.Sanctum:
                 Sanctum(nook);
                 break;
             case RoomUse.Dorm:
-                foreach (int y in Every(0, depth - 2, 3))
-                {
-                    foreach (int x in Every(0, width, 2))
-                    {
-                        Bed(nook, x, y);
-                    }
-                }
-
-                Stand(nook, width - 0.5f, depth - 0.5f, Facing.NorthWest);
+                Dormitory(nook);
                 break;
             case RoomUse.Ritual:
-                Left(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-                Put(nook, FurnitureKind.Altar, (width / 2) - 1, 0);
-                Right(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-                if (width >= 6 && depth >= 6)
-                {
-                    Circle(nook, new((width - 4) / 2, (depth - 4) / 2));
-                }
-                else
-                {
-                    Ring(nook, new Vector2(width / 2f, depth / 2f), (Math.Min(width, depth) / 2f) - 0.5f, 6);
-                }
-
+                Rites(nook);
                 break;
             case RoomUse.Living:
-                _ = Sofa(nook, 1, 0) || Left(width, x => Sofa(nook, x, 0));
-                _ = Put(nook, FurnitureKind.Television, 0, depth - 2, true) || Right(width, x => Put(nook, FurnitureKind.Television, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Plant, x, 0));
-                _ = Table(nook, width - 1, depth - 1) || Table(nook, 1, depth - 1);
-                if (width >= 4)
-                {
-                    Put(nook, FurnitureKind.Rug, 1, depth - 2);
-                }
-
-                Stand(nook, (width / 2) + 0.5f, (depth / 2) + 0.5f, Facing.SouthWest);
-                Stand(nook, 0.5f, depth - 0.5f, Facing.SouthEast);
+                Living(nook);
                 break;
             case RoomUse.Kitchen:
-                Right(width, x => Stove(nook, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Fridge, x, 0));
-                Left(width, x => Put(nook, FurnitureKind.Sink, x, 0));
-                _ = Table(nook, width - 1, depth - 1) || Table(nook, 1, depth - 1);
+                Kitchen(nook);
                 break;
             case RoomUse.Bedroom:
-                int beds = 0;
-                foreach (int x in Enumerable.Range(0, width).OrderBy(x => x % 2))
-                {
-                    beds += beds < nook.Room.Beds && Bed(nook, x, 0) ? 1 : 0;
-                }
-
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
+                Bedroom(nook);
                 break;
             case RoomUse.Washroom:
-                Left(width, x => Put(nook, FurnitureKind.Washer, x, 0));
-                Left(width, x => Put(nook, FurnitureKind.Sink, x, 0));
-                Stand(nook, 1.5f, 1.5f, Facing.NorthEast);
+                Bathroom(nook);
+                break;
+            case RoomUse.Restroom:
+                Restroom(nook);
+                break;
+            case RoomUse.Utility:
+                Row(nook, 0, FurnitureKind.Washer, FurnitureKind.Washer, FurnitureKind.Sink, FurnitureKind.Cabinet);
+                Side(nook, 0, 2, 1, FurnitureKind.Basket, FurnitureKind.Boxes);
+                Side(nook, width - 1, 2, 1, FurnitureKind.Cabinet, FurnitureKind.Basket);
+                Stand(nook, (width / 2) + 0.5f, 2.5f, Facing.NorthEast);
+                break;
+            case RoomUse.DiningRoom:
+                DiningRoom(nook);
+                break;
+            case RoomUse.Study:
+                Study(nook);
+                break;
+            case RoomUse.Lounge:
+                Lounge(nook);
                 break;
             case RoomUse.Dining:
-                foreach (int x in Every(1, width - 4, 2))
-                {
-                    Serve(nook, x, 1);
-                }
-
-                // Seats first: the jukebox then goes wherever it does not shut off the way behind the counter.
-                SideBooth(nook, 0, depth - 2);
-                Table(nook, width - 1, 1);
-                Table(nook, width - 1, depth - 2);
-                _ = Table(nook, width - 4, depth - 1) || Table(nook, width - 3, depth - 1);
-                Right(width, x => Put(nook, FurnitureKind.Jukebox, x, 0));
+                Diner(nook);
                 break;
             case RoomUse.Barroom:
-                foreach (int x in new[] { 1, 3 })
+                Barroom(nook);
+                break;
+            case RoomUse.Servery:
+                Row(nook, 0, FurnitureKind.BottleShelf, FurnitureKind.Cooler, FurnitureKind.BottleShelf);
+                foreach (int x in Every(1, width - 3, 2))
                 {
                     Serve(nook, x, 2);
                 }
 
-                if (Put(nook, FurnitureKind.PoolTable, width - 3, 1))
-                {
-                    // Either side of the pool table, taking a shot.
-                    Stand(nook, width - 0.5f, 1.5f, Facing.NorthWest, Pose.Work);
-                    Stand(nook, width - 2.5f, 3.5f, Facing.NorthEast, Pose.Work);
-                }
-
-                Table(nook, width - 1, depth - 1);
-                Put(nook, FurnitureKind.BottleShelf, 3, 0);
-                Put(nook, FurnitureKind.BottleShelf, 0, 0);
-                Right(width, x => Put(nook, FurnitureKind.Jukebox, x, 0));
-                break;
-            case RoomUse.Servery:
-                Put(nook, FurnitureKind.BottleShelf, 0, 0, true);
-                foreach (int x in Every(1, width - 2, 2))
-                {
-                    Serve(nook, x, 1);
-                }
-
+                Side(nook, 0, 3, 1, FurnitureKind.Barrel);
                 break;
             case RoomUse.Dance:
-                Right(width, x => Put(nook, FurnitureKind.Speaker, x, 0));
-                Put(nook, FurnitureKind.Speaker, width - 1, depth - 2);
-                foreach (int y in Every(1, depth - 2, 2))
-                {
-                    foreach (int x in Every(2, width - 2, 2))
-                    {
-                        Put(nook, FurnitureKind.DanceFloor, x, y);
-                        Stand(nook, x + 0.6f, y + 0.7f, Facing.SouthEast, Pose.Dance);
-                        Stand(nook, x + 1.4f, y + 1.2f, Facing.SouthWest, Pose.Dance);
-                    }
-                }
-
-                SideBooth(nook, 0, 0);
-                SideBooth(nook, 0, 3);
+                Dancehall(nook);
                 break;
             case RoomUse.Shop:
-                _ = Counter(nook, width - 3, depth - 3) || Counter(nook, 1, depth - 3);
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
-                foreach (int y in Every(0, depth - 2, 2))
-                {
-                    foreach (int x in Every(0, width - 1, 3))
-                    {
-                        Aisle(nook, x, y);
-                    }
-                }
-
+                Shop(nook);
                 break;
             case RoomUse.Market:
-                foreach (int x in Every(2, width - 1, 4))
-                {
-                    Register(nook, x, depth - 3);
-                }
-
-                foreach (int x in Every(width - 4, width, 1))
-                {
-                    Put(nook, FurnitureKind.Fridge, x, 0);
-                }
-
-                foreach (int y in Every(0, depth - 4, 2))
+                Market(nook);
+                break;
+            case RoomUse.Grocery:
+                foreach (int y in Every(2, depth - 3, 3))
                 {
                     foreach (int x in Every(1, width - 2, 3))
                     {
-                        Aisle(nook, x, y);
+                        Place(nook, [Piece(nook, FurnitureKind.Produce, x, y)], [At(nook, SpotUse.Browse, x + 1f, y + 1.5f, Facing.NorthEast)]);
                     }
                 }
 
-                Work(nook, 0.5f, 3.5f, Facing.NorthEast, Pose.Browse);
-                Work(nook, width - 0.5f, 3.5f, Facing.NorthEast, Pose.Browse);
+                Row(nook, 0, FurnitureKind.Cooler);
+                Side(nook, width - 1, 2, 0, FurnitureKind.Cooler);
+                Row(nook, depth - 1, 3, 2, FurnitureKind.Produce, FurnitureKind.ShoppingCart, FurnitureKind.Barrel);
                 break;
             case RoomUse.Laundry:
-                foreach (int x in Every(1, width - 1, 1))
-                {
-                    if (Put(nook, FurnitureKind.Washer, x, 0))
-                    {
-                        Browse(nook, x + 0.5f, 1.5f, Facing.NorthEast, Pose.Search);
-                    }
-                }
-
-                Work(nook, 1.5f, 2.5f, Facing.NorthWest);
-                Put(nook, FurnitureKind.Washer, 0, 2, true);
-                Put(nook, FurnitureKind.Washer, 0, 3, true);
-                Sofa(nook, 3, depth - 2);
-                Table(nook, width - 1, depth - 2);
+                Launderette(nook);
                 break;
             case RoomUse.Store:
-                foreach (int x in Every(0, width, 2))
-                {
-                    Put(nook, FurnitureKind.Boxes, x, 0);
-                }
-
-                Put(nook, FurnitureKind.Boxes, width - 1, depth - 1);
-                Work(nook, 0.5f, depth - 0.5f, Facing.NorthEast, Pose.Search);
-                Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthEast);
+                Storeroom(nook);
                 break;
             case RoomUse.Racks:
-                foreach (int y in Every(0, depth - 1, 2))
-                {
-                    foreach (int x in Every(1, width, 1).Where(x => x % 4 != 0))
-                    {
-                        Put(nook, FurnitureKind.Boxes, x, y);
-                    }
-                }
-
-                foreach (int y in Every(1, depth, 2).Take(4))
-                {
-                    Work(nook, 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
-                    Work(nook, width - 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
-                }
-
+                Racks(nook);
+                break;
+            case RoomUse.Loading:
+                Loading(nook);
                 break;
             case RoomUse.Office:
-                foreach (int y in Every(0, depth - 2, 3))
-                {
-                    foreach (int x in Every(0, width - 1, 3))
-                    {
-                        Desk(nook, x, y);
-                    }
-                }
-
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
-                _ = Chair(nook, width - 1, depth - 1, false) || Chair(nook, 0, depth - 1, false);
-                Stand(nook, (width / 2) + 0.5f, depth - 0.5f, Facing.NorthEast);
+                Office(nook);
                 break;
             case RoomUse.Workshop:
-                foreach (int x in Every(0, width - 1, 3))
-                {
-                    if (Put(nook, FurnitureKind.Workbench, x, 0))
-                    {
-                        Work(nook, x + 1f, 1.5f, Facing.NorthEast, Pose.Hammer);
-                    }
-                }
-
-                Put(nook, FurnitureKind.Boxes, width - 1, depth - 1);
-                Stand(nook, 0.5f, depth - 0.5f, Facing.NorthEast);
+                Workshop(nook);
                 break;
             case RoomUse.Garage:
-                Left(width, x => Put(nook, FurnitureKind.Workbench, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Lockers, x, 0));
-                foreach (int y in Every(2, depth - 2, 3))
-                {
-                    foreach (int x in Every(1, width - 2, 4))
-                    {
-                        if (Put(nook, FurnitureKind.CarLift, x, y))
-                        {
-                            Work(nook, x + 2.5f, y + 0.5f, Facing.NorthWest, Pose.Hammer);
-                            Work(nook, x + 1f, y + 2.5f, Facing.NorthEast);
-                        }
-                    }
-                }
-
+                Garage(nook);
                 break;
             case RoomUse.Counters:
-                foreach (int x in Every(1, width - 2, 3))
-                {
-                    Counter(nook, x, 1);
-                }
-
-                Right(width, x => Put(nook, FurnitureKind.Plant, x, 0));
-                _ = Sofa(nook, width - 3, depth - 1) || Sofa(nook, width - 3, depth - 2);
-                _ = Chair(nook, 0, depth - 1, false);
-                Stand(nook, width - 0.5f, depth - 1.5f, Facing.NorthWest);
+                Counters(nook);
                 break;
             case RoomUse.Vault:
-                Put(nook, FurnitureKind.Vault, 0, 0);
-                foreach (int x in Every(2, width, 1))
+                Put(nook, FurnitureKind.Vault, (width / 2) - 1, 0);
+                Row(nook, 0, FurnitureKind.Safe, FurnitureKind.Cabinet);
+                foreach (int y in Every(3, depth - 2, 2))
                 {
-                    Put(nook, FurnitureKind.Cabinet, x, 0);
+                    foreach (int x in Every(1, width - 1, 3))
+                    {
+                        Put(nook, FurnitureKind.Safe, x, y);
+                        Put(nook, FurnitureKind.Safe, x + 1, y);
+                    }
                 }
 
                 Work(nook, 1.5f, 1.5f, Facing.NorthEast, Pose.Search);
+                Work(nook, width - 1.5f, 1.5f, Facing.NorthEast, Pose.Search);
                 break;
             case RoomUse.Chief:
-                Put(nook, FurnitureKind.Flag, 0, 0);
-                _ = Desk(nook, (width / 2) - 1, 0) || Left(width, x => Desk(nook, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Flag, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
-                _ = Sofa(nook, 0, depth - 1) || Sofa(nook, width - 2, depth - 1);
-                Stand(nook, width - 0.5f, depth - 0.5f, Facing.NorthWest);
+                Chief(nook);
                 break;
             case RoomUse.Council:
-                Left(width, x => Put(nook, FurnitureKind.Flag, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
-                foreach (int y in Every(2, depth - 1, 3))
-                {
-                    foreach (int x in Every(1, width - 2, 3))
-                    {
-                        LongTable(nook, x, y);
-                    }
-                }
-
-                Work(nook, width - 1.5f, 0.5f, Facing.SouthWest, Pose.Talk);
+                Council(nook);
                 break;
             case RoomUse.Cells:
                 Lockup(nook);
                 break;
             case RoomUse.Lockers:
-                foreach (int x in Every(0, width - 1, 3))
+                foreach (int y in Every(0, depth - 2, 3))
                 {
-                    if (Put(nook, FurnitureKind.Lockers, x, 0))
+                    foreach (int x in Every(1, width - 2, 2))
                     {
-                        Work(nook, x + 1f, 1.5f, Facing.NorthEast);
+                        if (Put(nook, FurnitureKind.Lockers, x, y))
+                        {
+                            Work(nook, x + 1f, y + 1.5f, Facing.NorthEast);
+                        }
+                    }
+
+                    if (y > 0)
+                    {
+                        Bench(nook, (width / 2) - 1, y - 1);
                     }
                 }
 
                 _ = Sofa(nook, width - 3, depth - 1) || Sofa(nook, 0, depth - 2);
-                Stand(nook, width - 0.5f, depth - 0.5f, Facing.NorthWest);
+                Side(nook, 0, 1, 2, FurnitureKind.Basket, FurnitureKind.CoatRack);
+                Side(nook, width - 1, 1, 2, FurnitureKind.TrashBin, FurnitureKind.WaterCooler);
+                Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
                 break;
             case RoomUse.Bay:
-                foreach (int x in Every(0, width - 1, 3))
-                {
-                    Put(nook, FurnitureKind.Lockers, x, 0);
-                }
-
-                Put(nook, FurnitureKind.Pole, 1, depth / 2);
-                Put(nook, FurnitureKind.Workbench, width - 1, depth / 2, true);
-                Put(nook, FurnitureKind.Boxes, width - 1, depth - 2);
-                foreach (int x in Every(2, width - 2, 2))
-                {
-                    Work(nook, x + 0.5f, (depth / 2) - 0.5f, Facing.NorthEast);
-                    Work(nook, x + 0.5f, depth - 2.5f, Facing.SouthWest, Pose.Hammer);
-                }
-
+                Bay(nook);
                 break;
             case RoomUse.Bunks:
-                foreach (int y in Every(0, depth - 1, 3))
+                foreach (int y in Every(0, depth - 2, 3))
                 {
-                    foreach (int x in Every(0, width, 2))
+                    foreach (int x in Every(0, width - 1, 3))
                     {
                         Bed(nook, x, y);
+                        Put(nook, FurnitureKind.Nightstand, x + 1, y);
                     }
                 }
 
-                Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthWest);
+                Side(nook, width - 1, 1, 1, FurnitureKind.Wardrobe);
+                Row(nook, depth - 1, 2, 1, FurnitureKind.Luggage, FurnitureKind.CoatRack, FurnitureKind.Basket);
+                Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
                 break;
             case RoomUse.Mess:
-                Right(width, x => Stove(nook, x, 0));
-                Right(width, x => Put(nook, FurnitureKind.Fridge, x, 0));
-                Left(width, x => Put(nook, FurnitureKind.Sink, x, 0));
-                _ = LongTable(nook, (width / 2) - 1, depth - 2) || LongTable(nook, 1, 2);
-                _ = Sofa(nook, 0, depth - 1) || Table(nook, width - 1, depth - 1);
+                Mess(nook);
                 break;
             case RoomUse.Sanctuary:
                 Sanctuary(nook);
@@ -404,178 +210,1150 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             case RoomUse.Camp:
                 Bed(nook, 0, 0);
                 Put(nook, FurnitureKind.Boxes, width - 1, 0);
-                Stand(nook, width - 0.5f, depth - 1.5f, Facing.NorthWest);
+                Put(nook, FurnitureKind.Luggage, 1, 0);
+                Put(nook, FurnitureKind.Barrel, width - 1, 2);
+                Put(nook, FurnitureKind.Runner, 1, 2);
+                Put(nook, FurnitureKind.Nightstand, 0, 2);
+                Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
                 break;
             case RoomUse.Screen:
-                Put(nook, FurnitureKind.Screen, (width - 3) / 2, 0);
-                Put(nook, FurnitureKind.Speaker, 0, 0);
-                Put(nook, FurnitureKind.Speaker, width - 1, 0);
-                // An aisle down the middle, between the two halves of each row.
-                foreach (int y in Every(2, depth - 1, 2))
-                {
-                    Pew(nook, 0, y);
-                    Pew(nook, width - 3, y);
-                }
-
+                Auditorium(nook);
+                break;
+            case RoomUse.Foyer:
+                Foyer(nook);
                 break;
             case RoomUse.Weights:
-                foreach (int x in Every(0, width - 1, 3))
+                foreach (int y in Every(2, depth - 2, 4))
                 {
-                    if (Put(nook, FurnitureKind.WeightBench, x, 1))
+                    foreach (int x in Every(1, width - 2, 3))
                     {
-                        Exercise(nook, x + 0.5f, 2.5f, Facing.NorthEast, Pose.Hammer);
-                        Exercise(nook, x + 1.5f, 2.5f, Facing.NorthEast, Pose.Cheer);
-                    }
-                }
-
-                foreach (int x in Every(1, width - 2, 3))
-                {
-                    Put(nook, FurnitureKind.Rug, x, depth - 2);
-                    Exercise(nook, x + 1f, depth - 1f, Facing.SouthWest, Pose.Dance);
-                }
-
-                Work(nook, width - 0.5f, 0.5f, Facing.SouthWest, Pose.Talk);
-                break;
-            case RoomUse.Classroom:
-                Work(nook, (width / 2) + 0.5f, 0.5f, Facing.SouthWest, Pose.Talk);
-                Left(width, x => Put(nook, FurnitureKind.Bookshelf, x, 0));
-                foreach (int y in Every(1, depth - 1, 2))
-                {
-                    foreach (int x in Every(0, width, 2))
-                    {
-                        Place(nook, [Piece(nook, FurnitureKind.SchoolDesk, x, y)], [At(nook, SpotUse.Seat, x + 0.5f, y + 1.3f, Facing.NorthEast, Pose.Read, raise: 3)]);
-                    }
-                }
-
-                break;
-            case RoomUse.Stacks:
-                foreach (int y in Every(0, depth - 1, 2))
-                {
-                    foreach (int x in Every(0, width - 1, 3))
-                    {
-                        Place(nook, [Piece(nook, FurnitureKind.Bookshelf, x, y)], [At(nook, SpotUse.Browse, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Read)]);
-                    }
-                }
-
-                Work(nook, width - 0.5f, depth - 0.5f, Facing.NorthEast, Pose.Browse);
-                break;
-            case RoomUse.Reading:
-                foreach (int y in Every(1, depth - 1, 3))
-                {
-                    foreach (int x in Every(1, width - 3, 3))
-                    {
-                        LongTable(nook, x, y);
-                    }
-                }
-
-                _ = Desk(nook, width - 2, 0) || Desk(nook, width - 2, depth - 3);
-                Left(width, x => Put(nook, FurnitureKind.Bookshelf, x, 0));
-                break;
-            case RoomUse.Exam:
-                SickBed(nook, 0);
-                Put(nook, FurnitureKind.Cabinet, 1, 0);
-                Right(width, x => Put(nook, FurnitureKind.Sink, x, 0));
-                Work(nook, 1.5f, 1.5f, Facing.NorthWest);
-                _ = Desk(nook, width - 2, 0) || Desk(nook, width - 2, 1);
-                _ = Chair(nook, width - 1, depth - 1, false) || Chair(nook, 0, depth - 1, false);
-                break;
-            case RoomUse.Ward:
-                foreach (int x in Every(0, width, 2))
-                {
-                    SickBed(nook, x);
-                }
-
-                foreach (int x in Every(1, width, 2))
-                {
-                    Put(nook, FurnitureKind.Cabinet, x, 0);
-                    Work(nook, x + 0.5f, 1.5f, Facing.NorthWest);
-                }
-
-                _ = Chair(nook, width - 1, depth - 1, false);
-                break;
-            case RoomUse.Waiting:
-                _ = Counter(nook, 1, 1) || Desk(nook, 0, 0);
-                Right(width, x => Put(nook, FurnitureKind.Plant, x, 0));
-                foreach (int x in Every(width - 3, 0, -3).Take(2))
-                {
-                    _ = Sofa(nook, x, depth - 2) || Sofa(nook, x, 0);
-                }
-
-                _ = Chair(nook, 0, depth - 1, false);
-                Stand(nook, (width / 2) + 0.5f, depth - 0.5f, Facing.NorthEast);
-                break;
-            case RoomUse.Studio:
-                Put(nook, FurnitureKind.Speaker, 0, 0);
-                Right(width, x => Put(nook, FurnitureKind.Speaker, x, 0));
-                Place(nook, [Piece(nook, FurnitureKind.RadioDesk, (width / 2) - 1, 1)], [At(nook, SpotUse.Work, width / 2, 2.5f, Facing.NorthEast, Pose.Talk)]);
-                _ = Sofa(nook, width - 2, depth - 1) || Sofa(nook, 0, depth - 1);
-                break;
-            case RoomUse.Press:
-                if (Put(nook, FurnitureKind.Press, 0, 0))
-                {
-                    Work(nook, 2.5f, 0.5f, Facing.NorthWest);
-                    Work(nook, 1f, 2.5f, Facing.NorthEast);
-                }
-
-                Right(width, x => Put(nook, FurnitureKind.Cabinet, x, 0));
-                Put(nook, FurnitureKind.Boxes, width - 1, depth - 2);
-                break;
-            case RoomUse.Sorting:
-                foreach (int x in Every(0, width - 1, 2))
-                {
-                    if (Put(nook, FurnitureKind.Sorter, x, 0))
-                    {
-                        Work(nook, x + 1f, 1.5f, Facing.NorthEast, Pose.Browse);
-                    }
-                }
-
-                Put(nook, FurnitureKind.Boxes, width - 1, depth - 1);
-                break;
-            case RoomUse.Machines:
-                foreach (int y in Every(1, depth - 2, 4))
-                {
-                    foreach (int x in Every(1, width - 2, 4))
-                    {
-                        if (Put(nook, FurnitureKind.Machine, x, y))
+                        if (Put(nook, FurnitureKind.WeightBench, x, y))
                         {
-                            Work(nook, x + 1f, y + 2.5f, Facing.NorthEast);
-                            Work(nook, x + 2.5f, y + 1f, Facing.NorthWest);
+                            Exercise(nook, x + 0.5f, y + 1.5f, Facing.NorthEast, Pose.Hammer);
+                            Exercise(nook, x + 1.5f, y + 1.5f, Facing.NorthEast, Pose.Cheer);
                         }
                     }
                 }
 
-                Put(nook, FurnitureKind.Boxes, width - 1, 0);
+                Row(nook, 0, FurnitureKind.Dumbbells);
+                Side(nook, 0, 2, 1, FurnitureKind.Barrel, FurnitureKind.WaterCooler, FurnitureKind.TrashBin);
+                Work(nook, width - 0.5f, 1.5f, Facing.SouthWest, Pose.Talk);
+                break;
+            case RoomUse.Cardio:
+                foreach (int y in Every(1, depth - 2, 4))
+                {
+                    foreach (int x in Every(1, width - 1, 2))
+                    {
+                        Place(nook, [Piece(nook, FurnitureKind.Treadmill, x, y)], [At(nook, SpotUse.Exercise, x + 0.5f, y + 1.3f, Facing.NorthEast, Pose.Dance, raise: 3)]);
+                    }
+                }
+
+                foreach (int x in Every(1, width - 1, 3))
+                {
+                    if (Put(nook, FurnitureKind.PunchingBag, x, depth - 2))
+                    {
+                        Exercise(nook, x + 1.5f, depth - 1.5f, Facing.NorthWest, Pose.Hammer);
+                    }
+                }
+
+                Row(nook, 0, 0, 2, FurnitureKind.Television, FurnitureKind.WaterCooler, FurnitureKind.Palm);
+                break;
+            case RoomUse.Classroom:
+                Classroom(nook);
+                break;
+            case RoomUse.Stacks:
+                Stacks(nook);
+                break;
+            case RoomUse.Reading:
+                Reading(nook);
+                break;
+            case RoomUse.Exam:
+                Surgery(nook);
+                break;
+            case RoomUse.Ward:
+                Ward(nook);
+                break;
+            case RoomUse.Waiting:
+                Waiting(nook);
+                break;
+            case RoomUse.Studio:
+                Studio(nook);
+                break;
+            case RoomUse.Press:
+                foreach (int y in Every(1, depth - 2, 4))
+                {
+                    foreach (int x in Every(1, width - 2, 4))
+                    {
+                        if (Put(nook, FurnitureKind.Press, x, y))
+                        {
+                            Work(nook, x + 2.5f, y + 0.5f, Facing.NorthWest);
+                            Work(nook, x + 1f, y + 2.5f, Facing.NorthEast);
+                        }
+                    }
+                }
+
+                Row(nook, 0, 0, 1, FurnitureKind.Cabinet, FurnitureKind.Workbench, FurnitureKind.Copier);
+                Side(nook, 0, 2, 1, FurnitureKind.Boxes, FurnitureKind.Barrel);
+                Side(nook, width - 1, 1, 1, FurnitureKind.Boxes, FurnitureKind.TrashBin);
+                break;
+            case RoomUse.Sorting:
+                foreach (int y in Every(0, depth - 2, 3))
+                {
+                    foreach (int x in Every(1, width - 2, 3))
+                    {
+                        if (Put(nook, FurnitureKind.Sorter, x, y))
+                        {
+                            Work(nook, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Browse);
+                        }
+                    }
+                }
+
+                Row(nook, depth - 1, 1, 2, FurnitureKind.LongTable, FurnitureKind.Boxes, FurnitureKind.ShoppingCart);
+                Side(nook, 0, 1, 1, FurnitureKind.Boxes);
+                Side(nook, width - 1, 1, 1, FurnitureKind.Boxes, FurnitureKind.Luggage, FurnitureKind.TrashBin);
+                break;
+            case RoomUse.Machines:
+                Factory(nook);
                 break;
             default:
                 break;
         }
     }
 
-    private void Sanctum(Nook nook)
+    // An entrance hall or landing: seats along the walls, a runner of rugs down the middle.
+    private void Hall(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        bool dwelling = nook.Site is SiteKind.Apartments or SiteKind.Motel;
+        Put(nook, FurnitureKind.Palm, 0, 0);
+        Row(nook, 0, 1, 1, dwelling
+            ? [FurnitureKind.Mailboxes, FurnitureKind.Bench, FurnitureKind.VendingMachine, FurnitureKind.Plant]
+            : [FurnitureKind.Bench, FurnitureKind.GrandfatherClock, FurnitureKind.Sofa, FurnitureKind.Plant]);
+        // Seats gathered about low tables wherever the floor is wide enough.
+        foreach ((int y, int row) in Every(2, depth - 2, 3).Select((y, row) => (y, row)))
+        {
+            foreach (int x in Every(1, width - 2, 4))
+            {
+                if (width >= 6 && Sofa(nook, x, y))
+                {
+                    Put(nook, row % 2 == 0 ? FurnitureKind.Rug : FurnitureKind.BlueRug, x, y + 1);
+                    Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
+                    Armchair(nook, x + 2, y + 1);
+                    Put(nook, FurnitureKind.Palm, x + 2, y);
+                }
+            }
+        }
+
+        Side(nook, 0, 2, 3, nook.Site switch
+        {
+            SiteKind.Motel => [FurnitureKind.VendingMachine, FurnitureKind.WaterCooler, FurnitureKind.Luggage, FurnitureKind.Plant],
+            SiteKind.Mansion => [FurnitureKind.Statue, FurnitureKind.Palm, FurnitureKind.CoatRack],
+            _ => [FurnitureKind.Plant, FurnitureKind.CoatRack, FurnitureKind.TrashBin],
+        });
+        Side(nook, width - 1, 2, 3, nook.Site == SiteKind.Mansion ? [FurnitureKind.Statue, FurnitureKind.Palm] : [FurnitureKind.Plant, FurnitureKind.FloorLamp]);
+        Stand(nook, 1.5f, depth - 1.5f, Facing.SouthEast);
+        Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
+        Stand(nook, (width / 2) + 0.5f, (depth / 2) + 0.5f, Facing.SouthWest);
+        Stand(nook, (width / 2) - 0.5f, 1.5f, Facing.SouthWest);
+    }
+
+    private void Passage(Nook nook)
+    {
+        int width = nook.Width;
+        int middle = nook.Depth / 2;
+        foreach (int x in Every(1, width - 1, 1))
+        {
+            Put(nook, FurnitureKind.Runner, x, middle);
+        }
+
+        Row(nook, 0, 0, 4, FurnitureKind.Plant, FurnitureKind.Bench, FurnitureKind.TrashBin, FurnitureKind.FloorLamp);
+        if (nook.Depth >= 4)
+        {
+            Row(nook, nook.Depth - 1, 5, 6, FurnitureKind.Plant, FurnitureKind.Bench);
+        }
+
+        foreach (int x in Every(2, width - 1, 3))
+        {
+            Stand(nook, x + 0.5f, middle + 0.5f, x % 2 == 0 ? Facing.SouthWest : Facing.NorthEast);
+        }
+    }
+
+    private void Guestroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Bed(nook, 1, 0);
+        Put(nook, FurnitureKind.Nightstand, 0, 0);
+        Put(nook, FurnitureKind.Nightstand, 2, 0);
+        Right(width, x => Put(nook, FurnitureKind.Wardrobe, x - 1, 0));
+        Put(nook, FurnitureKind.Rug, 2, 2);
+        Side(nook, 0, 2, 1, FurnitureKind.Dresser, FurnitureKind.Television);
+        _ = Armchair(nook, width - 1, 2) || Armchair(nook, width - 2, 2);
+        Put(nook, FurnitureKind.CoffeeTable, width - 2, 3);
+        _ = Armchair(nook, width - 1, 4);
+        Put(nook, FurnitureKind.FloorLamp, width - 1, 1);
+        _ = depth >= 8 && Table(nook, 2, depth - 2);
+        Put(nook, FurnitureKind.Luggage, 0, depth - 1);
+        Put(nook, FurnitureKind.Plant, width - 1, depth - 1);
+        Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthWest);
+    }
+
+    private void Shrine(Nook nook)
     {
         int width = nook.Width;
         Left(width, x => Bed(nook, x, 0));
-        Left(width, x => Put(nook, FurnitureKind.Bookshelf, x, 0));
         Left(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-        Left(width, x => Put(nook, FurnitureKind.Altar, x, 0));
+        _ = width >= 4 && Left(width, x => Put(nook, FurnitureKind.Altar, x, 0));
         Left(width, x => Put(nook, FurnitureKind.Candles, x, 0));
-        Left(width, x => Armchair(nook, x, 0));
-        Circle(nook, new((width - 4) / 2, Math.Max(2, (nook.Depth - 4) / 2)));
-        _ = Sofa(nook, width - 2, nook.Depth - 1) || Sofa(nook, width - 2, nook.Depth - 2);
-        Table(nook, 1, nook.Depth - 1);
-        // A long hall has pews behind the circle.
-        foreach (int y in Every(Math.Max(2, (nook.Depth - 4) / 2) + 4, nook.Depth - 2, 2).Where(_ => nook.Depth >= 12))
+        Right(width, x => Put(nook, FurnitureKind.Bookshelf, x - 1, 0));
+        Put(nook, FurnitureKind.Candles, 0, nook.Depth - 1);
+        Armchair(nook, width - 1, 2);
+        Ring(nook, nook.Room.Area.Size / 2, (Math.Min(width, nook.Depth) / 2f) - 0.5f, 6);
+        Stand(nook, width - 1.5f, nook.Depth - 0.5f, Facing.NorthWest);
+    }
+
+    private void Dormitory(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 2, 3))
         {
-            Pew(nook, 0, y);
-            Pew(nook, width - 3, y);
+            foreach (int x in Every(0, width, 3))
+            {
+                Bed(nook, x, y);
+                Put(nook, x % 2 == 0 ? FurnitureKind.Nightstand : FurnitureKind.Candles, x + 1, y);
+            }
         }
-        Stand(nook, (width / 2) + 0.5f, 1.5f, Facing.SouthWest);
+
+        Side(nook, width - 1, 2, 2, FurnitureKind.Wardrobe, FurnitureKind.Luggage);
+        Row(nook, depth - 1, 1, 2, FurnitureKind.Luggage, FurnitureKind.Basket, FurnitureKind.Bookshelf, FurnitureKind.CoatRack);
+        Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthWest);
+    }
+
+    private void Rites(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Altar, (width / 2) - 1, 0);
+        Row(nook, 0, 0, 1, FurnitureKind.Candles, FurnitureKind.Statue);
+        if (width >= 6 && depth >= 6)
+        {
+            Circle(nook, new((width - 4) / 2, (depth - 4) / 2));
+        }
+        else
+        {
+            Ring(nook, new Vector2(width / 2f, depth / 2f), (Math.Min(width, depth) / 2f) - 0.5f, 6);
+        }
+
+        Side(nook, 0, 2, 2, FurnitureKind.Candles);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Candles);
+        Row(nook, depth - 1, 1, 2, FurnitureKind.Candles, FurnitureKind.Bench);
+    }
+
+    private void Sanctum(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        int ring = Math.Max(2, Math.Min(4, (depth - 4) / 2));
+        Left(width, x => Bed(nook, x, 0));
+        Left(width, x => Put(nook, FurnitureKind.Bookshelf, x, 0));
+        Put(nook, FurnitureKind.Altar, (width / 2) - 1, 1);
+        Put(nook, FurnitureKind.Candles, (width / 2) - 2, 1);
+        Put(nook, FurnitureKind.Candles, (width / 2) + 1, 1);
+        Right(width, x => Put(nook, FurnitureKind.Bookshelf, x - 1, 0));
+        Right(width, x => Put(nook, FurnitureKind.Statue, x, 0));
+        Left(width, x => Armchair(nook, x, 0));
+        Circle(nook, new((width - 4) / 2, ring));
+        // A long hall has pews behind the circle, an aisle between them.
+        foreach (int y in Every(ring + 5, depth - 3, 2))
+        {
+            Pew(nook, (width / 2) - 4, y);
+            Pew(nook, (width / 2) + 1, y);
+        }
+
+        foreach (int y in Every(ring + 4, depth - 1, 1))
+        {
+            Put(nook, FurnitureKind.Runner, (width / 2) - 1, y);
+            Put(nook, FurnitureKind.Runner, width / 2, y);
+        }
+
+        Side(nook, 0, 2, 2, FurnitureKind.Candles, FurnitureKind.Statue);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Candles, FurnitureKind.Palm);
+        _ = Sofa(nook, width - 3, depth - 1) || Sofa(nook, width - 3, depth - 2);
+        Table(nook, 2, depth - 1);
+        Stand(nook, (width / 2) + 0.5f, 2.5f, Facing.SouthWest);
+    }
+
+    private void Living(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        _ = Sofa(nook, 1, 0) || Left(width, x => Sofa(nook, x, 0));
+        Put(nook, FurnitureKind.FloorLamp, 0, 0);
+        if (width >= 7)
+        {
+            Right(width, x => Put(nook, FurnitureKind.Fireplace, x - 1, 0));
+        }
+
+        Right(width, x => Put(nook, FurnitureKind.Bookshelf, x - 1, 0));
+        Put(nook, FurnitureKind.Rug, 1, 1);
+        Put(nook, FurnitureKind.CoffeeTable, 1, 2);
+        Armchair(nook, 3, 1);
+        Put(nook, FurnitureKind.Television, 0, depth - 2, true);
+        _ = Table(nook, width - 1, depth - 1) || Table(nook, 2, depth - 1);
+        if (width >= 8)
+        {
+            _ = Piano(nook, width - 4, 0) || Put(nook, FurnitureKind.Aquarium, width - 4, 0);
+            Put(nook, FurnitureKind.BlueRug, width - 4, depth - 3);
+        }
+
+        Right(width, x => Put(nook, FurnitureKind.Plant, x, 1));
+        if (width >= 9)
+        {
+            Sofa(nook, 3, depth - 3);
+            Put(nook, FurnitureKind.CoffeeTable, 3, depth - 2);
+            Armchair(nook, 5, depth - 3);
+        }
+
+        Side(nook, 0, 1, 2, FurnitureKind.Dresser, FurnitureKind.Plant);
+        if (nook.Site is SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4)
+        {
+            Put(nook, FurnitureKind.Toys, 3, depth - 2);
+            Put(nook, FurnitureKind.CoatRack, 0, depth - 1);
+        }
+
+        Stand(nook, (width / 2) + 0.5f, (depth / 2) + 0.5f, Facing.SouthWest);
+        Stand(nook, 1.5f, depth - 0.5f, Facing.SouthEast);
+    }
+
+    private void Kitchen(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        bool worked = nook.Site is SiteKind.Diner or SiteKind.Cafe or SiteKind.BurgerBar;
+        Put(nook, FurnitureKind.Fridge, 0, 0);
+        foreach (int x in worked ? Every(1, width, 2) : [1])
+        {
+            Stove(nook, x, 0);
+        }
+
+        Row(nook, 0, 1, 0, FurnitureKind.KitchenCounter, FurnitureKind.Sink);
+        Side(nook, width - 1, 1, 0, FurnitureKind.KitchenCounter, FurnitureKind.Fridge);
+        if (worked)
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                if (Put(nook, FurnitureKind.KitchenCounter, x, 2))
+                {
+                    Work(nook, x + 1f, 3.5f, Facing.NorthEast);
+                }
+            }
+
+            Side(nook, 0, 1, 1, FurnitureKind.Cooler, FurnitureKind.TrashBin);
+        }
+        else
+        {
+            _ = Table(nook, width - 2, depth - 1) || Table(nook, 2, depth - 1) || Table(nook, 1, depth - 2);
+            Side(nook, 0, 2, 2, FurnitureKind.Cabinet, FurnitureKind.TrashBin);
+        }
+    }
+
+    private void Bedroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        int beds = 0;
+        foreach (int x in Enumerable.Range(0, width / 3).Select(place => (place * 3) + 1))
+        {
+            if (beds < Math.Max(1, nook.Room.Beds) && Bed(nook, x, 0))
+            {
+                beds++;
+                Put(nook, FurnitureKind.Nightstand, x - 1, 0);
+            }
+        }
+
+        foreach (int x in Enumerable.Range(0, width).Where(_ => beds < nook.Room.Beds))
+        {
+            beds += beds < nook.Room.Beds && Bed(nook, x, 0) ? 1 : 0;
+        }
+
+        Side(nook, 0, 2, 0, FurnitureKind.Wardrobe);
+        Side(nook, width - 1, 1, 0, FurnitureKind.Dresser, FurnitureKind.FloorLamp);
+        Put(nook, nook.Room.Area.Position.X % 2 == 0 ? FurnitureKind.Rug : FurnitureKind.BlueRug, (width / 2) - 1, depth - 3);
+        _ = Chair(nook, width - 1, depth - 1, false);
+        Put(nook, FurnitureKind.Basket, 0, depth - 1);
+        if (width >= 6)
+        {
+            Row(nook, depth - 1, 2, 2, FurnitureKind.Plant, FurnitureKind.Bookshelf);
+        }
+
+        Stand(nook, (width / 2) + 0.5f, depth - 1.5f, Facing.SouthWest);
+    }
+
+    private void Bathroom(Nook nook)
+    {
+        int width = nook.Width;
+        Put(nook, FurnitureKind.Bathtub, 0, 0);
+        Left(width, x => Put(nook, FurnitureKind.Toilet, x, 0));
+        Left(width, x => Put(nook, FurnitureKind.Sink, x, 0));
+        Right(width, x => Put(nook, FurnitureKind.Shower, x, 0));
+        Side(nook, 0, 2, 0, FurnitureKind.Basket, FurnitureKind.Washer);
+        Side(nook, width - 1, 2, 1, FurnitureKind.Cabinet, FurnitureKind.Plant);
+        Stand(nook, (width / 2) + 0.5f, 1.5f, Facing.NorthEast);
+    }
+
+    private void Restroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(0, width, 2))
+        {
+            Put(nook, FurnitureKind.Toilet, x, 0);
+        }
+
+        Side(nook, 0, 2, 0, FurnitureKind.Sink);
+        Side(nook, width - 1, 2, 1, FurnitureKind.Toilet);
+        Put(nook, FurnitureKind.TrashBin, 0, depth - 1);
+        Put(nook, FurnitureKind.Plant, width - 1, depth - 1);
+        Stand(nook, 1.5f, 2.5f, Facing.NorthWest);
+    }
+
+    private void DiningRoom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(2, depth - 1, 3))
+        {
+            foreach (int x in Every(2, width - 3, 3))
+            {
+                LongTable(nook, x, y);
+            }
+        }
+
+        Row(nook, 0, 0, 1, FurnitureKind.Dresser, FurnitureKind.GrandfatherClock, FurnitureKind.Cabinet, FurnitureKind.Plant);
+        Side(nook, 0, 2, 2, FurnitureKind.Candles, FurnitureKind.Palm);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Plant, FurnitureKind.Dresser);
+        Stand(nook, (width / 2) + 0.5f, depth - 0.5f, Facing.NorthEast);
+        Stand(nook, 1.5f, 1.5f, Facing.SouthEast);
+    }
+
+    private void Study(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Row(nook, 0, 0, 0, FurnitureKind.Bookshelf, FurnitureKind.Bookshelf, FurnitureKind.GrandfatherClock);
+        _ = Desk(nook, (width / 2) - 1, 2) || Desk(nook, 1, 2);
+        Put(nook, FurnitureKind.Rug, (width / 2) - 1, depth - 3);
+        Put(nook, FurnitureKind.Globe, 1, depth - 2);
+        _ = Armchair(nook, width - 2, depth - 2) || Armchair(nook, width - 1, 2);
+        Side(nook, 0, 2, 1, FurnitureKind.FloorLamp, FurnitureKind.Cabinet, FurnitureKind.Plant);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Bookshelf);
+        Stand(nook, 2.5f, depth - 0.5f, Facing.NorthEast);
+    }
+
+    private void Lounge(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Fireplace, (width / 2) - 1, 0);
+        Row(nook, 0, 0, 1, FurnitureKind.Bookshelf, FurnitureKind.Plant, FurnitureKind.Aquarium);
+        foreach (int y in Every(2, depth - 2, 4))
+        {
+            foreach (int x in Every(1, width - 2, 4))
+            {
+                Sofa(nook, x, y);
+                Put(nook, FurnitureKind.Rug, x, y + 1);
+                Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
+                Armchair(nook, x + 2, y + 1);
+            }
+        }
+
+        if (width >= 8)
+        {
+            _ = Piano(nook, width - 3, depth - 2) || Piano(nook, 1, depth - 2);
+        }
+
+        Side(nook, 0, 1, 2, FurnitureKind.FloorLamp, FurnitureKind.Palm);
+        Side(nook, width - 1, 1, 2, FurnitureKind.GrandfatherClock, FurnitureKind.Plant);
+        Stand(nook, (width / 2) + 0.5f, depth - 0.5f, Facing.NorthEast);
+    }
+
+    private void Diner(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(1, width - 5, 2))
+        {
+            Serve(nook, x, 1);
+        }
+
+        // Seats first: the jukebox then goes wherever it does not shut off the way behind the counter.
+        foreach (int y in Every(4, depth - 2, 3))
+        {
+            SideBooth(nook, 0, y);
+        }
+
+        foreach (int y in Every(5, depth - 1, 3))
+        {
+            foreach (int x in Every(5, width - 1, 3))
+            {
+                Table(nook, x, y);
+            }
+        }
+
+        Table(nook, width - 1, 2);
+        Right(width, x => Put(nook, FurnitureKind.Jukebox, x, 0));
+        Side(nook, width - 1, 4, 2, FurnitureKind.Plant, FurnitureKind.CoatRack, FurnitureKind.VendingMachine);
+        Row(nook, depth - 1, 2, 4, FurnitureKind.Plant, FurnitureKind.Bench);
+    }
+
+    private void Barroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(1, (width / 2) + 1, 2))
+        {
+            Serve(nook, x, 2);
+        }
+
+        Row(nook, 0, 0, 1, FurnitureKind.BottleShelf, FurnitureKind.BottleShelf, FurnitureKind.BottleShelf, FurnitureKind.Barrel);
+        foreach (int y in Every(2, depth - 3, 4))
+        {
+            if (Put(nook, FurnitureKind.PoolTable, width - 5, y))
+            {
+                // Either side of the pool table, taking a shot.
+                Stand(nook, width - 2.5f, y + 0.5f, Facing.NorthWest, Pose.Work);
+                Stand(nook, width - 4.5f, y + 2.5f, Facing.NorthEast, Pose.Work);
+            }
+        }
+
+        foreach (int y in Every(6, depth - 1, 3))
+        {
+            foreach (int x in Every(2, width - 7, 3))
+            {
+                Table(nook, x, y);
+            }
+        }
+
+        SideBooth(nook, 0, depth - 3);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Arcade, FurnitureKind.Jukebox, FurnitureKind.CoatRack, FurnitureKind.VendingMachine);
+        Side(nook, 0, 4, 2, FurnitureKind.Barrel, FurnitureKind.Arcade);
+    }
+
+    private void Dancehall(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Right(width, x => Put(nook, FurnitureKind.Speaker, x, 0));
+        Put(nook, FurnitureKind.Speaker, width - 1, depth - 2);
+        Put(nook, FurnitureKind.Speaker, 0, 0);
+        foreach (int y in Every(2, depth - 4, 2))
+        {
+            foreach (int x in Every(4, width - 5, 2))
+            {
+                Put(nook, FurnitureKind.DanceFloor, x, y);
+                Stand(nook, x + 0.6f, y + 0.7f, Facing.SouthEast, Pose.Dance);
+                Stand(nook, x + 1.4f, y + 1.2f, Facing.SouthWest, Pose.Dance);
+            }
+        }
+
+        foreach (int y in Every(0, depth - 1, 3))
+        {
+            SideBooth(nook, 0, y);
+        }
+
+        foreach (int x in Every(4, width - 2, 3))
+        {
+            Table(nook, x, depth - 1);
+        }
+
+        Side(nook, width - 1, 2, 2, FurnitureKind.Speaker, FurnitureKind.RopePost, FurnitureKind.Palm);
+    }
+
+    private void Shop(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        IReadOnlyList<FurnitureKind> wares = nook.Site switch
+        {
+            SiteKind.PawnShop => [FurnitureKind.Goods, FurnitureKind.DisplayCase, FurnitureKind.ClothesRail],
+            SiteKind.Hardware => [FurnitureKind.Goods, FurnitureKind.Goods, FurnitureKind.Workbench],
+            SiteKind.Clinic => [FurnitureKind.Goods, FurnitureKind.DisplayCase],
+            _ => [FurnitureKind.Goods, FurnitureKind.Goods, FurnitureKind.Produce],
+        };
+        _ = Counter(nook, width - 3, depth - 3) || Counter(nook, 1, depth - 3);
+        Row(nook, 0, 0, 0, nook.Site switch
+        {
+            SiteKind.PawnShop => [FurnitureKind.Safe, FurnitureKind.DisplayCase, FurnitureKind.GrandfatherClock, FurnitureKind.Piano, FurnitureKind.Luggage],
+            SiteKind.Hardware => [FurnitureKind.ToolChest, FurnitureKind.Goods, FurnitureKind.Barrel],
+            SiteKind.Clinic => [FurnitureKind.Cabinet, FurnitureKind.Goods],
+            _ => [FurnitureKind.Cooler],
+        });
+        foreach ((int y, int row) in Every(2, depth - 4, 2).Select((y, row) => (y, row)))
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                FurnitureKind ware = wares[(row + (x / 3)) % wares.Count];
+                Place(
+                    nook,
+                    [Piece(nook, ware, x, y)],
+                    [At(nook, SpotUse.Browse, x + 0.5f, y + 1.5f, Facing.NorthEast), At(nook, SpotUse.Browse, x + 1.5f, y + 1.5f, Facing.NorthEast)]);
+            }
+        }
+
+        Side(nook, 0, 1, 1, nook.Site switch
+        {
+            SiteKind.PawnShop => [FurnitureKind.Globe, FurnitureKind.Television, FurnitureKind.Statue, FurnitureKind.CoatRack],
+            SiteKind.Hardware => [FurnitureKind.Tyres, FurnitureKind.Barrel, FurnitureKind.Boxes],
+            _ => [FurnitureKind.Cooler, FurnitureKind.VendingMachine],
+        });
+        Side(nook, width - 1, 1, 1, FurnitureKind.Boxes, FurnitureKind.Barrel, FurnitureKind.Plant);
+        Row(nook, depth - 1, 1, 3, FurnitureKind.ShoppingCart, FurnitureKind.Plant);
+    }
+
+    private void Market(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(2, width - 2, 3))
+        {
+            Register(nook, x, depth - 4);
+        }
+
+        Row(nook, 0, 0, 0, FurnitureKind.Cooler);
+        foreach (int y in Every(2, depth - 6, 3))
+        {
+            foreach (int x in Every(2, width - 3, 2))
+            {
+                // An aisle across the middle, and one between every few shelves.
+                if (x % 10 < 8 && y != depth / 2)
+                {
+                    Aisle(nook, x, y);
+                }
+            }
+        }
+
+        Side(nook, 0, 2, 0, FurnitureKind.Cooler, FurnitureKind.Cooler, FurnitureKind.Produce);
+        Row(nook, depth - 1, 1, 1, FurnitureKind.ShoppingCart, FurnitureKind.ShoppingCart, FurnitureKind.CashMachine, FurnitureKind.VendingMachine, FurnitureKind.Plant);
+        Work(nook, 1.5f, 1.5f, Facing.NorthEast, Pose.Browse);
+        Work(nook, width - 1.5f, 1.5f, Facing.NorthEast, Pose.Browse);
+    }
+
+    private void Launderette(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 3, 3))
+        {
+            foreach (int x in Every(1, width - 4, 1))
+            {
+                if (Put(nook, FurnitureKind.Washer, x, y))
+                {
+                    Browse(nook, x + 0.5f, y + 1.5f, Facing.NorthEast, Pose.Search);
+                }
+            }
+        }
+
+        Work(nook, 1.5f, 2.5f, Facing.NorthWest);
+        Side(nook, 0, 0, 0, FurnitureKind.Washer);
+        foreach (int x in Every(2, width - 2, 4))
+        {
+            Bench(nook, x, depth - 1);
+        }
+
+        Table(nook, width - 1, depth - 2);
+        Sofa(nook, width - 3, 0);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Basket, FurnitureKind.VendingMachine, FurnitureKind.Plant, FurnitureKind.Basket);
+    }
+
+    private void Storeroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Row(nook, 0, 0, 0, FurnitureKind.Boxes, FurnitureKind.Goods, FurnitureKind.Barrel, FurnitureKind.Boxes);
+        foreach (int y in Every(2, depth - 1, 2))
+        {
+            foreach (int x in Every(2, width - 2, 3))
+            {
+                Put(nook, (x + y) % 2 == 0 ? FurnitureKind.Boxes : FurnitureKind.Goods, x, y);
+            }
+        }
+
+        Side(nook, 0, 2, 1, FurnitureKind.Barrel, FurnitureKind.Boxes);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Boxes, FurnitureKind.Luggage);
+        Work(nook, 1.5f, depth - 0.5f, Facing.NorthEast, Pose.Search);
+        Work(nook, (width / 2) + 0.5f, 1.5f, Facing.NorthEast, Pose.Search);
+        Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthEast);
+    }
+
+    private void Racks(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(1, depth - 2, 3))
+        {
+            foreach (int x in Every(1, width - 2, 2))
+            {
+                if (x % 8 < 6)
+                {
+                    Put(nook, (x + y) % 5 == 0 ? FurnitureKind.Goods : FurnitureKind.Boxes, x, y);
+                    Put(nook, FurnitureKind.Boxes, x + 1, y);
+                }
+            }
+        }
+
+        foreach (int y in Every(2, depth - 1, 3).Take(6))
+        {
+            Work(nook, 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
+            Work(nook, width - 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
+        }
+
+        Row(nook, depth - 1, 2, 3, FurnitureKind.Barrel, FurnitureKind.ShoppingCart, FurnitureKind.Pallet);
+    }
+
+    private void Loading(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(1, depth - 3, 4))
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                if ((x + y) % 3 == 0)
+                {
+                    if (Put(nook, FurnitureKind.Forklift, x, y))
+                    {
+                        Work(nook, x + 0.5f, y + 2.5f, Facing.NorthEast);
+                    }
+                }
+                else if (Put(nook, FurnitureKind.Pallet, x, y))
+                {
+                    Work(nook, x + 1f, y + 2.5f, Facing.NorthEast, Pose.Search);
+                }
+            }
+        }
+
+        Row(nook, 0, 0, 1, FurnitureKind.Boxes, FurnitureKind.Barrel);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Boxes, FurnitureKind.Barrel, FurnitureKind.Tyres);
+    }
+
+    private void Office(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(1, depth - 2, 3))
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                Desk(nook, x, y);
+            }
+        }
+
+        Row(nook, 0, 0, 1, FurnitureKind.Cabinet, FurnitureKind.Cabinet, FurnitureKind.Bookshelf, FurnitureKind.Copier, FurnitureKind.Plant);
+        _ = Chair(nook, width - 1, depth - 1, false) || Chair(nook, 0, depth - 1, false);
+        Side(nook, 0, 1, 2, FurnitureKind.WaterCooler, FurnitureKind.Cabinet, FurnitureKind.CoatRack);
+        Side(nook, width - 1, 1, 2, FurnitureKind.TrashBin, FurnitureKind.Palm);
+        Stand(nook, (width / 2) + 0.5f, depth - 0.5f, Facing.NorthEast);
+    }
+
+    private void Workshop(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 2, 3))
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                if (Put(nook, FurnitureKind.Workbench, x, y))
+                {
+                    Work(nook, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Hammer);
+                }
+            }
+        }
+
+        Side(nook, 0, 1, 1, FurnitureKind.ToolChest, FurnitureKind.Boxes, FurnitureKind.Tyres);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Barrel, FurnitureKind.ToolChest, FurnitureKind.Boxes);
+        Stand(nook, 1.5f, depth - 0.5f, Facing.NorthEast);
+    }
+
+    private void Garage(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(2, depth - 3, 5))
+        {
+            foreach (int x in Every(2, width - 3, 5))
+            {
+                if (Put(nook, FurnitureKind.CarLift, x, y))
+                {
+                    Work(nook, x + 2.5f, y + 0.5f, Facing.NorthWest, Pose.Hammer);
+                    Work(nook, x + 1f, y + 2.5f, Facing.NorthEast);
+                    Put(nook, FurnitureKind.ToolChest, x + 3, y + 1);
+                }
+            }
+        }
+
+        Row(nook, 0, 0, 1, FurnitureKind.Workbench, FurnitureKind.Lockers, FurnitureKind.ToolChest, FurnitureKind.Tyres);
+        Side(nook, width - 1, 1, 1, FurnitureKind.Tyres, FurnitureKind.Barrel, FurnitureKind.Boxes);
+        Row(nook, depth - 1, 4, 4, FurnitureKind.Tyres, FurnitureKind.Barrel, FurnitureKind.Boxes);
+    }
+
+    private void Counters(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(2, width - 3, 4))
+        {
+            Counter(nook, x, 2);
+            Put(nook, FurnitureKind.RopePost, x + 1, 4);
+        }
+
+        Row(nook, 0, 0, 1, nook.Site switch
+        {
+            SiteKind.Bank => [FurnitureKind.Safe, FurnitureKind.Cabinet, FurnitureKind.GrandfatherClock, FurnitureKind.Plant],
+            SiteKind.Gym => [FurnitureKind.Cooler, FurnitureKind.VendingMachine, FurnitureKind.Dumbbells, FurnitureKind.Plant],
+            SiteKind.PostOffice => [FurnitureKind.Mailboxes, FurnitureKind.Sorter, FurnitureKind.Plant],
+            SiteKind.PoliceStation => [FurnitureKind.Cabinet, FurnitureKind.Flag, FurnitureKind.WaterCooler],
+            _ => [FurnitureKind.Cabinet, FurnitureKind.Copier, FurnitureKind.Plant],
+        });
+        foreach (int x in Every(2, width - 3, 5))
+        {
+            Bench(nook, x, depth - 3);
+        }
+
+        Side(nook, 0, 1, 2, nook.Site switch
+        {
+            SiteKind.Bank => [FurnitureKind.CashMachine, FurnitureKind.CashMachine, FurnitureKind.Palm],
+            SiteKind.PostOffice => [FurnitureKind.Mailboxes, FurnitureKind.Boxes, FurnitureKind.TrashBin],
+            _ => [FurnitureKind.Plant, FurnitureKind.TrashBin, FurnitureKind.CoatRack],
+        });
+        Side(nook, width - 1, 1, 2, FurnitureKind.Palm, FurnitureKind.WaterCooler, FurnitureKind.VendingMachine);
+        _ = Chair(nook, 1, depth - 1, false);
+        _ = Chair(nook, 3, depth - 1, false);
+        Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
+        Stand(nook, (width / 2) + 0.5f, depth - 1.5f, Facing.NorthEast);
+    }
+
+    private void Chief(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Flag, 0, 0);
+        Row(nook, 0, 1, 0, FurnitureKind.Bookshelf, FurnitureKind.Cabinet);
+        Right(width, x => Put(nook, FurnitureKind.Flag, x, 0));
+        _ = Desk(nook, (width / 2) - 1, 2) || Desk(nook, 1, 2);
+        Put(nook, FurnitureKind.Rug, (width / 2) - 1, depth - 4);
+        _ = Chair(nook, (width / 2) - 1, depth - 3, false);
+        _ = Chair(nook, (width / 2) + 1, depth - 3, false);
+        _ = Sofa(nook, 1, depth - 1) || Sofa(nook, width - 3, depth - 1);
+        Side(nook, 0, 2, 2, FurnitureKind.Globe, FurnitureKind.Palm, FurnitureKind.GrandfatherClock);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Aquarium, FurnitureKind.CoatRack);
+        Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthWest);
+    }
+
+    private void Council(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Left(width, x => Put(nook, FurnitureKind.Flag, x, 0));
+        Right(width, x => Put(nook, FurnitureKind.Flag, x, 0));
+        Row(nook, 0, 1, 1, FurnitureKind.Cabinet, FurnitureKind.Plant);
+        Put(nook, FurnitureKind.Pulpit, (width / 2) - 1, 1);
+        Work(nook, (width / 2) + 0.5f, 1.5f, Facing.SouthWest, Pose.Talk);
+        foreach (int y in Every(3, depth - 1, 3))
+        {
+            foreach (int x in Every(1, width - 2, 3))
+            {
+                LongTable(nook, x, y);
+            }
+        }
+
+        Side(nook, 0, 1, 2, FurnitureKind.WaterCooler, FurnitureKind.Palm);
+        Side(nook, width - 1, 1, 2, FurnitureKind.Plant, FurnitureKind.TrashBin);
+    }
+
+    private void Bay(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        int x = (width / 2) - 1;
+        int y = (depth / 2) - 1;
+        if (Put(nook, FurnitureKind.FireTruck, x, y))
+        {
+            Work(nook, x + 0.5f, y - 0.5f, Facing.SouthWest);
+            Work(nook, x + 1.5f, y + 1.5f, Facing.NorthEast, Pose.Hammer);
+            Work(nook, x + 3.5f, y + 0.5f, Facing.NorthWest);
+        }
+
+        Row(nook, 0, 0, 0, FurnitureKind.Lockers, FurnitureKind.Lockers, FurnitureKind.Workbench, FurnitureKind.ToolChest);
+        Put(nook, FurnitureKind.Pole, 1, depth / 2);
+        foreach (int along in Every(3, width - 3, 4))
+        {
+            if (Put(nook, FurnitureKind.Workbench, along, 3))
+            {
+                Work(nook, along + 1f, 4.5f, Facing.NorthEast, Pose.Hammer);
+            }
+
+            Bench(nook, along, depth - 4);
+        }
+
+        Side(nook, width - 1, 1, 1, FurnitureKind.Tyres, FurnitureKind.Barrel, FurnitureKind.Boxes, FurnitureKind.ToolChest);
+        Row(nook, depth - 1, 2, 3, FurnitureKind.Barrel, FurnitureKind.Boxes);
+    }
+
+    private void Mess(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Row(nook, 0, 0, 0, FurnitureKind.Fridge, FurnitureKind.Sink, FurnitureKind.KitchenCounter);
+        Right(width, x => Stove(nook, x, 0));
+        foreach (int y in Every(3, depth - 1, 3))
+        {
+            foreach (int x in Every(2, width - 3, 3))
+            {
+                LongTable(nook, x, y);
+            }
+        }
+
+        _ = Sofa(nook, 0, depth - 1) || Table(nook, width - 1, depth - 1);
+        Side(nook, 0, 2, 2, FurnitureKind.VendingMachine, FurnitureKind.TrashBin);
+        Side(nook, width - 1, 2, 2, FurnitureKind.WaterCooler, FurnitureKind.Plant);
+        Stand(nook, (width / 2) + 0.5f, 1.5f, Facing.NorthEast);
+    }
+
+    private void Auditorium(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Screen, (width - 3) / 2, 0);
+        Put(nook, FurnitureKind.Screen, ((width - 3) / 2) - 3, 0);
+        Put(nook, FurnitureKind.Screen, ((width - 3) / 2) + 3, 0);
+        Put(nook, FurnitureKind.Speaker, 0, 0);
+        Put(nook, FurnitureKind.Speaker, width - 1, 0);
+        // An aisle down the middle, between the two halves of each row.
+        foreach (int y in Every(3, depth - 1, 2))
+        {
+            Pew(nook, 1, y);
+            Pew(nook, width - 4, y);
+            if (width >= 12)
+            {
+                Pew(nook, (width / 2) - 3, y);
+                Pew(nook, (width / 2) + 1, y);
+            }
+        }
+    }
+
+    private void Foyer(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(2, width / 2, 3))
+        {
+            Counter(nook, x, 3);
+            Put(nook, FurnitureKind.RopePost, x + 1, 5);
+        }
+
+        Row(nook, 0, 0, 2, FurnitureKind.Popcorn, FurnitureKind.Cooler, FurnitureKind.VendingMachine, FurnitureKind.Plant);
+        foreach (int x in Every((width / 2) + 1, width - 2, 2))
+        {
+            Place(nook, [Piece(nook, FurnitureKind.Arcade, x, 3)], [At(nook, SpotUse.Browse, x + 0.5f, 4.5f, Facing.NorthEast, Pose.Type)]);
+        }
+
+        foreach (int x in Every(3, width - 3, 5))
+        {
+            Bench(nook, x, depth - 3);
+            Put(nook, FurnitureKind.BlueRug, x, depth - 5);
+        }
+
+        Side(nook, 0, 2, 2, FurnitureKind.Popcorn, FurnitureKind.Palm, FurnitureKind.TrashBin);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Arcade, FurnitureKind.CashMachine, FurnitureKind.Palm);
+        Stand(nook, (width / 2) + 0.5f, depth - 1.5f, Facing.NorthEast);
+        Stand(nook, (width / 2) - 1.5f, depth - 1.5f, Facing.NorthEast);
+    }
+
+    private void Classroom(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Work(nook, (width / 2) + 0.5f, 1.5f, Facing.SouthWest, Pose.Talk);
+        Desk(nook, 1, 0);
+        Right(width, x => Put(nook, FurnitureKind.Bookshelf, x - 1, 0));
+        Right(width, x => Put(nook, FurnitureKind.Globe, x, 0));
+        foreach (int y in Every(3, depth - 1, 2))
+        {
+            foreach (int x in Every(1, width - 1, 2))
+            {
+                Place(nook, [Piece(nook, FurnitureKind.SchoolDesk, x, y)], [At(nook, SpotUse.Seat, x + 0.5f, y + 1.3f, Facing.NorthEast, Pose.Read, raise: 3)]);
+            }
+        }
+
+        Side(nook, 0, 1, 2, FurnitureKind.Cabinet, FurnitureKind.Plant, FurnitureKind.CoatRack);
+        Side(nook, width - 1, 2, 3, FurnitureKind.TrashBin, FurnitureKind.Bookshelf);
+    }
+
+    private void Stacks(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 1, 2))
+        {
+            foreach (int x in Every(0, width - 1, 3))
+            {
+                Place(nook, [Piece(nook, FurnitureKind.Bookshelf, x, y)], [At(nook, SpotUse.Browse, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Read)]);
+            }
+        }
+
+        Side(nook, width - 1, 1, 2, FurnitureKind.FloorLamp, FurnitureKind.Globe, FurnitureKind.Plant);
+        Work(nook, width - 1.5f, depth - 0.5f, Facing.NorthEast, Pose.Browse);
+    }
+
+    private void Reading(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(2, depth - 1, 3))
+        {
+            foreach (int x in Every(2, width - 3, 4))
+            {
+                LongTable(nook, x, y);
+                Put(nook, FurnitureKind.FloorLamp, x + 2, y);
+            }
+        }
+
+        _ = Desk(nook, width - 3, 0) || Desk(nook, width - 3, depth - 3);
+        Row(nook, 0, 0, 1, FurnitureKind.Bookshelf, FurnitureKind.Bookshelf, FurnitureKind.Globe, FurnitureKind.Plant);
+        Side(nook, 0, 1, 1, FurnitureKind.Bookshelf, FurnitureKind.Plant);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Palm, FurnitureKind.GrandfatherClock);
+        _ = Armchair(nook, 1, depth - 1);
+        _ = Armchair(nook, width - 2, depth - 1);
+    }
+
+    private void Surgery(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 2, 5))
+        {
+            if (Place(nook, [Piece(nook, FurnitureKind.HospitalBed, 1, y)], [At(nook, SpotUse.Bed, 1.5f, y + 1.1f, Facing.SouthWest, raise: 8)]))
+            {
+                Put(nook, FurnitureKind.Monitor, 2, y);
+                Work(nook, 2.5f, y + 1.5f, Facing.NorthWest);
+                Put(nook, FurnitureKind.Curtain, 1, y + 3);
+            }
+
+            _ = Desk(nook, width - 3, y + 1);
+            _ = Chair(nook, width - 2, y + 3, false);
+        }
+
+        Row(nook, 0, 3, 0, FurnitureKind.Cabinet, FurnitureKind.Sink, FurnitureKind.Cabinet);
+        Side(nook, 0, 3, 2, FurnitureKind.Cabinet, FurnitureKind.TrashBin);
+        Side(nook, width - 1, 3, 2, FurnitureKind.Plant, FurnitureKind.Cabinet, FurnitureKind.WaterCooler);
+        _ = Chair(nook, 0, depth - 1, false);
+    }
+
+    private void Ward(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int y in Every(0, depth - 3, 4))
+        {
+            foreach (int x in Every(1, width - 1, 3))
+            {
+                if (Place(nook, [Piece(nook, FurnitureKind.HospitalBed, x, y)], [At(nook, SpotUse.Bed, x + 0.5f, y + 1.1f, Facing.SouthWest, raise: 8)]))
+                {
+                    Put(nook, FurnitureKind.Monitor, x + 1, y);
+                    Work(nook, x + 1.5f, y + 1.5f, Facing.NorthWest);
+                }
+            }
+        }
+
+        Side(nook, 0, 1, 2, FurnitureKind.Cabinet, FurnitureKind.Curtain, FurnitureKind.Sink);
+        Side(nook, width - 1, 1, 2, FurnitureKind.Cabinet, FurnitureKind.WaterCooler, FurnitureKind.Plant);
+        _ = Chair(nook, width - 2, depth - 1, false);
+        _ = Chair(nook, 1, depth - 1, false);
+    }
+
+    private void Waiting(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        _ = Counter(nook, 1, 2) || Desk(nook, 0, 0);
+        Row(nook, 0, 0, 1, FurnitureKind.Cabinet, FurnitureKind.Aquarium, FurnitureKind.Plant, FurnitureKind.WaterCooler);
+        foreach (int y in Every(depth - 2, 2, -3))
+        {
+            foreach (int x in Every(width - 3, 3, -4))
+            {
+                if (Sofa(nook, x, y))
+                {
+                    Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
+                }
+            }
+        }
+
+        foreach (int x in Every(1, width - 1, 2))
+        {
+            Chair(nook, x, depth - 1, false);
+        }
+
+        Side(nook, 0, 4, 2, FurnitureKind.VendingMachine, FurnitureKind.Palm, FurnitureKind.TrashBin);
+        Side(nook, width - 1, 1, 2, FurnitureKind.Palm, FurnitureKind.CoatRack, FurnitureKind.FloorLamp);
+        Stand(nook, (width / 2) + 0.5f, depth - 1.5f, Facing.NorthEast);
+    }
+
+    private void Studio(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Speaker, 0, 0);
+        Right(width, x => Put(nook, FurnitureKind.Speaker, x, 0));
+        Row(nook, 0, 1, 0, FurnitureKind.EquipmentRack);
+        foreach (int y in Every(2, depth - 3, 3))
+        {
+            Place(nook, [Piece(nook, FurnitureKind.RadioDesk, (width / 2) - 1, y)], [At(nook, SpotUse.Work, width / 2, y + 1.5f, Facing.NorthEast, Pose.Talk)]);
+        }
+
+        _ = Sofa(nook, width - 3, depth - 1) || Sofa(nook, 1, depth - 1);
+        Side(nook, 0, 1, 1, FurnitureKind.EquipmentRack, FurnitureKind.Cabinet);
+        Side(nook, width - 1, 1, 2, FurnitureKind.Speaker, FurnitureKind.Plant, FurnitureKind.WaterCooler);
+    }
+
+    private void Factory(Nook nook)
+    {
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach ((int y, int row) in Every(2, depth - 2, 4).Select((y, row) => (y, row)))
+        {
+            foreach (int x in Every(2, width - 2, 4))
+            {
+                if (row % 2 == 1)
+                {
+                    foreach (int along in new[] { 0, 2 })
+                    {
+                        if (Put(nook, FurnitureKind.Conveyor, x + along - 1, y))
+                        {
+                            Work(nook, x + along, y + 1.5f, Facing.NorthEast);
+                        }
+                    }
+                }
+                else if (Put(nook, FurnitureKind.Machine, x, y))
+                {
+                    Work(nook, x + 1f, y + 2.5f, Facing.NorthEast);
+                    Work(nook, x + 2.5f, y + 1f, Facing.NorthWest);
+                }
+            }
+        }
+
+        Row(nook, 0, 0, 2, FurnitureKind.Boxes, FurnitureKind.Barrel, FurnitureKind.ToolChest);
+        Side(nook, width - 1, 1, 2, FurnitureKind.Barrel, FurnitureKind.Boxes);
+        Side(nook, 0, 1, 3, FurnitureKind.Barrel, FurnitureKind.TrashBin);
     }
 
     // The painted circle is four cells across; its places ring its middle.
     private void Circle(Nook nook, Vector2I corner)
     {
-        nook.Floor.Circle = nook.Room.Area.Position + corner;
+        // A floor has one painted circle, the first room's.
+        nook.Floor.Circle ??= nook.Room.Area.Position + corner;
         Ring(nook, corner + new Vector2(2, 2), Math.Min(2.2f, (Math.Min(nook.Width, nook.Depth) / 2f) - 0.3f), 10);
     }
 
@@ -593,26 +1371,91 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     private void Sanctuary(Nook nook)
     {
         int width = nook.Width;
-        Put(nook, FurnitureKind.Altar, (width / 2) - 1, 0);
-        Put(nook, FurnitureKind.Candles, (width / 2) - 2, 0);
-        Put(nook, FurnitureKind.Candles, (width / 2) + 1, 0);
-        Put(nook, FurnitureKind.Pulpit, width - 2, 1);
-        Work(nook, (width / 2) + 0.5f, 1.4f, Facing.SouthWest, Pose.Talk);
-        Work(nook, width - 1.5f, 0.5f, Facing.SouthWest, Pose.Talk);
-        foreach (int y in Every(3, nook.Depth - 1, 2))
+        int depth = nook.Depth;
+        Put(nook, FurnitureKind.Altar, (width / 2) - 1, 1);
+        Put(nook, FurnitureKind.Candles, (width / 2) - 2, 1);
+        Put(nook, FurnitureKind.Candles, (width / 2) + 1, 1);
+        Put(nook, FurnitureKind.Pulpit, width - 3, 2);
+        Put(nook, FurnitureKind.Font, 2, 3);
+        Put(nook, FurnitureKind.Organ, 1, 0);
+        Row(nook, 0, 3, 1, FurnitureKind.Statue, FurnitureKind.Candles);
+        Work(nook, (width / 2) + 0.5f, 2.4f, Facing.SouthWest, Pose.Talk);
+        Work(nook, width - 2.5f, 1.5f, Facing.SouthWest, Pose.Talk);
+        foreach (int y in Every(5, depth - 2, 2))
         {
-            Pew(nook, 0, y);
-            Pew(nook, width - 3, y);
+            Pew(nook, (width / 2) - 4, y);
+            Pew(nook, (width / 2) + 1, y);
         }
+
+        foreach (int y in Every(3, depth, 1))
+        {
+            Put(nook, FurnitureKind.Runner, (width / 2) - 1, y);
+            Put(nook, FurnitureKind.Runner, width / 2, y);
+        }
+
+        Side(nook, 0, 5, 3, FurnitureKind.Candles, FurnitureKind.Statue);
+        Side(nook, width - 1, 5, 3, FurnitureKind.Candles, FurnitureKind.Palm);
     }
 
     // Shut in on every side, so nothing in it need be walked to.
     private void Lockup(Nook nook)
     {
-        nook.Floor.Furnishings.Add(Piece(nook, FurnitureKind.Bed, nook.Width - 1, 0));
-        foreach (Vector2 place in new Vector2[] { new(0.8f, 0.8f), new(2.2f, 0.8f), new(0.8f, 2.2f), new(2.2f, 2.2f), new(3.7f, 2.4f), new(1.5f, 1.5f), new(2.9f, 1.6f), new(3.7f, 1.2f), new(1.5f, 3.5f), new(3.4f, 3.8f) })
+        int width = nook.Width;
+        int depth = nook.Depth;
+        foreach (int x in Every(0, width, 3))
         {
+            nook.Floor.Add(Piece(nook, FurnitureKind.Bed, x, 0));
+            nook.Floor.Add(Piece(nook, FurnitureKind.Toilet, x + 1, 0));
+        }
+
+        nook.Floor.Add(Piece(nook, FurnitureKind.Bench, 1, depth - 1));
+        foreach (int index in Enumerable.Range(0, 20))
+        {
+            Vector2 place = new(1.5f + ((index % 5) * ((width - 3) / 4f)), 3.5f + ((index / 5) * ((depth - 5) / 3f)));
             nook.Floor.Spots.Add(At(nook, SpotUse.Cell, place.X, place.Y, Facing.SouthWest));
+        }
+    }
+
+    // Along a wall from left to right, one after another in turn, wherever each can go.
+    private void Row(Nook nook, int y, int from, int gap, params IReadOnlyList<FurnitureKind> kinds)
+    {
+        int next = 0;
+        int x = from;
+        while (x < nook.Width)
+        {
+            FurnitureKind kind = kinds[next % kinds.Count];
+            if (Put(nook, kind, x, y))
+            {
+                x += kind.Size.X + gap;
+                next++;
+            }
+            else
+            {
+                x++;
+            }
+        }
+    }
+
+    private void Row(Nook nook, int y, params IReadOnlyList<FurnitureKind> kinds)
+        => Row(nook, y, 0, 0, kinds);
+
+    // Down a side wall from the back, each turned to stand along it.
+    private void Side(Nook nook, int x, int from, int gap, params IReadOnlyList<FurnitureKind> kinds)
+    {
+        int next = 0;
+        int y = from;
+        while (y < nook.Depth)
+        {
+            FurnitureKind kind = kinds[next % kinds.Count];
+            if (Put(nook, kind, x, y, true))
+            {
+                y += kind.Size.X + gap;
+                next++;
+            }
+            else
+            {
+                y++;
+            }
         }
     }
 
@@ -663,10 +1506,14 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             }
         }
 
-        nook.Floor.Furnishings.AddRange(pieces);
+        foreach (Furnishing piece in pieces)
+        {
+            nook.Floor.Add(piece);
+        }
+
         if (solid.Count > 0 && !Walkable(nook, spots))
         {
-            nook.Floor.Furnishings.RemoveRange(nook.Floor.Furnishings.Count - pieces.Count, pieces.Count);
+            nook.Floor.TakeBack(pieces.Count);
             return false;
         }
 
@@ -725,9 +1572,6 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     private bool Bed(Nook nook, int x, int y)
         => Place(nook, [Piece(nook, FurnitureKind.Bed, x, y)], [At(nook, SpotUse.Bed, x + 0.5f, y + 1.1f, Facing.SouthWest, raise: 8)]);
 
-    private void SickBed(Nook nook, int x)
-        => Place(nook, [Piece(nook, FurnitureKind.HospitalBed, x, 0)], [At(nook, SpotUse.Bed, x + 0.5f, 1.1f, Facing.SouthWest, raise: 8)]);
-
     private bool Stove(Nook nook, int x, int y)
         => Place(nook, [Piece(nook, FurnitureKind.Stove, x, y)], [At(nook, SpotUse.Work, x + 0.5f, y + 1.5f, Facing.NorthEast, Pose.Work)]);
 
@@ -778,6 +1622,15 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             nook,
             [Piece(nook, FurnitureKind.Counter, x, y)],
             [At(nook, SpotUse.Work, x + 1f, y - 0.4f, Facing.SouthWest, Pose.Work), At(nook, SpotUse.Browse, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Offer)]);
+
+    private bool Bench(Nook nook, int x, int y)
+        => Place(
+            nook,
+            [Piece(nook, FurnitureKind.Bench, x, y)],
+            [At(nook, SpotUse.Seat, x + 0.5f, y + 0.6f, Facing.SouthWest, raise: 5), At(nook, SpotUse.Seat, x + 1.5f, y + 0.6f, Facing.SouthWest, raise: 5)]);
+
+    private bool Piano(Nook nook, int x, int y)
+        => Place(nook, [Piece(nook, FurnitureKind.Piano, x, y)], [At(nook, SpotUse.Work, x + 1f, y + 1.3f, Facing.NorthEast, Pose.Type, sits: true)]);
 
     // A counter with stools drawn up to it.
     private void Serve(Nook nook, int x, int y)

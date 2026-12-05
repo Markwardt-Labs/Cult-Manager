@@ -60,12 +60,12 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             kept.UnionWith([foot + new Vector2I(0, 2), foot + new Vector2I(1, 2)]);
             if (level < layout.Floors.Count - 1)
             {
-                floor.Furnishings.Add(new() { Kind = FurnitureKind.StairsUp, Cell = foot });
+                floor.Add(new() { Kind = FurnitureKind.StairsUp, Cell = foot });
             }
 
             if (level > 0)
             {
-                floor.Furnishings.Add(new() { Kind = FurnitureKind.StairsDown, Cell = foot + Vector2I.Right });
+                floor.Add(new() { Kind = FurnitureKind.StairsDown, Cell = foot + Vector2I.Right });
             }
         }
 
@@ -84,12 +84,12 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
 
         foreach (Room room in floor.Rooms)
         {
-            furnisher.Furnish(new() { Floor = floor, Level = level, Room = room, Kept = [.. kept] });
+            furnisher.Furnish(new() { Site = type.Kind, Floor = floor, Level = level, Room = room, Kept = [.. kept] });
         }
 
         if (level == 0)
         {
-            floor.Furnishings.Add(new() { Kind = FurnitureKind.Mat, Cell = new(layout.Door, layout.Depth - 1) });
+            floor.Add(new() { Kind = FurnitureKind.Mat, Cell = new(layout.Door, layout.Depth - 1) });
         }
 
         return floor;
@@ -139,7 +139,10 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
         (floor, walls) = use switch
         {
             RoomUse.Shrine => (FloorStyle.RedCarpet, WallStyle.Dark),
-            RoomUse.Kitchen or RoomUse.Washroom when type.Kind != SiteKind.Headquarters => (FloorStyle.Checker, WallStyle.Tiled),
+            RoomUse.Kitchen or RoomUse.Utility when type.Kind != SiteKind.Headquarters => (FloorStyle.Checker, WallStyle.Tiled),
+            RoomUse.Washroom or RoomUse.Restroom when type.Kind != SiteKind.Headquarters => (FloorStyle.Tiles, WallStyle.Tiled),
+            RoomUse.DiningRoom or RoomUse.Study when type.Kind != SiteKind.Headquarters => (FloorStyle.Boards, walls),
+            RoomUse.Loading => (FloorStyle.Concrete, WallStyle.Concrete),
             RoomUse.Bedroom => (FloorStyle.BlueCarpet, walls),
             RoomUse.Store or RoomUse.Racks or RoomUse.Press when type.Kind != SiteKind.Headquarters => (FloorStyle.Concrete, WallStyle.Brick),
             RoomUse.Garage or RoomUse.Bay or RoomUse.Vault => (FloorStyle.Concrete, WallStyle.Concrete),
@@ -153,8 +156,9 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Use = use,
             Floor = floor,
             Walls = walls,
-            Private = use is RoomUse.Unit or RoomUse.Flat or RoomUse.Bedroom or RoomUse.Shrine or RoomUse.Camp,
+            Private = draft.Suite > 0 || use is RoomUse.Unit or RoomUse.Bedroom or RoomUse.Shrine or RoomUse.Camp,
             Beds = draft.Beds,
+            Suite = draft.Suite,
         };
     }
 
@@ -164,7 +168,7 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
         List<RoomAddress> beds =
         [
             .. plan.Floors.SelectMany((floor, level) => floor.Rooms.SelectMany((room, index) => Enumerable.Repeat(new RoomAddress(level, index), room.Beds)))
-                .Where(address => address != layout.Reserved),
+                .Where(address => layout.Reserved is not RoomAddress kept || !Together(plan, address, kept)),
         ];
         foreach ((int person, RoomAddress bed) in lodgers.Zip(beds))
         {
@@ -177,6 +181,9 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             plan.Lodgings[0] = plan.Heart;
         }
     }
+
+    private bool Together(BuildingPlan plan, RoomAddress first, RoomAddress second)
+        => first == second || (first.Floor == second.Floor && plan.At(first).Suite > 0 && plan.At(first).Suite == plan.At(second).Suite);
 
     private (FloorStyle Floor, WallStyle Walls) Finish(SiteKind kind, int sanctum)
         => kind switch
