@@ -66,8 +66,6 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
 {
     private readonly int[] homeNeeded = [0, 1, 3, 4, 5];
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
-    private int fullNoticeDay;
-    private GameState? fullNoticeGame;
 
     /// <inheritdoc />
     public int Trust { get; } = 100;
@@ -132,10 +130,9 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
             else
             {
                 person.Brainwash = 99;
-                if (fullNoticeDay != session.State.Day || fullNoticeGame != session.State)
+                if (cult.FullNoticeDay != session.State.Day)
                 {
-                    fullNoticeDay = session.State.Day;
-                    fullNoticeGame = session.State;
+                    cult.FullNoticeDay = session.State.Day;
                     journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad, person.Id);
                 }
             }

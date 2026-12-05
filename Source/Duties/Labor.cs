@@ -46,4 +46,7 @@ internal sealed class Labor
 
     /// <summary>Gets or sets whether the gift being given has been counted.</summary>
     public bool Treated { get; set; }
+
+    /// <summary>Gets or sets the game minute it was last said that this waits for what it uses up, or null.</summary>
+    public double? Stalled { get; set; }
 }

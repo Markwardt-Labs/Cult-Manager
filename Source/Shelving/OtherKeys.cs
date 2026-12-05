@@ -12,6 +12,17 @@ internal static class OtherKeys
     /// The sound of rain.
     /// </summary>
     internal const string Rain = nameof(Rain);
+
+    /// <summary>
+    /// The sound of a dry night.
+    /// </summary>
+    internal const string Crickets = nameof(Crickets);
+
+    /// <summary>
+    /// The drums of a fight.
+    /// </summary>
+    internal const string Battle = nameof(Battle);
+
     internal const string HeadingFont = nameof(HeadingFont);
     internal const string BodyFont = nameof(BodyFont);
 

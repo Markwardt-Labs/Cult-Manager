@@ -6,6 +6,9 @@ namespace Markwardt.CultManager;
 [ExcludeFromCodeCoverage]
 internal static class UiExtensions
 {
+    // Words that wrap are given a width before they are shown, or they are first laid out a word to a line.
+    private static readonly float wrapping = 280;
+
     extension(Node parent)
     {
         /// <summary>
@@ -16,7 +19,7 @@ internal static class UiExtensions
         /// <returns>The label.</returns>
         public Label Text(string text, string variation = "")
         {
-            Label label = new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ThemeTypeVariation = variation };
+            Label label = new() { Text = text, Size = new Vector2(wrapping, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ThemeTypeVariation = variation };
             parent.AddChild(label);
             return label;
         }
@@ -67,7 +70,7 @@ internal static class UiExtensions
         /// <returns>The line.</returns>
         public Button News(string text, Color color, Action pressed)
         {
-            Button button = new() { Text = $"{text}  \u00bb", ThemeTypeVariation = "News", AutowrapMode = TextServer.AutowrapMode.WordSmart, TooltipText = "Click to look.", FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+            Button button = new() { Text = $"{text}  \u00bb", Size = new Vector2(wrapping, 0), ThemeTypeVariation = "News", AutowrapMode = TextServer.AutowrapMode.WordSmart, TooltipText = "Click to look.", FocusMode = Control.FocusModeEnum.None, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
             button.AddThemeColorOverride("font_color", color);
             button.AddThemeColorOverride("font_hover_color", Colors.White);
             button.AddThemeColorOverride("font_pressed_color", Colors.White);

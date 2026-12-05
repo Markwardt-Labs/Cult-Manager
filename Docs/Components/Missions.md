@@ -22,7 +22,7 @@ How each planned mission last went out is saved with the game. Sending it again 
 
 A mission first gathers its team at the target, then works for its duration, each in their part. A team bound far off comes together first and marches there. Costs are paid at launch. A team still short of a member after eight game hours gives up, while guests who have not come by then are left out.
 
-Anyone arrested, laid up or gone from the cult drops out of their mission, and an offering is called off if somebody to be given has walked away. A mission given up of its own accord says why, since it would otherwise only vanish. Paths are not saved, so guests on their way are sent again after a load.
+Anyone arrested, laid up or gone from the cult drops out of their mission, and an offering is called off if somebody to be given has walked away. A mission given up of its own accord says why, since it would otherwise only vanish. Paths are not saved, so anyone on the way is sent again after a load.
 
 ## Odds
 

@@ -58,6 +58,70 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AMembersWalkToTheirPartGoesOnAfterALoad()
+    {
+        GameRig rig = new();
+        rig.State.NextHappening = 1e12;
+        Site park = rig.Session.Town.Base(0);
+        Person prophet = rig.State.Prophet;
+        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Rally, Site = park.Id, Members = [0], Phase = MissionPhase.Working });
+        prophet.Mission = 1;
+        // As a save leaves somebody who was shifting to their place.
+        prophet.At = -1;
+        prophet.Goal = -1;
+
+        rig.Get<IMissionBoard>().Update(0.1);
+
+        prophet.Goal.ShouldBe(park.Id);
+    }
+
+    [Test]
+    public async Task AWalkLostToALoadIsNotLeftInTheStreetWhenTheRitesCannotGoOn()
+    {
+        GameRig rig = new();
+        rig.Cult.Stage = 26;
+        rig.Cult.SanctumLevel = 2;
+        rig.Cult.Money = 0;
+        Person acolyte = rig.State.People[1];
+        rig.Get<IFlock>().Join(acolyte);
+        acolyte.Rank = Rank.Acolyte;
+        Person subject = rig.State.People[2];
+        subject.Known = true;
+        subject.Confidence = 100;
+        acolyte.Doing = DutyKind.Rite;
+        acolyte.Subject = subject.Id;
+        acolyte.At = -1;
+        acolyte.Goal = -1;
+
+        await rig.Get<ISaveStore>().Write(rig.State);
+        rig.Session.Restore((await rig.Get<ISaveStore>().Read())!);
+        File.Delete(rig.Get<SaveOptions>().Path);
+        rig.Get<IDutyWork>().Update(0.1);
+
+        rig.State.People[1].Goal.ShouldBe(rig.State.People[1].Home);
+    }
+
+    [Test]
+    public void SomebodyWaitingForRoomIsToldOfOnceADayAcrossLoads()
+    {
+        GameRig rig = new();
+        rig.Cult.FullNoticeDay = rig.State.Day;
+        Person subject = rig.State.People.First(person => !person.IsProphet && rig.Get<IRecruiting>().Reluctance(person) is null);
+        subject.Confidence = 100;
+        subject.Brainwash = 99.9;
+        foreach (Person person in rig.State.People.Where(person => !person.IsProphet && person != subject && person.Owns < 0).Take(rig.Get<IFlock>().Capacity))
+        {
+            person.IsFollower = true;
+        }
+
+        int lines = rig.State.Journal.Count;
+        rig.Get<IRecruiting>().Wash(subject, 500);
+
+        subject.Brainwash.ShouldBe(99);
+        rig.State.Journal.Count.ShouldBe(lines);
+    }
+
+    [Test]
     public async Task ABrokenSaveReadsAsNothing()
     {
         string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");

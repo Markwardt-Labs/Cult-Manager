@@ -1,10 +1,10 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Plays the sounds the rules ask for, and the music. It lives for the whole run.
+/// Plays the sounds the rules ask for, the music and what is heard of the town. It lives for the whole run.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPreferenceStore preferences, IGameSession session, IWeather weather, IViewpoint viewpoint) : Node
+internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPreferenceStore preferences, IGameSession session, IWeather weather, IViewpoint viewpoint, IBattlefield battlefield) : Node
 {
     private readonly List<AudioStreamPlayer> voices = [];
 
@@ -14,7 +14,11 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
     private readonly Dictionary<Cue, ulong> last = [];
     private AudioStreamPlayer music = null!;
     private AudioStreamPlayer rain = null!;
+    private AudioStreamPlayer crickets = null!;
+    private AudioStreamPlayer drums = null!;
     private double downpour;
+    private double stillness;
+    private double fray;
     private double shelter = 1;
     private int next;
 
@@ -23,28 +27,46 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
     {
         for (int i = 0; i < 6; i++)
         {
-            AudioStreamPlayer voice = new();
-            AddChild(voice);
-            voices.Add(voice);
+            voices.Add(Player());
         }
 
-        music = new AudioStreamPlayer();
-        AddChild(music);
-        rain = new AudioStreamPlayer();
-        AddChild(rain);
+        music = Player();
+        rain = Player();
+        crickets = Player();
+        drums = Player();
         signals.Cued += Play;
     }
 
     /// <inheritdoc />
     public override void _ExitTree()
-        => signals.Cued -= Play;
+    {
+        signals.Cued -= Play;
+        // A sound still going as the game closes would be left behind.
+        foreach (AudioStreamPlayer player in GetChildren().OfType<AudioStreamPlayer>())
+        {
+            player.Stop();
+            player.Stream = null;
+        }
+    }
 
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        Shower(delta);
+        bool playing = session.Active && GetTree().CurrentScene is GameView;
+        shelter = Mathf.MoveToward(shelter, viewpoint.Inside >= 0 ? 0.35 : 1, delta * 1.5);
+        // The rain rises and falls with the sky, crickets come out on dry nights and both are muffled indoors.
+        downpour = Mathf.MoveToward(downpour, playing && weather.Now == Sky.Rain ? 1 : 0, delta / 3);
+        stillness = Mathf.MoveToward(stillness, playing && session.State.IsNight && weather.Now != Sky.Rain ? 1 : 0, delta / 4);
+        // The drums take over from the music for as long as a fight lasts.
+        fray = Mathf.MoveToward(fray, playing && battlefield.Current is not null ? 1 : 0, delta);
+        double effects = preferences.Current.Effects;
         double loudness = preferences.Current.Music;
-        music.VolumeDb = musicDb + (float)Mathf.LinearToDb(Math.Max(loudness, 0.001));
+        Loop(rain, OtherKeys.Rain, downpour * shelter * effects, effectsDb - 4);
+        Loop(crickets, OtherKeys.Crickets, stillness * shelter * effects, effectsDb - 6);
+        Loop(drums, OtherKeys.Battle, fray * loudness, musicDb + 6);
+
+        // The music carries on unheard under the drums, to come back where it has got to.
+        music.VolumeDb = musicDb + (float)Mathf.LinearToDb(Math.Max(loudness * (1 - fray), 0.001));
         if (loudness <= 0)
         {
             music.Stop();
@@ -56,24 +78,27 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
         }
     }
 
-    // The rain is heard only in the game, rising and falling with it, and muffled from indoors.
-    private void Shower(double delta)
+    private AudioStreamPlayer Player()
     {
-        bool falling = session.Active && GetTree().CurrentScene is GameView && weather.Now == Sky.Rain;
-        downpour = Mathf.MoveToward(downpour, falling ? 1 : 0, delta / 3);
-        shelter = Mathf.MoveToward(shelter, viewpoint.Inside >= 0 ? 0.35 : 1, delta * 1.5);
-        double loudness = downpour * shelter * preferences.Current.Effects;
+        AudioStreamPlayer player = new();
+        AddChild(player);
+        return player;
+    }
+
+    // A sound that goes round for as long as there is any of it to hear.
+    private void Loop(AudioStreamPlayer player, string key, double loudness, float level)
+    {
         if (loudness <= 0)
         {
-            rain.Stop();
+            player.Stop();
             return;
         }
 
-        rain.VolumeDb = effectsDb - 4 + (float)Mathf.LinearToDb(loudness);
-        if (!rain.Playing)
+        player.VolumeDb = level + (float)Mathf.LinearToDb(loudness);
+        if (!player.Playing)
         {
-            rain.Stream ??= shelf.Get<AudioStream>(OtherKeys.Rain);
-            rain.Play();
+            player.Stream ??= shelf.Get<AudioStream>(key);
+            player.Play();
         }
     }
 

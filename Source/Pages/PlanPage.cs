@@ -224,7 +224,17 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             signals.Play(Cue.Failure);
         }
 
-        attention.PickSite(back ? kept.Site : targets.Count > 0 ? targets[0].Id : -1);
+        attention.PickSite(back ? kept.Site : Best(mission, targets));
+    }
+
+    // A plan opens on the place likeliest to come off, such as an empty house, and the nearest of equals.
+    private int Best(MissionDefinition mission, IReadOnlyList<Site> targets)
+    {
+        Vector2 home = headquarters.Base.Entrance.Center;
+        List<int> team = [.. attention.Team];
+        return targets.OrderByDescending(site => odds.Estimate(mission, site.Id, team).Percent)
+            .ThenBy(site => site.Entrance.Center.DistanceSquaredTo(home))
+            .FirstOrDefault()?.Id ?? -1;
     }
 
     private bool Fits(MissionDefinition mission, int site)

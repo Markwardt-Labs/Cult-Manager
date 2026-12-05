@@ -115,6 +115,20 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TreatingLeadsToTheProspectWhoseOwnPageOffersIt()
+    {
+        Person near = rig.State.People.First(person => person.Role == Role.Drifter);
+        near.Known = true;
+        near.Confidence = 40;
+        rig.Cult.Stage = 3;
+
+        guide.Follow(rig.Get<IStageCatalog>().Get(3).Objectives[0].Lead!);
+
+        attention.Page.ShouldBe(PageKind.Person);
+        attention.Person.ShouldBe(near.Id);
+    }
+
+    [Test]
     public void WithNoStrangerAboutThePageIsOpenedInstead()
     {
         foreach (Person person in rig.State.People.Skip(1))

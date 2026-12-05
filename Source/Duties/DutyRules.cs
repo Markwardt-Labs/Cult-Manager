@@ -127,7 +127,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 
         GameState state = session.State;
         // An Acolyte cannot stand behind themselves.
-        return state.Followers.Count(follower => follower != person && follower.JailedUntil <= state.Minutes) < duty.Followers ? $"Needs {duty.Followers} followers behind it." : null;
+        return duty.Followers > 0 && state.Followers.Count(follower => follower != person && follower.JailedUntil <= state.Minutes) < duty.Followers ? $"Needs {duty.Followers} followers behind it." : null;
     }
 
     /// <inheritdoc />

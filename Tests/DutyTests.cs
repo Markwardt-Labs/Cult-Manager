@@ -35,6 +35,25 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void ATreatThatRunsOutOfMoneyIsReportedOnceForAWhile()
+    {
+        Person prophet = rig.State.Prophet;
+        Person subject = rig.State.People.First(person => person.Role == Role.Drifter);
+        subject.Known = true;
+        rig.Cult.SanctumLevel = 0;
+        rig.Cult.Money = 20;
+        duties.Assign(prophet, DutyKind.Befriend, subject.Id, Approach.Coffee).ShouldBeNull();
+        rig.Cult.Money = 0;
+
+        rig.Run(60);
+        // A little money arrives and is soon gone.
+        rig.Cult.Money = 1;
+        rig.Run(60);
+
+        rig.State.Journal.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There is no money for it.").ShouldBe(1);
+    }
+
+    [Test]
     public void BeggingCarriesOnByDayAndNightWithoutBeingAskedAgain()
     {
         Person prophet = rig.State.Prophet;

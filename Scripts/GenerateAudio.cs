@@ -45,6 +45,34 @@ int overlap = (int)(Overlap * Rate);
 int body = (int)(Shower * Rate);
 Save("Rain", [.. Enumerable.Range(0, body).Select(i => i < overlap ? (shower[i] * ((double)i / overlap)) + (shower[body + i] * (1 - ((double)i / overlap))) : shower[i])], loop: true);
 
+// Everything from here on draws on the same noise, so new sounds go at the end to leave the others as they are.
+
+// Crickets: three of them, each chirping a whole number of times over the loop.
+const double Night = 8;
+(double Pitch, double Every, double From, double Loudness)[] crickets = [(4100, 0.8, 0.05, 0.16), (3700, 1.0, 0.45, 0.09), (4500, 1.6, 1.1, 0.06)];
+Save("Crickets", Render(Night, t => crickets.Sum(cricket =>
+{
+    double since = (t - cricket.From + Night) % cricket.Every;
+    double within = since % 0.045;
+    return since < 0.135 && within < 0.025 ? Sine(cricket.Pitch, within) * Math.Sin(within / 0.025 * Math.PI) * cricket.Loudness : 0;
+})), loop: true);
+
+// A fight: drums on every beat, a rattle on every other one and a low figure that turns over each two bars.
+const double Beat = 0.5;
+const double Fray = 8;
+double[] figure = [55, 55, 65.4, 49];
+Save("Battle", Render(Fray, t =>
+{
+    double since = t % Beat;
+    int beat = (int)(t / Beat);
+    double kick = Sine(45 + (45 * Decay(since, 18)), since) * Decay(since, 11) * Math.Min(1, since * 400) * 0.55;
+    double rattle = beat % 2 == 1 ? Noise() * Decay(since, 24) * 0.2 : 0;
+    double half = t % (Beat / 2);
+    double low = figure[(int)(t / 2)];
+    double pulse = (Sine(low, half) + (0.4 * Sine(low * 2, half)) + (0.2 * Sine(low * 3, half))) * Math.Sin(half / (Beat / 2) * Math.PI) * 0.22;
+    return kick + rattle + pulse;
+}), loop: true);
+
 double[] Render(double seconds, Func<double, double> wave)
     => [.. Enumerable.Range(0, (int)(seconds * Rate)).Select(i => wave((double)i / Rate))];
 

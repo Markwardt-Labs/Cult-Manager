@@ -20,6 +20,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly double shown = 15;
     private readonly double rite = 9;
     private readonly double lead = 30;
+    private readonly double quiet = 360;
     private readonly int trainingHours = 8;
     private readonly string nobody = "Nobody is about just now.";
     private readonly string shut = "It is shut at this hour.";
@@ -331,6 +332,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             // Nobody is dragged from their sickbed.
             person.Labor.Idle = laidUp;
             Dismiss(subject);
+            Withdraw(person);
         }
         else if (subject.JailedUntil <= session.State.Minutes)
         {
@@ -355,6 +357,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         // Nobody is asked out to what cannot be paid for.
         if (rules.Obstacle(person) is not null)
         {
+            Stall(person, $"The treats for {subject.Name}");
             Withdraw(person);
             return;
         }
@@ -431,6 +434,20 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 break;
             default:
                 break;
+        }
+    }
+
+    // Said, or whoever is at it would stand idle with nothing to show why.
+    private void Stall(Person person, string what)
+    {
+        // Those on their rounds find something else to do by themselves, and closing time passes by itself.
+        double now = session.State.Minutes;
+        bool said = person.Labor.Stalled is double when && now - when < quiet;
+        if (!person.Rounds && !said && person.Doing is DutyKind kind && rules.Short(kind, person.Approach) is string lack)
+        {
+            person.Labor.Stalled = now;
+            journal.Write($"{what} are held up. {lack}", Tone.Bad, person.Subject);
+            signals.Complete();
         }
     }
 
@@ -521,7 +538,9 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         // Nobody is kept waiting at the door for candles that cannot be bought.
         if (rules.Obstacle(person) is not null)
         {
+            Stall(person, $"The rites for {subject.Name}");
             Dismiss(subject);
+            Withdraw(person);
             return;
         }
 
@@ -531,6 +550,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             person.Labor.Idle = timetable.Occupied(subject, session.State.Minutes);
             if (subject.Mission != 0 || person.Labor.Idle is not null)
             {
+                Withdraw(person);
                 return;
             }
         }

@@ -27,6 +27,7 @@ internal interface IStageCatalog
 internal sealed class StageCatalog : IStageCatalog
 {
     private readonly Lead prospects = new() { Page = PageKind.Prospects, Hint = "Click to see your prospects." };
+    private readonly Lead prospect = new() { Prospect = true, Page = PageKind.Prospects, Hint = "Click to see about your likeliest prospect." };
     private readonly Lead faithful = new() { Page = PageKind.Flock, Hint = "Click to see the faithful." };
     private readonly Lead home = new() { Page = PageKind.Sanctum, Hint = "Click to see about your home." };
     private readonly Lead duties = new() { Page = PageKind.Duties, Hint = "Click to see the duties." };
@@ -53,7 +54,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(3, 1, "Small Kindnesses",
                 "A coffee. A hot meal. Nobody has done as much for them in months.",
                 "Earn money by begging, best where people pass, then treat your prospect: coffee and meals build trust for as long as you can pay. Talk is free but only takes you so far. Everybody lacks something, and giving them that goes much further. Searching the trash turns up who else is worth treating.",
-                [], Did("Treat somebody", Counter.Gifts, 1) with { Lead = prospects }, new Objective("Win somebody's trust", 100, state => (int)state.People.Skip(1).Select(person => person.Confidence).DefaultIfEmpty(0).Max()) with { Lead = prospects, Unit = "%" }),
+                [], Did("Treat somebody", Counter.Gifts, 1) with { Lead = prospect }, new Objective("Win somebody's trust", 100, state => (int)state.People.Skip(1).Select(person => person.Confidence).DefaultIfEmpty(0).Max()) with { Lead = prospect, Unit = "%" }),
             Make(4, 1, "The First Rite",
                 "Candles under the bandstand. Words you do not remember learning. They listen without blinking.",
                 "Hold rites for somebody who trusts you completely. You bring them home and keep at it until they are yours. Candles cost money, so beg first: you cannot do both at once. Trust short of complete fades a little each night for those you are not seeing to.",
@@ -70,7 +71,7 @@ internal sealed class StageCatalog : IStageCatalog
                 "One conversation at a time will take for ever. Paper is patient.",
                 "Open Duties. Followers handing out pamphlets find many open minds at once, and odd jobs pay the same at any hour, and better than begging on a quiet street. Somebody will have to print more. With two followers behind you, you can knock on doors yourself and win trust a street at a time.",
                 [Feature.Skills, Feature.Pamphlets],
-                Did("Hours handing out pamphlets", Counter.PamphletRuns, 1) with { Lead = duties }, new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower)) with { Lead = duties }),
+                Did("Hours handing out pamphlets", Counter.PamphletRuns, 1) with { Lead = duties with { Duty = DutyKind.Pamphlets } }, new Objective("People you know", 10, state => state.People.Skip(1).Count(person => person.Known || person.IsFollower)) with { Lead = duties }),
             Make(8, 1, "A Place of Our Own",
                 "A door that locks, a kettle and a sofa for the curious.",
                 "Move into an apartment, then open Missions (M) and hold an evening meeting with two followers to help: those you know who trust you most come at once. It uses supplies, which Search the Trash (Duties) turns up.",
@@ -86,7 +87,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(11, 2, "Sticky Fingers",
                 "The first sin is small, and it binds them closer than any sermon.",
                 "Set followers to shoplift and pick pockets from Duties. Crime draws police attention for as long as they are at it: call them off to let it cool, and post bail for those they take.",
-                [Feature.Heat], Did("Hours of petty crime", Counter.PettyCrimes, 3) with { Lead = duties }),
+                [Feature.Heat], Did("Hours of petty crime", Counter.PettyCrimes, 3) with { Lead = duties with { Duty = DutyKind.Shoplift } }),
             Make(12, 2, "Night Work",
                 "The town sleeps behind cheap locks.",
                 "Burgle houses after dark when nobody is home, and keep recruiting.",

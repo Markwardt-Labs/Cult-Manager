@@ -71,6 +71,9 @@ internal sealed class CultState
     /// <summary>Gets or sets whether the mayor is the cult's.</summary>
     public bool ElectionWon { get; set; }
 
+    /// <summary>Gets or sets the day it was last said that somebody would join if there were room.</summary>
+    public int FullNoticeDay { get; set; }
+
     /// <summary>Gets or sets the day of the last police raid.</summary>
     public int LastRaidDay { get; set; }
 

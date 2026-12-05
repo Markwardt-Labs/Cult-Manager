@@ -56,6 +56,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
     private Person? Sought(Lead lead)
         => lead.Role is Role role ? Likeliest(person => person.Role == role)
             : lead.Heads.Count > 0 ? Likeliest(person => person.Owns >= 0 && lead.Heads.Contains(session.Town.Sites[person.Owns].Kind))
+            : lead.Prospect ? Likeliest(person => person.Known && recruiting.Reluctance(person) is null)
             : lead.Stranger ? Stranger() : null;
 
     private Person? Likeliest(Func<Person, bool> wanted)

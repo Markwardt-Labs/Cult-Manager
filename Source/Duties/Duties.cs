@@ -210,19 +210,9 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         }
 
         Person target = session.State.People[subject];
-        if (target.IsProphet || target.IsFollower)
+        if (Unavailable(target) is string unavailable)
         {
-            return "Already yours.";
-        }
-
-        if (target.Gone || target.JailedUntil > session.State.Minutes)
-        {
-            return "They are occupied just now.";
-        }
-
-        if (target.HurtUntil > session.State.Minutes)
-        {
-            return "They are laid up.";
+            return unavailable;
         }
 
         if (Worker(subject) is Person other && other != worker)
@@ -230,7 +220,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return other.IsProphet ? "You are already at work on them." : $"{other.Name} is already at work on them.";
         }
 
-        return kind == DutyKind.Rite ? RiteRefusal(target) : TrustRefusal(target, approach);
+        return Unwilling(target, kind, approach);
     }
 
     /// <inheritdoc />
@@ -323,10 +313,31 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     {
         DutyDefinition duty = catalog.Get(kind);
         GameState state = session.State;
+        Person? holder = null;
+        // What stands against the subject stands against everybody, so it is asked once rather than of each in turn.
+        if (duty.ForPerson)
+        {
+            if (subject < 0 || (Unavailable(state.People[subject]) ?? Unwilling(state.People[subject], kind, approach)) is not null)
+            {
+                return null;
+            }
+
+            holder = Worker(subject);
+        }
+        else if (rules.Places(kind).Count == 0)
+        {
+            return null;
+        }
+
+        if (state.Cult.Stage < duty.Stage)
+        {
+            return null;
+        }
+
         // Winning people goes to the prophet first; errands go to followers, leaving the prophet free.
         return state.People
             .Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil <= state.Minutes && person.HurtUntil <= state.Minutes)
-            .Where(person => Refusal(person, kind, subject, approach) is null)
+            .Where(person => (holder is null || holder == person) && rules.Unfit(person, kind) is null)
             // Whoever is away could not start on it until they are back.
             .OrderByDescending(flock.Free)
             .ThenByDescending(person => person.Doing is null)
@@ -513,6 +524,16 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         worker.Approach = approach;
         worker.Post = post;
     }
+
+    // What keeps anybody at all from seeing to them just now.
+    private string? Unavailable(Person target)
+        => target.IsProphet || target.IsFollower ? "Already yours."
+            : target.Gone || target.JailedUntil > session.State.Minutes ? "They are occupied just now."
+            : target.HurtUntil > session.State.Minutes ? "They are laid up."
+            : null;
+
+    private string? Unwilling(Person target, DutyKind kind, Approach approach)
+        => kind == DutyKind.Rite ? RiteRefusal(target) : TrustRefusal(target, approach);
 
     private string? TrustRefusal(Person target, Approach approach)
     {

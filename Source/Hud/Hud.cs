@@ -874,7 +874,7 @@ internal sealed partial class Hud : CanvasLayer
         }
     }
 
-    private void Follow(Lead lead)
+    private async void Follow(Lead lead)
     {
         if (dialogs.Open || editor is not null || settings is not null)
         {
@@ -885,6 +885,16 @@ internal sealed partial class Hud : CanvasLayer
         Guide.Follow(lead);
         seenTabs.Add(Attention.Page);
         Refresh();
+        if (lead.Duty is DutyKind duty)
+        {
+            // Once the page has been laid out and its scroll put back.
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (sideContent.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => !label.IsQueuedForDeletion() && label.Text == DutyKinds.Get(duty).Name) is Label heading)
+            {
+                sideScroll.ScrollVertical += (int)(heading.GlobalPosition.Y - sideScroll.GlobalPosition.Y) - 8;
+            }
+        }
     }
 
     private void MissionBox()

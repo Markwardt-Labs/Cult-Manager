@@ -66,7 +66,7 @@ The journal keeps a tally of what the cult has done, repeated on the last screen
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, cafe, burger bar, library, bar, park or square for talk and presents, a diner or cafe for coffee and a diner or burger bar for meals (the bar when those are shut).
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Treats and rites that run out of money wait for more, and the news says so. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, cafe, burger bar, library, bar, park or square for talk and presents, a diner or cafe for coffee and a diner or burger bar for meals (the bar when those are shut).
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
@@ -85,7 +85,7 @@ Once the journal appears, hover over money to see what midnight will bring. Supp
 
 ## Planning
 
-The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
+A plan opens on the place likeliest to succeed. The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
 
 ## Again
 
@@ -101,7 +101,7 @@ The top bar names the weekday and shows the sky; hover over it to see what today
 
 ## Time savers
 
-A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when a mission ends, or work on somebody ends or gets them ready for rites.
+A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when a mission ends, or work on somebody ends, stalls for want of means or gets them ready for rites.
 
 ## Town map
 
@@ -112,6 +112,8 @@ The map button at the top right shows the whole town: the prophet, people you kn
 Now and then something happens and asks for an answer. Time stands still until one is chosen. An answer that costs more than you have is greyed out.
 
 ## Settings
+
+Rain and, on dry nights, crickets are heard in the town, muffled from indoors, and drums take over from the music while a fight is on.
 
 Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use. They are kept apart from the saved game.
 

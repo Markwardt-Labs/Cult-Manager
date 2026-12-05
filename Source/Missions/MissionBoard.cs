@@ -642,8 +642,13 @@ internal sealed class MissionBoard : IMissionBoard
             return;
         }
 
-        // Guests still on the way when a save was loaded must be sent again.
+        // Anybody still on the way when a save was loaded must be sent again.
         IReadOnlyDictionary<int, Station> parts = staging.Arrange(mission);
+        foreach (Person member in mission.Members.Select(id => state.People[id]).Where(member => !member.Led && member.Goal != mission.Site))
+        {
+            life.Send(member, mission.Site, parts[member.Id].Place, Activity.Mission);
+        }
+
         Escort(mission, parts);
         Settle(mission, parts, true);
         Perform(mission, definition, minutes);
