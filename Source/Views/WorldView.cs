@@ -8,6 +8,7 @@ namespace Markwardt.CultManager;
 internal sealed partial class WorldView : TextureRect
 {
     private readonly float panSpeed = 360f;
+    private readonly float ceiling = 125f;
     private SubViewport world = null!;
     private Camera2D camera = null!;
     private CanvasModulate tint = null!;
@@ -407,7 +408,10 @@ internal sealed partial class WorldView : TextureRect
 
         // The room stands a little to the left while a page covers the right.
         Vector2 aside = Attention.Page == PageKind.None ? Vector2.Zero : new Vector2(80, 0) * Stretch() / roomZoom;
-        camera.Position = (room.Extent.GetCenter() + roomPan + aside).Round();
+        // A tall building stands a little lower, out from under the ways out at the top.
+        float top = (lastWindow.Y - (room.Extent.Size.Y * roomZoom)) / 2f;
+        Vector2 below = new(0, Math.Clamp((ceiling * Stretch().Y) - top, 0, Math.Max(0, top)) / roomZoom);
+        camera.Position = (room.Extent.GetCenter() + roomPan + aside - below).Round();
     }
 
     // Moving the view by hand leaves off following.
@@ -498,7 +502,7 @@ internal sealed partial class WorldView : TextureRect
             else
             {
                 Signals.Play(Cue.Failure);
-                Signals.Say(Sorcery.Refusal(spell) ?? "There is nobody there to hex.");
+                Signals.Say(Sorcery.Refusal(spell) ?? "There is nobody there.");
             }
 
             return;

@@ -14,6 +14,9 @@ internal sealed record HappeningChoice
     /// <summary>Gets the supplies it costs.</summary>
     public int Supplies { get; init; }
 
+    /// <summary>Gets the chance it goes well, shown on its button, or null where there is nothing to weigh.</summary>
+    public Func<Person?, double>? Chance { get; init; }
+
     /// <summary>
     /// Gets what it does to whomever the happening concerns, null for nobody, returning what the journal says.
     /// </summary>

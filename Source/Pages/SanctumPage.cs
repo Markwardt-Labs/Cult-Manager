@@ -85,9 +85,24 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         }
 
         lines.Add($"Rent and upkeep -${accounts.Upkeep}");
+        lines.Add($"In all {(accounts.Net < 0 ? "-" : "+")}${Math.Abs(accounts.Net)}");
         if (unlocks.Has(Feature.Supplies))
         {
             lines.Add($"Supplies eaten {accounts.SuppliesUsed}");
+            if (accounts.SuppliesGained > 0)
+            {
+                lines.Add($"Supplies arriving {accounts.SuppliesGained}");
+            }
+        }
+
+        if (accounts.PamphletsGained > 0)
+        {
+            lines.Add($"Pamphlets printed {accounts.PamphletsGained}");
+        }
+
+        if (accounts.EssenceGained > 0 && unlocks.Has(Feature.DarkArts))
+        {
+            lines.Add($"Essence gathering {accounts.EssenceGained}");
         }
 
         if (unlocks.Has(Feature.Heat))

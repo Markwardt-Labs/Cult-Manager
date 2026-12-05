@@ -41,6 +41,13 @@ internal interface IHappenings
     string? Refusal(int choice);
 
     /// <summary>
+    /// Gets the words on an answer's button, with what it costs and its chance.
+    /// </summary>
+    /// <param name="choice">The index of the answer.</param>
+    /// <returns>The words.</returns>
+    string Words(int choice);
+
+    /// <summary>
     /// Answers what waits.
     /// </summary>
     /// <param name="choice">The index of the answer.</param>
@@ -72,7 +79,9 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             }
 
             string name = Concerned?.Name ?? string.Empty;
-            return session.State.Identity.Speak(waiting.Story).Replace("{name}", name);
+            // How a follower will take it turns on their loyalty, which cannot be looked up while this waits.
+            string standing = Concerned is { IsFollower: true } member ? $"\n\n{name}'s loyalty: {(int)member.Loyalty}%." : string.Empty;
+            return session.State.Identity.Speak(waiting.Story).Replace("{name}", name) + standing;
         }
     }
 
@@ -145,6 +154,26 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     }
 
     /// <inheritdoc />
+    public string Words(int choice)
+    {
+        if (Waiting is not Happening waiting)
+        {
+            return string.Empty;
+        }
+
+        HappeningChoice answer = waiting.Choices[choice];
+        string words = answer.Text;
+        if (answer.Chance is { } chance)
+        {
+            string odds = $"{Math.Round(chance(Concerned) * 100)}%";
+            words = words.EndsWith(')') ? $"{words[..^1]}, {odds})" : $"{words} ({odds})";
+        }
+
+        string cost = answer.Money > 0 ? $" (${answer.Money})" : answer.Supplies > 0 ? $" ({answer.Supplies} supplies)" : string.Empty;
+        return words + cost;
+    }
+
+    /// <inheritdoc />
     public void Choose(int choice)
     {
         if (Waiting is not Happening waiting || Refusal(choice) is not null)
@@ -158,7 +187,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         session.State.Cult.Supplies -= answer.Supplies;
         session.State.Happening = null;
         (string words, Tone tone) = answer.Outcome(concerned);
-        journal.Write(session.State.Identity.Speak(words), tone);
+        journal.Write(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
     }
 
     private List<(Happening Happening, int Subject)> Possible()

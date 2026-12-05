@@ -191,7 +191,8 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         => string.Join(", ", duties.Hourly().OrderBy(total => total.Key).Select(total =>
         {
             string sign = total.Value < 0 ? "-" : "+";
-            string amount = Math.Abs(total.Value).ToString("0.#", CultureInfo.InvariantCulture);
+            double size = Math.Abs(total.Value);
+            string amount = size.ToString(total.Key == Goods.Money && size % 1 != 0 ? "0.00" : "0.#", CultureInfo.InvariantCulture);
             return total.Key == Goods.Money ? $"{sign}${amount}" : $"{sign}{amount} {total.Key.ToString().ToLowerInvariant()}";
         }));
 

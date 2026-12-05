@@ -91,6 +91,10 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
             theme.SetColor("font_hover_color", type, Colors.White);
         }
 
+        // The stock empty box is a dark square, hard to make out on a dark button.
+        ImageTexture empty = EmptyBox();
+        theme.SetIcon("unchecked", "CheckBox", empty);
+
         theme.SetColor("font_color", "TooltipLabel", Palette.Bone);
         Paint(theme);
         return theme;
@@ -147,6 +151,14 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         painted.SetStylebox("background", "ProgressBar", Plate(new Color(0.05f, 0.03f, 0.07f), trim with { A = 0.35f }, 0, 3));
         painted.SetStylebox("fill", "ProgressBar", Plate(fill, Colors.Transparent, 0, 3));
         painted.SetStylebox("panel", "TooltipPanel", Plate(Palette.Panel, trim with { A = 0.6f }, 8, 4));
+    }
+
+    private ImageTexture EmptyBox()
+    {
+        Image image = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        image.FillRect(new Rect2I(1, 1, 14, 14), Palette.Bone with { A = 0.75f });
+        image.FillRect(new Rect2I(3, 3, 10, 10), new Color(0.05f, 0.03f, 0.07f));
+        return ImageTexture.CreateFromImage(image);
     }
 
     private StyleBoxFlat Plate(Color fill, Color border, int padding, int radius)

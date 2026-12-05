@@ -24,7 +24,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         CultState cult = session.State.Cult;
         string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
-        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{duties.Best(kind)?.Id}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
+        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
     }
 
     /// <inheritdoc />
@@ -73,7 +73,8 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
 
         List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
-        into.Heading($"{(site.Type.Outdoor ? "Here" : "Inside")} now: {inside.Count}");
+        // Those only walking through are not counted.
+        into.Heading($"{(site.Type.Outdoor ? "Stopped here" : "Inside now")}: {inside.Count}");
         foreach (Person person in inside.Take(occupants))
         {
             HBoxContainer row = into.Row();
@@ -128,14 +129,16 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         {
             DutyDefinition duty = dutyCatalog.Get(kind);
             Person? worker = duties.Best(kind);
-            string who = worker is null ? string.Empty : worker.IsProphet ? " (you)" : $" ({worker.Name.Split(' ')[0]})";
+            // Said as the order it is, or a name would read as somebody already at it.
+            string who = worker is null ? string.Empty : worker.IsProphet ? ": go yourself" : $": send {worker.Name.Split(' ')[0]}";
+            string leaving = worker is not null && duties.Words(worker) is string busy ? $" {(worker.IsProphet ? "You leave" : "They leave")} off: {busy.TrimEnd('.')}." : string.Empty;
             into.Action($"{duty.Name}{who}", () =>
             {
                 if (duties.Best(kind) is Person chosen)
                 {
                     duties.Assign(chosen, kind, post: site.Id);
                 }
-            }, worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null, $"Keeps at it here until told otherwise. {rules.Rate(kind)}");
+            }, worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null, $"Keeps at it here until told otherwise. {rules.Rate(kind)}{leaving}");
             foreach (Person person in Posted(kind))
             {
                 into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person), tooltip: person.Stopping).ClipText = true;

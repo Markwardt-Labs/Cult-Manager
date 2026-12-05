@@ -6,6 +6,11 @@ namespace Markwardt.CultManager;
 internal interface IPoliceWork
 {
     /// <summary>
+    /// Gets the day of the next evening a raid could come if the heat stays high, or null while there is no home to raid.
+    /// </summary>
+    int? NextRaid { get; }
+
+    /// <summary>
     /// Weighs the day's heat at midnight.
     /// </summary>
     void Midnight();
@@ -20,6 +25,7 @@ internal interface IPoliceWork
 /// <inheritdoc />
 internal sealed class PoliceWork : IPoliceWork
 {
+    private readonly int raidHour = 21;
     private readonly IGameSession session;
     private readonly IFlock flock;
     private readonly IBattlefield battlefield;
@@ -48,6 +54,17 @@ internal sealed class PoliceWork : IPoliceWork
     }
 
     /// <inheritdoc />
+    public int? NextRaid
+    {
+        get
+        {
+            GameState state = session.State;
+            int evening = state.Clock < raidHour * 60 ? state.Day : state.Day + 1;
+            return state.Cult.SanctumLevel < 1 ? null : Math.Max(evening, state.Cult.LastRaidDay + 2);
+        }
+    }
+
+    /// <inheritdoc />
     public void Midnight()
     {
         GameState state = session.State;
@@ -67,7 +84,7 @@ internal sealed class PoliceWork : IPoliceWork
     {
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (hour != 21 || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
+        if (hour != raidHour || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
         {
             return;
         }

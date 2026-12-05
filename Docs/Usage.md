@@ -15,7 +15,8 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | N | Town map |
 | F11 | Full screen |
 | P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
-| Space, 1, 2, 3 | Pause, normal, 10 times as fast, 60 times as fast |
+| Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
+| Enter | Close a message that asks nothing |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
 Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking.
@@ -56,7 +57,7 @@ Once somebody follows you, a person's page lists their circle: those who share t
 
 ## Loyalty
 
-Once the journal appears, hover over the follower count to see what midnight will do to loyalty, why, and who is least loyal. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
+Once the journal appears, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
 
 ## The record
 
@@ -79,11 +80,11 @@ The duties panel also shows what everything under way brings each hour, who is b
 
 ## Accounts
 
-Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way.
+Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way. The town panel (T) says when a raid could next come and lists the places still to be won, best paying first.
 
 ## Planning
 
-The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails) and, for a gathering, how many would be invited. Casting a follower out asks for confirmation.
+The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
 
 ## Again
 

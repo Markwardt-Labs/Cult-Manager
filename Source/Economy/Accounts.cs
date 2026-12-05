@@ -26,6 +26,12 @@ internal sealed record Accounts
     /// <summary>Gets the supplies that arrive overnight.</summary>
     public required int SuppliesGained { get; init; }
 
+    /// <summary>Gets the pamphlets that are printed overnight.</summary>
+    public required int PamphletsGained { get; init; }
+
+    /// <summary>Gets the essence that gathers overnight.</summary>
+    public required int EssenceGained { get; init; }
+
     /// <summary>Gets the money gained, which can be negative.</summary>
     public int Net => Tithes + Protection + Business - Upkeep;
 }

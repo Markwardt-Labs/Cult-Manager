@@ -21,6 +21,11 @@ internal interface IBattlefield
     Skirmish? Current { get; }
 
     /// <summary>
+    /// Gets the real seconds left before the law arrives in numbers and the fight is lost, or 0 without one.
+    /// </summary>
+    double Remaining { get; }
+
+    /// <summary>
     /// Gets where one of the cult's fighters stands when a fight begins.
     /// </summary>
     /// <param name="site">Where the fight is.</param>
@@ -85,6 +90,9 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 
     /// <inheritdoc />
     public Skirmish? Current => session.State.Skirmishes.Count > 0 ? session.State.Skirmishes[0] : null;
+
+    /// <inheritdoc />
+    public double Remaining => Current is Skirmish skirmish ? Math.Max(0, limit - skirmish.Elapsed) : 0;
 
     /// <inheritdoc />
     public Vector2 Line(int site, int index)
@@ -330,6 +338,13 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         {
             journal.Write("The law overwhelms your people.", Tone.Bad);
             signals.Play(Cue.Failure);
+        }
+
+        // Arrests are each told of as they happen; the hurt are counted up here.
+        int hurt = skirmish.Fighters.Count(fighter => fighter.Person >= 0 && session.State.People[fighter.Person].HurtUntil > session.State.Minutes);
+        if (hurt > 0)
+        {
+            journal.Write($"Laid up after the fight: {hurt}.", Tone.Bad);
         }
 
         Ended?.Invoke(skirmish, won);

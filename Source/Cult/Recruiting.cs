@@ -149,13 +149,16 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     {
         // Nobody cools while somebody is at work on them, or on the way to what they were asked to.
         HashSet<int> tended = [.. session.State.Missions.SelectMany(mission => mission.Guests), .. session.State.People.Where(person => person.Subject >= 0).Select(person => person.Subject)];
+        // Nor is the cult forgotten while it is still being put in front of everybody.
+        CultState cult = session.State.Cult;
+        bool reminded = cult.Billboards.Count > 0 || cult.Campaign != Campaign.None || Controls(SiteKind.Cinema);
         foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
         {
             bool kept = tended.Contains(person.Id);
             // Complete trust holds, or whoever was not seen to that very night could not be brainwashed again.
             person.Confidence = Math.Max(0, person.Confidence - (kept || person.Confidence >= Trust ? 0 : 3));
             person.Brainwash = Math.Max(0, person.Brainwash - (kept ? 0 : 2));
-            person.Opinion = Math.Max(0, person.Opinion - 1);
+            person.Opinion = Math.Max(0, person.Opinion - (reminded ? 0 : 1));
         }
     }
 

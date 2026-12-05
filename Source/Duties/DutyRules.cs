@@ -257,7 +257,8 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 
     private string Amount(Goods good, double amount)
     {
-        string number = amount.ToString("0.#", CultureInfo.InvariantCulture);
+        // Money is told to the cent, goods to the tenth.
+        string number = amount.ToString(good == Goods.Money && amount % 1 != 0 ? "0.00" : "0.#", CultureInfo.InvariantCulture);
         return good == Goods.Money ? $"${number}" : $"{number} {good.ToString().ToLowerInvariant()}";
     }
 }

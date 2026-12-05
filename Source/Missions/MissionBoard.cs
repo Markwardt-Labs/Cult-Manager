@@ -77,6 +77,14 @@ internal interface IMissionBoard
     string? Sacrifice(IReadOnlyList<int> victims);
 
     /// <summary>
+    /// Gets how many police would meet a team that goes looking for a fight.
+    /// </summary>
+    /// <param name="kind">The mission.</param>
+    /// <param name="members">How many are going.</param>
+    /// <returns>The officers and the riot police.</returns>
+    (int Officers, int Riot) Opposition(MissionKind kind, int members);
+
+    /// <summary>
     /// Gets what a mission costs in money now.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -157,6 +165,7 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly IDarkArts arts;
     private readonly IMissionStaging staging;
     private readonly IMarches marches;
+    private readonly IJournal journal;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MissionBoard"/> class.
@@ -177,7 +186,8 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="staging">How teams arrange themselves.</param>
     /// <param name="marches">Teams on the move.</param>
     /// <param name="timetable">When people are free to come.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches, ITimetable timetable)
+    /// <param name="journal">News.</param>
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches, ITimetable timetable, IJournal journal)
     {
         this.session = session;
         this.catalog = catalog;
@@ -195,11 +205,16 @@ internal sealed class MissionBoard : IMissionBoard
         this.staging = staging;
         this.marches = marches;
         this.timetable = timetable;
+        this.journal = journal;
         battlefield.Ended += Fought;
     }
 
     /// <inheritdoc />
     public event Action? Changed;
+
+    /// <inheritdoc />
+    public (int Officers, int Riot) Opposition(MissionKind kind, int members)
+        => kind == MissionKind.StormPrecinct ? (8, 3) : (Math.Min(5, 2 + (members / 3)), 0);
 
     /// <inheritdoc />
     public int Cost(MissionKind kind)
@@ -252,12 +267,12 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (definition.Timing == Timing.Evening && state.Clock is >= 2 * 60 and < 17 * 60)
         {
-            return "Only from 5 in the evening.";
+            return "Only from 17:00.";
         }
 
         if (definition.Timing == Timing.Night && state.Clock is >= 4 * 60 and < 20 * 60)
         {
-            return "Only after 8 at night.";
+            return "Only after 20:00.";
         }
 
         if (definition.Fight && battlefield.Current is not null)
@@ -450,7 +465,7 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         List<int> team = [.. last.Members.Where(id => flock.Free(state.People[id]))];
-        if (definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) && state.People.FirstOrDefault(person => Trusted(person) && flock.Free(person)) is Person leader)
+        if (definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) && state.People.Where(person => Trusted(person) && flock.Free(person)).OrderBy(person => person.IsProphet).ThenBy(person => person.Doing is not null).FirstOrDefault() is Person leader)
         {
             if (team.Count >= definition.MaxTeam)
             {
@@ -585,10 +600,16 @@ internal sealed class MissionBoard : IMissionBoard
             mission.Members.Remove(id);
         }
 
-        // Nobody is given up who has already walked away.
-        if (mission.Members.Count == 0 || (mission.Kind == MissionKind.Offering && mission.Guests.Any(id => !state.People[id].IsFollower)))
+        if (mission.Members.Count == 0)
         {
-            Abandon(mission);
+            Abandon(mission, "Nobody is left to carry it out.");
+            return;
+        }
+
+        // Nobody is given up who has already walked away.
+        if (mission.Kind == MissionKind.Offering && mission.Guests.Any(id => !state.People[id].IsFollower))
+        {
+            Abandon(mission, "Somebody to be given has walked away.");
             return;
         }
 
@@ -641,7 +662,7 @@ internal sealed class MissionBoard : IMissionBoard
         // After waiting long enough, whatever the team can do without the late arrivals goes ahead.
         if (!ready && !team.All(member => member.At == mission.Site))
         {
-            Abandon(mission);
+            Abandon(mission, "Not everybody could get there.");
             return;
         }
 
@@ -656,7 +677,7 @@ internal sealed class MissionBoard : IMissionBoard
         mission.Phase = definition.Fight ? MissionPhase.Fighting : MissionPhase.Working;
         if (definition.Fight)
         {
-            (int officers, int riot) = mission.Kind == MissionKind.StormPrecinct ? (8, 3) : (Math.Min(5, 2 + (mission.Members.Count / 3)), 0);
+            (int officers, int riot) = Opposition(mission.Kind, mission.Members.Count);
             battlefield.Start(mission.Id, mission.Site, mission.Members, officers, riot);
         }
 
@@ -883,8 +904,15 @@ internal sealed class MissionBoard : IMissionBoard
         Changed?.Invoke();
     }
 
-    private void Abandon(Mission mission)
+    // A reason is given for what the player did not call off themselves, who would otherwise only find it gone.
+    private void Abandon(Mission mission, string? reason = null)
     {
+        if (reason is not null)
+        {
+            journal.Write($"{catalog.Get(mission.Kind).Name} is given up. {reason}", Tone.Bad, site: mission.Site);
+            signals.Complete();
+        }
+
         // A plate nobody passed has not gone round, nor was a gathering held that never began.
         switch (mission.Phase == MissionPhase.Gathering ? mission.Kind : (MissionKind?)null)
         {

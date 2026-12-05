@@ -109,12 +109,17 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
     private bool Whisper(Vector2 aim)
     {
-        signals.Show(EffectKind.Whisper, aim);
         List<Person> heard =
         [
             .. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone
                 && (crowds.Visible(person) ? person.Position : session.Town.Sites[Math.Max(0, person.At)].Entrance.Center).DistanceTo(aim) <= whisperReach),
         ];
+        if (heard.Count == 0)
+        {
+            return false;
+        }
+
+        signals.Show(EffectKind.Whisper, aim);
         foreach (Person person in heard)
         {
             recruiting.Reveal(person);

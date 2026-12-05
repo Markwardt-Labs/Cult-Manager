@@ -7,7 +7,7 @@ internal interface IPlanPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock, ISignals signals) : IPlanPage
+internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock, ISignals signals, IDuties duties) : IPlanPage
 {
     private (MissionKind Plan, int Site) kept = (default, -1);
 
@@ -21,7 +21,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         MissionDefinition mission = catalog.Get(attention.Plan);
         Odds chance = odds.Estimate(mission, attention.Site, [.. attention.Team]);
         string about = !mission.AtHome && attention.Site >= 0 ? Company(mission, session.Town.Sites[attention.Site]) : string.Empty;
-        return $"{attention.Plan}|{attention.Site}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{about}|{string.Join(',', Available().Select(person => person.Id))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}";
+        return $"{attention.Plan}|{attention.Site}|{string.Join(',', attention.Team.Order())}|{Refusal()}|{chance.Percent}|{about}|{string.Join(',', Available().Select(person => $"{person.Id}{duties.Words(person)}"))}|{board.Cost(attention.Plan)}|{board.Expected(attention.Plan, attention.Team.Count)}|{Full(mission)}";
     }
 
     /// <inheritdoc />
@@ -47,8 +47,19 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             card.Text(mission.Fight ? factor.Reason : $"{(factor.Percent >= 0 ? "+" : string.Empty)}{factor.Percent}  {factor.Reason}", "Faint");
         }
 
+        foreach (string warning in Warnings(mission))
+        {
+            card.Text(warning, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
+
+        // A fight takes as long as it takes.
         double real = mission.Duration / clock.Rate / 60;
-        card.Text($"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). {mission.Notice}".TrimEnd(), "Faint");
+        string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). ";
+        if ($"{takes}{mission.Notice}".TrimEnd() is { Length: > 0 } timing)
+        {
+            card.Text(timing, "Faint");
+        }
+
         string price = mission.Price(board.Cost(mission.Kind));
         if (price.Length > 0)
         {
@@ -155,8 +166,36 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
                 }
             };
             row.AddChild(box);
+            // They go back to it afterwards, but it waits meanwhile.
+            if (duties.Words(person) is string busy)
+            {
+                string who = person.IsProphet ? "You are" : $"{person.Name.Split(' ')[0]} is";
+                card.Text($"{who} now {char.ToLowerInvariant(busy[0])}{busy[1..].TrimEnd('.')}.", "Faint");
+            }
         }
     }
+
+    private IEnumerable<string> Warnings(MissionDefinition mission)
+    {
+        if (mission.Fight)
+        {
+            (int officers, int riot) = board.Opposition(mission.Kind, attention.Team.Count);
+            string armoured = riot > 0 ? $" and {riot} riot police" : string.Empty;
+            yield return $"{officers} officers{armoured} will meet you. If you lose, the prophet is jailed if there, and each follower is jailed or laid up.";
+        }
+        else if (mission.Crime && !mission.Certain)
+        {
+            yield return "If it fails, each of the team may be arrested (1 in 4).";
+        }
+
+        if (Full(mission))
+        {
+            yield return "Your home is full: nobody can join tonight.";
+        }
+    }
+
+    private bool Full(MissionDefinition mission)
+        => mission.Kind == MissionKind.Vigil && flock.Count >= flock.Capacity;
 
     private IEnumerable<Person> Available()
         => session.State.People.Where(flock.Free);

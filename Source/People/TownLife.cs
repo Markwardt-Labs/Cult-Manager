@@ -53,7 +53,7 @@ internal interface ITownLife
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather, ISpots spots) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather, ISpots spots, IJournal journal) : ITownLife
 {
     // Cells a real second at normal speed, so that walking looks like walking however long a day is.
     private readonly float walk = 0.9f;
@@ -94,6 +94,18 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
 
                 person.JailedUntil = 0;
                 person.Goal = -1;
+                Back(person, "You are out of the cells.", "is out of the cells.");
+            }
+
+            if (person.HurtUntil > 0 && person.HurtUntil <= state.Minutes)
+            {
+                // One long over, as an older save may carry, is not news.
+                if (person.HurtUntil > state.Minutes - minutes)
+                {
+                    Back(person, "You are on your feet again.", "is on their feet again.");
+                }
+
+                person.HurtUntil = 0;
             }
 
             if (person.Resuming)
@@ -210,6 +222,15 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 person.Position += step / length * distance;
                 distance = 0f;
             }
+        }
+    }
+
+    // Only the cult's own are waited for, so only their return is news.
+    private void Back(Person person, string yours, string theirs)
+    {
+        if (person.IsProphet || person.IsFollower)
+        {
+            journal.Write(person.IsProphet ? yours : $"{person.Name} {theirs}", Tone.Good, person.Id);
         }
     }
 

@@ -17,6 +17,7 @@ internal sealed partial class Hud : CanvasLayer
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
+    private readonly List<(SpellDefinition Spell, Button Button)> battleSpells = [];
     private readonly (PageKind Page, Icon Icon, Key Key, string Tip, Feature Feature)[] tabbed =
     [
         (PageKind.Prospects, Icon.Charm, Key.P, "Prospects (P)", Feature.Prospects),
@@ -41,6 +42,8 @@ internal sealed partial class Hud : CanvasLayer
     private HBoxContainer speedRow = null!;
     private string actionSignature = string.Empty;
     private int depthSeen;
+    private int resumed = 1;
+    private Label battleTime = null!;
     private PanelContainer battlePanel = null!;
     private VBoxContainer battleContent = null!;
     private VBoxContainer toastList = null!;
@@ -139,6 +142,10 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the fights.</summary>
     [Inject]
     public required IBattlefield Battlefield { get; init; }
+
+    /// <summary>Gets or sets the chances of missions.</summary>
+    [Inject]
+    public required IMissionOdds Odds { get; init; }
 
     /// <summary>Gets the news.</summary>
     [Inject]
@@ -372,7 +379,8 @@ internal sealed partial class Hud : CanvasLayer
                 Attention.Watch(0);
                 break;
             case Key.Space when timed:
-                Clock.Speed = Clock.Speed == 0 ? 1 : 0;
+                // Time goes on as fast as it was going when it was stopped.
+                Clock.Speed = Clock.Speed == 0 ? resumed : 0;
                 break;
             case Key.Key1 when timed:
                 Clock.Speed = 1;
@@ -647,7 +655,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         CultState cult = state.Cult;
-        Stat(Icon.Money, $"${cult.Money}", true);
+        Stat(Icon.Money, string.Create(CultureInfo.InvariantCulture, $"${cult.Money:N0}"), true);
         Stat(Icon.Followers, $"{Flock.Count}/{Flock.Capacity}", Unlocks.Has(Feature.Faithful));
         Stat(Icon.Supplies, $"{cult.Supplies}", Unlocks.Has(Feature.Supplies));
         Stat(Icon.Pamphlets, $"{cult.Pamphlets}", Unlocks.Has(Feature.Pamphlets));
@@ -679,6 +687,8 @@ internal sealed partial class Hud : CanvasLayer
             time.TooltipText = today;
             sky.TooltipText = today;
         }
+        // Noted however time was last set going, since it may be stopped by key or button.
+        resumed = Clock.Speed > 0 ? Clock.Speed : resumed;
         foreach ((int speed, Button button) in speeds)
         {
             button.Modulate = Clock.Speed == speed ? Colors.White : new Color(1, 1, 1, 0.5f);
@@ -688,10 +698,16 @@ internal sealed partial class Hud : CanvasLayer
         {
             Button button = tabs[page];
             button.Visible = Unlocks.Has(feature);
+            if (Attention.Page == page)
+            {
+                seenTabs.Add(page);
+            }
+
             // A tab that has just appeared pulses gold until it is opened.
             bool fresh = button.Visible && !seenTabs.Contains(page);
             float pulse = fresh ? 1.2f + (0.6f * Math.Abs(MathF.Sin((float)now * 3f))) : 1.25f;
-            button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Attention.Page == page ? new Color(1.25f, 1.15f, 0.9f) : Colors.White;
+            button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Colors.White;
+            button.ThemeTypeVariation = Attention.Page == page ? "Chosen" : string.Empty;
         }
 
         RiteBadge();
@@ -806,7 +822,7 @@ internal sealed partial class Hud : CanvasLayer
             bool met = objective.Met(state);
             HBoxContainer row = stagePanel.Row();
             row.AddChild(UiExtensions.Picture(met ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
-            string amount = objective.Target > 1 ? $"  {Math.Min(objective.Value(state), objective.Target)}/{objective.Target}" : string.Empty;
+            string amount = objective.Target > 1 ? $"  {Math.Min(objective.Value(state), objective.Target)}{objective.Unit}/{objective.Target}{objective.Unit}" : string.Empty;
             if (!met && objective.Lead is Lead lead)
             {
                 Button goal = row.Action($"{objective.Text}{amount}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
@@ -872,7 +888,13 @@ internal sealed partial class Hud : CanvasLayer
 
             if (ordered.Count > 4)
             {
-                missionList.Text($"And {ordered.Count - 4} more.", "Faint");
+                missionList.Action($"And {ordered.Count - 4} more \u00bb", () =>
+                {
+                    if (Attention.Page != PageKind.Missions)
+                    {
+                        Open(PageKind.Missions);
+                    }
+                }, tooltip: "See and call back any of them.");
             }
         }
 
@@ -880,7 +902,8 @@ internal sealed partial class Hud : CanvasLayer
         {
             if (progress.TryGetValue(mission.Id, out (Label Status, ProgressBar Bar) shown))
             {
-                int duration = Missions.Get(mission.Kind).Duration;
+                MissionDefinition definition = Missions.Get(mission.Kind);
+                int duration = definition.Duration;
                 string where = Headquarters.NameOf(Session.Town.Sites[mission.Site]);
                 string doing = mission.Phase switch
                 {
@@ -888,7 +911,9 @@ internal sealed partial class Hud : CanvasLayer
                     MissionPhase.Fighting => "fighting",
                     _ => $"{(duration - mission.Elapsed).Spelled} left",
                 };
-                shown.Status.Text = $"{where}: {doing}";
+                // The roll comes at the end, so a chance that has since turned can still be walked away from.
+                string chance = definition.Fight || definition.Certain ? string.Empty : $", {Odds.Estimate(definition, mission.Site, mission.Members).Percent}% chance";
+                shown.Status.Text = $"{where}: {doing}{chance}";
                 shown.Bar.Value = mission.Phase == MissionPhase.Working ? mission.Elapsed / duration * 100 : 0;
             }
         }
@@ -1012,10 +1037,12 @@ internal sealed partial class Hud : CanvasLayer
         string signature = $"{faithful}|{police}|{Session.State.Cult.Essence}|{string.Join(',', spells.Select(spell => Sorcery.Refusal(spell.Kind) ?? "ok"))}";
         if (signature == battleSignature)
         {
+            Countdown();
             return;
         }
 
         battleSignature = signature;
+        battleSpells.Clear();
         battleContent.Clear();
         battleContent.Heading($"{faithful} faithful against {police} police").HorizontalAlignment = HorizontalAlignment.Center;
         if (spells.Count > 0)
@@ -1032,6 +1059,7 @@ internal sealed partial class Hud : CanvasLayer
             button.Icon = Shelf.Icon(kind);
             button.ExpandIcon = true;
             button.CustomMinimumSize = new Vector2(168, 34);
+            battleSpells.Add((spell, button));
         }
 
         if (spells.Count == 0)
@@ -1039,7 +1067,22 @@ internal sealed partial class Hud : CanvasLayer
             battleContent.Text("Your people fight with fists and fervor.", "Faint");
         }
 
+        battleTime = battleContent.Text(string.Empty, "Faint");
+        battleTime.HorizontalAlignment = HorizontalAlignment.Center;
         battleContent.Action("Watch the fight", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        Countdown();
+    }
+
+    // Counts down in place, as rebuilding the buttons every second would swallow clicks.
+    private void Countdown()
+    {
+        battleTime.Text = $"Break them within {Math.Ceiling(Battlefield.Remaining)} s, before the law arrives in numbers.";
+        foreach ((SpellDefinition spell, Button button) in battleSpells)
+        {
+            // A fight runs at normal speed, so game minutes still to wait are real seconds at that rate.
+            double wait = (Session.State.Cult.SpellReady.GetValueOrDefault(spell.Kind.ToString()) - Session.State.Minutes) / Clock.Rate;
+            button.Text = wait > 0 ? $"{spell.Name} ({Math.Ceiling(wait)} s)" : $"{spell.Name} ({spell.Cost})";
+        }
     }
 
     private void Doorway()
@@ -1248,8 +1291,7 @@ internal sealed partial class Hud : CanvasLayer
 
         Choice[] answers = [.. waiting.Choices.Select((choice, index) =>
         {
-            string cost = choice.Money > 0 ? $" (${choice.Money})" : choice.Supplies > 0 ? $" ({choice.Supplies} supplies)" : string.Empty;
-            return new Choice(choice.Text + cost, () =>
+            return new Choice(Happenings.Words(index), () =>
             {
                 Happenings.Choose(index);
                 // Asked again if the answer could no longer be given, or nothing else would ever happen.

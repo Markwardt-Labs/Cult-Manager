@@ -85,6 +85,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Let them talk it out",
+                        Chance = member => member!.Loyalty / 100,
                         Outcome = member =>
                         {
                             if (dice.Chance(member!.Loyalty / 100))
@@ -169,6 +170,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Answer them in public (charm)",
+                        Chance = _ => Persuasion(),
                         Outcome = _ =>
                         {
                             if (Persuades())
@@ -279,9 +281,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Give generously", Supplies = 8,
                         Outcome = _ =>
                         {
+                            Encourage(6);
                             Sway(4);
                             Heat(-6);
-                            return ("Kind words are said about you from the steps.", Tone.Good);
+                            return ("Kind words are said about you from the steps, and those who know you hear them.", Tone.Good);
                         },
                     },
                     new()
@@ -368,6 +371,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Give the interview (charm)",
+                        Chance = _ => Persuasion(),
                         Outcome = writer =>
                         {
                             if (Persuades())
@@ -433,6 +437,8 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             {
                 Kind = HappeningKind.Detective, Stage = 16, Title = "A Reasonable Detective",
                 Story = "A detective in an unmarked car offers to lose a file, for a consideration.",
+                // There is no file worth losing on somebody nobody is watching.
+                Subject = () => Cult.Heat >= 30 ? -1 : null,
                 Choices =
                 [
                     new()
@@ -477,6 +483,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Claim them as a sign",
                         Outcome = _ =>
                         {
+                            Encourage(6);
                             Sway(6);
                             Heat(8);
                             return ("People you have never met nod to you in the street.", Tone.Omen);
@@ -538,6 +545,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Take the microphone (charm)",
+                        Chance = _ => Persuasion(),
                         Outcome = _ =>
                         {
                             if (Persuades())
@@ -759,6 +767,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Invite them in (charm)",
+                        Chance = _ => Persuasion(),
                         Outcome = watcher =>
                         {
                             if (Persuades())
@@ -813,6 +822,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Send the faithful after them (muscle)",
+                        Chance = _ => Might(),
                         Outcome = _ =>
                         {
                             if (Overpowers())
@@ -929,6 +939,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     new()
                     {
                         Text = "Call it a sign (charm)",
+                        Chance = _ => Persuasion(),
                         Outcome = _ =>
                         {
                             if (Persuades())
@@ -1044,8 +1055,14 @@ internal sealed class HappeningCatalog : IHappeningCatalog
 
     // The strongest free hand decides how a rough errand goes.
     private bool Overpowers()
-        => dice.Chance(Math.Clamp(0.3 + (session.State.Followers.Where(flock.Free).Select(person => person.Level(Skill.Muscle)).DefaultIfEmpty(0).Max() * 0.1), 0.3, 0.85));
+        => dice.Chance(Might());
+
+    private double Might()
+        => Math.Clamp(0.3 + (session.State.Followers.Where(flock.Free).Select(person => person.Level(Skill.Muscle)).DefaultIfEmpty(0).Max() * 0.1), 0.3, 0.85);
 
     private bool Persuades()
-        => dice.Chance(Math.Clamp(0.3 + (session.State.Prophet.Level(Skill.Charm) * 0.1), 0.3, 0.85));
+        => dice.Chance(Persuasion());
+
+    private double Persuasion()
+        => Math.Clamp(0.3 + (session.State.Prophet.Level(Skill.Charm) * 0.1), 0.3, 0.85);
 }

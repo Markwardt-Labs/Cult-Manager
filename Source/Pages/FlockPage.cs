@@ -7,14 +7,17 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts) : IFlockPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, duties.Words(person))}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}"))}|{duties.Idle}|{daily.Spirits().Change}";
+    {
+        double change = daily.Spirits().Change;
+        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, duties.Words(person))}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}{Leaving(person, change)}"))}|{duties.Idle}|{change}";
+    }
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -26,9 +29,10 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         }
 
+        // Worked out once, as it is the same for everybody and takes some working out.
+        double change = daily.Spirits().Change;
         if (unlocks.Has(Feature.Journal) && flock.Count > 0)
         {
-            double change = daily.Spirits().Change;
             into.Text($"Loyalty at midnight: {change:+0;-0;0} each.", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
         }
 
@@ -48,7 +52,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             words.Text(person.Name + rank);
             if (!person.IsProphet)
             {
-                Label standing = words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%", "Faint");
+                Label standing = words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%{(Leaving(person, change) ? ", leaving tonight" : string.Empty)}", "Faint");
                 if (person.Loyalty < flock.Shaky)
                 {
                     standing.AddThemeColorOverride("font_color", Palette.Bad);
@@ -64,6 +68,16 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             if (person.Doing is not null)
             {
                 doing.AddThemeColorOverride("font_color", Palette.Gold);
+            }
+
+            if (Raising(person) is { Length: > 0 })
+            {
+                Person raised = person;
+                (int money, int essence) = arts.Cost(person.Rank + 1);
+                string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
+                string price = $"Costs ${money} and {essence} essence.";
+                // The price is wanted all the more by whoever cannot yet pay it.
+                words.Action($"Raise to {title}", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? refusal : $"{refusal} {price}", price).ClipText = true;
             }
 
             row.Action("Find", () =>
@@ -85,6 +99,14 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         card.Text(duties.Idle == 0 ? "Every follower has a duty." : $"Followers with no duty: {duties.Idle}.");
         card.Action("Open duties", () => attention.Toggle(PageKind.Duties));
     }
+
+    // Whether they will be gone by morning if nothing changes.
+    private bool Leaving(Person person, double change)
+        => unlocks.Has(Feature.Journal) && person.IsFollower && person.Loyalty + change < daily.Breaking;
+
+    // Empty where there is no rank to offer, else why it cannot be given, or "ready".
+    private string Raising(Person person)
+        => unlocks.Has(Feature.Ranks) && person.IsFollower && person.Rank != Rank.HighPriest ? arts.PromoteRefusal(person) ?? "ready" : string.Empty;
 
     private IEnumerable<Person> Members()
         => session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank);

@@ -10,6 +10,10 @@ The first is due some hours after the stage that opens them, and each schedules 
 
 Only which happening is pending and whom it concerns are saved, so one left unanswered comes back with the saved game. Choosing among the answers is the interface's business; the rules do not hold time themselves. Duties spend before a happening arises, and one still waiting after an answer is put again, since an unanswered one would block all that follow.
 
+## Deciding
+
+The journal cannot be read while one waits, so what an answer turns on is put in front of the player: the chance on the button where it is skill or loyalty, and a concerned follower's loyalty in the story. Gambles with no such footing are left unsaid.
+
 ## Choosing who
 
 Each happening finds its own subject and says when it cannot happen, such as a wavering follower when nobody wavers. Heads of places and ranked followers are never the subject of one that could lose them, since the campaign needs them.

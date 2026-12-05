@@ -18,12 +18,12 @@ How each planned mission last went out is saved with the game. Sending it again 
 
 A mission first gathers its team at the target, then works for its duration, each in their part. A team bound far off comes together first and marches there. Costs are paid at launch. A team that cannot all arrive within eight game hours proceeds or gives up with whoever made it.
 
-Anyone arrested, laid up or gone from the cult drops out of their mission, and an offering is called off if somebody to be given has walked away. Paths are not saved, so guests on their way are sent again after a load.
+Anyone arrested, laid up or gone from the cult drops out of their mission, and an offering is called off if somebody to be given has walked away. A mission given up of its own accord says why, since it would otherwise only vanish. Paths are not saved, so guests on their way are sent again after a load.
 
 ## Odds
 
-Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, then clamped to 5-97%. Fights have no odds: the skirmish decides.
+Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, then clamped to 5-97%. Fights have no odds: the skirmish decides. The chance is rolled when the work ends, so it is shown while a mission is under way and can still be called back.
 
 ## Fights
 
-A mission that fights hands its team to `Battlefield` and waits for the result. Only one can be under way, and a team that arrives during a raid waits for it to end, since only one fight is shown and fought. Raids use the same battlefield with no mission.
+A mission that fights hands its team to `Battlefield` and waits for the result. A fight not won in time is lost. Only one can be under way, and a team that arrives during a raid waits for it to end, since only one fight is shown and fought. Raids use the same battlefield with no mission.

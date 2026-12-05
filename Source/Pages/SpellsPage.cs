@@ -76,13 +76,15 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
                 chosen.Clear();
             }
         }, refusal, "You lead them down yourself, after dark.");
-        if (refusal is not null)
+        // What is demanded is already said above, so only other obstacles are worth a line.
+        if (refusal is not null && !refusal.StartsWith("Choose ", StringComparison.Ordinal))
         {
             card.Text(refusal, "Faint");
         }
 
         card.Text($"Chosen {chosen.Count} of {next.Offerings}:", "Faint");
-        foreach (Person person in Eligible())
+        // Where a depth asks for the raised, they come first rather than at the foot of a long list.
+        foreach (Person person in Eligible().OrderByDescending(person => next.Acolytes > 0 && person.Rank >= Rank.Acolyte))
         {
             string rank = person.Rank == Rank.Follower ? string.Empty : person.Rank == Rank.Acolyte ? ", Acolyte" : ", High Priest";
             CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };

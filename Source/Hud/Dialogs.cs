@@ -9,6 +9,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     private readonly Queue<(string Title, string Body, Choice[] Choices)> waiting = new();
     private bool open;
     private Action? escape;
+    private Action? only;
 
     /// <summary>Gets whether a dialog is showing.</summary>
     public bool Open => open;
@@ -23,11 +24,22 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     /// <inheritdoc />
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (open && @event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Escape })
+        if (!open || @event is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        if (key.PhysicalKeycode == Key.Escape)
         {
             // Taken here even when nothing answers to it, so that nothing underneath acts on it.
             GetViewport().SetInputAsHandled();
             escape?.Invoke();
+        }
+        else if (key.PhysicalKeycode is Key.Enter or Key.KpEnter && only is not null)
+        {
+            // Only where there is nothing to choose, so that no answer is ever given by accident.
+            GetViewport().SetInputAsHandled();
+            only();
         }
     }
 
@@ -68,6 +80,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
         column.Text(dialog.Body);
         VBoxContainer buttons = column.Column(6);
         escape = null;
+        only = null;
         foreach (Choice choice in dialog.Choices)
         {
             Choice chosen = choice;
@@ -76,6 +89,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
                 shade.QueueFree();
                 open = false;
                 escape = null;
+                only = null;
                 simulation.Release();
                 chosen.Chosen();
                 if (!open)
@@ -88,6 +102,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
             if (chosen.Escape)
             {
                 escape = Choose;
+                only = dialog.Choices.Length == 1 ? Choose : null;
             }
         }
     }

@@ -36,6 +36,10 @@ Somebody on a mission, jailed, hurt or in a fight cannot be sent on a mission, s
 
 The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. The forecast judges things as they stand: money, food or police attention that change before midnight change it.
 
+## Town opinion
+
+What the town thinks fades a little each night, unless a billboard, the cinema or a campaign keeps the cult in front of it, or a single billboard would be forgotten as fast as it was seen. Calling for order calms the police in proportion to the hours it aired, so that switching to it at the last minute buys nothing.
+
 ## Room
 
 When every place under the roof is taken, a rite cannot finish; casting somebody out or sacrificing them frees a place.

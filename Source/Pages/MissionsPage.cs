@@ -7,20 +7,21 @@ internal interface IMissionsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IHeadquarters headquarters) : IMissionsPage
+internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IHeadquarters headquarters, IMissionOdds odds) : IMissionsPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Missions;
 
     /// <inheritdoc />
     public string Signature()
-        => string.Join('|', Known().Select(mission => $"{mission.Kind}{Refusal(mission) ?? "ok"}{(mission.Direct ? string.Empty : Again(mission))}"));
+        => $"{string.Join('|', Known().Select(mission => $"{mission.Kind}{Refusal(mission) ?? "ok"}{(mission.Direct ? string.Empty : Again(mission))}"))}|{string.Join(',', session.State.Missions.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}{Chance(mission)}"))}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
         into.Heading("Missions");
         into.Text("One-off undertakings. Everyday work is under Duties, and people are won over from their own page.", "Faint");
+        UnderWay(into);
         foreach (IGrouping<MissionGroup, MissionDefinition> group in Known().GroupBy(mission => mission.Group).OrderBy(group => group.Key))
         {
             into.Heading(group.Key.ToString());
@@ -65,6 +66,40 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
         }
     }
 
+    private void UnderWay(VBoxContainer into)
+    {
+        if (session.State.Missions.Count == 0)
+        {
+            return;
+        }
+
+        into.Heading("Under way");
+        foreach (Mission mission in session.State.Missions)
+        {
+            Mission current = mission;
+            VBoxContainer card = into.Card();
+            card.Text($"{catalog.Get(mission.Kind).Name} ({mission.Members.Count}), {headquarters.NameOf(session.Town.Sites[mission.Site])}");
+            if (Chance(mission) is { Length: > 0 } chance)
+            {
+                card.Text(chance, "Faint");
+            }
+
+            HBoxContainer row = card.Row();
+            row.Action("Watch", () =>
+            {
+                if (current.Members.Count > 0)
+                {
+                    attention.Watch(current.Members[0]);
+                }
+            });
+            row.Action("Call back", () => board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, "What was paid is not returned.");
+        }
+    }
+
+    // Nothing for what cannot fail or is settled by fighting.
+    private string Chance(Mission mission)
+        => catalog.Get(mission.Kind) is { Fight: false, Certain: false } definition ? $"{odds.Estimate(definition, mission.Site, mission.Members).Percent}% chance" : string.Empty;
+
     // Who would go where, told before the button is pressed; nothing for what was never planned.
     private string Again(MissionDefinition mission)
     {
@@ -82,5 +117,5 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
         => catalog.All.Where(mission => !mission.Hidden && mission.Stage <= session.State.Cult.Stage).OrderByDescending(mission => mission.Stage);
 
     private string? Refusal(MissionDefinition mission)
-        => mission.Direct ? board.OrderRefusal(mission.Kind) : board.Refusal(mission.Kind);
+        => mission.Direct ? board.OrderRefusal(mission.Kind) : board.Refusal(mission.Kind) ?? (board.Targets(mission.Kind).Count == 0 ? "There is nowhere to do it." : null);
 }

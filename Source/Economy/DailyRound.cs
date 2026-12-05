@@ -44,7 +44,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
     /// <inheritdoc />
     public Accounts Forecast()
         // Whoever is let out before midnight pays that night.
-        => Reckon((Math.Floor(session.State.Minutes / 1440) + 1) * 1440);
+        => Reckon((Math.Floor(session.State.Minutes / 1440) + 1) * 1440, 24 - (int)(session.State.Minutes % 1440 / 60));
 
     /// <inheritdoc />
     public Mood Spirits()
@@ -60,8 +60,9 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         Silence();
         GameState state = session.State;
         CultState cult = state.Cult;
-        Accounts accounts = Reckon(state.Minutes);
+        Accounts accounts = Reckon(state.Minutes, 0);
         cult.CampaignOwed = false;
+        cult.CalmingHours = 0;
         bool unpaid = cult.Money + accounts.Net < 0;
         cult.Money = Math.Max(0, cult.Money + accounts.Net);
         if (unpaid)
@@ -71,16 +72,16 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             signals.Alarm();
         }
 
-        cult.Pamphlets += (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0);
+        cult.Pamphlets += accounts.PamphletsGained;
         cult.Supplies += accounts.SuppliesGained;
-        cult.Essence += (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2) + (state.Followers.Count(person => person.Rank == Rank.HighPriest) * 4);
+        cult.Essence += accounts.EssenceGained;
 
         bool hungry = cult.Supplies < accounts.SuppliesUsed;
         cult.Supplies = Math.Max(0, cult.Supplies - accounts.SuppliesUsed);
         cult.Heat = Math.Max(0, cult.Heat - accounts.Cooling);
         if (accounts.Net != 0)
         {
-            journal.Write($"The day's takings: ${accounts.Net}.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
+            journal.Write(accounts.Net > 0 ? $"The day's takings: ${accounts.Net}." : $"The day left the cult ${-accounts.Net} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
         }
 
         double devotion = Spirits(hungry, unpaid, cult.Heat).Change;
@@ -117,6 +118,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         }
 
         cult.CampaignOwed |= cult.Campaign != Campaign.None;
+        cult.CalmingHours += cult.Campaign == Campaign.Order ? 1 : 0;
         double air = cult.Campaign switch
         {
             Campaign.Hope => 8,
@@ -132,14 +134,16 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         }
     }
 
-    private Accounts Reckon(double at)
+    // Calling for order calms the police for as much of the day as it airs, counting the hours still to come.
+    private Accounts Reckon(double at, int toCome)
     {
         GameState state = session.State;
         CultState cult = state.Cult;
         List<Person> followers = [.. state.Followers];
         double cooling = 10 + (cult.Upgrades.Contains(Upgrade.Safehouse) ? 6 : 0) + (cult.Patron == Patron.ManyEyed ? 4 : 0)
             + (followers.Count(person => person.Role == Role.Officer) * 3) + (holdings.Controls(SiteKind.PoliceStation) ? 8 : 0)
-            + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0) + (cult.Campaign == Campaign.Order ? 10 : 0);
+            + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0)
+            + (10 * Math.Min(24, cult.CalmingHours + (cult.Campaign == Campaign.Order ? toCome : 0)) / 24.0);
         int tithes = followers.Where(person => person.JailedUntil <= at).Sum(person => person.Work >= 0 ? person.Wealth * 6 : 4);
         return new Accounts
         {
@@ -151,6 +155,8 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
             Cooling = cooling,
             SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),
+            PamphletsGained = (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0),
+            EssenceGained = (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2) + (state.Followers.Count(person => person.Rank == Rank.HighPriest) * 4),
         };
     }
 

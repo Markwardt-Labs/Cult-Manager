@@ -7,7 +7,7 @@ internal interface ITownPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters) : ITownPage
+internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IPoliceWork police) : ITownPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Town;
@@ -17,7 +17,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     {
         CultState cult = session.State.Cult;
         string favours = string.Join(',', holdings.Favours().Select(power => holdings.Refusal(power) ?? "ok"));
-        return $"{cult.Stage}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}";
+        return $"{cult.Stage}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}|{police.NextRaid}|{string.Join(',', Jailed().Select(person => person.Status(session.State.Minutes)))}|{string.Join(',', Unclaimed().Select(entry => $"{entry.Site.Id}{entry.Head.Known}"))}";
     }
 
     /// <inheritdoc />
@@ -36,6 +36,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
 
         Businesses(into);
         Favours(into);
+        Unwon(into);
 
         if (cult.Blackmailed.Count > 0)
         {
@@ -59,12 +60,19 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         VBoxContainer law = into.Card();
         law.Heading($"Police attention: {(int)heat}");
         law.AddChild(new ProgressBar { Value = heat, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
-        law.Text(heat >= 75 ? "A raid may come tonight." : heat >= 50 ? "Detectives are making arrests." : "They are not much interested in you yet.", "Faint");
+        law.Text(Danger(heat), "Faint");
         foreach (Person person in Jailed())
         {
-            law.Text($"In jail: {person.Name}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            law.Text($"{person.Name}: {person.Status(session.State.Minutes).ToLowerInvariant()}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
         }
     }
+
+    private string Danger(double heat)
+        => heat < 50 ? "They are not much interested in you yet."
+            : heat < 75 || police.NextRaid is not int day ? "Detectives are making arrests."
+            : day == session.State.Day ? "A raid may come at 21:00 tonight."
+            : day == session.State.Day + 1 ? "A raid may come at 21:00 tomorrow."
+            : $"A raid may come at 21:00 on day {day}.";
 
     private void Hearts(VBoxContainer into)
     {
@@ -133,6 +141,33 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         }
     }
 
+    private void Unwon(VBoxContainer into)
+    {
+        List<(Site Site, Person Head)> open = [.. Unclaimed()];
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        card.Heading($"Yet to be won: {open.Count}");
+        foreach ((Site site, Person head) in open)
+        {
+            string earns = site.Type.Income > 0 ? $": ${site.Type.Income} a day" : string.Empty;
+            string gift = holdings.Gift(site.Kind) is string given ? $" {given}" : string.Empty;
+            string run = head.Known ? $"Run by {head.Name}." : "You have not met whoever runs it.";
+            Show(card, site, $"{headquarters.NameOf(site)}{earns}", $"{run}{gift}");
+        }
+    }
+
+    // The places somebody heads that are not yet the cult's, those that pay best first.
+    private IEnumerable<(Site Site, Person Head)> Unclaimed()
+        => session.State.People
+            .Where(person => person.Owns >= 0 && !person.Gone && !session.State.Controlled.Contains(person.Owns))
+            .Select(person => (Site: session.Town.Sites[person.Owns], Head: person))
+            .OrderByDescending(entry => entry.Site.Type.Income)
+            .ThenBy(entry => entry.Site.Id);
+
     private void Favours(VBoxContainer into)
     {
         List<PowerKind> powers = [.. holdings.Favours()];
@@ -155,12 +190,12 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         }
     }
 
-    private void Show(VBoxContainer into, Site site, string words)
+    private void Show(VBoxContainer into, Site site, string words, string tooltip = "")
         => into.Action(words, () =>
         {
             attention.PickSite(site.Id);
             attention.Watch(site.Entrance.Center);
-        });
+        }, tooltip: tooltip).ClipText = true;
 
     private IEnumerable<Person> Jailed()
         => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > session.State.Minutes);

@@ -43,12 +43,12 @@ internal static class PersonWords
         {
             if (person.JailedUntil > minutes)
             {
-                return "In jail";
+                return $"In jail, {Math.Ceiling((person.JailedUntil - minutes) / 60)} h to go";
             }
 
             if (person.HurtUntil > minutes)
             {
-                return "Laid up";
+                return $"Laid up, {Math.Ceiling((person.HurtUntil - minutes) / 60)} h to go";
             }
 
             if (person.Mission != 0)
@@ -72,7 +72,8 @@ internal static class PersonWords
                 Activity.Waiting => "Idle",
                 _ => person.Activity.ToString(),
             };
-            return person.IsMoving ? $"Walking ({activity.ToLowerInvariant()})" : activity;
+            // Somebody on the way with nothing to do there is just walking.
+            return !person.IsMoving ? activity : person.Activity == Activity.Waiting ? "Walking" : $"Walking ({activity.ToLowerInvariant()})";
         }
     }
 }

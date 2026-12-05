@@ -99,7 +99,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
 
     /// <inheritdoc />
     public string Heat
-        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 9 in the evening.");
+        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and a quarter of your money is seized." : "A raid seizes a quarter of your money and arrests two.");
 
     /// <inheritdoc />
     public string Mending
@@ -135,6 +135,12 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
 
             lines.Add($"Under {daily.Breaking}% at midnight they leave.");
+            int leaving = session.State.Followers.Count(person => person.Loyalty + mood.Change < daily.Breaking);
+            if (leaving > 0)
+            {
+                lines.Add($"Will leave tonight as things stand: {leaving}");
+            }
+
             lines.Add(Mending);
             return string.Join('\n', lines);
         }

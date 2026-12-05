@@ -180,6 +180,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         rig.Cult.SanctumLevel = 4;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 20;
+        rig.Cult.Heat = 40;
         rig.Cult.Patron = Patron.HollowKing;
         rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4))
