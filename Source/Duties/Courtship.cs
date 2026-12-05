@@ -85,7 +85,7 @@ internal interface ICourtship
 }
 
 /// <inheritdoc />
-internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, ICircles circles, ITimetable timetable, IMeetings meetings, IDailyRound daily, IJournal journal, ISignals signals) : ICourtship
+internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, ITimetable timetable, IMeetings meetings, IDailyRound daily, IJournal journal, ISignals signals) : ICourtship
 {
     // Nobody is sought out who has to leave again almost at once.
     private readonly double notice = 45;
@@ -102,7 +102,10 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     /// <inheritdoc />
     public string? Refusal(Person subject)
-        => subject.IsProphet || subject.IsFollower ? "Already yours." : subject.Gone ? "They are gone." : null;
+        => subject.IsProphet || subject.IsFollower ? "Already yours."
+            : subject.Gone ? "They are gone."
+            : !subject.Known ? "You know nothing about them yet."
+            : null;
 
     /// <inheritdoc />
     public void Add(Person subject)
@@ -145,7 +148,6 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
             .Where(person => person.Known && Refusal(person) is null && recruiting.Reluctance(person) is null && !session.State.Cult.Listed.Contains(person.Id))
             .OrderByDescending(person => person.Brainwash)
             .ThenByDescending(person => person.Confidence)
-            .ThenByDescending(circles.Sway)
             .ThenByDescending(person => person.Susceptibility)
             .ThenBy(person => person.Id)
             .Take(most)];
@@ -329,7 +331,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
     {
         GameState state = session.State;
         approach = Approach.Talk;
-        kind = subject.Known && subject.Confidence >= recruiting.Trust ? DutyKind.Rite : DutyKind.Befriend;
+        kind = subject.Confidence >= recruiting.Trust ? DutyKind.Rite : DutyKind.Befriend;
         if (subject.JailedUntil > state.Minutes)
         {
             return "They are in a cell.";
@@ -358,7 +360,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         bool reluctant = recruiting.Reluctance(subject) is not null;
-        if (subject.Known && reluctant && subject.Confidence >= recruiting.Doubtful)
+        if (reluctant && subject.Confidence >= recruiting.Doubtful)
         {
             return recruiting.Reluctance(subject);
         }
@@ -382,7 +384,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         return duties.Refusal(worker, DutyKind.Befriend, subject.Id) is not string talk ? "Nowhere is serving at this hour."
-            : subject.Known && subject.Confidence >= needs.Chatter(subject) ? "Talk will take them no further, and no gift can be spared just now."
+            : subject.Confidence >= needs.Chatter(subject) ? "Talk will take them no further, and no gift can be spared just now."
             : talk;
     }
 

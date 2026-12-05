@@ -14,7 +14,7 @@ internal sealed class FlockTests(Node testScene) : TestClass(testScene)
         Signals signals = new();
         cues = [];
         signals.Cued += cues.Add;
-        flock = new Flock(session, new SanctumCatalog(), new Journal(session), signals, new Circles(session, new Journal(session)), new Reputation(session, new ReputationCatalog(), signals));
+        flock = new Flock(session, new SanctumCatalog(), new Journal(session), signals, new Reputation(session, new ReputationCatalog(), signals));
     }
 
     [Test]

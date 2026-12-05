@@ -38,9 +38,6 @@ internal enum Counter
     /// <summary>Spells of begging.</summary>
     Begs,
 
-    /// <summary>People talked to for the first time.</summary>
-    Talks,
-
     /// <summary>Gifts given.</summary>
     Gifts,
 

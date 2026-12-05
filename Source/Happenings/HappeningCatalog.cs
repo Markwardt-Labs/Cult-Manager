@@ -70,8 +70,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Return it in person",
                         Outcome = owner =>
                         {
-                            recruiting.Reveal(owner!);
-                            recruiting.Warm(owner!, 30);
+                            Impress(owner!, 30);
                             return ($"{owner!.Name} counts the notes twice, then asks your name.", Tone.Good);
                         },
                     },
@@ -117,7 +116,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = member =>
                         {
                             Devote(member!, 5);
-                            Meet(1, 25);
+                            Mingle(1, 25);
                             return ("They leave reassured, and mention it to a friend.", Tone.Good);
                         },
                     },
@@ -229,8 +228,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                                 return ("15 pamphlets, handed over without a glance.", Tone.Plain);
                             }
 
-                            recruiting.Reveal(printer);
-                            recruiting.Warm(printer, 20);
+                            Impress(printer, 20);
                             return ($"{printer.Name} gives you 15 and lingers to chat.", Tone.Good);
                         },
                     },
@@ -247,7 +245,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Run a free coffee stall", Money = 30,
                         Outcome = _ =>
                         {
-                            Meet(4, 12);
+                            Mingle(4, 12);
                             return ("Free coffee draws a queue, and the queue talks.", Tone.Good);
                         },
                     },
@@ -378,8 +376,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             if (Persuades())
                             {
-                                recruiting.Reveal(writer!);
-                                recruiting.Warm(writer!, 20);
+                                Impress(writer!, 20);
                                 Sway(5);
                                 return ("The piece is almost fond.", Tone.Good);
                             }
@@ -393,7 +390,6 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Buy the story", Money = 200,
                         Outcome = writer =>
                         {
-                            recruiting.Reveal(writer!);
                             return ("No story runs.", Tone.Plain);
                         },
                     },
@@ -596,7 +592,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Buy it a lead and walk it out", Money = 5,
                         Outcome = _ =>
                         {
-                            Meet(2, 10);
+                            Mingle(2, 10);
                             return ("Everybody stops for a three-legged dog, and you are the one holding it.", Tone.Good);
                         },
                     },
@@ -620,10 +616,9 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Sway(2);
-                            foreach (Person guest in session.State.People.Where(person => Outsider(person) && !person.Gone && person.Role == Role.Drifter).Take(3))
+                            foreach (Person guest in session.State.People.Where(person => Outsider(person) && !person.Gone && person.Role == Role.Drifter).OrderByDescending(person => person.Known).Take(3))
                             {
-                                recruiting.Reveal(guest);
-                                recruiting.Warm(guest, 20);
+                                Impress(guest, 20);
                             }
 
                             return ("They eat, and they will remember who fed them.", Tone.Good);
@@ -774,8 +769,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             if (Persuades())
                             {
-                                recruiting.Reveal(watcher!);
-                                recruiting.Warm(watcher!, 25);
+                                Impress(watcher!, 25);
                                 return ($"{watcher!.Name} stays for tea and forgets the camera.", Tone.Good);
                             }
 
@@ -977,7 +971,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Feed them all", Supplies = 15,
                         Outcome = _ =>
                         {
-                            Meet(3, 20);
+                            Mingle(3, 20);
                             Sway(2);
                             return ("They eat, and several ask when they may come back.", Tone.Good);
                         },
@@ -1449,17 +1443,25 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     private IEnumerable<Person> Acquaintances()
         => session.State.People.Where(person => person.Known && !person.IsFollower && !person.IsProphet && !person.Gone);
 
-    private void Meet(int count, double warmth)
+    // Only an investigation finds anybody: goodwill warms those already found, and the town thinks a little better of the cult.
+    private void Mingle(int count, double warmth)
     {
-        for (int i = 0; i < count; i++)
+        List<Person> found = [.. Acquaintances()];
+        for (int i = 0; i < count && found.Count > 0; i++)
         {
-            if (Anyone(person => Outsider(person) && !person.Known) is int stranger)
-            {
-                Person met = session.State.People[stranger];
-                recruiting.Reveal(met);
-                recruiting.Warm(met, warmth);
-            }
+            int picked = dice.Range(0, found.Count - 1);
+            recruiting.Warm(found[picked], warmth);
+            found.RemoveAt(picked);
         }
+
+        Sway(count);
+    }
+
+    // A good turn is remembered even by a stranger, who gives no trust until they have been found out about.
+    private void Impress(Person person, double amount)
+    {
+        person.Opinion = Math.Min(100, person.Opinion + amount);
+        recruiting.Warm(person, amount);
     }
 
     // The strongest free hand decides how a rough errand goes.

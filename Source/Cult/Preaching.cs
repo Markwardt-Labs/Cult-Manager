@@ -49,7 +49,6 @@ internal sealed class Preaching(ICrowds crowds, IRecruiting recruiting, ISignals
                 signals.Show(person, shown);
             }
 
-            recruiting.Reveal(person);
             recruiting.Warm(person, amount, limit ?? recruiting.SmallTalk);
         }
 

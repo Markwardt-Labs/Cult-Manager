@@ -100,6 +100,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         Vector2 grounds = rig.Get<ISpots>().Grounds(park);
         Stand(prophet, grounds + new Vector2(6, 0));
         Stand(drifter, grounds + new Vector2(-6, 0));
+        drifter.Known = true;
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id);
 
         Tick(600, () => prophet.Partner == drifter.Id);

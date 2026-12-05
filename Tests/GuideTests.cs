@@ -114,15 +114,9 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void WithNoStrangerAboutThePageIsOpenedInstead()
+    public void WithNobodyFoundThePageIsOpenedInstead()
     {
-        foreach (Person person in rig.State.People.Skip(1))
-        {
-            person.Known = true;
-        }
-
-        guide.Stranger().ShouldBeNull();
-        guide.Follow(new Lead { Stranger = true, Page = PageKind.Prospects, Hint = "Stranger." });
+        guide.Follow(new Lead { Prospect = true, Page = PageKind.Prospects, Hint = "Prospects." });
 
         attention.Page.ShouldBe(PageKind.Prospects);
     }

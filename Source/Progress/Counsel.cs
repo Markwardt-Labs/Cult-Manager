@@ -13,7 +13,7 @@ internal interface ICounsel
 }
 
 /// <inheritdoc />
-internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, ICourtship courtship, IGuide guide, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
+internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, ICourtship courtship, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
 {
     private readonly int lastLevel = 5;
     private readonly int watched = 50;
@@ -58,7 +58,7 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         int level = session.State.Cult.ReputationLevel;
         if (level == 1)
         {
-            return "Press Beg below, or find somebody to talk to: both build your reputation.";
+            return "Press Beg or Search the Trash below: both build your reputation.";
         }
 
         if (duties.Ready is [Person ready, ..] && courtship.Listed.Count == 0)
@@ -69,16 +69,16 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         }
 
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];
-        // Nothing to do about a stranger who is not there.
-        bool somebody = guide.Stranger() is not null;
-        if (level == 2 && met.Count == 0)
+        // Nothing to say of the bins once they have told all they can.
+        bool somebody = rules.Unfound(DutyKind.Dig).Count > 0;
+        if (somebody && met.Count == 0)
         {
-            return somebody ? "Press \"Find someone to talk to\" below, then Talk." : "Nobody new is about just now. Beg meanwhile, or press 3 to hurry time.";
+            return "You know nothing about anybody yet. Press \"Search the Trash\" below.";
         }
 
         if (somebody && flock.Count < flock.Capacity && !met.Any(person => recruiting.Reluctance(person) is null))
         {
-            return "Nobody you have met will listen yet. Find someone to talk to.";
+            return "Nobody you have found out about will listen yet. Search the Trash for more.";
         }
 
         return "You are idle. Press a way to earn reputation above, or Beg.";

@@ -8,8 +8,20 @@ internal enum DutyKind
     /// <summary>Begging for money.</summary>
     Beg,
 
-    /// <summary>Searching the trash for money and supplies.</summary>
+    /// <summary>Searching the trash, which finds the overlooked and a little money and supplies.</summary>
     Dig,
+
+    /// <summary>Watching a place, which finds ordinary folk.</summary>
+    StakeOut,
+
+    /// <summary>Buying talk from neighbors, which finds the respected.</summary>
+    AskAround,
+
+    /// <summary>Paying informants, which finds the influential.</summary>
+    Informant,
+
+    /// <summary>Listening in on telephones, which finds even the powerful.</summary>
+    Wiretap,
 
     /// <summary>Honest labor for pay.</summary>
     OddJobs,

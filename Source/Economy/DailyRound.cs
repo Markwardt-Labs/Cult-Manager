@@ -39,7 +39,7 @@ internal interface IDailyRound
 }
 
 /// <inheritdoc />
-internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, IDice dice, ISignals signals, IReputation reputation) : IDailyRound
+internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IReputation reputation) : IDailyRound
 {
     private readonly int campaignCost = 80;
 
@@ -118,7 +118,6 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         }
 
         recruiting.Fade();
-        Gossip((holdings.Controls(SiteKind.Bar) ? 2 : 0) + (holdings.Controls(SiteKind.Library) ? 2 : 0) + (holdings.Controls(SiteKind.PostOffice) ? 3 : 0));
     }
 
     /// <inheritdoc />
@@ -199,20 +198,6 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         {
             cult.Campaign = Campaign.None;
             journal.Write("You have no voice left in town. The campaign falls silent.", Tone.Bad);
-        }
-    }
-
-    private void Gossip(int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            List<Person> strangers = [.. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && !person.Known)];
-            if (strangers.Count == 0)
-            {
-                return;
-            }
-
-            recruiting.Reveal(strangers[dice.Range(0, strangers.Count - 1)]);
         }
     }
 }

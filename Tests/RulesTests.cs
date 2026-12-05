@@ -33,7 +33,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         rig.Cult.Money.ShouldBe(0);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Park).Id);
         new MissionCatalog().All.Where(mission => mission.ReputationLevel <= 1).ShouldBeEmpty();
-        rig.Get<IDuties>().Offered.ShouldBe([DutyKind.Beg]);
+        rig.Get<IDuties>().Offered.ShouldBe([DutyKind.Beg, DutyKind.Dig]);
     }
 
     [Test]

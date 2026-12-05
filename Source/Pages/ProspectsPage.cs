@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs, ITimetable timetable, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ITimetable timetable, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int shown = 25;
@@ -49,7 +49,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         into.Text("People you have met who have not joined. The open ones are easiest.", "Faint");
         if (!Known().Any())
         {
-            into.Text("Nobody yet. Click somebody in town and Talk to them.", "Faint");
+            into.Text("Nobody yet. Only an investigation finds anybody: press \"Search the Trash\" at the bottom left.", "Faint");
         }
 
         // The list only means something once it can take somebody all the way.
@@ -86,8 +86,6 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         Label name = words.Text(string.Empty);
         Label about = words.Text(string.Empty, "Faint");
         Label trust = words.Text(string.Empty, "Faint");
-        Label voucher = words.Text(string.Empty, "Faint");
-        voucher.AddThemeColorOverride("font_color", Palette.Good);
         Label standing = card.Text(string.Empty, "Faint");
         Label work = card.Text(string.Empty, "Faint");
         work.AddThemeColorOverride("font_color", Palette.Gold);
@@ -134,10 +132,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             offer = worker is null && place < 0 ? Next(person) : null;
             name.Text = place < 0 ? person.Name : $"{place + 1}. {person.Name}";
             string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
-            about.Text = person.Known ? $"{person.Title}. {person.Mind}.{lack}" : $"{person.Title}. A stranger.";
+            about.Text = $"{person.Title}. {person.Mind}.{lack}";
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
             trust.Text = recruiting.Reluctance(person) ?? $"Trust {(int)person.Confidence}%{wash}";
-            Say(voucher, Voucher(person) ?? string.Empty);
             // Who is listed is told where they stand; the rest only when they cannot be had.
             Say(standing, (worker is not null ? null : place >= 0 ? courtship.Standing(person) : timetable.Occupied(person, session.State.Minutes)) ?? string.Empty);
             string waiting = worker is not null && duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
@@ -223,28 +220,19 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private IEnumerable<Person> Recruiters()
         => session.State.People.Where(person => (person.IsProphet || person.IsFollower) && rules.Trusted(person));
 
-    // The listed come first and in their order, strangers among them too; the rest by how far along they are.
+    // The listed come first and in their order; the rest by how far along they are.
     private IEnumerable<Person> Shown(IReadOnlyList<Person> listed)
         => [.. listed, .. Known()
             .Where(person => !listed.Contains(person))
             .OrderByDescending(person => recruiting.Reluctance(person) is null)
             .ThenByDescending(person => person.Brainwash)
             .ThenByDescending(person => person.Confidence)
-            .ThenByDescending(circles.Sway)
             .ThenByDescending(person => person.Susceptibility)
             .ThenBy(person => person.Id)
             .Take(Math.Max(0, shown - listed.Count))];
 
     private IEnumerable<Person> Known()
         => session.State.People.Where(person => person.Known && !person.IsFollower && !person.IsProphet && !person.Gone);
-
-    private string? Voucher(Person person)
-        => circles.Vouchers(person) switch
-        {
-            [] => null,
-            [Person only] => $"{only.Name} vouches for you",
-            IReadOnlyList<Person> several => $"{several[0].Name} and {several.Count - 1} more vouch for you",
-        };
 
     // A rite comes first once it can be held; after that what they need, then whatever else will do.
     private (DutyKind Kind, Approach Approach, Person Worker)? Next(Person person)

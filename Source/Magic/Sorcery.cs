@@ -32,7 +32,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     /// <inheritdoc />
     public IReadOnlyList<SpellDefinition> All { get; } =
     [
-        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose is laid bare to you and drawn toward you.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true, Reach = 10 },
+        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose thinks better of you, and those you have found out about trust you more.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true, Reach = 10 },
         new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
         new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true, Reach = 3 },
         new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 1.6 },
@@ -129,7 +129,6 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         signals.Show(EffectKind.Whisper, aim);
         foreach (Person person in heard)
         {
-            recruiting.Reveal(person);
             recruiting.Warm(person, 20);
             person.Opinion = Math.Min(100, person.Opinion + (20 * Math.Max(0.35, person.Susceptibility)));
             signals.Show(person, Bubble.Eye);

@@ -152,6 +152,7 @@ internal interface IDuties
 internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IJournal journal, ISignals signals) : IDuties
 {
     private readonly int reportHour = 22;
+    private readonly string unfound = "Find out about them first.";
 
     /// <inheritdoc />
     public IReadOnlyList<DutyKind> Offered
@@ -201,7 +202,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
         if (!duty.ForPerson)
         {
-            return rules.Places(kind).Count == 0 ? "There is nowhere to do it." : null;
+            return rules.Places(kind).Count == 0 ? "There is nowhere to do it." : rules.Barren(kind);
         }
 
         if (subject < 0)
@@ -226,7 +227,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     /// <inheritdoc />
     public string? Assign(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk, int post = -1)
     {
-        if (Refusal(worker, kind, subject, approach) is string refusal)
+        if ((Refusal(worker, kind, subject, approach) ?? (post >= 0 ? rules.Barren(kind, post) : null)) is string refusal)
         {
             return refusal;
         }
@@ -543,15 +544,10 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return "Not yet learned.";
         }
 
+        // Without knowing anything about somebody there is no telling what to say to them.
         if (!target.Known)
         {
-            return approach == Approach.Talk ? null : "Talk to them first.";
-        }
-
-        // Until the cult knows how to build on it, there is no more to a stranger than finding out who they are.
-        if (catalog.Get(Approach.Coffee).ReputationLevel > session.State.Cult.ReputationLevel)
-        {
-            return "You know them already.";
+            return unfound;
         }
 
         if (recruiting.Reluctance(target) is string reluctance && target.Confidence >= recruiting.Doubtful)
@@ -571,7 +567,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     {
         if (!target.Known)
         {
-            return "Talk to them first.";
+            return unfound;
         }
 
         if (recruiting.Reluctance(target) is string reluctance)

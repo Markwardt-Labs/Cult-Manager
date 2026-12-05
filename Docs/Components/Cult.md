@@ -1,18 +1,14 @@
 # The cult
 
-`Recruiting`, `Needs`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `PublicWorks`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
+`Recruiting`, `Needs`, `Flock`, `Headquarters`, `Holdings`, `PublicWorks`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
 
 ## Winning somebody
 
-A stranger is talked to (which reveals them), builds trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, and only the prophet can do it until Acolytes are raised, who let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
+A stranger is first found out about by an investigation. Until then every effort to build trust gives nothing, which is checked in one place so that no gathering, spell or happening can get round it. They then build trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, and only the prophet can do it until Acolytes are raised, who let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
 
 ## Needs
 
 A need is not stored: it follows from the town's seed and who the person is, so it is the same on every load. Drifters, retirees, students and the wealthy each draw from the needs that suit them. The approach that meets it goes half as far again, or far more for coffee, which would otherwise still lose to ordinary meals; for company it also lets small talk build more trust. Rites and vigils meet the need for meaning. It is not told until that approach has been learned, or it would be advice nobody could take.
-
-## Circles
-
-A circle is not stored: it is whoever shares a person's home (the whole camp, for those in tents) or workplace, which the town already knows. Followers in it, jail aside, make trust and rites go further, so whom to win first is a choice about who comes after. The bonus stops at two, or a crowded workplace would make its last members effortless. A new follower also names a couple of strangers close to them, so each join opens the next lead.
 
 ## Standing
 

@@ -12,7 +12,7 @@ A new cult is founded in a sleepy, ordinary or watchful town, for good. It is th
 
 ## Core loop
 
-1. **Find.** Talk to people, or go through their trash, to learn how vulnerable they are.
+1. **Find.** Investigate to learn who somebody is and how vulnerable they are. Until then there is nothing to say to them.
 2. **Earn.** Beg where people pass; later, work, collect and steal.
 3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
@@ -29,16 +29,16 @@ The level decides what the cult can do (duties, ways of winning trust, missions,
 
 | Level | Title | Earns reputation | Opens | Who now listens |
 | --- | --- | --- | --- | --- |
-| 1 | Rock Bottom | Begging, getting to know strangers | Begging, talk | Drifters and retirees |
-| 2 | Small Kindnesses | Coffee and meals, rites, a new follower | Treats, rites, searching trash | |
-| 3 | Spreading the Word | Pamphlets, knocking on doors | Motel room, followers' duties | Ordinary folk |
+| 1 | Rock Bottom | Begging, finding people out | Begging, searching the trash, talk | Drifters and retirees |
+| 2 | Small Kindnesses | Coffee and meals, rites, a new follower | Treats, rites | |
+| 3 | Spreading the Word | Pamphlets, knocking on doors | Motel room, followers' duties, stake-outs | Ordinary folk |
 | 4 | A Place of Our Own | Meetings, bake sales, presents | Apartment, missions, supplies | |
-| 5 | Raising Voices | Vigils, sermons, working a bar | Shack, press, pantry | Professionals |
+| 5 | Raising Voices | Vigils, sermons, working a bar | Shack, press, pantry, asking around | Professionals |
 | 6 | Sticky Fingers | Petty crime, burglary | Crime, bail | |
-| 7 | Respectable Company | Protection, lavish gifts | Meeting House, businesses | Owners and officials |
+| 7 | Respectable Company | Protection, lavish gifts | Meeting House, businesses, informants | Owners and officials |
 | 8 | The Syndicate | Smuggling, the bank | Safehouse | |
 | 9 | The Black Codex | Reagents, the Codex, offerings, midnight rites | Dark magic, ranks | |
-| 10 | Blood and Badges | Beating patrols, curses, the precinct | Compound, armory | The heads of the town |
+| 10 | Blood and Badges | Beating patrols, curses, the precinct | Compound, armory, phone taps | The heads of the town |
 | 11 | Friends in High Places | Blackmail, billboards, good works, air time | Town support, propaganda | |
 | 12 | The Town Is Ours | Rallies, the election, the Final Rite | Black Temple | |
 
@@ -52,9 +52,9 @@ A new game shows only money, the first level's two ways of earning reputation, o
 
 Everybody who can be won lacks one thing: company, warmth, a meal, to be noticed or meaning. Giving them that (talk, coffee, hot meals, presents, rites) goes much further, so people are worth learning about rather than all treated alike.
 
-## Who knows whom
+## Investigation
 
-People are not won one by one in isolation. Somebody who lives or works beside a follower is readier to listen, and a new follower points out others close to them, so the cult spreads along the town's households and workplaces.
+Prospects are found only by investigating: no talk, crowd, gift or stroke of luck tells the cult who somebody is. Goodwill earned some other way raises what they think of the cult, and trust only once they have been found. The better the prospect, the better the investigation it takes, and each costs more money and more followers than the one before, so climbing the town is something the cult has to afford.
 
 ## Homes
 

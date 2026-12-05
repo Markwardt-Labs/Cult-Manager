@@ -24,7 +24,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         rig.Cult.ReputationLevel = 1;
 
-        duties.Offered.ShouldBe([DutyKind.Beg]);
+        duties.Offered.ShouldBe([DutyKind.Beg, DutyKind.Dig]);
         duties.Assign(rig.State.Prophet, DutyKind.Shoplift).ShouldBe("Not yet learned.");
         rig.State.Prophet.Doing.ShouldBeNull();
 
@@ -200,7 +200,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     public void WhatATreatCostsIsToldForTheTreatChosen()
     {
         Person prophet = rig.State.Prophet;
-        duties.Assign(prophet, DutyKind.Befriend, Stranger().Id).ShouldBeNull();
+        duties.Assign(prophet, DutyKind.Befriend, Found().Id).ShouldBeNull();
         prophet.Approach = Approach.Meal;
         IDutyRules rules = rig.Get<IDutyRules>();
 
@@ -270,71 +270,68 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TalkLearnsWhoSomebodyIsAndThenBuildsTrustGradually()
+    public void AStrangerCannotBeTalkedToUntilFoundOut()
     {
         Person drifter = Stranger();
         Person prophet = rig.State.Prophet;
+        string refusal = "Find out about them first.";
+        duties.Refusal(prophet, DutyKind.Befriend, drifter.Id).ShouldBe(refusal);
+        duties.Refusal(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBe(refusal);
+        duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBe(refusal);
+        rig.Get<ICourtship>().Add(drifter);
+        rig.Cult.Listed.ShouldBeEmpty();
+
+        rig.Get<IRecruiting>().Reveal(drifter);
 
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
         rig.Meet(prophet, drifter);
-        IDutyWork work = rig.Get<IDutyWork>();
-        work.Update(15);
-        drifter.Known.ShouldBeFalse();
-        work.Update(10);
-        drifter.Known.ShouldBeTrue();
-        rig.Cult.Count(Counter.Talks).ShouldBe(1);
-        work.Update(60);
-        double early = drifter.Confidence;
-        rig.Meet(prophet, drifter);
-        work.Update(60);
-
-        early.ShouldBeGreaterThan(0);
-        drifter.Confidence.ShouldBeGreaterThan(early);
-        prophet.Doing.ShouldBe(DutyKind.Befriend);
+        rig.Get<IDutyWork>().Update(60);
+        drifter.Confidence.ShouldBeGreaterThan(0);
     }
 
     [Test]
-    public void TheFirstDepthReadsWhoeverShareTheRoom()
+    public void BetterStrangersTakeBetterInvestigations()
+    {
+        IDutyRules rules = rig.Get<IDutyRules>();
+        DutyKind[] kinds = [DutyKind.Dig, DutyKind.StakeOut, DutyKind.AskAround, DutyKind.Informant, DutyKind.Wiretap];
+
+        kinds.Select(kind => rules.Unfound(kind).Max(person => person.Tier)).ShouldBe([0, 1, 2, 3, 4]);
+
+        foreach (Person person in rules.Unfound(DutyKind.StakeOut))
+        {
+            person.Known = true;
+        }
+
+        // Nothing is paid for a search that has nobody left to find, though the bins still pay.
+        duties.Refusal(rig.State.Prophet, DutyKind.StakeOut).ShouldBe("Nobody is left to find out about that way.");
+        rules.Barren(DutyKind.Dig).ShouldBeNull();
+    }
+
+    [Test]
+    public void TheFirstDepthTurnsUpTwoNamesAtATime()
     {
         rig.Cult.DarkLevel = 1;
-        Person drifter = Stranger();
+        IDutyRules rules = rig.Get<IDutyRules>();
+        Site shared = rig.Session.Town.Sites.MaxBy(site => rules.Unfound(DutyKind.Dig, site.Id).Count)!;
+        int before = rules.Unfound(DutyKind.Dig, shared.Id).Count;
+        before.ShouldBeGreaterThan(1);
         Person prophet = rig.State.Prophet;
-        duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
-        Site cafe = rig.Session.Town.First(SiteKind.Cafe);
-        prophet.Labor.Site = cafe.Id;
-        rig.Meet(prophet, drifter);
-        prophet.At.ShouldBe(cafe.Id);
-        Person other = rig.State.People.First(person => person != drifter && !person.IsProphet && !person.Known);
-        other.At = other.Goal = cafe.Id;
-        other.Path.Clear();
-        other.Outside = false;
-        other.Position = cafe.Entrance.Center + new Vector2(40, 0);
+        duties.Assign(prophet, DutyKind.Dig, post: shared.Id).ShouldBeNull();
+        IDutyWork work = rig.Get<IDutyWork>();
+        work.Update(1);
+        (prophet.Position, prophet.At) = (prophet.Path.Count > 0 ? prophet.Path.Last() : prophet.Position, prophet.Goal);
+        prophet.Path.Clear();
 
-        rig.Get<IDutyWork>().Update(25);
+        // Work is counted in steps of five minutes.
+        work.Update(rules.Search(DutyKind.Dig, prophet) + 5);
 
-        other.Known.ShouldBeTrue();
-    }
-
-    [Test]
-    public void BeforeTrustCanBeBuiltTalkingOnlyFindsOut()
-    {
-        rig.Cult.ReputationLevel = 1;
-        Person drifter = Stranger();
-        Person prophet = rig.State.Prophet;
-        duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
-        rig.Meet(prophet, drifter);
-
-        rig.Get<IDutyWork>().Update(25);
-
-        drifter.Known.ShouldBeTrue();
-        prophet.Doing.ShouldBeNull();
+        (before - rules.Unfound(DutyKind.Dig, shared.Id).Count).ShouldBe(2);
     }
 
     [Test]
     public void TalkEndsByItselfWhereSmallTalkEnds()
     {
-        Person drifter = Stranger();
-        drifter.Known = true;
+        Person drifter = Found();
         drifter.Susceptibility = 1.5;
         drifter.Confidence = rig.Get<INeeds>().Chatter(drifter) - 5;
         Person prophet = rig.State.Prophet;
@@ -367,7 +364,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     public void OnlyTheProphetAndAcolytesWinPeopleOver()
     {
         rig.Cult.ReputationLevel = 6;
-        Person drifter = Stranger();
+        Person drifter = Found();
         Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
         Person follower = hands[0];
         string alone = "Only you can win people over, until followers can be raised.";
@@ -463,8 +460,9 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(4 * 60);
 
         List<Person> outsiders = [.. rig.State.People.Where(person => !person.IsFollower && !person.IsProphet)];
-        outsiders.ShouldContain(person => person.Known && person.Opinion > 0);
-        outsiders.ShouldAllBe(person => person.Confidence == 0);
+        outsiders.ShouldContain(person => person.Opinion > 0);
+        outsiders.ShouldAllBe(person => !person.Known && person.Confidence == 0);
+        outsiders.ForEach(person => person.Known = true);
 
         duties.Stop(follower);
         rig.State.Minutes = 1440 + (12 * 60);
@@ -588,7 +586,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(follower, DutyKind.Beg);
         rig.Run(90);
         Person prophet = rig.State.Prophet;
-        rig.Get<ICourtship>().Add(Stranger());
+        rig.Get<ICourtship>().Add(Found());
         (prophet.Rounds, prophet.Fallback) = (true, DutyKind.Dig);
 
         await rig.Get<ISaveStore>().Write(rig.State);
@@ -619,10 +617,10 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void SearchingTheTrashLearnsWhoLivesThereWithoutMeetingThem()
+    public void SearchingTheTrashFindsOutAboutWhoLivesThereWithoutMeetingThem()
     {
         Person follower = Follower();
-        Person resident = rig.State.People.First(person => !person.IsFollower && !person.IsProphet && !person.Known
+        Person resident = rig.State.People.First(person => !person.IsFollower && !person.IsProphet && !person.Known && person.Role == Role.Retiree
             && rig.Session.Town.Sites[person.Home].Kind is SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4);
 
         duties.Assign(follower, DutyKind.Dig, post: resident.Home).ShouldBeNull();
@@ -630,14 +628,14 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         resident.Known.ShouldBeTrue();
         resident.Confidence.ShouldBe(0);
-        rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith($"From the bins: {resident.Name} seems"));
+        rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith($"{resident.Name} seems"));
     }
 
     [Test]
     public void DiggersGoWhereSomebodyIsStillUnknown()
     {
         Person follower = Follower();
-        Person stranger = rig.State.People.First(person => !person.IsFollower && person.Role == Role.Worker);
+        Person stranger = rig.State.People.First(person => !person.IsFollower && person.Role == Role.Retiree);
         foreach (Person person in rig.State.People)
         {
             person.Known = person != stranger;
@@ -722,4 +720,12 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
     private Person Stranger()
         => rig.State.People.First(person => !person.IsFollower && !person.Known && person.Role == Role.Drifter);
+
+    // Somebody an investigation has already turned up.
+    private Person Found()
+    {
+        Person person = Stranger();
+        person.Known = true;
+        return person;
+    }
 }

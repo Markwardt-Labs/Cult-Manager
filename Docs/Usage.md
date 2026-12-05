@@ -34,7 +34,7 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
 Up to the fifth level, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
 
@@ -54,9 +54,19 @@ What missions and duties bring in, police attention a mission draws, trust and b
 
 A line at the bottom of the screen or in the journal that ends in » can be clicked to look at the person or place it speaks of.
 
-## Circles
+## Finding people
 
-Once somebody follows you, a person's page lists their circle: those who share their roof (or the tent camp) or workplace. Each follower among them makes trust and rites go 20% further, up to two. Click a name to go to them. A new follower also tells you about up to two strangers close to them.
+Only investigations find anybody out. Each is a duty that learns about whoever lives or works where it is done, whether or not they are about, the most important first, and reaches higher than the one before at a higher price.
+
+| Investigation | Finds, at most | From level | Needs |
+| --- | --- | --- | --- |
+| Search the Trash | Drifters and retirees | 1 | Nothing, and it turns up a little money |
+| Stake Out | Ordinary folk | 3 | Money |
+| Ask Around | Professionals | 5 | More money, 2 followers behind it |
+| Pay Informants | Owners and officials | 7 | More money, 4 followers behind it |
+| Tap Phones | The heads of the town | 10 | Much money, 8 followers behind it; it is a crime |
+
+Send yourself or a follower from the duties panel, a building's panel (to choose whose door) or a stranger's page. Left to themselves they go where the most important unfound person lives or works.
 
 ## Loyalty
 
@@ -80,12 +90,12 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
-- At one place: Duties here on a building's panel, which is how to beg in a crowd or choose whose trash to search.
+- At one place: Duties here on a building's panel, which is how to beg in a crowd or choose whom to look into.
 - On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
 
 Instead of ordering each step, put people on your list (their page, List on Prospects, or Add the likeliest) and choose Work down it yourself there, or Work your list at the bottom left. Each is taken from talk to joining, passing over whoever cannot be seen just now. Between visits you go on with what you were doing, or beg. Up and Down on Prospects change the order. Giving any other order, or stopping, leaves the list; Leave your list finishes what is under way, as does taking somebody off it while you are with them.
 
-Only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
+Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
 
 The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out.
 

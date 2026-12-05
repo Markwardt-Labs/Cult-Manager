@@ -44,13 +44,13 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
         progression.Check();
         rig.Cult.ReputationLevel.ShouldBe(1);
 
-        reputation.Earn(Deed.Introduction);
+        reputation.Earn(Deed.Discovery);
         rig.Cult.Reputation.ShouldBe(16);
         progression.Check();
 
         rig.Cult.ReputationLevel.ShouldBe(2);
         rig.Cult.Reputation.ShouldBe(0);
-        reputation.Worth(Deed.Introduction).ShouldBe(0);
+        reputation.Worth(Deed.Discovery).ShouldBe(0);
     }
 
     [Test]

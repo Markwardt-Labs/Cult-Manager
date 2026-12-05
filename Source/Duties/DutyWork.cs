@@ -16,10 +16,8 @@ internal interface IDutyWork
 internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable, IReputation reputation) : IDutyWork
 {
     private readonly double step = 5;
-    private readonly double meeting = 20;
     private readonly double shown = 15;
     private readonly double rite = 9;
-    private readonly double lead = 30;
     private readonly double quiet = 360;
     private readonly int trainingHours = 8;
     private readonly Dictionary<DutyKind, Deed> deeds = new()
@@ -174,9 +172,10 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours * session.State.Wariness.Notice));
             bool hour = Advance(person);
             Tell(person, hour);
-            if (duty.Kind == DutyKind.Dig && person.Labor.Worked % lead < step)
+            // One find to every stretch of work as long as the search takes.
+            if (duty.Uncovers is not null && person.Labor.Worked % rules.Search(duty.Kind, person) < step)
             {
-                Uncover(person, site);
+                Uncover(person, duty, site);
             }
 
             if (hour)
@@ -194,22 +193,32 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private Site? Pick(Person person, DutyDefinition duty)
     {
         IReadOnlyList<Site> places = rules.Places(duty.Kind);
+        // Nobody is paid to watch a door that has nothing left to tell.
+        if (person.Post >= 0 && rules.Barren(duty.Kind, person.Post) is not null)
+        {
+            person.Post = -1;
+        }
+
         if (places.FirstOrDefault(site => site.Id == person.Post) is Site post)
         {
             return post;
         }
 
         Site? current = places.FirstOrDefault(site => site.Id == person.Labor.Site);
-        if (current is not null && (!duty.WhenOpen || Open(current)))
+        if (current is not null && (!duty.WhenOpen || Open(current)) && Telling(duty, current))
         {
             return current;
         }
 
         IEnumerable<Site> nearest = places.Where(site => !duty.WhenOpen || Open(site)).OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
-        // Bins are worth going through where there is still somebody to learn about.
-        if (duty.Kind == DutyKind.Dig)
+        // An investigation goes where the most important stranger it can find out about lives or works.
+        if (duty.Uncovers is not null)
         {
-            return nearest.OrderByDescending(site => Strangers(site).Count > 0).FirstOrDefault();
+            Dictionary<int, int> worth = rules.Unfound(duty.Kind)
+                .SelectMany(stranger => new[] { stranger.Home, stranger.Work }.Select(site => (Site: site, stranger.Tier)))
+                .GroupBy(found => found.Site, found => found.Tier)
+                .ToDictionary(group => group.Key, group => group.Max());
+            return nearest.OrderByDescending(site => worth.GetValueOrDefault(site.Id, -1)).FirstOrDefault();
         }
 
         if (!duty.Crowded)
@@ -221,25 +230,40 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         return nearest.OrderByDescending(site => Listeners(duty, site)).FirstOrDefault();
     }
 
-    private List<Person> Strangers(Site site)
-        => [.. session.State.People.Where(person => (person.Home == site.Id || person.Work == site.Id) && !person.Known && !person.IsFollower && !person.IsProphet && !person.Gone)];
+    // An investigation leaves a place that has told all it can, unless there is nobody left to learn about anywhere.
+    private bool Telling(DutyDefinition duty, Site site)
+        => duty.Uncovers is null || rules.Unfound(duty.Kind, site.Id).Count > 0 || rules.Unfound(duty.Kind).Count == 0;
 
-    // What is thrown away tells on whoever lives or works there, whether or not they are about.
-    private void Uncover(Person person, Site site)
+    // What is learned tells on whoever lives or works there, whether or not they are about, the most important first.
+    private void Uncover(Person person, DutyDefinition duty, Site site)
     {
-        List<Person> strangers = Strangers(site);
-        if (strangers.Count > 0)
+        CultState cult = session.State.Cult;
+        // The first whisper lets two names be read where there was one.
+        int names = cult.DarkLevel >= 1 ? 2 : 1;
+        bool learned = false;
+        for (int i = 0; i < names; i++)
         {
-            Person found = strangers[dice.Range(0, strangers.Count - 1)];
+            IReadOnlyList<Person> strangers = rules.Unfound(duty.Kind, site.Id);
+            if (strangers.Count == 0)
+            {
+                break;
+            }
+
+            int highest = strangers.Max(stranger => stranger.Tier);
+            List<Person> best = [.. strangers.Where(stranger => stranger.Tier == highest)];
+            Person found = best[dice.Range(0, best.Count - 1)];
             recruiting.Reveal(found);
+            learned = true;
+            reputation.Earn(Deed.Discovery, person);
             signals.Float(person, $"Learned of {found.Name}", Tone.Good);
-            journal.Write($"From the bins: {Impression(found)}", Tone.Good, found.Id);
+            signals.Play(Cue.Success);
+            journal.Write(Impression(found), Tone.Good, found.Id);
         }
 
-        // They move on only where there is somewhere to go, or they would wander for ever once all are known.
-        if (strangers.Count <= 1 && rules.Places(DutyKind.Dig).Any(other => other != site && Strangers(other).Count > 0))
+        // Once they have had all a place can tell, they are no longer held to it.
+        if (learned && !Telling(duty, site))
         {
-            person.Labor.Site = -1;
+            person.Post = -1;
         }
     }
 
@@ -345,7 +369,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private void Attend(Person person, double minutes)
     {
         Person subject = session.State.People[person.Subject];
-        if (subject.IsFollower)
+        // Nobody can be talked round who has not been found out about.
+        if (subject.IsFollower || !subject.Known)
         {
             Done(person);
         }
@@ -410,21 +435,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             }
 
             bool hour = Advance(person);
-            if (!subject.Known)
-            {
-                if (person.Labor.Worked >= meeting)
-                {
-                    Meet(person, subject);
-                    if (catalog.Get(CultManager.Approach.Coffee).ReputationLevel > session.State.Cult.ReputationLevel)
-                    {
-                        Finish(person, null, Tone.Good);
-                        return;
-                    }
-                }
-
-                continue;
-            }
-
             Win(person, subject, hours);
             Tell(person, hour);
             if (hour)
@@ -500,11 +510,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     // Finishes the work once it can go no further.
     private bool Spent(Person person, Person subject)
     {
-        if (!subject.Known)
-        {
-            return false;
-        }
-
         if (recruiting.Reluctance(subject) is string reluctance && subject.Confidence >= recruiting.Doubtful)
         {
             Finish(person, $"{subject.Name} holds back. {reluctance}", Tone.Plain);
@@ -524,29 +529,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         return true;
-    }
-
-    private void Meet(Person person, Person subject)
-    {
-        GameState state = session.State;
-        recruiting.Reveal(subject);
-        state.Cult.Tally(Counter.Talks);
-        reputation.Earn(Deed.Introduction, person);
-        // The first whisper lets the prophet read a whole knot of people at once.
-        if (state.Cult.DarkLevel >= 1)
-        {
-            // Under a roof nobody is in view, so those beside them are whoever else is in the building.
-            IEnumerable<Person> within = crowds.Visible(subject) || subject.At < 0 ? [] : crowds.Inside(subject.At);
-            foreach (Person other in state.People.Where(other => crowds.Visible(other) && other.Position.DistanceTo(subject.Position) <= 6).Concat(within).Where(other => !other.IsProphet))
-            {
-                recruiting.Reveal(other);
-            }
-        }
-
-        signals.Show(subject, Bubble.Question);
-        Lesson(person, catalog.Get(DutyKind.Befriend));
-        journal.Write(Impression(subject), Tone.Good, subject.Id);
-        signals.Play(Cue.Success);
     }
 
     private void Rite(Person person, Person subject, double minutes)
@@ -845,7 +827,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         Bubble bubble = speaking ? (person.Approach == CultManager.Approach.Talk ? Bubble.Speech : Bubble.Heart)
             : subject.Confidence >= recruiting.Fondness ? Bubble.Heart
-            : !subject.Known ? Bubble.Question
             : subject.Susceptibility < 0.7 ? Bubble.Anger
             : Bubble.Speech;
         signals.Show(shown, bubble);

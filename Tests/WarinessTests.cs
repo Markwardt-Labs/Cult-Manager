@@ -9,7 +9,9 @@ internal sealed class WarinessTests(Node testScene) : TestClass(testScene)
         {
             GameRig rig = new();
             rig.State.Wariness = wariness;
-            return rig.Get<IRecruiting>().Warm(rig.State.People.First(person => person.Role == Role.Drifter), 20);
+            Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
+            drifter.Known = true;
+            return rig.Get<IRecruiting>().Warm(drifter, 20);
         }
 
         int ordinary = Won(Wariness.Ordinary);

@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
 {
     private readonly ulong settling = 500;
     private int doubted = -1;
@@ -15,7 +15,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     private int chosen = -1;
     private int chosenFor = -1;
     private GameState? asked;
-    private readonly int listed = 6;
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Person;
@@ -43,8 +42,9 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             ? $"{duties.Words(person)}{duties.Waiting(person)}{flock.Free(person)}{string.Join(',', duties.Offered.Select(kind => duties.Refusal(person, kind)))}"
             : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
+        string looks = $"{string.Join(',', Looks(person).Select(look => $"{look.Place}{look.Refusal ?? "ok"}{look.Worker?.Id}"))}{string.Join(',', Looking(person).Select(by => $"{by.Id}{duties.Words(by)}"))}";
         string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
-        return $"{rounds}|{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.ReputationLevel}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
+        return $"{rounds}|{looks}|{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.ReputationLevel}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}";
     }
 
     /// <inheritdoc />
@@ -93,12 +93,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             Talents(into, person);
         }
 
-        // Who knows whom only matters once somebody can vouch.
-        if (!person.IsProphet && (person.Known || person.IsFollower) && flock.Count > 0)
-        {
-            Circle(into, person);
-        }
-
         into.Action("Follow with camera", () => attention.Watch(person.Id));
     }
 
@@ -116,43 +110,104 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
     private void Prospect(VBoxContainer into, Person person)
     {
-        VBoxContainer card = into.Card();
         if (!person.Known)
         {
-            card.Text("A stranger. Talk to them to learn who they are and what they need.", "Faint");
+            Stranger(into, person);
+            return;
         }
-        else
+
+        VBoxContainer card = into.Card();
+        card.Text($"{person.Mind}.", "Heading");
+        card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
+        card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}", "Faint");
+        card.AddChild(new ProgressBar { Value = person.Confidence, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+        if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
         {
-            card.Text($"{person.Mind}.", "Heading");
-            card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
-            card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}", "Faint");
-            card.AddChild(new ProgressBar { Value = person.Confidence, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
-            if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
-            {
-                card.Text($"Brainwashed {(int)person.Brainwash}% (joins at 100%)", "Faint");
-                card.AddChild(new ProgressBar { Value = person.Brainwash, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
-            }
-
-            if (recruiting.Reluctance(person) is string reluctance)
-            {
-                card.Text(reluctance, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
-            }
-
-            // Past complete trust only the rites are left, and treats are not worth pointing to.
-            if (needs.Read(person) is Lack lack && (person.Confidence < recruiting.Trust || needs.Of(person) == Need.Meaning))
-            {
-                card.Text($"{lack.Story} {lack.Help}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            }
-
-            Standing(card, person);
+            card.Text($"Brainwashed {(int)person.Brainwash}% (joins at 100%)", "Faint");
+            card.AddChild(new ProgressBar { Value = person.Brainwash, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         }
 
+        if (recruiting.Reluctance(person) is string reluctance)
+        {
+            card.Text(reluctance, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+        }
+
+        // Past complete trust only the rites are left, and treats are not worth pointing to.
+        if (needs.Read(person) is Lack lack && (person.Confidence < recruiting.Trust || needs.Of(person) == Need.Meaning))
+        {
+            card.Text($"{lack.Story} {lack.Help}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
+
+        Standing(card, person);
         Winning(into, person);
         if (unlocks.Has(Feature.Faithful))
         {
             Listing(into, person);
         }
     }
+
+    // Nothing can be said to a stranger: first they are found out about, where they live or work.
+    private void Stranger(VBoxContainer into, Person person)
+    {
+        VBoxContainer card = into.Card();
+        card.Text("A stranger. Until you know something about them there is nothing to say to them.", "Faint");
+        DutyDefinition way = Investigation(person);
+        if (way.ReputationLevel > session.State.Cult.ReputationLevel)
+        {
+            card.Text($"Somebody of their standing is only found out by \"{way.Name}\", from reputation level {way.ReputationLevel}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            return;
+        }
+
+        card.Text($"\"{way.Name}\" can find them out. It learns of the most important there first.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        foreach (Person by in Looking(person))
+        {
+            card.Text($"{(by.IsProphet ? "You" : by.Name)}: {duties.Words(by)}");
+            card.Action($"Stop {(by.IsProphet ? "yourself" : by.Name)}", () => duties.Stop(by), tooltip: by.Stopping).ClipText = true;
+        }
+
+        HashSet<string> said = [];
+        foreach ((int place, string name, Person? worker, string? refusal) in Looks(person))
+        {
+            string sent = worker is { IsProphet: false } ? $" {worker.Name} will see to it." : worker?.Doing is not null ? " You will leave what you are doing." : string.Empty;
+            into.Action(name, () =>
+            {
+                if (worker is not null)
+                {
+                    duties.Assign(worker, way.Kind, post: place);
+                }
+            }, refusal, $"{way.Description} {rules.Rate(way.Kind, worker)}{sent}").ClipText = true;
+            if (refusal is not null && said.Add(refusal))
+            {
+                into.Text(refusal, "Faint");
+            }
+        }
+    }
+
+    // The least that will reach somebody of their standing.
+    private DutyDefinition Investigation(Person person)
+        => catalog.All.Where(duty => duty.Uncovers >= person.Tier).MinBy(duty => duty.Uncovers)!;
+
+    private IEnumerable<(int Place, string Name, Person? Worker, string? Refusal)> Looks(Person person)
+    {
+        if (person.Known || person.IsProphet || person.IsFollower || person.Gone || Investigation(person) is not DutyDefinition way || way.ReputationLevel > session.State.Cult.ReputationLevel)
+        {
+            yield break;
+        }
+
+        foreach (int place in new[] { person.Home, person.Work }.Where(site => site >= 0).Distinct())
+        {
+            Person? worker = duties.Best(way.Kind);
+            string? refusal = rules.Barren(way.Kind, place)
+                ?? (worker is null ? duties.Refusal(session.State.Prophet, way.Kind) ?? "Nobody can take this." : rules.Short(way.Kind));
+            yield return (place, $"{way.Name}: {headquarters.NameOf(session.Town.Sites[place])}", worker, refusal);
+        }
+    }
+
+    // Whoever has been sent to look where this stranger lives or works.
+    private IEnumerable<Person> Looking(Person person)
+        => person.Known
+            ? []
+            : session.State.People.Where(by => by.Doing is DutyKind kind && catalog.Get(kind).Uncovers >= person.Tier && by.Post >= 0 && (by.Post == person.Home || by.Post == person.Work));
 
     private void Listing(VBoxContainer into, Person person)
     {
@@ -215,7 +270,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 }
             }, refusal, description + sent);
             // The one approach they need stands out from the rest.
-            if (refusal is null && person.Known && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
+            if (refusal is null && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
             {
                 button.ThemeTypeVariation = "Chosen";
             }
@@ -246,12 +301,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     // Only what the cult has learned to do, each with who would do it and why they could not.
     private IEnumerable<(DutyKind Kind, Approach Approach, string Name, string Description, Person? Worker, string? Refusal)> Ways(Person person)
     {
-        if (person.IsProphet || person.IsFollower || person.Gone)
+        if (!person.Known || person.IsProphet || person.IsFollower || person.Gone)
         {
             yield break;
         }
 
-        foreach (ApproachDefinition way in duties.Approaches.Where(way => person.Known || way.Approach == Approach.Talk))
+        foreach (ApproachDefinition way in duties.Approaches)
         {
             double price = rules.Price(way.Approach);
             string name = price > 0 ? $"{way.Name} (${price:0} an hour)" : way.Name;
@@ -260,7 +315,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         DutyDefinition rite = catalog.Get(DutyKind.Rite);
-        if (person.Known && rite.ReputationLevel <= session.State.Cult.ReputationLevel)
+        if (rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
             yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
@@ -410,47 +465,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         card.Text($"{(leaving ? string.Empty : "Wavering. ")}{ledger.Mending}", "Faint");
-    }
-
-    private void Circle(VBoxContainer into, Person person)
-    {
-        IReadOnlyList<Person> circle = circles.Of(person);
-        if (circle.Count == 0)
-        {
-            return;
-        }
-
-        VBoxContainer card = into.Card();
-        card.Text("Their circle");
-        if (!person.IsFollower)
-        {
-            int vouchers = circles.Vouchers(person).Count;
-            string effect = vouchers > 0
-                ? $"{vouchers} of yours {(vouchers == 1 ? "vouches" : "vouch")} for you: trust and rites go {(circles.Sway(person) - 1) * 100:0}% further."
-                : circle.Any(other => other.IsFollower) ? "Yours who are close to them are in jail and cannot speak for you."
-                : "Win somebody close to them and your word will carry further.";
-            card.Text(effect, "Faint").AddThemeColorOverride("font_color", vouchers > 0 ? Palette.Good : Palette.Bone);
-        }
-
-        List<Person> met = [.. circle.Where(other => other.Known || other.IsFollower).OrderByDescending(other => other.IsFollower).Take(listed)];
-        foreach (Person other in met)
-        {
-            int id = other.Id;
-            string faith = other.IsFollower ? ", faithful" : string.Empty;
-            card.Action($"{other.Name}{faith}", () => attention.PickPerson(id), tooltip: $"{other.Title}, {circles.Tie(person, other)}.");
-        }
-
-        int strangers = circle.Count(other => !other.Known && !other.IsFollower);
-        int unlisted = circle.Count - strangers - met.Count;
-        if (unlisted > 0)
-        {
-            card.Text($"And {unlisted} more you know.", "Faint");
-        }
-
-        if (strangers > 0)
-        {
-            card.Text($"{strangers} {(strangers == 1 ? "other is a stranger" : "others are strangers")} to you.", "Faint");
-        }
     }
 
     private void Standing(VBoxContainer card, Person person)

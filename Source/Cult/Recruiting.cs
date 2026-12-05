@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The road from stranger to follower: knowing somebody, winning their trust, then the rites.
+/// The road from stranger to follower: finding out about somebody, winning their trust, then the rites.
 /// </summary>
 internal interface IRecruiting
 {
@@ -33,13 +33,13 @@ internal interface IRecruiting
     string? Reluctance(Person person);
 
     /// <summary>
-    /// Learns who somebody is and what they need.
+    /// Learns who somebody is and what they need, which only an investigation does.
     /// </summary>
     /// <param name="person">Who.</param>
     void Reveal(Person person);
 
     /// <summary>
-    /// Builds somebody's trust.
+    /// Builds the trust of somebody the cult has found out about; a stranger gives none.
     /// </summary>
     /// <param name="person">Who.</param>
     /// <param name="amount">The strength of the effort, before their nature and standing weigh in.</param>
@@ -62,7 +62,7 @@ internal interface IRecruiting
 }
 
 /// <inheritdoc />
-internal sealed class Recruiting(IGameSession session, IReputationCatalog levels, IFlock flock, IJournal journal, ICircles circles) : IRecruiting
+internal sealed class Recruiting(IGameSession session, IReputationCatalog levels, IFlock flock, IJournal journal) : IRecruiting
 {
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
 
@@ -92,14 +92,14 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
     /// <inheritdoc />
     public int Warm(Person person, double amount, double limit = 100)
     {
-        if (person.IsFollower || person.IsProphet || person.Gone || amount <= 0)
+        if (!person.Known || person.IsFollower || person.IsProphet || person.Gone || amount <= 0)
         {
             return 0;
         }
 
         CultState cult = session.State.Cult;
         double bonus = (cult.DarkLevel >= 2 ? 1.5 : 1) * (Controls(SiteKind.Nightclub) ? 1.15 : 1) * (cult.Patron == Patron.DrownedMother ? 1.1 : 1);
-        double gain = amount * Openness(person) / resistance[person.Tier] * bonus * circles.Sway(person) * session.State.Wariness.Trusting;
+        double gain = amount * Openness(person) / resistance[person.Tier] * bonus * session.State.Wariness.Trusting;
         double ceiling = Math.Min(limit, Reluctance(person) is null ? 100 : Doubtful);
         double before = person.Confidence;
         // A weak effort never undoes what a stronger one built.
@@ -117,7 +117,7 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
 
         CultState cult = session.State.Cult;
         double bonus = (cult.DarkLevel >= 3 ? 1.5 : 1) * (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 1.25 : 1);
-        double gain = amount * Openness(person) / Math.Sqrt(resistance[person.Tier]) * bonus * circles.Sway(person) * session.State.Wariness.Trusting;
+        double gain = amount * Openness(person) / Math.Sqrt(resistance[person.Tier]) * bonus * session.State.Wariness.Trusting;
         double before = person.Brainwash;
         person.Brainwash = Math.Min(100, before + gain);
         if (person.Brainwash >= 100)

@@ -224,7 +224,7 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         INeeds needs = rig.Get<INeeds>();
         Person person = rig.State.People.First(person => person.Role == Role.Drifter && !person.IsFollower && !taken.Contains(person.Id) && (need is null || needs.Of(person) == need));
         taken.Add(person.Id);
-        (person.Rises, person.ShiftMinutes, person.Susceptibility) = (7 * 60, 0, 1.3);
+        (person.Rises, person.ShiftMinutes, person.Susceptibility, person.Known) = (7 * 60, 0, 1.3, true);
         return person;
     }
 }

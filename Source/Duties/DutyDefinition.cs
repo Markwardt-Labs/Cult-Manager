@@ -71,6 +71,15 @@ internal sealed record DutyDefinition
     /// <summary>Gets how many followers at liberty it takes to back whoever does it.</summary>
     public int Followers { get; init; }
 
+    /// <summary>
+    /// Gets the highest standing of person it can find out about, or null where it is not an investigation. Only an
+    /// investigation turns a stranger into somebody who can be worked on.
+    /// </summary>
+    public int? Uncovers { get; init; }
+
+    /// <summary>Gets how many minutes an ordinary hand takes to find somebody out.</summary>
+    public double Search { get; init; }
+
     /// <summary>Gets what an hour of it brings in.</summary>
     public IReadOnlyDictionary<Goods, double> Yields { get; init; } = new Dictionary<Goods, double>();
 

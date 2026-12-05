@@ -141,7 +141,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
                 {
                     duties.Assign(chosen, kind, post: site.Id);
                 }
-            }, worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null, $"Keeps at it here until told otherwise. {rules.Rate(kind)}{leaving}");
+            }, rules.Barren(kind, site.Id) ?? (worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null), $"Keeps at it here until told otherwise. {rules.Rate(kind)}{leaving}");
             foreach (Person person in Posted(kind))
             {
                 into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person), tooltip: person.Stopping).ClipText = true;

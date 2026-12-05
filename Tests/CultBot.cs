@@ -7,6 +7,7 @@ internal sealed class CultBot(GameRig rig)
 {
     private readonly Dictionary<int, int> reached = new() { [1] = 1 };
     private bool saving;
+    private (DutyKind Kind, int Post)? search;
     private readonly Approach[] gifts = [Approach.Lavish, Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
 
     /// <summary>Gets the day on which each reputation level was reached.</summary>
@@ -208,6 +209,7 @@ internal sealed class CultBot(GameRig rig)
 
     private void Recruit()
     {
+        search = null;
         // With nobody to earn for them, the prophet must break off and fill their pockets.
         saving = Cult.Money < (State.Followers.Any() ? 10 : 8) || (saving && Cult.Money < 40);
         if (Level < 2 || (saving && !State.Followers.Any()))
@@ -246,7 +248,7 @@ internal sealed class CultBot(GameRig rig)
         }
 
         // Anybody no longer worth the trouble is left alone.
-        foreach (Person worker in State.People.Where(worker => worker.Doing is DutyKind.Befriend or DutyKind.Rite && !prospects.Any(person => person.Id == worker.Subject) && State.People[worker.Subject].Known).ToList())
+        foreach (Person worker in State.People.Where(worker => worker.Doing is DutyKind.Befriend or DutyKind.Rite && !prospects.Any(person => person.Id == worker.Subject)).ToList())
         {
             Duties.Stop(worker);
         }
@@ -256,24 +258,26 @@ internal sealed class CultBot(GameRig rig)
             Win(person);
         }
 
-        // Somebody new to meet whenever the list runs thin or somebody particular is called for.
-        if (State.People.Any(worker => worker.Doing == DutyKind.Befriend && !State.People[worker.Subject].Known))
-        {
-            return;
-        }
-
-        Person? stranger = State.People
-            .Where(person => !person.IsFollower && !person.IsProphet && !person.Known && !person.Gone && recruiting.Reluctance(person) is null)
-            .Where(person => Wanted(person) > 0 || prospects.Count(other => other.Susceptibility >= 0.9) < 3 || (courting && prospects.Count < 2))
+        // Somebody particular is paid for; otherwise the bins are gone through whenever the list runs thin.
+        IDutyRules rules = rig.Get<IDutyRules>();
+        Person? sought = State.People
+            .Where(person => !person.IsFollower && !person.IsProphet && !person.Known && !person.Gone && Wanted(person) > 0 && recruiting.Reluctance(person) is null)
             .OrderByDescending(Wanted)
-            // Nobody is sought out in their bed or at their work.
-            .ThenByDescending(person => rig.Get<ITimetable>().Occupied(person, State.Minutes) is null)
-            .ThenByDescending(person => rig.Get<ICrowds>().Visible(person))
-            .ThenBy(person => person.Position.DistanceSquaredTo(State.Prophet.Position))
             .FirstOrDefault();
-        if (stranger is not null && Spare(DutyKind.Befriend, stranger, Approach.Talk) is Person greeter)
+        if (sought is not null && Level >= 7 && Cult.Money > 100)
         {
-            Duties.Assign(greeter, DutyKind.Befriend, stranger.Id);
+            search = (DutyKind.Informant, sought.Work >= 0 ? sought.Work : sought.Home);
+        }
+        else if (prospects.Count(other => other.Susceptibility >= 0.9) < 3 || (courting && prospects.Count < 2))
+        {
+            if (rules.Unfound(DutyKind.Dig).Count > 0)
+            {
+                search = (DutyKind.Dig, -1);
+            }
+            else if (Level >= 3 && Cult.Money > 40)
+            {
+                search = (DutyKind.StakeOut, -1);
+            }
         }
     }
 
@@ -335,11 +339,24 @@ internal sealed class CultBot(GameRig rig)
         {
             // With nobody in particular to see to, a whole street is worked at once.
             DutyKind[] speaking = [DutyKind.Sermon, DutyKind.DoorKnocking];
-            DutyKind spare = Level >= 4 && Cult.Money > 30 && Cult.Supplies < 5 ? DutyKind.Dig : DutyKind.Beg;
+            DutyKind spare = Level == 1 || (Level >= 4 && Cult.Money > 30 && Cult.Supplies < 5) ? DutyKind.Dig : DutyKind.Beg;
+            // With nobody else to send, the prophet looks into people themselves.
+            if (!State.Followers.Any() && !saving && search is (DutyKind own, _))
+            {
+                spare = own;
+            }
+
             Duties.Assign(prophet, speaking.FirstOrDefault(kind => (room || Level is 3 or 5) && State.Followers.Any() && Duties.Refusal(prophet, kind) is null, spare));
         }
 
         List<Person> hands = [.. State.Followers.Where(person => person.Doing is not (DutyKind.Befriend or DutyKind.Rite))];
+        if (search is (DutyKind kind, int post)
+            && hands.Where(hand => Flock.Free(hand) && Duties.Refusal(hand, kind) is null).OrderByDescending(hand => hand.Doing == kind).FirstOrDefault() is Person looker
+            && Duties.Assign(looker, kind, post: post) is null)
+        {
+            hands.Remove(looker);
+        }
+
         List<DutyKind> wanted = [];
         if (Level >= 3 && Cult.Pamphlets < 15 && Cult.Money >= 40)
         {

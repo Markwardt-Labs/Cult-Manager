@@ -83,10 +83,6 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IWeather Weather { get; init; }
 
-    /// <summary>Gets who knows whom.</summary>
-    [Inject]
-    public required ICircles Circles { get; init; }
-
     /// <summary>Gets what people lack.</summary>
     [Inject]
     public required INeeds Needs { get; init; }
@@ -260,28 +256,36 @@ internal sealed partial class Tour : Node
         await Until(() => cult.Count(Counter.Begs) >= 2);
         Expect(prophet.Doing == DutyKind.Beg, "begging carries on by itself");
         cult.Money = Math.Max(cult.Money, 8);
-        await Press(button => button.Text.Contains("Get to know a stranger", StringComparison.Ordinal), "Get to know a stranger");
+        await Press(button => button.Text.Contains("Find out about somebody", StringComparison.Ordinal), "Find out about somebody");
         await Wait(0.8);
-        Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "a way of earning reputation leads to somebody to work on");
+        Expect(Attention.Page == PageKind.Prospects, "a way of earning reputation leads to who has been found");
         await Shot("05b-source-followed");
         Attention.Close();
+        Person unknown = Session.State.People.First(person => person.Role == Role.Drifter && !person.Known);
+        Attention.PickPerson(unknown.Id);
+        await Wait(0.6);
+        await Shot("06-stranger");
+        Expect(Showing(button => button.Text.StartsWith("Talk", StringComparison.Ordinal)) is null, "a stranger cannot be talked to");
+        Attention.Close();
+        await Press("Search the Trash");
+        await Until(() => Session.State.People.Any(person => person.Known && !person.IsProphet));
+        Duties.Stop(prophet);
+        await Dismiss();
+        int found = Session.State.People.First(person => person.Known && !person.IsProphet).Id;
         cult.Reputation = 16;
         await Until(() => cult.ReputationLevel >= 2);
         await Wait(0.5);
         await Shot("05-level-two");
         await Dismiss();
 
-        await Press("Find someone to talk to");
-        await Wait(0.8);
-        await Shot("06-stranger");
-        int stranger = Attention.Person;
-        await Press("Talk");
-        await Until(() => Session.State.People[stranger].Known);
-        await Dismiss();
         Attention.Close();
-        Attention.PickPerson(stranger);
+        Attention.PickPerson(found);
         await Wait(0.6);
+        await Press("Talk");
+        await Until(() => Session.State.People[found].Confidence > 0);
+        await Dismiss();
         await Shot("07-met");
+        Duties.Stop(prophet);
 
         cult.ReputationLevel = 2;
         cult.Money = 40;
@@ -1111,19 +1115,11 @@ internal sealed partial class Tour : Node
         Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
     }
 
-    // Somebody beside a follower is looked at, then a follower is made to waver and put right again.
+    // A follower is made to waver and put right again.
     private async Task Faithful()
     {
         Person follower = Session.State.Followers.First();
-        Person neighbour = Circles.Of(follower).First(other => !other.IsFollower);
-        neighbour.Known = true;
-        Expect(Circles.Vouchers(neighbour).Count > 0, "a follower vouches for those close to them");
         Attention.Close();
-        Attention.PickPerson(neighbour.Id);
-        await Wait(0.6);
-        await Shot("13j-circle");
-        await Page(PageKind.Prospects, "13k-vouched");
-
         double loyalty = follower.Loyalty;
         follower.Loyalty = 20;
         await Page(PageKind.Flock, "13l-wavering");

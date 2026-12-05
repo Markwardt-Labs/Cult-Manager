@@ -92,7 +92,7 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
         {
             GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(options.Path, cancellation), format);
             // A game saved with other rules cannot be carried over, so only games saved with these open.
-            return state is { Version: 5, People.Count: > 0 } ? state : null;
+            return state is { Version: 6, People.Count: > 0 } ? state : null;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or FormatException)
         {

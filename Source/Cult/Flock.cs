@@ -73,7 +73,7 @@ internal interface IFlock
 }
 
 /// <inheritdoc />
-internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, ICircles circles, IReputation reputation) : IFlock
+internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, IReputation reputation) : IFlock
 {
     private readonly int mastery = 8;
 
@@ -135,7 +135,6 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         signals.Play(Cue.Join);
         session.State.Cult.Tally(Counter.Joined);
         reputation.Earn(Deed.Convert, person);
-        circles.Introduce(person);
     }
 
     /// <inheritdoc />

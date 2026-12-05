@@ -35,7 +35,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
 {
     private readonly Lead prospects = new() { Page = PageKind.Prospects, Hint = "Click to see your prospects." };
     private readonly Lead prospect = new() { Prospect = true, Page = PageKind.Prospects, Hint = "Click to see about your likeliest prospect." };
-    private readonly Lead stranger = new() { Stranger = true, Page = PageKind.Prospects, Hint = "Click to find somebody to talk to." };
+    private readonly Lead found = new() { Page = PageKind.Prospects, Hint = "Search the trash from the buttons below. Click to see who you have found." };
     private readonly Lead dark = new() { Page = PageKind.Spells, Hint = "Click to open the dark arts." };
     private readonly Lead town = new() { Page = PageKind.Town, Hint = "Click to see your hold on the town." };
 
@@ -50,21 +50,21 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 1, Act = 1, Needed = 16, Reaches = 0, Title = "Rock Bottom", Reveals = [Feature.Speed, Feature.Prospects],
                 Story = "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, you own the clothes you stand in, and nobody has heard of you.",
-                Advice = "Reputation is how the cult rises. Each level has its own ways of earning it, listed at the top left, and when you rise past a level they earn no more. Press \"Beg\" at the bottom left: it pays while people are out and about. Click a person, then Talk, to learn who they are. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
-                Sources = [new(Deed.Beg, 2, "An hour of begging"), new(Deed.Introduction, 4, "Get to know a stranger") { Lead = stranger }],
+                Advice = "Reputation is how the cult rises. Each level has its own ways of earning it, listed at the top left, and when you rise past a level they earn no more. Press \"Beg\" at the bottom left: it pays while people are out and about. Nobody can be talked round until you know something about them: \"Search the Trash\" turns up drifters and the retired. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
+                Sources = [new(Deed.Beg, 2, "An hour of begging"), new(Deed.Discovery, 4, "Find out about somebody") { Lead = found }],
             },
             new()
             {
                 Level = 2, Act = 1, Needed = 60, Reaches = 0, Title = "Small Kindnesses", Reveals = [Feature.Faithful],
                 Story = "A coffee. A hot meal. Nobody has done as much for them in months.",
-                Advice = "Kindness costs money, so beg first: it no longer earns reputation, but it still pays. Treat your prospect to coffee and meals, and once they trust you completely, hold rites for them until they are yours. Only drifters and retirees take you seriously yet.",
+                Advice = "Kindness costs money, so beg first: it no longer earns reputation, but it still pays. Talk to somebody you have found out about, treat them to coffee and meals, and once they trust you completely, hold rites for them until they are yours. Only drifters and retirees take you seriously yet.",
                 Sources = [new(Deed.Treat, 4, "An hour over coffee or a meal") { Lead = prospect }, new(Deed.Rite, 4, "An hour of rites") { Lead = prospects }, new(Deed.Convert, 20, "Win a follower") { Lead = prospects }],
             },
             new()
             {
                 Level = 3, Act = 1, Needed = 70, Reaches = 1, Title = "Spreading the Word", Reveals = [Feature.Home, Feature.Followers, Feature.Duties, Feature.Journal, Feature.Map, Feature.Skills, Feature.Pamphlets],
                 Story = "One conversation at a time will take for ever. Paper is patient, and ordinary folk have begun to listen.",
-                Advice = "Pamphlets cost money to print, and a park bench holds one follower: rent a motel room from the Home panel and win more. Give followers duties from the Duties panel (U), to print, earn and hand out pamphlets. With two followers behind you, you can knock on doors yourself.",
+                Advice = "Ordinary folk need a Stake Out to find out about. Pamphlets cost money to print, and a park bench holds one follower: rent a motel room from the Home panel and win more. Give followers duties from the Duties panel (U), to print, earn and hand out pamphlets. With two followers behind you, you can knock on doors yourself.",
                 Sources = [new(Deed.Pamphlets, 2, "An hour handing out pamphlets") { Lead = Doing(DutyKind.Pamphlets) }, new(Deed.DoorKnocking, 4, "An hour knocking on doors (2 followers)") { Lead = Doing(DutyKind.DoorKnocking) }],
             },
             new()
@@ -78,7 +78,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 5, Act = 1, Needed = 240, Reaches = 2, Title = "Raising Voices",
                 Story = "You climb on a crate in the square, and this time they do not laugh. Teachers and nurses linger at the edge of the crowd.",
-                Advice = "With four followers behind you, you can preach in the square or the park; with six, you can work a bar. Three helpers make a vigil. The shack holds them all.",
+                Advice = "With four followers behind you, you can preach in the square or the park; with six, you can work a bar. Asking Around now finds out about the respected. Three helpers make a vigil. The shack holds them all.",
                 Sources = [new(Deed.Vigil, 50, "Keep a vigil (4 people)") { Lead = Planning(MissionKind.Vigil) }, new(Deed.Sermon, 8, "An hour preaching (4 followers)") { Lead = Doing(DutyKind.Sermon) }, new(Deed.Bar, 8, "An hour working a bar (6 followers)") { Lead = Doing(DutyKind.NightRecruiting) }],
             },
             new()
@@ -92,7 +92,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 7, Act = 2, Needed = 360, Reaches = 3, Title = "Respectable Company", Reveals = [Feature.Town],
                 Story = "Business owners will hear you out now. Those who will not join can still pay.",
-                Advice = "Offer protection to businesses from Missions (M), or turn important heads with lavish gifts, which are dear. A converted owner gives you the business and what it can do: see the Town panel. The Meeting House holds twenty.",
+                Advice = "Pay informants to find out about owners and officials. Offer protection to businesses from Missions (M), or turn important heads with lavish gifts, which are dear. A converted owner gives you the business and what it can do: see the Town panel. The Meeting House holds twenty.",
                 Sources = [new(Deed.Racket, 60, "Sell a business protection") { Lead = Planning(MissionKind.Racket) }, new(Deed.Lavish, 12, "An hour of lavish gifts") { Lead = prospect }],
             },
             new()
@@ -113,7 +113,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 10, Act = 3, Needed = 1500, Reaches = 4, Title = "Blood and Badges",
                 Story = "The police have started asking questions in a very particular tone. Even the mayor wants to know your name.",
-                Advice = "Ambush patrols, storm the precinct and lay curses, which cost supplies and essence. Bring many fighters and cast your spells from the bar at the top of a fight. The Compound holds thirty-two.",
+                Advice = "Tapping phones finds out even about the heads of the town. Ambush patrols, storm the precinct and lay curses, which cost supplies and essence. Bring many fighters and cast your spells from the bar at the top of a fight. The Compound holds thirty-two.",
                 Sources = [new(Deed.Ambush, 120, "Beat a patrol in a fight") { Lead = Planning(MissionKind.Ambush) }, new(Deed.Curse, 60, "Lay a curse (second depth, essence)") { Lead = Planning(MissionKind.Curse) }, new(Deed.StormPrecinct, 300, "Storm the precinct (8 people)") { Lead = Planning(MissionKind.StormPrecinct) }],
             },
             new()

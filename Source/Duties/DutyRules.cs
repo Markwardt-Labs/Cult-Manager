@@ -60,6 +60,30 @@ internal interface IDutyRules
     IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null, int site = -1);
 
     /// <summary>
+    /// Gets the strangers an investigation could still find out about.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="site">Where they live or work, or -1 for anywhere.</param>
+    /// <returns>Them, none where the duty is not an investigation.</returns>
+    IReadOnlyList<Person> Unfound(DutyKind kind, int site = -1);
+
+    /// <summary>
+    /// Tells why an investigation would be money for nothing: nobody is left for it to find, and it brings in nothing else.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="site">Where, or -1 for anywhere.</param>
+    /// <returns>The reason, or null.</returns>
+    string? Barren(DutyKind kind, int site = -1);
+
+    /// <summary>
+    /// Gets how many minutes it takes somebody to find a stranger out.
+    /// </summary>
+    /// <param name="kind">The investigation.</param>
+    /// <param name="worker">Who does it, or null for anybody.</param>
+    /// <returns>The minutes.</returns>
+    double Search(DutyKind kind, Person? worker = null);
+
+    /// <summary>
     /// Tells why somebody cannot get on with their duty, wherever they are.
     /// </summary>
     /// <param name="worker">Who.</param>
@@ -178,6 +202,29 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<Person> Unfound(DutyKind kind, int site = -1)
+        => catalog.Get(kind).Uncovers is int highest
+            ? [.. session.State.People.Where(person => !person.Known && !person.IsFollower && !person.IsProphet && !person.Gone && person.Tier <= highest && (site < 0 || person.Home == site || person.Work == site))]
+            : [];
+
+    /// <inheritdoc />
+    public string? Barren(DutyKind kind, int site = -1)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        return duty.Uncovers is not null && duty.Yields.Count == 0 && Unfound(kind, site).Count == 0
+            ? $"Nobody {(site < 0 ? string.Empty : "here ")}is left to find out about that way."
+            : null;
+    }
+
+    /// <inheritdoc />
+    public double Search(DutyKind kind, Person? worker = null)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        double help = 1 + (holdings.Controls(SiteKind.Bar) ? 0.25 : 0) + (holdings.Controls(SiteKind.Library) ? 0.25 : 0) + (holdings.Controls(SiteKind.PostOffice) ? 0.35 : 0);
+        return duty.Search / (Prowess(worker, duty.Skill) * help);
+    }
+
+    /// <inheritdoc />
     public string? Obstacle(Person worker)
     {
         if (worker.Doing is not DutyKind kind)
@@ -199,6 +246,11 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         if (!catalog.Get(kind).ForPerson && Places(kind).Count == 0)
         {
             return "There is nowhere to do it.";
+        }
+
+        if (Barren(kind) is string barren)
+        {
+            return barren;
         }
 
         if (catalog.Get(kind).WhenOpen && !Places(kind).Any(site => site.Type.OpenAt(session.State.Clock / 60)))
@@ -269,7 +321,8 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour{crowd}." : string.Empty;
         string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;
         string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
-        return string.Join(' ', new[] { brings, uses, notice }.Where(words => words.Length > 0));
+        string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / 5) * 5:0} minutes." : string.Empty;
+        return string.Join(' ', new[] { finds, brings, uses, notice }.Where(words => words.Length > 0));
     }
 
     private string Amount(Goods good, double amount)

@@ -1030,8 +1030,6 @@ internal sealed partial class Hud : CanvasLayer
     {
         Person prophet = Session.State.Prophet;
         List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).ReputationLevel <= Session.State.Cult.ReputationLevel)];
-        bool seeking = Unlocks.Has(Feature.Prospects);
-        Person? stranger = seeking ? Guide.Stranger() : null;
         string? words = Duties.Words(prophet);
         string? waiting = Duties.Waiting(prophet);
         int listed = Unlocks.Has(Feature.Faithful) ? Courtship.Listed.Count : 0;
@@ -1039,7 +1037,7 @@ internal sealed partial class Hud : CanvasLayer
         double minutes = Session.State.Minutes;
         bool jailed = prophet.JailedUntil > minutes;
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
-        string signature = $"{Session.State.Cult.ReputationLevel}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
+        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
         if (signature == actionSignature)
         {
             return;
@@ -1081,19 +1079,6 @@ internal sealed partial class Hud : CanvasLayer
         else if (listed > 0)
         {
             actionList.Action($"Work your list ({listed})", () => Courtship.Begin(prophet), Courtship.RoundsRefusal(prophet), "One after another, from talk to joining. See Prospects.");
-        }
-
-        if (seeking)
-        {
-            actionList.Action("Find someone to talk to", () =>
-            {
-                if (Guide.Stranger() is Person found)
-                {
-                    Signals.Play(Cue.Click);
-                    Attention.PickPerson(found.Id);
-                    Attention.Watch(found.Id);
-                }
-            }, stranger is null ? "Nobody new is out and about just now." : null, "Shows the nearest stranger who might listen.");
         }
 
         foreach (DutyKind kind in errands)
@@ -1605,8 +1590,10 @@ internal sealed partial class Hud : CanvasLayer
         ];
         if (Unlocks.Has(Feature.Prospects))
         {
-            lines.Add("The small square over a head: gray is somebody you have met, green one open to you, red one ready for a rite, purple one of the faithful.");
+            lines.Add("The small square over a head: gray is somebody you know about, green one open to you, red one ready for a rite, purple one of the faithful.");
         }
+        lines.Add("Nobody can be talked round until you know something about them. Only investigations find that out, from the trash for drifters and the retired up to tapped phones for the heads of the town: better ones cost more, ask for more followers and open at higher levels.");
+
         if (Unlocks.Has(Feature.Speed))
         {
             lines.Add("Space pauses; 1, 2 and 3 set the speed.");
@@ -1631,7 +1618,6 @@ internal sealed partial class Hud : CanvasLayer
 
         if (Unlocks.Has(Feature.Faithful))
         {
-            lines.Add("A follower who shares a roof or a workplace with someone vouches for you there: their trust and your rites go further.");
             lines.Add("Put people on your list from their page or Prospects, then work down it: each is taken from talk to joining by itself.");
         }
 

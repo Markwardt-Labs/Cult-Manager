@@ -8,8 +8,8 @@ internal enum Deed
     /// <summary>An hour of begging.</summary>
     Beg,
 
-    /// <summary>Getting to know a stranger.</summary>
-    Introduction,
+    /// <summary>An investigation finding somebody out.</summary>
+    Discovery,
 
     /// <summary>An hour spent with somebody over coffee or a meal.</summary>
     Treat,

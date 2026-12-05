@@ -12,7 +12,17 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         recruiting = rig.Get<IRecruiting>();
         drifter = rig.State.People.First(person => person.Role == Role.Drifter);
-        drifter.Susceptibility = 1;
+        (drifter.Susceptibility, drifter.Known) = (1, true);
+    }
+
+    [Test]
+    public void AStrangerGivesNoTrust()
+    {
+        drifter.Known = false;
+
+        recruiting.Warm(drifter, 500).ShouldBe(0);
+
+        drifter.Confidence.ShouldBe(0);
     }
 
     [Test]
@@ -27,6 +37,7 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     public void ImportantPeopleWillNotTakeANobodySeriously()
     {
         Person mayor = rig.State.People.First(person => person.Role == Role.Mayor);
+        mayor.Known = true;
 
         recruiting.Warm(mayor, 1000);
 
@@ -52,7 +63,7 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     {
         rig.Cult.ReputationLevel = 7;
         Person banker = rig.State.People.First(person => person.Role == Role.Banker);
-        banker.Susceptibility = 1;
+        (banker.Susceptibility, banker.Known) = (1, true);
 
         recruiting.Warm(banker, 20);
         recruiting.Warm(drifter, 20);
