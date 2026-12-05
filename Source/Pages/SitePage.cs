@@ -18,6 +18,11 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
     public string Title => attention.Site < 0 ? string.Empty : headquarters.NameOf(session.Town.Sites[attention.Site]);
 
     /// <inheritdoc />
+    public string About => attention.Site < 0 ? string.Empty
+        : session.Town.Sites[attention.Site].Kind == SiteKind.Headquarters && session.State.Cult.SanctumLevel < 3 ? "A weed-choked lot with a house nobody wants. Yet."
+        : session.Town.Sites[attention.Site].Type.Blurb;
+
+    /// <inheritdoc />
     public string Signature()
     {
         if (attention.Site < 0)
@@ -40,16 +45,18 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         Site site = session.Town.Sites[attention.Site];
         bool home = site.Id == headquarters.Base.Id;
-        string blurb = site.Kind == SiteKind.Headquarters && session.State.Cult.SanctumLevel < 3 ? "A weed-choked lot with a house nobody wants. Yet." : site.Type.Blurb;
-        string hours = !site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24 ? $" Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00." : string.Empty;
-        into.Note($"{blurb}{hours}");
+        if (!site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24)
+        {
+            into.Note($"Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00");
+        }
+
         if (home)
         {
             HBoxContainer lived = into.Row();
             lived.Line("You live here.", "Value");
             if (unlocks.Has(Feature.Home))
             {
-                lived.Small("Open the home panel", () => attention.Toggle(PageKind.Sanctum));
+                lived.Small("Home panel", () => attention.Toggle(PageKind.Sanctum));
             }
         }
 
@@ -112,12 +119,12 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         VBoxContainer card = into.Card();
         bool yours = session.State.Controlled.Contains(site.Id);
         bool earns = site.Type.Income > 0;
-        card.Text(yours ? earns ? $"Yours. Earns ${site.Type.Income} a day." : "Yours."
-            : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day."
-            : earns ? $"Independent. Would earn you ${site.Type.Income} a day." : "Independent.", "Value");
+        Label standing = card.Text(yours ? earns ? $"Yours, ${site.Type.Income} a day" : "Yours"
+            : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day"
+            : earns ? $"Independent, ${site.Type.Income} a day" : "Independent", "Value");
         if (holdings.Gift(site.Kind) is string gift)
         {
-            card.Note(gift);
+            standing.Explain(gift);
         }
 
         card.Link($"Run by {head.Name}  \u00bb", () =>

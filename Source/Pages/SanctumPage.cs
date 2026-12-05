@@ -25,7 +25,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         CultState cult = session.State.Cult;
         SanctumLevel level = sanctums.Get(cult.SanctumLevel);
         HBoxContainer room = into.Row();
-        room.Line($"Room for {flock.Capacity} {(flock.Capacity == 1 ? "follower" : "followers")}.", "Value");
+        room.Line($"Room for {flock.Capacity} {(flock.Capacity == 1 ? "follower" : "followers")}", "Value");
         room.Small("Find it", attention.WatchHome);
 
         if (cult.SanctumLevel < sanctums.Levels.Count - 1)
@@ -37,11 +37,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             string? refusal = headquarters.ExpandRefusal();
             top.Small("Move in", () => headquarters.Expand(), refusal);
             string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
-            card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}. {headquarters.Price(next.Money).Dollars}{supplies} to move in, then {next.Upkeep.Dollars} a day.");
-            if (refusal is not null)
-            {
-                card.Note(refusal, Palette.Bad);
-            }
+            card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}; {headquarters.Price(next.Money).Dollars}{supplies} to move in, {next.Upkeep.Dollars} a day");
         }
 
         Books(into);
@@ -56,7 +52,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         {
             VBoxContainer card = into.Card();
             HBoxContainer top = card.Row(6);
-            top.Line(upgrade.Name);
+            top.Line(upgrade.Name).Explain(upgrade.Effect);
             if (cult.Upgrades.Contains(upgrade.Upgrade))
             {
                 top.Tag("Built", "Section");
@@ -64,10 +60,8 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             else
             {
                 top.Tag($"{headquarters.Price(upgrade.Money).Dollars}, {upgrade.Supplies} supplies", "Faint");
-                top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade));
+                top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade), upgrade.Effect);
             }
-
-            card.Note(upgrade.Effect);
         }
     }
 

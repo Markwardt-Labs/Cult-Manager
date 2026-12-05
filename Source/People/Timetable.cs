@@ -86,7 +86,7 @@ internal sealed class Timetable : ITimetable
     {
         if (person.ShiftMinutes <= 0)
         {
-            return $"No job. Up about {Clock(person.Rises)}, and their time is their own.";
+            return $"No job. Up about {Clock(person.Rises)}.";
         }
 
         List<string> off = [.. Enum.GetValues<Weekday>().Where(weekday => (person.DaysOff & (1 << (int)weekday)) != 0).Select(weekday => weekday.ToString())];

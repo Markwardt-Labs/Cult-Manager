@@ -1,53 +1,45 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Tells a new player what to do when something stands idle, stuck or slow.
+/// Points out to a new player what stands idle or stuck.
 /// </summary>
 internal interface ICounsel
 {
     /// <summary>
-    /// Gets the most pressing thing worth saying, or null when all is going along, the player is past needing it
-    /// or has turned hints off.
+    /// Gets the most pressing thing worth saying, as a few words and what to do about it, or null when all is going
+    /// along, the player is past needing it or has turned hints off.
     /// </summary>
-    string? Now { get; }
+    (string Words, string About)? Now { get; }
 }
 
 /// <inheritdoc />
-internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
+internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
 {
     private readonly int lastLevel = 5;
     private readonly int watched = 50;
 
     /// <inheritdoc />
-    public string? Now
+    public (string Words, string About)? Now
         => !preferences.Current.Hints || session.State.Finished || session.State.Cult.ReputationLevel > lastLevel ? null
-            : Held() ?? Unpaid() ?? Hunted() ?? Idle() ?? IdleFollowers() ?? Waiting();
-
-    // That the prophet is held, and for how long, is said beside the buttons already.
-    private string? Held()
-    {
-        Person prophet = session.State.Prophet;
-        bool held = prophet.JailedUntil > session.State.Minutes || prophet.HurtUntil > session.State.Minutes;
-        return held && clock.Speed < clock.Fastest ? "Press 3 to hurry the time away." : null;
-    }
+            : Unpaid() ?? Hunted() ?? Idle() ?? IdleFollowers();
 
     // An order waits for its money until somebody earns it.
-    private string? Unpaid()
+    private (string Words, string About)? Unpaid()
     {
         Person prophet = session.State.Prophet;
         return prophet is { Doing: DutyKind kind } && rules.Obstacle(prophet) is not null
             && rules.Uses(kind, prophet.Approach).ContainsKey(Goods.Money) && rules.Short(kind, prophet.Approach) is not null
-            ? "No money to spare for this. Press Beg, then take it up again."
+            ? ("No money for this", "Press Beg, then take it up again.")
             : null;
     }
 
-    private string? Hunted()
+    private (string Words, string About)? Hunted()
         => session.State.Cult.Heat >= watched && session.State.People.Any(person => person.Doing is DutyKind kind && catalog.Get(kind).Heat > 0)
-            ? "Police attention is high. Call off the crime (Duties) and let it cool."
+            ? ("Police attention is high", "Call off the crime (Duties) and let it cool.")
             : null;
 
     // Somebody walking where they were sent is not at a loose end.
-    private string? Idle()
+    private (string Words, string About)? Idle()
     {
         Person prophet = session.State.Prophet;
         if (prophet.Doing is not null || prophet.IsMoving || !flock.Free(prophet))
@@ -55,17 +47,15 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
             return null;
         }
 
-        int level = session.State.Cult.ReputationLevel;
-        if (level == 1)
+        string idle = "You are idle";
+        if (session.State.Cult.ReputationLevel == 1)
         {
-            return "Press Beg or Search the Trash below: both build your reputation.";
+            return (idle, "Beg or Search the Trash, below: both build your reputation.");
         }
 
         if (duties.Ready is [Person ready, ..])
         {
-            return rules.Short(DutyKind.Rite) is null
-                ? $"{ready.Name} is ready for rites: see Prospects (P)."
-                : $"{ready.Name} is ready for rites. Beg for candle money first.";
+            return ($"{ready.Name} is ready for rites", rules.Short(DutyKind.Rite) is null ? "See Prospects (P)." : "Beg for candle money first.");
         }
 
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];
@@ -73,18 +63,18 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         bool somebody = rules.Unfound(DutyKind.Dig).Count > 0;
         if (somebody && met.Count == 0)
         {
-            return "You know nothing about anybody yet. Press \"Search the Trash\" below.";
+            return ("Nobody found yet", "Search the Trash, below.");
         }
 
         if (somebody && flock.Count < flock.Capacity && !met.Any(person => recruiting.Reluctance(person) is null))
         {
-            return "Nobody you have found out about will listen yet. Search the Trash for more.";
+            return ("Nobody you know will listen", "Search the Trash for more.");
         }
 
-        return "You are idle. Press a way to earn reputation above, or Beg.";
+        return (idle, "Pick a way to earn reputation at the top left, or Beg.");
     }
 
-    private string? IdleFollowers()
+    private (string Words, string About)? IdleFollowers()
     {
         if (!unlocks.Has(Feature.Duties))
         {
@@ -92,25 +82,6 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         }
 
         int idle = session.State.Followers.Count(person => person.Doing is null && !person.Rounds && flock.Free(person));
-        return idle == 0 ? null
-            : idle == 1 ? "A follower has nothing to do. Open Duties (U)."
-            : $"{idle} followers have nothing to do. Open Duties (U).";
-    }
-
-    private string? Waiting()
-    {
-        Person prophet = session.State.Prophet;
-        if (prophet.Doing is null || !flock.Free(prophet))
-        {
-            return null;
-        }
-
-        // Only what time alone will mend.
-        if (prophet.Labor.Idle is not null)
-        {
-            return clock.Speed < clock.Fastest ? "Press 3 to hurry the wait along." : null;
-        }
-
-        return session.State.Cult.ReputationLevel <= 1 && clock.Speed == 1 ? "Time is slow at normal speed: press 2 or 3 to hurry it." : null;
+        return idle == 0 ? null : (idle == 1 ? "A follower is idle" : $"{idle} followers are idle", "Give them work on Duties (U).");
     }
 }

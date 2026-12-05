@@ -64,11 +64,11 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     {
         double heat = session.State.Cult.Heat;
         VBoxContainer law = into.Card();
-        law.Meter(heat, $"Police attention {(int)heat}");
-        law.Note(Danger(heat));
-        if (session.State.Wariness != Wariness.Ordinary)
+        string wariness = session.State.Wariness == Wariness.Ordinary ? string.Empty : $" This is a {session.State.Wariness.ToString().ToLowerInvariant()} town.";
+        law.Meter(heat, $"Police attention {(int)heat}").Bar.Explain($"{(heat < 50 ? "They are not much interested in you yet." : "The higher it is, the harder they come at you.")}{wariness}");
+        if (heat >= 50)
         {
-            law.Note($"This is a {session.State.Wariness.ToString().ToLowerInvariant()} town.");
+            law.Note(Danger(), Palette.Gold);
         }
 
         foreach (Person person in Jailed())
@@ -77,12 +77,11 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         }
     }
 
-    private string Danger(double heat)
-        => heat < 50 ? "They are not much interested in you yet."
-            : heat < 75 || police.NextRaid is not int day ? "Detectives are making arrests."
-            : day == session.State.Day ? "A raid may come at 21:00 tonight."
-            : day == session.State.Day + 1 ? "A raid may come at 21:00 tomorrow."
-            : $"A raid may come at 21:00 on day {day}.";
+    private string Danger()
+        => session.State.Cult.Heat < 75 || police.NextRaid is not int day ? "Detectives are making arrests"
+            : day == session.State.Day ? "Raid due 21:00 tonight"
+            : day == session.State.Day + 1 ? "Raid due 21:00 tomorrow"
+            : $"Raid due 21:00 on day {day}";
 
     private void Hearts(VBoxContainer into)
     {
@@ -92,7 +91,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         hearts.Meter(session.State.Support, $"Town support {(int)session.State.Support}%");
         if (voices > 0 || cult.Billboards.Count > 0)
         {
-            Label owned = hearts.Note($"Voices owned: {voices} of 2. Billboards: {cult.Billboards.Count} of 4.");
+            Label owned = hearts.Note($"Voices {voices}/2, billboards {cult.Billboards.Count}/4");
             if (voices < 2)
             {
                 owned.Explain("With both the radio and the paper, campaigns work much harder.");
@@ -101,7 +100,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
 
         if (cult.ElectionWon)
         {
-            hearts.Note("The mayor is one of yours: police attention fades faster.");
+            hearts.Note("The mayor is yours").Explain("Police attention fades faster.");
         }
 
         if (voices > 0)
@@ -148,20 +147,12 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     {
         List<int> controlled = [.. session.State.Controlled];
         VBoxContainer money = into.Card();
-        money.Section($"Under your control: {controlled.Count}");
-        if (controlled.Count == 0)
-        {
-            money.Note("Convert whoever runs a business or an office and it is yours. Click a building to see who that is.");
-        }
+        money.Section($"Under your control: {controlled.Count}").Explain("Convert whoever runs a business or an office and it is yours. Click a building to see who that is.");
 
         foreach (int id in controlled)
         {
             Site site = session.Town.Sites[id];
-            Listed(money, site, headquarters.NameOf(site), site.Type.Income > 0 ? $"{site.Type.Income.Dollars} a day" : string.Empty, string.Empty);
-            if (holdings.Gift(site.Kind) is string gift)
-            {
-                money.Note(gift);
-            }
+            Listed(money, site, headquarters.NameOf(site), site.Type.Income > 0 ? $"{site.Type.Income.Dollars} a day" : string.Empty, holdings.Gift(site.Kind) ?? string.Empty);
         }
 
         List<int> paying = [.. session.State.Cult.Protected.Except(controlled)];

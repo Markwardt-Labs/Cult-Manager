@@ -77,6 +77,7 @@ internal sealed partial class MapPanel : Control
 
         HBoxContainer header = column.Row();
         header.Heading("Pine Valley");
+        header.Help("Click to look there, right-click to walk there.");
         header.Action("Close", closed, tooltip: "Close (N or Esc)");
 
         TownMap town = session.Town;
@@ -109,7 +110,7 @@ internal sealed partial class MapPanel : Control
         }
 
         Key(legend, Palette.Bad, "Errands and fights");
-        named = column.Text("Click to look there, right-click to walk there.", "Faint");
+        named = column.Text(string.Empty, "Faint");
     }
 
     /// <inheritdoc />
@@ -141,7 +142,7 @@ internal sealed partial class MapPanel : Control
         switch (@event)
         {
             case InputEventMouseMotion motion:
-                named.Text = Under(town, motion.Position) ?? "Click to look there, right-click to walk there.";
+                named.Text = Under(town, motion.Position) ?? string.Empty;
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click:
                 Vector2 grid = projection.ToGrid(town, click.Position / scale);

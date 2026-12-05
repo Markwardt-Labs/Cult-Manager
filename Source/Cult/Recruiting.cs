@@ -82,7 +82,7 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
     public string? Reluctance(Person person)
     {
         ReputationStep needed = levels.Hearing(person.Tier);
-        return session.State.Cult.ReputationLevel >= needed.Level ? null : $"They will not take you seriously until your reputation reaches level {needed.Level}.";
+        return session.State.Cult.ReputationLevel >= needed.Level ? null : $"Will not listen before reputation level {needed.Level}.";
     }
 
     /// <inheritdoc />

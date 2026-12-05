@@ -35,7 +35,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         CultState cult = session.State.Cult;
         if (!cult.Relics.Contains(Relic.BlackCodex))
         {
-            into.Note("You have only words and candles. The real thing is written in a book under Carnegie Library.");
+            into.Note("No Black Codex yet.").Explain("You have only words and candles. The real thing is written in a book under Carnegie Library.");
             if (catalog.Get(MissionKind.StealCodex).ReputationLevel <= cult.ReputationLevel)
             {
                 into.Small("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
@@ -60,19 +60,17 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             VBoxContainer card = into.Card();
             HBoxContainer top = card.Row(6);
             top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(22, 22)));
-            top.Line(spell.Name);
+            top.Line(spell.Name).Explain(spell.Effect);
             top.Tag($"{spell.Cost} essence", "Faint");
-            top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind));
-            card.Note(spell.Effect);
+            top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind), spell.Effect);
         }
     }
 
     private void Offering(VBoxContainer into, DarkDepth next)
     {
         VBoxContainer card = into.Card();
-        card.Section($"Next: {next.Name}");
-        card.Note(next.Boon);
-        card.Note($"Demands {next.Price}. Those given are gone for good, the rest lose a little faith and the police take notice.", Palette.Gold);
+        card.Section($"Next: {next.Name}").Explain(next.Boon);
+        card.Note($"Demands {next.Price}", Palette.Gold).Explain("Those given are gone for good, the rest lose a little faith and the police take notice.");
         string? refusal = board.SacrificeRefusal([.. chosen]);
         HBoxContainer order = card.Row(6);
         order.Line($"Chosen {chosen.Count} of {next.Offerings}", "Value");
@@ -83,21 +81,9 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
                 chosen.Clear();
             }
         }, refusal, "You lead them down yourself, after dark.");
-        // What is demanded is already said above, so only other obstacles are worth a line. Whatever would stop it
-        // whoever were chosen, such as the hour, is told before the choosing.
-        if (refusal?.StartsWith("Choose ", StringComparison.Ordinal) == true)
-        {
-            refusal = board.Refusal(MissionKind.Offering);
-        }
-
-        if (refusal is not null)
-        {
-            card.Note(refusal);
-        }
-
         if (arts.Shortage is string shortage)
         {
-            card.Note(shortage, Palette.Bad);
+            card.Note("Too few to give", Palette.Bad).Explain(shortage);
         }
 
         // Where a depth asks for the raised, they come first rather than at the foot of a long list.

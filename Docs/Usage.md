@@ -24,7 +24,7 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 ## Panels
 
-A panel's "?" explains it and its X closes it. Point at a name or a button to read what it is for; a grayed button says why it cannot be pressed.
+Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for. A grayed button says why when pointed at. A panel's X closes it.
 
 ## Inside buildings
 
@@ -38,9 +38,9 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
-Up to the fifth level, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
+Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of money or police attention is high; point at it to read what to do. Hints for new cults in Settings turns it off.
 
 ## People's days
 

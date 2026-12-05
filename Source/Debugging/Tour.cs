@@ -604,7 +604,7 @@ internal sealed partial class Tour : Node
         Expect(Viewpoint.Floor == 1, "page up looks a floor higher");
         await Tap(Key.Pagedown);
         Expect(Viewpoint.Floor == 0, "page down looks a floor lower");
-        await Press("Up (PgUp)");
+        await PressNamed("Higher");
         Expect(Viewpoint.Floor == 1, "the button looks a floor higher");
         Viewpoint.Climb(-1);
         await Wait(0.5);

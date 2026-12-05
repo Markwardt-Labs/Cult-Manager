@@ -25,7 +25,7 @@ internal interface ISidePage
     string Aside => string.Empty;
 
     /// <summary>
-    /// Gets how the page works, shown only when asked for.
+    /// Gets what the page is about, shown on hover over a mark beside the title.
     /// </summary>
     string About => string.Empty;
 

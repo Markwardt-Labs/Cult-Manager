@@ -111,6 +111,14 @@ internal interface IDutyRules
     /// <param name="worker">Who does it, or null for anybody.</param>
     /// <returns>The words.</returns>
     string Rate(DutyKind kind, Person? worker = null);
+
+    /// <summary>
+    /// Sums up the same in as few words as will go on a panel.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="worker">Who would do it, or null for anybody.</param>
+    /// <returns>The figures, empty where there are none.</returns>
+    string Brief(DutyKind kind, Person? worker = null);
 }
 
 /// <inheritdoc />
@@ -280,6 +288,31 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
         string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / 5) * 5:0} minutes." : string.Empty;
         return string.Join(' ', new[] { finds, brings, uses, Reaching(kind, worker), notice }.Where(words => words.Length > 0));
+    }
+
+    /// <inheritdoc />
+    public string Brief(DutyKind kind, Person? worker = null)
+    {
+        List<string> figures = [.. Yields(kind, worker).Select(yield => $"+{Amount(yield.Key, yield.Value)}")];
+        figures.AddRange(Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => $"-{Amount(use.Key, use.Value)}"));
+        List<string> parts = [];
+        if (figures.Count > 0)
+        {
+            parts.Add($"{string.Join(", ", figures)} an hour");
+        }
+
+        if (catalog.Get(kind).Uncovers is not null)
+        {
+            parts.Add($"a find every {Math.Round(Search(kind, worker) / 5) * 5:0} min");
+        }
+
+        if (unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0)
+        {
+            parts.Add("draws police");
+        }
+
+        // Preaching of a kind uses and brings nothing that could be counted, and would otherwise say nothing.
+        return parts.Count == 0 && catalog.Get(kind).Hearers > 0 ? "gets the cult noticed" : string.Join("; ", parts);
     }
 
     // A follower's paper and baking get the cult noticed, but win nobody's trust.

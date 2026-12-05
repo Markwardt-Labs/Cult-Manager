@@ -355,7 +355,7 @@ internal sealed partial class WorldView : TextureRect
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } when shown >= 0:
                 if (Attention.Aiming is null)
                 {
-                    Signals.Say("Leave the building to walk somewhere else (Esc).");
+                    Signals.Say("Leave the building first.");
                 }
 
                 Attention.Aim(null);

@@ -19,6 +19,9 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     public string Title => catalog.Get(attention.Plan).Name;
 
     /// <inheritdoc />
+    public string About => catalog.Get(attention.Plan).Description;
+
+    /// <inheritdoc />
     public string Signature()
     {
         Settle();
@@ -47,20 +50,17 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     {
         live.Clear();
         MissionDefinition mission = catalog.Get(attention.Plan);
-        HBoxContainer header = into.Row(6);
-        Button back = header.Small("Back", () =>
-        {
-            attention.Close();
-            attention.Toggle(PageKind.Missions);
-        });
-        back.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        header.Note(mission.Description);
         Target(into.Card(), mission);
 
         // The verdict and the order stand above the team, so that they stay in view while it is picked.
         VBoxContainer card = into.Card();
         HBoxContainer verdict = card.Row();
         Label heading = verdict.Line(string.Empty, "Section");
+        verdict.Small("Back", () =>
+        {
+            attention.Close();
+            attention.Toggle(PageKind.Missions);
+        }, tooltip: "Back to the missions.");
         Button begin = verdict.Action("Begin", () =>
         {
             if (board.Launch(mission.Kind, attention.Site, [.. attention.Team]) is null)
@@ -68,16 +68,19 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
                 attention.Close();
             }
         });
-        Label refused = card.Note(string.Empty, Palette.Bad);
         VBoxContainer factors = card.Column(0);
         VBoxContainer warnings = card.Column(0);
 
         // A fight takes as long as it takes.
         double real = mission.Duration / clock.Rate / 60;
-        string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). ";
+        string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled}. ";
         if ($"{takes}{mission.Notice(session.State.Wariness)}".TrimEnd() is { Length: > 0 } timing)
         {
-            card.Note(timing);
+            Label lasting = card.Note(timing);
+            if (!mission.Fight)
+            {
+                lasting.Explain($"Once there. About {real:0.#} real minutes at normal speed.");
+            }
         }
 
         string price = mission.Price(board.Cost(mission.Kind));
@@ -94,13 +97,13 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             Odds chance = odds.Estimate(mission, attention.Site, [.. attention.Team]);
             heading.Text = mission.Fight ? "A fight" : $"Chance: {chance.Percent}%";
             Lines(factors, [.. chance.Factors.Select(factor => mission.Fight ? factor.Reason : $"{(factor.Percent >= 0 ? "+" : string.Empty)}{factor.Percent}  {factor.Reason}")]);
-            Lines(warnings, [.. Warnings(mission)], Palette.Gold);
+            Lines(warnings, [.. Warnings(mission).Select(warning => warning.Words)], Palette.Gold);
+            Hints(warnings, [.. Warnings(mission).Select(warning => warning.About)]);
             int guests = board.Expected(mission.Kind, attention.Team.Count);
-            Say(invited, guests > 0 ? $"{guests} would be invited now." : string.Empty);
+            Say(invited, guests > 0 ? $"Invites {guests}" : string.Empty);
             string? refusal = Refusal();
             begin.Disabled = refusal is not null;
             begin.TooltipText = (refusal ?? string.Empty).Wrapped;
-            Say(refused, refusal ?? string.Empty);
         });
     }
 
@@ -132,7 +135,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         if (mission.Kind == MissionKind.Blackmail)
         {
             Label mark = card.Note(string.Empty);
-            Keep(() => Say(mark, session.State.NextOfficial is Person official ? $"This time it is {official.Name}." : string.Empty));
+            Keep(() => Say(mark, session.State.NextOfficial is Person official ? $"Target: {official.Name}" : string.Empty));
         }
 
         // Who is about only matters to what is done away from home.
@@ -151,7 +154,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         bool indoors = mission.Kind == MissionKind.Burglary;
         int count = (indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet);
         string who = count == 1 ? "1 outsider" : $"{count} outsiders";
-        return indoors ? $"{who} indoors now." : $"{who} in or around it now.";
+        return indoors ? $"{who} indoors." : $"{who} nearby.";
     }
 
     private void Team(VBoxContainer card, MissionDefinition mission)
@@ -160,7 +163,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         Label chosen = header.Line(string.Empty, "Section");
         string size = mission.MinTeam == mission.MaxTeam ? $"{mission.MinTeam}" : $"{mission.MinTeam} to {mission.MaxTeam}";
         Keep(() => chosen.Text = $"Team: {attention.Team.Count}");
-        header.Tag($"takes {size}", "Faint");
+        header.Tag($"takes {size}", "Faint").Explain($"The number by each name is their {mission.Skill.ToString().ToLowerInvariant()}.");
         header.Small("Best", () =>
         {
             attention.Team.Clear();
@@ -171,10 +174,6 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         if (free.Count == 0)
         {
             card.Note("Nobody is free.");
-        }
-        else
-        {
-            card.Note($"The number by each name is their {mission.Skill.ToString().ToLowerInvariant()}.");
         }
 
         foreach (Person person in free)
@@ -208,7 +207,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
                 box.SetPressedNoSignal(attention.Team.Contains(id));
                 bool full = attention.Team.Count >= mission.MaxTeam && !attention.Team.Contains(id);
                 box.Disabled = full;
-                box.TooltipText = full ? $"No more than {mission.MaxTeam} can go." : person.Title;
+                box.TooltipText = full ? $"No more than {mission.MaxTeam} can go." : $"{person.Title}. {mission.Skill} {person.Level(mission.Skill)}.";
                 string who = person.IsProphet ? "You are" : $"{person.Name.Split(' ')[0]} is";
                 string? doing = duties.Words(person);
                 busy.Visible = doing is not null;
@@ -233,6 +232,14 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         label.Visible = words.Length > 0;
     }
 
+    private void Hints(VBoxContainer stack, IReadOnlyList<string> hints)
+    {
+        for (int i = 0; i < hints.Count; i++)
+        {
+            stack.GetChild<Label>(i).Explain(hints[i]);
+        }
+    }
+
     // As many lines as there are things to say, in a stack that takes no room when there are none.
     private void Lines(VBoxContainer stack, IReadOnlyList<string> lines, Color? color = null)
     {
@@ -253,26 +260,26 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         stack.Visible = lines.Count > 0;
     }
 
-    private IEnumerable<string> Warnings(MissionDefinition mission)
+    private IEnumerable<(string Words, string About)> Warnings(MissionDefinition mission)
     {
         if (mission.Fight)
         {
             (int officers, int riot) = board.Opposition(mission.Kind, attention.Team.Count);
             string armoured = riot > 0 ? $" and {riot} riot police" : string.Empty;
-            yield return $"{officers} officers{armoured} will meet you. If you lose, the prophet is jailed if there, and each follower is jailed or laid up.";
+            yield return ($"Against {officers} officers{armoured}", "If you lose, the prophet is jailed if there, and each follower is jailed or laid up.");
         }
         else if (mission.Crime && !mission.Certain)
         {
-            yield return "If it fails, each of the team may be arrested (1 in 4).";
+            yield return ("Arrest risk if it fails: 1 in 4 each", "Each of the team may be taken.");
         }
         else if (mission.Kind == MissionKind.Election)
         {
-            yield return $"If the count goes against you, the {board.Cost(mission.Kind).Dollars} is lost. You can stand again.";
+            yield return ($"Lose and the {board.Cost(mission.Kind).Dollars} is gone", "If the count goes against you. You can stand again.");
         }
 
         if (Full(mission))
         {
-            yield return "Your home is full: nobody can join tonight.";
+            yield return ("Home full: nobody can join", "No room under your roof for anybody new tonight.");
         }
     }
 

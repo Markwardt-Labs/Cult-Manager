@@ -117,10 +117,15 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         VBoxContainer card = into.Card();
         card.Section($"{person.Mind}.");
         card.Note($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.");
-        card.Meter(person.Confidence, $"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}");
+        (ProgressBar trust, Label _) = card.Meter(person.Confidence, $"Trust {(int)person.Confidence}%");
+        if (unlocks.Has(Feature.Faithful))
+        {
+            trust.Explain($"Rites need {recruiting.Trust}%.");
+        }
+
         if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
         {
-            card.Meter(person.Brainwash, $"Brainwashed {(int)person.Brainwash}% (joins at 100%)");
+            card.Meter(person.Brainwash, $"Brainwashed {(int)person.Brainwash}%").Bar.Explain("They join at 100%.");
         }
 
         if (recruiting.Reluctance(person) is string reluctance)
@@ -131,7 +136,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         // Past complete trust only the rites are left, and treats are not worth pointing to.
         if (needs.Read(person) is Lack lack && (person.Confidence < recruiting.Trust || needs.Of(person) == Need.Meaning))
         {
-            card.Text($"{lack.Story} {lack.Help}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            card.Note(lack.Short, Palette.Gold).Explain($"{lack.Story} {lack.Help}");
         }
 
         Standing(card, person);
@@ -146,22 +151,20 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     private void Stranger(VBoxContainer into, Person person)
     {
         VBoxContainer card = into.Card();
-        card.Text("A stranger. Until you know something about them there is nothing to say to them.", "Faint");
         DutyDefinition way = Investigation(person);
+        card.Section("A stranger").Explain($"Until you know something about them there is nothing to say to them. \"{way.Name}\" finds them out, learning of the most important there first.");
         if (way.ReputationLevel > session.State.Cult.ReputationLevel)
         {
-            card.Text($"Somebody of their standing is only found out by \"{way.Name}\", from reputation level {way.ReputationLevel}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            card.Note($"Needs \"{way.Name}\", from level {way.ReputationLevel}", Palette.Bad);
             return;
         }
 
-        card.Text($"\"{way.Name}\" can find them out. It learns of the most important there first.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         foreach (Person by in Looking(person))
         {
             card.Text($"{(by.IsProphet ? "You" : by.Name)}: {duties.Words(by)}");
             card.Small($"Stop {(by.IsProphet ? "yourself" : by.Name)}", () => duties.Stop(by), tooltip: by.Stopping).ClipText = true;
         }
 
-        HashSet<string> said = [];
         foreach ((int place, string name, Person? worker, string? refusal) in Looks(person))
         {
             string sent = worker is { IsProphet: false } ? $" {worker.Name} will see to it." : worker?.Doing is not null ? " You will leave what you are doing." : string.Empty;
@@ -172,10 +175,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                     duties.Assign(worker, way.Kind, post: place);
                 }
             }, refusal, $"{way.Description} {rules.Rate(way.Kind, worker)}{sent}").ClipText = true;
-            if (refusal is not null && said.Add(refusal))
-            {
-                into.Text(refusal, "Faint");
-            }
         }
     }
 
@@ -210,7 +209,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         int place = courtship.Listed.ToList().IndexOf(person);
         if (place >= 0)
         {
-            into.Small($"Take off the list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
+            into.Small($"Unlist (number {place + 1})", () => courtship.Remove(person), tooltip: "Take them off the list.").ClipText = true;
         }
         else
         {
@@ -257,7 +256,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         GridContainer ways = card.Grid(2);
-        List<string> refusals = [];
         foreach ((DutyKind kind, Approach approach, string name, string description, Person? by, string? refusal) in Ways(person))
         {
             string sent = by is { IsProphet: false } ? $" {by.Name} will see to it." : by?.Doing is not null && by.Subject != person.Id ? " You will leave what you are doing." : string.Empty;
@@ -280,17 +278,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             {
                 button.Modulate = new Color(1.25f, 1.15f, 0.8f);
             }
-
-            if (refusal is not null && !refusals.Contains(refusal))
-            {
-                refusals.Add(refusal);
-            }
-        }
-
-        // Said once each under the buttons, which stay where they are whatever stands in their way.
-        foreach (string refusal in refusals)
-        {
-            card.Note(refusal);
         }
     }
 
@@ -355,10 +342,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             string? refusal = arts.PromoteRefusal(person);
             string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
             card.Small($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains);
-            if (refusal is not null)
-            {
-                card.Note(refusal);
-            }
         }
 
         Duty(into, person);
@@ -417,7 +400,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         VBoxContainer card = into.Card();
         HBoxContainer header = card.Row();
         string headline = duties.Words(person) is string words ? $"Duty: {words}" : "No duty";
-        header.Text(headline);
+        header.Text(headline).Explain("Whatever you choose is kept up until you say otherwise.");
         if (person.Doing is DutyKind kind && catalog.Get(kind).ForPerson)
         {
             int subject = person.Subject;
@@ -428,12 +411,16 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             });
         }
 
-        string about = person.Doing is DutyKind held
-            ? duties.Waiting(person) ?? rules.Rate(held, person)
-            : "Whatever you choose is kept up until you say otherwise.";
-        if (about.Length > 0)
+        if (person.Doing is DutyKind held)
         {
-            card.Note(about);
+            if (duties.Waiting(person) is string waiting)
+            {
+                card.Note(waiting, Palette.Gold);
+            }
+            else if (rules.Brief(held, person) is { Length: > 0 } brief)
+            {
+                card.Note(brief).Explain(rules.Rate(held, person));
+            }
         }
 
         Rounds(card, person);
@@ -476,12 +463,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         label.AddThemeColorOverride("font_color", Palette.Bad);
-        if (leaving)
-        {
-            card.Note("They will leave tonight unless something changes.", Palette.Bad);
-        }
-
-        card.Note($"{(leaving ? string.Empty : "Wavering. ")}{ledger.Mending}");
+        card.Note(leaving ? "Leaving tonight" : "Wavering", Palette.Bad).Explain(ledger.Mending);
     }
 
     private void Standing(VBoxContainer card, Person person)
@@ -492,12 +474,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         Site place = session.Town.Sites[person.Owns];
-        card.Text($"Runs {place.Name}.", "Faint");
+        string income = unlocks.Has(Feature.Town) && place.Type.Income > 0 ? $", ${place.Type.Income} a day" : string.Empty;
+        Label runs = card.Note($"Runs {place.Name}{income}");
         if (unlocks.Has(Feature.Town))
         {
             string gift = holdings.Gift(place.Kind) is string words ? $" {words}" : string.Empty;
-            string income = place.Type.Income > 0 ? $": ${place.Type.Income} a day" : string.Empty;
-            card.Text($"{(person.IsFollower ? "Yours" : "Convert them and it is yours")}{income}.{gift}", "Faint");
+            runs.Explain($"{(person.IsFollower ? "Yours." : "Convert them and it is yours.")}{gift}");
         }
     }
 

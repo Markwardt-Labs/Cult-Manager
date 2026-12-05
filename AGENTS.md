@@ -4,8 +4,7 @@
 
 - Whenever a rule is added, removed, or changed in this file, re-review the whole file afterward and tighten it: merge overlapping or closely related bullets, cut redundant phrasing, and otherwise keep it as condensed as possible without dropping any distinct rule, example, or the reasoning behind a non-obvious rule.
 - Documentation stays in sync with code: review and update the relevant `Docs/` file whenever you change behavior it describes. Keep docs as brief as possible without sacrificing essential details - a concise statement of what/why beats exhaustive narration. Docs describe only current behavior - update the relevant section in place rather than layering "used to be X, now Y" notes, since git history is where past behavior belongs.
-- Do not add "See also" sections, or otherwise mention/link other doc files, from within a doc file.
-- Do not restate code comments in doc files, and do not create tables enumerating types ("types at a glance") - that's what XML doc comments and IDE navigation are for; doc files explain design, flow, and rationale instead.
+- Doc files explain design, flow and rationale: no restated code comments or tables enumerating types ("types at a glance"), which XML doc comments and IDE navigation cover, and no "See also" sections or other mention/link of another doc file.
 - New doc files for the design/implementation of a complex component go under `Docs/Components/`, one file per component - separate from the overall workspace documentation in `Docs/` root. A component is a related area of code or a concept, not necessarily a single type; group tightly coupled types together rather than creating one file per type.
 
 ## Coding
@@ -15,9 +14,8 @@
 - Each project restores with a committed `packages.lock.json` (`RestorePackagesWithLockFile`). After changing a `PackageReference`, run `dotnet restore` to keep the lock file in sync. Also update `THIRD-PARTY-NOTICES.txt` for any added, removed, or upgraded dependency (direct or transitive) whose resolved set or license changed - check its license expression (`dotnet list package` or its `.nuspec` in `~/.nuget/packages/<id>/<version>/`) rather than assuming it's unchanged.
 - No comments unless the why is non-obvious - a hidden constraint, a platform quirk, a non-obvious invariant. Never comment what the code obviously does. No multi-line comment blocks, and no comments used to designate sections of members (e.g. `// ── Section ──` dividers) - order members by the rule below instead.
 - All types and members (`public` and `internal`) require full XML documentation comments (`<summary>`, `<param>`, `<returns>`, `<exception>`, etc. as applicable). Use `<inheritdoc />` on members that implement a documented interface without adding meaningful additional documentation.
-- `sealed` on all classes that are not designed for inheritance.
 - Prefer `record` types with `required init` properties for DTOs and model types.
-- `internal` by default; only `public` what a consuming application genuinely needs.
+- `internal` by default, `public` only what a consuming application genuinely needs; `sealed` on every class not designed for inheritance.
 - One type per file, with these exceptions: an interface and its implementing class are co-located in one file named after the class (e.g. `IThing` and `Thing` both live in `Thing.cs`); extension classes are co-located with the class they extend (e.g. `ThingExtensions` also lives in `Thing.cs`); a standalone interface with no co-located implementation is named after its concept without the `I` prefix (e.g. `IOther` lives in `Other.cs`).
 - Prefer extension types (`extension(Thing thing) { ... }` blocks) over classic `this`-parameter extension methods inside an extension class.
 - Member ordering: group static members at the top of a type, then instance members below them. Within each group, order members by kind: constructors, fields, events, properties, operators, methods. Applies to interfaces too (events, then properties, then methods) - an interface's members are not exempt just because it has no constructors or fields.
@@ -57,6 +55,10 @@
 - Art and sound are generated: change the generator in `Scripts/`, run it with `dotnet run --file Scripts/<Name>.cs` from the root and commit the output, never hand-edit the files.
 - After changing numbers, missions, duties, reputation levels or the economy, run `CampaignTests` once (by far the slowest suite, so not otherwise, and not again on other seeds): it must still finish all levels.
 - Check visual changes on a virtual display: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -- --tour=<folder>`. The whole tour takes over five minutes: for one screen, temporarily send it straight there and restore `Tour.cs` afterwards; run all of it only when a change reaches many screens, and once.
+
+## Interface
+
+- Keep the UI compact and clean. On screen go only names, figures, current state, control labels and a few words of warning about what is held up or at risk. Instructions, rules, descriptions, flavor, key shortcuts and why a button is grayed go in a hover tooltip (a button's `tooltip`, else `Explain`, or `Help` for a "?" mark where there is nothing natural to point at), never in a visible line, and nothing repeats what is already on screen. Popups are for news, story, choices and help the player asked for, not unprompted teaching.
 
 ## Verification
 

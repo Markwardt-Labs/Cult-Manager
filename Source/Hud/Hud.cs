@@ -44,8 +44,7 @@ internal sealed partial class Hud : CanvasLayer
     private VBoxContainer sideContent = null!;
     private Label sideTitle = null!;
     private Label sideAside = null!;
-    private Label sideAbout = null!;
-    private Button sideAsk = null!;
+    private Label sideAsk = null!;
     private ScrollContainer sideScroll = null!;
     private VBoxContainer reputationPanel = null!;
     private PanelContainer missionsPanel = null!;
@@ -558,10 +557,8 @@ internal sealed partial class Hud : CanvasLayer
         HBoxContainer header = column.Row(6);
         sideTitle = header.Line(string.Empty, "Heading");
         sideAside = header.Tag(string.Empty, "Faint");
-        sideAsk = header.Small("?", () => sideAbout.Visible = !sideAbout.Visible);
+        sideAsk = header.Help(string.Empty);
         header.Small("X", Attention.Close, tooltip: "Close (Esc)");
-        sideAbout = column.Note(string.Empty);
-        sideAbout.Visible = false;
         sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         column.AddChild(sideScroll);
         sideContent = sideScroll.Column(4);
@@ -626,7 +623,7 @@ internal sealed partial class Hud : CanvasLayer
         aimText.OffsetBottom = 190;
 
         // Shown while a building is looked into.
-        leave = new Button { FocusMode = Control.FocusModeEnum.None, Visible = false, GrowHorizontal = Control.GrowDirection.Both };
+        leave = new Button { TooltipText = "Esc", FocusMode = Control.FocusModeEnum.None, Visible = false, GrowHorizontal = Control.GrowDirection.Both };
         leave.Pressed += () => Viewpoint.Leave();
         root.AddChild(leave);
         leave.AnchorLeft = 0.5f;
@@ -637,12 +634,12 @@ internal sealed partial class Hud : CanvasLayer
         root.AddChild(storeys);
         storeys.AnchorLeft = 0.5f;
         storeys.AnchorRight = 0.5f;
-        lower = new Button { Text = "Down (PgDn)", FocusMode = Control.FocusModeEnum.None };
+        lower = new Button { Name = "Lower", Text = "Down", TooltipText = "PgDn", FocusMode = Control.FocusModeEnum.None };
         lower.Pressed += () => Climb(-1);
         storeys.AddChild(lower);
         storey = new Button { FocusMode = Control.FocusModeEnum.None, MouseFilter = Control.MouseFilterEnum.Ignore };
         storeys.AddChild(storey);
-        higher = new Button { Text = "Up (PgUp)", FocusMode = Control.FocusModeEnum.None };
+        higher = new Button { Name = "Higher", Text = "Up", TooltipText = "PgUp", FocusMode = Control.FocusModeEnum.None };
         higher.Pressed += () => Climb(1);
         storeys.AddChild(higher);
 
@@ -768,7 +765,7 @@ internal sealed partial class Hud : CanvasLayer
         SideBox();
         BattleBox();
         aimText.Visible = Attention.Aiming is not null;
-        aimText.Text = $"{(Viewpoint.Inside >= 0 ? "Step outside" : "Click in town")} to cast {Attention.Aiming}. Right-click to cancel.";
+        aimText.Text = $"{(Viewpoint.Inside >= 0 ? "Step outside" : "Click a target")} to cast {Attention.Aiming}";
         // While a click in town is choosing a target, news lets it through.
         bool choosing = Attention.Aiming is not null || Attention.Page == PageKind.Plan;
         for (int i = toasts.Count - 1; i >= 0; i--)
@@ -865,9 +862,9 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         HBoxContainer header = reputationPanel.Row();
-        header.Text($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", "Faint");
+        header.Line($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", "Faint");
         header.Action(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation");
-        header.Action("?", () => Tell(step), tooltip: "About this level");
+        header.Help(state.Identity.Speak(step.Advice));
         reputationPanel.Heading($"{step.Level}. {step.Title}");
         reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
         reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Cult.Reputation, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
@@ -1020,9 +1017,10 @@ internal sealed partial class Hud : CanvasLayer
     // Written in place, so that a line coming or going never rebuilds a button under the pointer.
     private void Advise()
     {
-        string words = Counsel.Now ?? string.Empty;
+        (string words, string about) = Counsel.Now ?? (string.Empty, string.Empty);
         counsel.Text = words;
         counsel.Visible = words.Length > 0;
+        counsel.Explain(about);
     }
 
     private void ActionBox()
@@ -1045,10 +1043,11 @@ internal sealed partial class Hud : CanvasLayer
         // Said here, or a prophet who is held would only be found out by an order that does nothing.
         if (confined is not null)
         {
-            actionList.Text($"You are {char.ToLowerInvariant(confined[0])}{confined[1..]}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            Label held = actionList.Text($"You are {char.ToLowerInvariant(confined[0])}{confined[1..]}.", "Faint");
+            held.AddThemeColorOverride("font_color", Palette.Bad);
             if (jailed && Session.State.Cult.ReputationLevel >= Missions.Get(MissionKind.Bail).ReputationLevel)
             {
-                actionList.Text("Post Bail (M) can get you out sooner.", "Faint");
+                held.Explain("Post Bail (M) can get you out sooner.");
             }
         }
 
@@ -1125,17 +1124,10 @@ internal sealed partial class Hud : CanvasLayer
     // Kept up to date apart from the page, whose counts change without anything on it moving.
     private void Head(ISidePage page)
     {
-        if (shown != page.Kind)
-        {
-            sideAbout.Visible = false;
-        }
-
         sideTitle.Text = page.Title;
         sideAside.Text = page.Aside;
-        sideAbout.Text = page.About;
         sideAsk.Visible = page.About.Length > 0;
-        sideAsk.TooltipText = page.About.Wrapped;
-        sideAbout.Visible &= sideAsk.Visible;
+        sideAsk.Explain(page.About);
     }
 
     private async void Reveal()
@@ -1181,7 +1173,7 @@ internal sealed partial class Hud : CanvasLayer
         battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}").HorizontalAlignment = HorizontalAlignment.Center;
         if (spells.Count > 0)
         {
-            battleContent.Text($"Each spell costs essence. You hold {Session.State.Cult.Essence}.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
+            battleContent.Text($"Essence {Session.State.Cult.Essence}", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         // Narrower at the side of a room.
@@ -1191,25 +1183,23 @@ internal sealed partial class Hud : CanvasLayer
         foreach (SpellDefinition spell in spells)
         {
             SpellKind kind = spell.Kind;
-            Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Effect);
+            Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Aimed ? $"{spell.Effect} Right-click cancels aiming." : spell.Effect);
             button.Icon = Shelf.Icon(kind);
             button.ExpandIcon = true;
             button.CustomMinimumSize = new Vector2(inside ? 150 : 168, 34);
             battleSpells.Add((spell, button));
         }
 
-        if (spells.Count == 0)
-        {
-            battleContent.Text("Your people fight with fists and fervor.", "Faint");
-        }
-
         if (skirmish.Mission == 0)
         {
-            battleContent.Text("A raid: lose, and they also seize a quarter of your money.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
+            Label raid = battleContent.Text("Raid: money at stake", "Faint");
+            raid.HorizontalAlignment = HorizontalAlignment.Center;
+            raid.Explain("Lose, and they also seize a quarter of your money.");
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");
         battleTime.HorizontalAlignment = HorizontalAlignment.Center;
+        battleTime.Explain("Break them before the law arrives in numbers.");
         battleContent.Action("Watch the fight", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         Countdown();
     }
@@ -1217,7 +1207,7 @@ internal sealed partial class Hud : CanvasLayer
     // Counts down in place, as rebuilding the buttons every second would swallow clicks.
     private void Countdown()
     {
-        battleTime.Text = $"Break them within {Math.Ceiling(Battlefield.Remaining)} s, before the law arrives in numbers.";
+        battleTime.Text = $"{Math.Ceiling(Battlefield.Remaining)} s left";
         foreach ((SpellDefinition spell, Button button) in battleSpells)
         {
             // A fight runs at normal speed, so game minutes still to wait are real seconds at that rate.
@@ -1272,7 +1262,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        string words = $"Leave {Headquarters.NameOf(Session.Town.Sites[Viewpoint.Inside])} (Esc)";
+        string words = $"Leave {Headquarters.NameOf(Session.Town.Sites[Viewpoint.Inside])}";
         if (leave.Text != words)
         {
             leave.Text = words;
@@ -1459,13 +1449,7 @@ internal sealed partial class Hud : CanvasLayer
     }
 
     private void Tell(ReputationStep step)
-        => dialogs.Ask($"{step.Level}. {step.Title}", About(step));
-
-    private string About(ReputationStep step)
-    {
-        string earns = string.Join('\n', step.Sources.Select(source => $"+{source.Points}  {source.Text}"));
-        return Session.State.Identity.Speak($"{step.Story}\n\n{step.Advice}\n\nEarns reputation at this level ({step.Needed} to rise):\n{earns}");
-    }
+        => dialogs.Ask($"{step.Level}. {step.Title}", Session.State.Identity.Speak(step.Story));
 
     private void Advanced(ReputationStep step)
     {
@@ -1481,44 +1465,49 @@ internal sealed partial class Hud : CanvasLayer
             });
         }
 
-        List<string> news = [.. step.Reveals.Select(News).Where(words => words.Length > 0)];
+        List<string> news = [];
+        if (step.Reveals.Select(News).Where(words => words.Length > 0).ToList() is { Count: > 0 } revealed)
+        {
+            news.Add($"Unlocked: {string.Join(", ", revealed)}");
+        }
+
         if (step.Reaches > last.Reaches)
         {
-            news.Add($"{standingNames[step.Reaches]} people will take you seriously now.");
+            news.Add($"{standingNames[step.Reaches]} people now listen");
         }
 
         string[] homes = [.. SanctumKinds.Levels.Where(home => home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
         if (homes.Length > 0)
         {
-            news.Add($"A bigger home is open to you: {string.Join(", ", homes)}.");
+            news.Add($"Home: {string.Join(", ", homes)}");
         }
 
         string[] duties = [.. DutyKinds.All.Where(duty => duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
         if (duties.Length > 0 && !step.Reveals.Contains(Feature.Duties))
         {
-            news.Add($"New duties: {string.Join(", ", duties)}.");
+            news.Add($"Duties: {string.Join(", ", duties)}");
         }
 
         string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
         if (approaches.Length > 0)
         {
-            news.Add($"New ways to win trust: {string.Join(", ", approaches)}.");
+            news.Add($"Approaches: {string.Join(", ", approaches)}");
         }
 
         string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.ReputationLevel == step.Level).Select(room => room.Name)];
         if (rooms.Length > 0)
         {
-            news.Add($"New rooms to fit at home: {string.Join(", ", rooms)}.");
+            news.Add($"Rooms: {string.Join(", ", rooms)}");
         }
 
         string[] missions = [.. Missions.All.Where(mission => mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
-            news.Add($"You can now: {string.Join(", ", missions)}.");
+            news.Add($"Missions: {string.Join(", ", missions)}");
         }
 
-        string learned = news.Count > 0 ? "\n\nNew:\n" + string.Join('\n', news) : string.Empty;
-        dialogs.Ask($"Reputation level {step.Level}: {step.Title}", About(step) + learned);
+        string learned = news.Count > 0 ? "\n\n" + string.Join('\n', news) : string.Empty;
+        dialogs.Ask($"Reputation level {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
     }
 
     private void Happened()
@@ -1546,24 +1535,24 @@ internal sealed partial class Hud : CanvasLayer
     private string News(Feature feature)
         => feature switch
         {
-            Feature.Speed => "Time controls, top right (Space, 1, 2, 3).",
-            Feature.Prospects => "Prospects (P): everyone you have met.",
-            Feature.Faithful => "Rites, and a count of your followers.",
-            Feature.Home => "Home (H): where you live and what it costs.",
-            Feature.Followers => "The faithful (F).",
-            Feature.Accounts => "Hover over money to see what midnight will bring.",
-            Feature.Map => "The town map (N), top right.",
-            Feature.Missions => "Missions (M).",
-            Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
-            Feature.Pamphlets => "Pamphlets.",
-            Feature.Supplies => "Supplies. Searching the trash turns them up, and followers eat them.",
-            Feature.Duties => "Duties (U): what your followers keep at until told otherwise.",
-            Feature.SupplyPanel => "Supply (R): what each day brings in and uses up.",
-            Feature.Heat => "Police attention.",
-            Feature.Town => "The town (T): businesses you control.",
-            Feature.DarkArts => "Dark Arts (G) and essence.",
-            Feature.Ranks => "Followers can be raised in rank, from their own page. Acolytes can win people over, and work down a list of prospects on their own.",
-            Feature.Support => "Town support.",
+            Feature.Speed => "Time controls",
+            Feature.Prospects => "Prospects",
+            Feature.Faithful => "Rites",
+            Feature.Home => "Home",
+            Feature.Followers => "The faithful",
+            Feature.Accounts => "Midnight accounts",
+            Feature.Map => "Town map",
+            Feature.Missions => "Missions",
+            Feature.Skills => "Talents",
+            Feature.Pamphlets => "Pamphlets",
+            Feature.Supplies => "Supplies",
+            Feature.Duties => "Duties",
+            Feature.SupplyPanel => "Supply",
+            Feature.Heat => "Police attention",
+            Feature.Town => "The town",
+            Feature.DarkArts => "Dark Arts",
+            Feature.Ranks => "Ranks",
+            Feature.Support => "Town support",
             _ => string.Empty,
         };
 

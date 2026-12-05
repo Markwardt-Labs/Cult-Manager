@@ -18,7 +18,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
     public string Title => "Missions";
 
     /// <inheritdoc />
-    public string About => "One-off undertakings. Everyday work is under Duties, and people are won over from their own page. Point at a mission to read what it is.";
+    public string About => "One-off undertakings. Everyday work is under Duties, and people are won over from their own page.";
 
     /// <inheritdoc />
     public string Signature()
@@ -53,29 +53,11 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                     top.Small("Plan", () => attention.Prepare(mission.Kind, -1, board.Suggest(mission.Kind)), refusal, mission.Description);
                 }
 
-                string cost = mission.Price(board.Cost(mission.Kind));
-                if (cost.Length > 0 || refusal is not null)
+                if (mission.Price(board.Cost(mission.Kind)) is { Length: > 0 } cost)
                 {
-                    HBoxContainer foot = card.Row(8);
-                    if (cost.Length > 0)
-                    {
-                        foot.Tag(cost, "Faint");
-                    }
-
-                    if (refusal is not null)
-                    {
-                        Label why = foot.Line(refusal, "Faint");
-                        why.AddThemeColorOverride("font_color", Palette.Bad);
-                        why.HorizontalAlignment = HorizontalAlignment.Right;
-                        why.Explain(refusal);
-                    }
+                    card.Note(cost);
                 }
             }
-        }
-
-        if (session.State.Cult.ReputationLevel < catalog.All.Max(mission => mission.ReputationLevel))
-        {
-            into.Note("More will be revealed as the cult grows.");
         }
     }
 

@@ -49,7 +49,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         live.Clear();
         if (flock.Count >= flock.Capacity)
         {
-            into.Note($"No room for more. {flock.Remedy} Casting out is done from their page.", Palette.Gold);
+            into.Note("No room for more.", Palette.Gold).Explain($"{flock.Remedy} Casting out is done from their page.");
         }
 
         // Worked out once, as it is the same for everybody and takes some working out.
@@ -57,8 +57,11 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         double change = mood.Change;
         if (unlocks.Has(Feature.Accounts) && flock.Count > 0)
         {
-            string why = change < 0 ? $" Weighing on them: {mood.Troubles}." : string.Empty;
-            into.Note($"Loyalty at midnight: {change:+0;-0;0} each.{why}", change < 0 ? Palette.Bad : Palette.Bone);
+            Label nightly = into.Note($"Loyalty at midnight: {change:+0;-0;0} each", change < 0 ? Palette.Bad : Palette.Bone);
+            if (change < 0)
+            {
+                nightly.Explain($"Weighing on them: {mood.Troubles}.");
+            }
         }
 
         Sorting(into);

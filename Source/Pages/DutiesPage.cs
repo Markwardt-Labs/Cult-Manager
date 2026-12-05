@@ -23,7 +23,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     public string Aside => session.State.Followers.Any() ? $"{duties.Idle} of {session.State.Followers.Count()} idle" : "No followers";
 
     /// <inheritdoc />
-    public string About => "Whoever has a duty keeps at it, day and night, until you say otherwise. \"Do it\" sends you; - and + take followers off it or put them on, and All sends every idle one. Point at a duty to read what it is.";
+    public string About => "Whoever has a duty keeps at it, day and night, until you say otherwise.";
 
     /// <inheritdoc />
     public string Signature()
@@ -33,7 +33,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         string general = string.Join(';', duties.Offered.Select(kind =>
         {
             IReadOnlyList<Person> workers = duties.Doing(kind);
-            return $"{kind}{Open(kind, workers)}{Unbacked(kind)}{prophet.Doing == kind}{Rallying(kind)}{listed.Contains(kind)}{string.Join(',', workers.Select(person => person.Id))}";
+            return $"{kind}{Open(kind, workers)}{prophet.Doing == kind}{Rallying(kind)}{listed.Contains(kind)}{string.Join(',', workers.Select(person => person.Id))}";
         }));
         string winning = string.Join(';', Winning().Select(person => $"{person.Id}.{person.Subject}{person.Doing}"));
         string ready = string.Join(',', duties.Ready.Take(named).Select(person => $"{person.Id}{duties.Best(DutyKind.Rite, person.Id) is null}"));
@@ -62,7 +62,11 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         }
 
         Label notice = into.Note(string.Empty, Palette.Bad);
-        Keep(() => Say(notice, Notice()));
+        Keep(() =>
+        {
+            Say(notice, Notice());
+            notice.Explain($"At this rate. It cools by {daily.Forecast().Cooling:0} each midnight.");
+        });
 
         foreach (DutyKind kind in duties.Offered)
         {
@@ -113,17 +117,16 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
 
         HBoxContainer about = card.Row();
         Label rate = about.Note(string.Empty);
-        Keep(() => rate.Text = rules.Rate(kind));
+        Keep(() =>
+        {
+            rate.Text = rules.Brief(kind);
+            rate.Explain(rules.Rate(kind));
+        });
         if (workers.Count > 0)
         {
             bool shown = listed.Contains(kind);
             Button who = about.Small(shown ? "Hide" : $"Who ({workers.Count})", () => Toggle(kind), tooltip: shown ? "Put the list away." : "List everyone doing it.");
             who.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        }
-
-        if (Unbacked(kind) is string unbacked)
-        {
-            card.Note(unbacked, Palette.Gold);
         }
 
         if (listed.Contains(kind))
@@ -164,10 +167,6 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     // What no follower may do yet has nothing to count them with.
     private bool Open(DutyKind kind, IReadOnlyList<Person> workers)
         => catalog.Get(kind).Leader != Leader.Trusted || workers.Any(person => !person.IsProphet) || session.State.Followers.Any(rules.Trusted);
-
-    // What stands in the prophet's way for want of followers behind them.
-    private string? Unbacked(DutyKind kind)
-        => catalog.Get(kind).Followers > 0 ? rules.Unfit(session.State.Prophet, kind) : null;
 
     // Whether every idle follower can be sent to it at once.
     private bool Rallying(DutyKind kind)
@@ -216,7 +215,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         List<Person> winning = [.. Winning()];
         if (winning.Count == 0)
         {
-            into.Note("Nobody is being worked on. Start from the Prospects panel or by clicking somebody in town.");
+            into.Note("Nobody yet.").Explain("Start from the Prospects panel or by clicking somebody in town.");
         }
 
         foreach (Person person in winning)
@@ -281,7 +280,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     {
         double notice = duties.Notice();
         return unlocks.Has(Feature.Heat) && notice > 0
-            ? $"Police attention +{(notice * 24).ToString("0", CultureInfo.InvariantCulture)} a day at this rate; it cools by {daily.Forecast().Cooling:0} each midnight."
+            ? $"Police attention +{(notice * 24).ToString("0", CultureInfo.InvariantCulture)} a day"
             : string.Empty;
     }
 }

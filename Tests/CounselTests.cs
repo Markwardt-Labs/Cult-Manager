@@ -4,26 +4,21 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
 {
     private GameRig rig = null!;
     private ICounsel counsel = null!;
-    private IGameClock clock = null!;
 
     [Setup]
     public void Setup()
     {
         rig = new GameRig();
         counsel = rig.Get<ICounsel>();
-        clock = rig.Get<IGameClock>();
-        clock.Speed = 1;
     }
 
     [Test]
-    public void ANewGameIsToldToBegThenToHurryTime()
+    public void ANewGameIsToldToBegAndThenNothing()
     {
-        counsel.Now.ShouldNotBeNull().ShouldContain("Press Beg");
+        counsel.Now.ShouldNotBeNull().About.ShouldContain("Beg or Search the Trash");
 
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Beg);
 
-        counsel.Now.ShouldNotBeNull().ShouldContain("press 2 or 3");
-        clock.Speed = clock.Fastest;
         counsel.Now.ShouldBeNull();
     }
 
@@ -38,7 +33,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
         rig.Cult.Money = 0;
 
-        counsel.Now.ShouldNotBeNull().ShouldContain("Press Beg");
+        counsel.Now.ShouldNotBeNull().Words.ShouldBe("No money for this");
     }
 
     [Test]
@@ -49,7 +44,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
         rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Beg);
 
-        counsel.Now.ShouldNotBeNull().ShouldStartWith("A follower has nothing to do");
+        counsel.Now.ShouldNotBeNull().Words.ShouldBe("A follower is idle");
     }
 
     [Test]

@@ -41,7 +41,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
         if (held.Count > 0)
         {
             VBoxContainer card = into.Card();
-            card.Section("Held up, so not counted");
+            card.Section("Held up").Explain("Not counted above.");
             foreach (string line in held.Take(named))
             {
                 card.Note(line, Palette.Gold);
@@ -57,7 +57,12 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     private void Account(VBoxContainer card, Commodity commodity, IReadOnlyList<Flow> flows)
     {
         HBoxContainer header = card.Row(8);
-        header.Line($"{Name(commodity)}: {Stock(commodity)}", "Section");
+        Label title = header.Line($"{Name(commodity)}: {Stock(commodity)}", "Section");
+        if (commodity == Commodity.Pamphlets)
+        {
+            title.Explain("Printing stops once there are sixty.");
+        }
+
         if (flows.Count == 0)
         {
             header.Tag("no change", "Faint");
@@ -81,11 +86,6 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
         {
             int days = (int)(Held(commodity) / -net);
             card.Note(days == 0 ? "Runs out within a day." : $"Runs out in about {days} {(days == 1 ? "day" : "days")}.", Palette.Bad);
-        }
-
-        if (commodity == Commodity.Pamphlets && duties.Working.Any(person => person.Doing == DutyKind.Print))
-        {
-            card.Note("Printing stops once there are sixty.");
         }
     }
 

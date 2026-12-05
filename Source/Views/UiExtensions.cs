@@ -120,6 +120,19 @@ internal static class UiExtensions
         }
 
         /// <summary>
+        /// Adds a mark that explains something when pointed at.
+        /// </summary>
+        /// <param name="words">The explanation.</param>
+        /// <returns>The mark.</returns>
+        public Label Help(string words)
+        {
+            Label mark = parent.Tag(" ? ", "Faint");
+            mark.Explain(words);
+            mark.MouseDefaultCursorShape = Control.CursorShape.Help;
+            return mark;
+        }
+
+        /// <summary>
         /// Adds a bar with what it measures written on it.
         /// </summary>
         /// <param name="value">How full, out of 100.</param>
@@ -260,7 +273,12 @@ internal static class UiExtensions
         /// <param name="words">The explanation.</param>
         public void Explain(string words)
         {
-            control.TooltipText = words.Wrapped;
+            // Set only when it changes, as some are refreshed while being read.
+            if (control.TooltipText != words.Wrapped)
+            {
+                control.TooltipText = words.Wrapped;
+            }
+
             // Labels let the pointer by unless asked not to.
             control.MouseFilter = Control.MouseFilterEnum.Pass;
         }
