@@ -924,7 +924,7 @@ internal sealed partial class Hud : CanvasLayer
             // The two duties with buttons of their own are stopped from those.
             if (prophet.Doing is DutyKind held && !errands.Contains(held))
             {
-                actionList.Action("Stop", () => Duties.Stop(prophet));
+                actionList.Action("Stop", () => Duties.Stop(prophet), tooltip: prophet.Stopping);
             }
         }
 
@@ -967,7 +967,7 @@ internal sealed partial class Hud : CanvasLayer
                 {
                     Duties.Assign(prophet, errand);
                 }
-            }, held ? null : Duties.Refusal(prophet, kind), held ? "Leave off." : $"{duty.Description} You keep at it until you stop.");
+            }, held ? null : Duties.Refusal(prophet, kind), held ? prophet.Stopping : $"{duty.Description} You keep at it until you stop.");
             button.ClipText = true;
         }
     }

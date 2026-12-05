@@ -23,6 +23,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly int trainingHours = 8;
     private readonly string nobody = "Nobody is about just now.";
     private readonly string shut = "It is shut at this hour.";
+    private readonly string laidUp = "They are laid up.";
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -145,7 +146,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 Uncover(person, site);
             }
 
-            if (hour && !Hourly(person, duty, site))
+            if (hour)
+            {
+                Hourly(person, duty);
+            }
+
+            if (Caught(person, duty, site, hours))
             {
                 return;
             }
@@ -250,8 +256,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
     }
 
-    // Counts the whole hours, which is when lessons, tallies and the law come in. False once the duty is lost.
-    private bool Hourly(Person person, DutyDefinition duty, Site site)
+    // Counts the whole hours, which is when lessons and tallies come in.
+    private void Hourly(Person person, DutyDefinition duty)
     {
         CultState cult = session.State.Cult;
         switch (duty.Kind)
@@ -275,16 +281,26 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         {
             person.Labor.Site = -1;
         }
+    }
 
-        double risk = rules.Risk(person, site.Id);
-        if (risk > 0 && dice.Chance(risk))
+    // The law is chanced a step at a time, so that calling a thief off before the hour is up saves them nothing.
+    private bool Caught(Person person, DutyDefinition duty, Site site, double hours)
+    {
+        double risk = rules.Risk(person, site.Id) * hours;
+        if (risk <= 0 || !dice.Chance(risk))
         {
-            duties.Stop(person);
-            flock.Jail(person, person.IsProphet ? 0.4 : 1.5);
-            signals.Complete();
             return false;
         }
 
+        // Whoever was on their rounds goes back to them once out, but not to the same crime.
+        if (person.Fallback == duty.Kind)
+        {
+            person.Fallback = DutyKind.Beg;
+        }
+
+        duties.Conclude(person);
+        flock.Jail(person, person.IsProphet ? 0.4 : 1.5);
+        signals.Complete();
         return true;
     }
 
@@ -298,6 +314,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         else if (subject.Gone)
         {
             Finish(person, $"{subject.Name} is gone.", Tone.Bad);
+        }
+        else if (subject.HurtUntil > session.State.Minutes)
+        {
+            // Nobody is dragged from their sickbed.
+            person.Labor.Idle = laidUp;
+            Dismiss(subject);
         }
         else if (subject.JailedUntil <= session.State.Minutes)
         {

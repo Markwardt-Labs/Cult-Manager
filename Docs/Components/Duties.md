@@ -17,7 +17,7 @@ Rites bring the prospect to wherever the cult lives and keep them there. They ar
 
 Only the prophet, and later Acolytes and High Priests, win trust or brainwash: talk, treats, rites, knocking on doors, sermons and the bar. Plain followers do the basic work. Their pamphlets and baking still make people known and sway what the town thinks of the cult, but build no trust. This keeps the early cult about the prophet, and makes a promotion a real change in what the cult can do.
 
-The wider ways of winning people also take followers at liberty behind whoever does them (two to knock on doors, four for a sermon, six to work the bar), as meetings and vigils take them as helpers. So followers matter to recruiting long before they can do any of it themselves. A duty that loses its backing pauses.
+The wider ways of winning people also take other followers at liberty behind whoever does them (two to knock on doors, four for a sermon, six to work the bar), as meetings and vigils take them as helpers. So followers matter to recruiting long before they can do any of it themselves. A duty that loses its backing pauses.
 
 ## Each has its own use
 
@@ -45,15 +45,15 @@ Progress is made in steps of a few game minutes, so money, goods, trust and brai
 
 Winning somebody takes several steps, and for most of the campaign only the prophet can take them, so ordering each by hand would be most of the play. `Courtship` keeps an ordered list of prospects instead. Whoever works down it (the prophet or an Acolyte) takes the first listed person who can be seen now, chooses the step they are ready for, and goes on until they join.
 
-- Someone asleep, at work, about to be, on a mission, in a cell or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list.
+- Someone asleep, at work, about to be, on a mission, in a cell, laid up or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list, nor for being reordered or taken off it.
 - The step is talk or a treat, then rites. What the person lacks comes first, then whatever goes furthest of what the money beyond tonight's bills can bear a few hours of. Presents are only for those who want to be noticed and lavish gifts for important heads, or the list would empty the purse.
 - With nobody to see, they go back to the general duty they had, or beg, and leave it again once someone is free.
-- An order given by hand, stopping them or walking the prophet somewhere ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them.
+- An order given by hand, stopping them or walking the prophet somewhere ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them, and whoever was being seen to is left for another recruiter. Arrested while filling time with a crime, they beg from then on.
 - Rounds end by themselves when the list is empty. Only then is the player called back from a fast forward, since a single step needs nothing from them.
 
 ## Pausing and ending
 
-A duty is not dropped when its holder cannot get on with it: nobody to preach to, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards.
+A duty is not dropped when its holder cannot get on with it: nobody to preach to, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards. Work on somebody who is laid up waits for them too.
 
 Work on a person ends by itself once it can go no further: they join, trust completely, will not be moved by talk alone, hold back, or there is no room for them. Arrest, walking the prophet somewhere and leaving the cult end a duty too. Somebody working down the list goes on to the next instead of stopping.
 
@@ -61,7 +61,7 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 - Nothing that runs by itself spends the money tonight's bills need.
 - Printing stops at a full stock.
-- Crime draws police attention for every hour it goes on and risks an arrest each hour, with the same factors that make burglary easier or harder.
+- Crime draws police attention for every hour it goes on and risks an arrest all the while, with the same factors that make burglary easier or harder. The risk is spread over the hour so that stopping and restarting cannot dodge it.
 - Duties train skills far more slowly than missions and do not change loyalty, or doing nothing would be the best way to train and please the cult.
 
 ## Reporting

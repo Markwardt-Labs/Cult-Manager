@@ -9,6 +9,8 @@ internal interface ISitePage : ISidePage;
 [ExcludeFromCodeCoverage]
 internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, ILivery livery, IDutyCatalog dutyCatalog, IDuties duties, IDutyRules rules) : ISitePage
 {
+    private readonly int occupants = 24;
+
     /// <inheritdoc />
     public PageKind Kind => PageKind.Site;
 
@@ -72,7 +74,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
         into.Heading($"{(site.Type.Outdoor ? "Here" : "Inside")} now: {inside.Count}");
-        foreach (Person person in inside.Take(24))
+        foreach (Person person in inside.Take(occupants))
         {
             HBoxContainer row = into.Row();
             row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(18, 30)));
@@ -80,6 +82,11 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             Button button = row.Action($"{person.Name}{mark}", () => attention.PickPerson(person.Id), tooltip: person.Title);
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ClipText = true;
+        }
+
+        if (inside.Count > occupants)
+        {
+            into.Text($"And {inside.Count - occupants} more.", "Faint");
         }
     }
 
@@ -131,7 +138,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             }, worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null, $"Keeps at it here until told otherwise. {rules.Rate(kind)}");
             foreach (Person person in Posted(kind))
             {
-                into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person)).ClipText = true;
+                into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person), tooltip: person.Stopping).ClipText = true;
             }
         }
     }

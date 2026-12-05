@@ -133,7 +133,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             card.Text("Nobody is free.", "Faint");
         }
 
-        foreach (Person person in free.Take(30))
+        foreach (Person person in free)
         {
             HBoxContainer row = card.Row();
             row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(18, 30)));

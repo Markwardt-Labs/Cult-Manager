@@ -14,7 +14,7 @@ internal sealed class JournalPage(IGameSession session, IChronicle chronicle, IG
 
     /// <inheritdoc />
     public string Signature()
-        => session.State.Journal.Count == 0 ? "empty" : $"{session.State.Journal.Count}|{session.State.Journal[^1].Minutes}|{chronicle.Words}";
+        => session.State.Journal.Count == 0 ? "empty" : $"{session.State.Journal.Count}|{session.State.Journal[^1].Minutes}|{session.State.Journal[^1].Text}|{chronicle.Words}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)

@@ -126,7 +126,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Labor = new();
         if (person.Look is 19 or 20)
         {
-            person.Look = 0;
+            person.Look = person.Plain ?? 0;
         }
 
         journal.Write(reason, Tone.Bad, person.Id);

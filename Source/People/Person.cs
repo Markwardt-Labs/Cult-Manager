@@ -14,6 +14,9 @@ internal sealed class Person
     /// <summary>Gets or sets the appearance, a block of rows in the character sheet.</summary>
     public int Look { get; set; }
 
+    /// <summary>Gets or sets the appearance they had before they were put into robes, or null.</summary>
+    public int? Plain { get; set; }
+
     /// <summary>Gets or sets the role in town.</summary>
     public Role Role { get; set; }
 
@@ -109,6 +112,13 @@ internal sealed class Person
 
     /// <summary>Gets or sets the place they are heading for or staying at, or -1 for a bare spot.</summary>
     public int Goal { get; set; } = -1;
+
+    /// <summary>Gets or sets the column and row the prophet is walking to, or null, so that a saved walk goes on.</summary>
+    public float[]? Bound { get; set; }
+
+    /// <summary>Gets or sets whether a loaded walk has yet to be taken up again.</summary>
+    [JsonIgnore]
+    public bool Resuming { get; set; }
 
     /// <summary>Gets or sets what they are doing.</summary>
     public Activity Activity { get; set; }

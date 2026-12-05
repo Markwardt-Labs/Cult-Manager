@@ -498,6 +498,7 @@ internal sealed partial class WorldView : TextureRect
             else
             {
                 Signals.Play(Cue.Failure);
+                Signals.Say(Sorcery.Refusal(spell) ?? "There is nobody there to hex.");
             }
 
             return;
@@ -548,15 +549,21 @@ internal sealed partial class WorldView : TextureRect
             return;
         }
 
+        int site = scenery.Pick(point);
+        bool inside = site >= 0 && !Session.Town.Sites[site].Type.Outdoor;
+        // A click where nobody can go is no order, and leaves them at what they were doing.
+        if (!inside && !Session.Town.Walkable(cell))
+        {
+            return;
+        }
+
         // Walking off is leaving off, the list too.
         Duties.Stop(prophet);
-
-        int site = scenery.Pick(point);
-        if (site >= 0 && !Session.Town.Sites[site].Type.Outdoor)
+        if (inside)
         {
             Life.Send(prophet, site, Activity.Waiting);
         }
-        else if (Session.Town.Walkable(cell))
+        else
         {
             Life.Send(prophet, cell.Center, Activity.Waiting);
         }

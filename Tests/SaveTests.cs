@@ -37,6 +37,27 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public async Task TheProphetsWalkGoesOnAfterALoad()
+    {
+        GameRig rig = new();
+        rig.State.NextHappening = 1e12;
+        ITownLife life = rig.Get<ITownLife>();
+        Person prophet = rig.State.Prophet;
+        Site far = rig.Session.Town.Sites.OrderByDescending(site => site.Entrance.Center.DistanceSquaredTo(prophet.Position)).First();
+        life.Send(prophet, far.Id, Activity.Waiting);
+        Vector2 end = prophet.Path.Last();
+
+        await rig.Get<ISaveStore>().Write(rig.State);
+        rig.Session.Restore((await rig.Get<ISaveStore>().Read())!);
+        File.Delete(rig.Get<SaveOptions>().Path);
+        prophet = rig.State.Prophet;
+        life.Update(0.1);
+
+        prophet.Path.Last().ShouldBe(end);
+        prophet.Goal.ShouldBe(far.Id);
+    }
+
+    [Test]
     public async Task ABrokenSaveReadsAsNothing()
     {
         string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");

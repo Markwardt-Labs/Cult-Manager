@@ -934,6 +934,11 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (on)
         {
+            if (person.Look is not (19 or 20))
+            {
+                person.Plain = person.Look;
+            }
+
             person.Look = 19;
         }
         else if (person.Look == 19)

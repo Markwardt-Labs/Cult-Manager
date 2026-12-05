@@ -93,7 +93,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         if (prophet.Doing == kind)
         {
-            row.Action("Stop yourself", () => duties.Stop(prophet));
+            row.Action("Stop yourself", () => duties.Stop(prophet), tooltip: prophet.Stopping);
         }
         else
         {
@@ -155,7 +155,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             HBoxContainer row = card.Row();
             int subject = person.Subject;
             row.Action("Find them", () => Show(subject));
-            row.Action("Stop", () => duties.Stop(person));
+            row.Action("Stop", () => duties.Stop(person), tooltip: person.Stopping);
         }
 
         foreach (Person person in duties.Ready.Take(named))

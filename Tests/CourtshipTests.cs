@@ -116,6 +116,83 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
 
         prophet.Rounds.ShouldBeFalse();
         prophet.Doing.ShouldBe(DutyKind.Beg);
+
+        // Even an order for the very thing they are about.
+        courtship.Begin(prophet).ShouldBeNull();
+        rig.Get<IDuties>().Assign(prophet, prophet.Doing!.Value, prophet.Subject, prophet.Approach).ShouldBeNull();
+
+        prophet.Rounds.ShouldBeFalse();
+    }
+
+    [Test]
+    public void TheHexedAreLeftInBedWhileTheRestAreSeenTo()
+    {
+        Person first = Drifter();
+        Person second = Drifter();
+        courtship.Add(first);
+        courtship.Add(second);
+        courtship.Begin(prophet).ShouldBeNull();
+
+        rig.Get<IFlock>().Hurt(first, 48);
+        courtship.Update();
+
+        prophet.Subject.ShouldBe(second.Id);
+        courtship.Standing(first).ShouldBe("They are laid up.");
+        rig.Get<IDuties>().Refusal(prophet, DutyKind.Befriend, first.Id).ShouldBe("They are laid up.");
+    }
+
+    [Test]
+    public void ARecruiterLockedUpLeavesTheirVisitToAnother()
+    {
+        Person follower = rig.State.People.First(person => person.Role == Role.Student);
+        rig.Get<IFlock>().Join(follower);
+        follower.Rank = Rank.Acolyte;
+        Person subject = Drifter();
+        courtship.Add(subject);
+        courtship.Begin(follower).ShouldBeNull();
+
+        rig.Get<IFlock>().Jail(follower, 1);
+        courtship.Update();
+        courtship.Begin(prophet).ShouldBeNull();
+
+        follower.Rounds.ShouldBeTrue();
+        courtship.Words(follower).ShouldBe("Will go on down the list once free.");
+        prophet.Subject.ShouldBe(subject.Id);
+    }
+
+    [Test]
+    public void WhoeverIsTakenOffTheListIsStillSeenToThisOnce()
+    {
+        Person subject = Drifter();
+        courtship.Add(subject);
+        courtship.Begin(prophet).ShouldBeNull();
+
+        courtship.Remove(subject);
+        courtship.Update();
+
+        (prophet.Rounds, prophet.Subject).ShouldBe((true, subject.Id));
+
+        rig.Get<IDuties>().Conclude(prophet);
+        courtship.Update();
+
+        prophet.Rounds.ShouldBeFalse();
+    }
+
+    [Test]
+    public void TheOrderOfTheListCanBeChanged()
+    {
+        Person first = Drifter();
+        Person second = Drifter();
+        Person third = Drifter();
+        courtship.Add(first);
+        courtship.Add(second);
+        courtship.Add(third);
+
+        courtship.Move(third, -1);
+        courtship.Move(first, 1);
+        courtship.Move(second, 1);
+
+        courtship.Listed.ShouldBe([third, first, second]);
     }
 
     [Test]

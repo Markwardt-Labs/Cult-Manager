@@ -84,9 +84,14 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         this.state = state;
         state.Identity = identities.Settle(state.Identity ?? new());
         // Routes are not saved: anyone on the way sets out again from where they stand.
-        foreach (Person person in state.People.Where(person => person.At < 0 && person.Goal >= 0))
+        foreach (Person person in state.People.Where(person => person.At < 0))
         {
-            person.Goal = -1;
+            // Missions send their own people again, and would not if they still seemed bound for the place.
+            person.Resuming = person.Bound is not null && person.Mission == 0;
+            if (!person.Resuming)
+            {
+                person.Goal = -1;
+            }
         }
 
         Started?.Invoke();

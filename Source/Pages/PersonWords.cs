@@ -28,6 +28,11 @@ internal static class PersonWords
             _ => "Deeply opposed",
         };
 
+        /// <summary>Gets what calling off their duty does, for the button that does it.</summary>
+        public string Stopping => !person.Rounds ? "Calls it off."
+            : person.IsProphet ? "Calls it off, and you leave your list."
+            : "Calls it off, and they stop working the list.";
+
         /// <summary>
         /// Says what keeps them busy.
         /// </summary>

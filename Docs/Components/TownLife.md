@@ -22,7 +22,7 @@ Nobody is invented to make an activity work. Whatever needs people takes townsfo
 
 ## Routes
 
-Routes follow a cached A* that prefers sidewalks and crossings over road, and end on the exact spot meant rather than the middle of its cell. They are not saved: after loading, anyone on the way sets out again.
+Routes follow a cached A* that prefers sidewalks and crossings over road, and end on the exact spot meant rather than the middle of its cell. They are not saved: after loading, anyone on the way sets out again. Everyone else has a routine, duty or mission to send them, so only the prophet's destination is saved.
 
 ## Speed
 

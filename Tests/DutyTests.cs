@@ -282,7 +282,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         rig.Cult.Stage = 12;
         Person drifter = Stranger();
-        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
+        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
         Person follower = hands[0];
         string alone = "Only you can win people over, until followers can be raised.";
 
@@ -324,6 +324,46 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         duties.Waiting(prophet).ShouldBe("Needs 2 followers behind it.");
         prophet.Doing.ShouldBe(DutyKind.DoorKnocking);
+
+        // An Acolyte does not count as standing behind themselves.
+        first.JailedUntil = 0;
+        first.Rank = Rank.Acolyte;
+        duties.Refusal(first, DutyKind.DoorKnocking).ShouldBe("Needs 2 followers behind it.");
+    }
+
+    [Test]
+    public void WhoeverIsAwayIsSentOnlyWhenThereIsNobodyElse()
+    {
+        Person away = Follower();
+        Person home = Follower();
+        away.Skills[(int)Skill.Charm] = 5;
+        away.Mission = 1;
+
+        duties.Best(DutyKind.Beg).ShouldBe(home);
+    }
+
+    [Test]
+    public void AThiefCanBeCaughtBeforeTheHourIsOutAndKeepsToTheirRounds()
+    {
+        // Dice that always come up against whoever is chancing it.
+        rig = new GameRig(dice: new Mock<IDice>().Object);
+        rig.Cult.Stage = 26;
+        rig.State.Minutes = 12 * 60;
+        duties = rig.Get<IDuties>();
+        Person follower = Follower();
+        follower.Rank = Rank.Acolyte;
+        (follower.Rounds, follower.Fallback) = (true, DutyKind.Shoplift);
+        duties.Continue(follower, DutyKind.Shoplift).ShouldBeNull();
+        IDutyWork work = rig.Get<IDutyWork>();
+        work.Update(1);
+        (follower.Position, follower.At) = (follower.Path.Count > 0 ? follower.Path.Last() : follower.Position, follower.Goal);
+        follower.Path.Clear();
+
+        work.Update(5);
+
+        follower.JailedUntil.ShouldBeGreaterThan(rig.State.Minutes);
+        follower.Doing.ShouldBeNull();
+        (follower.Rounds, follower.Fallback).ShouldBe((true, DutyKind.Beg));
     }
 
     [Test]
@@ -549,7 +589,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 50;
         rig.State.Minutes = 17 * 60;
-        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
+        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
         // Knocking and the bar take somebody raised to speak for the prophet.
         (hands[1].Rank, hands[2].Rank) = (Rank.Acolyte, Rank.Acolyte);
         DutyKind[] kinds = [DutyKind.BakeSale, DutyKind.DoorKnocking, DutyKind.NightRecruiting, DutyKind.Scavenge, DutyKind.Reagents];

@@ -31,6 +31,13 @@ internal interface ICourtship
     void Remove(Person subject);
 
     /// <summary>
+    /// Moves somebody on the list sooner or later.
+    /// </summary>
+    /// <param name="subject">Who.</param>
+    /// <param name="places">How many places, below nothing for sooner.</param>
+    void Move(Person subject, int places);
+
+    /// <summary>
     /// Gets the people not yet listed who are the furthest along and the easiest to move.
     /// </summary>
     /// <param name="most">How many at most.</param>
@@ -117,6 +124,22 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
     }
 
     /// <inheritdoc />
+    public void Move(Person subject, int places)
+    {
+        List<int> listed = session.State.Cult.Listed;
+        int from = listed.IndexOf(subject.Id);
+        int to = from < 0 ? from : Math.Clamp(from + places, 0, listed.Count - 1);
+        if (to == from)
+        {
+            return;
+        }
+
+        listed.RemoveAt(from);
+        listed.Insert(to, subject.Id);
+        signals.Play(Cue.Click);
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<Person> Likeliest(int most)
         => [.. session.State.People
             .Where(person => person.Known && Refusal(person) is null && recruiting.Reluctance(person) is null && !session.State.Cult.Listed.Contains(person.Id))
@@ -186,6 +209,11 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         string who = worker.IsProphet ? "your" : "the";
+        if (!flock.Free(worker))
+        {
+            return $"Will go on down {who} list once free.";
+        }
+
         string between = worker.Fallback is DutyKind fallback ? $" Between visits: {catalog.Get(fallback).Doing.ToLowerInvariant()}." : string.Empty;
         bool visiting = worker.Doing is DutyKind kind && catalog.Get(kind).ForPerson;
         return visiting ? $"Working down {who} list.{between}" : $"Working down {who} list: nobody on it can be seen just now.{between}";
@@ -214,6 +242,13 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         // A mission, a cell or a sickbed only holds the rounds up.
         if (!flock.Free(worker))
         {
+            Yield(worker);
+            return;
+        }
+
+        // Whoever is being seen to is finished with first, even once they are off the list.
+        if (Keeps(worker))
+        {
             return;
         }
 
@@ -221,11 +256,6 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         if (listed.Count == 0)
         {
             Conclude(worker);
-            return;
-        }
-
-        if (Keeps(worker))
-        {
             return;
         }
 
@@ -240,17 +270,27 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         Rest(worker);
     }
 
+    // Somebody held elsewhere for long leaves whoever they were seeing to for another to take up.
+    private void Yield(Person worker)
+    {
+        double now = session.State.Minutes;
+        if (worker.Doing is DutyKind kind && catalog.Get(kind).ForPerson && (worker.Mission != 0 || worker.JailedUntil > now || worker.HurtUntil > now))
+        {
+            duties.Conclude(worker);
+        }
+    }
+
     // Whoever is being seen to is not left for another while the work can go on.
     private bool Keeps(Person worker)
     {
-        if (worker.Doing is not DutyKind kind || !catalog.Get(kind).ForPerson || !session.State.Cult.Listed.Contains(worker.Subject))
+        if (worker.Doing is not DutyKind kind || !catalog.Get(kind).ForPerson)
         {
             return false;
         }
 
         Person subject = session.State.People[worker.Subject];
         bool sitting = kind == DutyKind.Rite && subject.Attending;
-        return subject.JailedUntil <= session.State.Minutes && subject.Mission == 0
+        return subject.JailedUntil <= session.State.Minutes && subject.HurtUntil <= session.State.Minutes && subject.Mission == 0
             && (sitting || timetable.Occupied(subject, session.State.Minutes) is null)
             // A treat is given up for a cheaper one while there is still money left for other things.
             && (kind == DutyKind.Rite || (meetings.Serves(worker.Approach) && Affordable(worker.Approach, subject)))
@@ -293,6 +333,11 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         if (subject.JailedUntil > state.Minutes)
         {
             return "They are in a cell.";
+        }
+
+        if (subject.HurtUntil > state.Minutes)
+        {
+            return "They are laid up.";
         }
 
         if (subject.Mission != 0)

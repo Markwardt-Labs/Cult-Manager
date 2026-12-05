@@ -20,7 +20,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     public string Signature()
     {
         string list = $"{string.Join(',', courtship.Listed.Select(person => $"{person.Id}{courtship.Standing(person)}"))}|{string.Join(',', Recruiters().Select(person => $"{person.Id}{courtship.Words(person)}{courtship.RoundsRefusal(person)}"))}|{courtship.Likeliest(likeliest).Count}|{unlocks.Has(Feature.Faithful)}";
-        return $"{Known().Count()}|{list}|{string.Join(',', Shown().Select(person => $"{person.Id}:{person.Known}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{(duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty)}:{Voucher(person)}:{needs.Read(person)?.Short}:{timetable.Occupied(person, session.State.Minutes)}"))}";
+        return $"{Known().Count()}|{list}|{string.Join(',', Shown().Select(person => $"{person.Id}:{person.Known}:{(int)person.Confidence}:{(int)person.Brainwash}:{Offer(person)}:{recruiting.Reluctance(person)}:{(duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty)}:{Voucher(person)}:{needs.Read(person)?.Short}:{timetable.Occupied(person, session.State.Minutes)}"))}";
     }
 
     /// <inheritdoc />
@@ -53,7 +53,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
             words.Text(person.Known ? $"{person.Title}. {person.Mind}.{lack}" : $"{person.Title}. A stranger.", "Faint");
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
-            words.Text(recruiting.Reluctance(person) is null ? $"Trust {(int)person.Confidence}%{wash}" : "Out of your reach for now", "Faint");
+            words.Text(recruiting.Reluctance(person) ?? $"Trust {(int)person.Confidence}%{wash}", "Faint");
 
             if (Voucher(person) is string voucher)
             {
@@ -81,7 +81,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             });
             if (worker is not null)
             {
-                actions.Action("Stop", () => duties.Stop(worker));
+                actions.Action("Stop", () => duties.Stop(worker), tooltip: worker.Stopping);
             }
             // The list decides what the listed get next; ordering by hand is left to their own page.
             else if (place < 0 && Next(person) is (DutyKind kind, Approach approach, Person by))
@@ -94,12 +94,20 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
 
             if (place >= 0)
             {
-                actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off your list.");
+                actions.Action("Up", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
+                actions.Action("Down", () => courtship.Move(person, 1), place == listed.Count - 1 ? "Already last." : null, "See to them later.");
+                actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off your list. Whoever is seeing to them finishes first.");
             }
             else if (listing)
             {
                 actions.Action("List", () => courtship.Add(person), tooltip: "Put them at the end of your list.");
             }
+        }
+
+        int unshown = Known().Except(Shown()).Count();
+        if (unshown > 0)
+        {
+            into.Text($"And {unshown} more.", "Faint");
         }
     }
 
@@ -117,7 +125,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             if (courtship.Words(recruiter) is string words)
             {
                 card.Text(recruiter.IsProphet ? words : $"{recruiter.Name}: {words}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-                card.Action(recruiter.IsProphet ? "Leave your list" : $"Take {first} off it", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
+                card.Action(recruiter.IsProphet ? "Leave your list" : $"Call {first} off the list", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
             }
             else if (listed.Count > 0)
             {
@@ -173,6 +181,10 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             [Person only] => $"{only.Name} vouches for you",
             IReadOnlyList<Person> several => $"{several[0].Name} and {several.Count - 1} more vouch for you",
         };
+
+    // Who would be sent and how, as far as the button shows it.
+    private string Offer(Person person)
+        => Next(person) is (DutyKind kind, Approach approach, Person by) ? $"{kind}{approach}{by.Id}{by.Doing is null}" : string.Empty;
 
     // A rite comes first once it can be held; after that what they need, then whatever else will do.
     private (DutyKind Kind, Approach Approach, Person Worker)? Next(Person person)

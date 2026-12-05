@@ -166,6 +166,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         => catalog.Get(DutyKind.Rite).Stage > session.State.Cult.Stage
             ? []
             : [.. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && person.Known && Worker(person.Id) is null
+                && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes
                 && person.Confidence >= recruiting.Trust && RiteRefusal(person) is null)];
 
     /// <inheritdoc />
@@ -219,6 +220,11 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return "They are occupied just now.";
         }
 
+        if (target.HurtUntil > session.State.Minutes)
+        {
+            return "They are laid up.";
+        }
+
         if (Worker(subject) is Person other && other != worker)
         {
             return other.IsProphet ? "You are already at work on them." : $"{other.Name} is already at work on them.";
@@ -242,6 +248,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
         if (worker.Doing == kind && worker.Subject == subject && worker.Approach == approach && worker.Post == post)
         {
+            worker.Rounds = false;
             return null;
         }
 
@@ -302,7 +309,8 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         // Followers pick their day back up; the prophet stays where they were left.
         if (worker.IsProphet)
         {
-            worker.Activity = Activity.Waiting;
+            // Somebody in a cell or a sickbed stays shown as such.
+            worker.Activity = worker.Activity is Activity.Jailed or Activity.Recovering ? worker.Activity : Activity.Waiting;
         }
         else
         {
@@ -319,10 +327,11 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         return state.People
             .Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil <= state.Minutes && person.HurtUntil <= state.Minutes)
             .Where(person => Refusal(person, kind, subject, approach) is null)
-            .OrderByDescending(person => person.Doing is null)
+            // Whoever is away could not start on it until they are back.
+            .OrderByDescending(flock.Free)
+            .ThenByDescending(person => person.Doing is null)
             .ThenBy(person => person.Doing is DutyKind other && catalog.Get(other).ForPerson)
             .ThenByDescending(person => person.IsProphet == duty.ForPerson)
-            .ThenByDescending(flock.Free)
             .ThenByDescending(person => person.Level(duty.Skill))
             .FirstOrDefault();
     }

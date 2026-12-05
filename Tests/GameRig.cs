@@ -11,7 +11,8 @@ internal sealed class GameRig
     /// Initializes a new instance of the <see cref="GameRig"/> class with a new game.
     /// </summary>
     /// <param name="seed">The seed of the town and the dice.</param>
-    public GameRig(int seed = 1234)
+    /// <param name="dice">Dice to use in place of the seeded ones.</param>
+    public GameRig(int seed = 1234, IDice? dice = null)
     {
         ServiceCollection services = new();
         foreach (Type type in typeof(GameRig).Assembly.GetTypes().Where(type => type is { IsClass: true, IsAbstract: false, IsNested: false, IsGenericType: false, Namespace: "Markwardt.CultManager" } && !type.IsAssignableTo(typeof(GodotObject))))
@@ -25,7 +26,7 @@ internal sealed class GameRig
 
         services.AddSingleton(new PreferenceOptions { Path = Path.Combine(Path.GetTempPath(), $"cult-preferences-{Guid.NewGuid():N}.json") });
         services.AddSingleton(new SaveOptions { Path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json") });
-        services.AddSingleton<IDice>(new SeededDice(seed));
+        services.AddSingleton<IDice>(dice ?? new SeededDice(seed));
         provider = services.BuildServiceProvider();
         Session.New(seed);
     }

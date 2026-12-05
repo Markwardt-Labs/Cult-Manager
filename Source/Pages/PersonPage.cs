@@ -38,7 +38,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         Person person = session.State.People[attention.Person];
         string actions = string.Join(',', Ways(person).Select(way => $"{way.Name}{way.Refusal ?? "ok"}{way.Worker?.Id}"));
         string duty = person.IsFollower || person.IsProphet
-            ? $"{duties.Words(person)}{duties.Waiting(person)}{duties.Offered.Count}"
+            ? $"{duties.Words(person)}{duties.Waiting(person)}{flock.Free(person)}{string.Join(',', duties.Offered.Select(kind => duties.Refusal(person, kind)))}"
             : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
         string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
@@ -170,7 +170,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (courtship.Words(person) is string words)
         {
             card.Text(words, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            card.Action(person.IsProphet ? "Leave your list" : "Take them off the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
+            card.Action(person.IsProphet ? "Leave your list" : "Stop working the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
         }
         else if (courtship.Listed.Count > 0 && rules.Trusted(person))
         {
@@ -186,7 +186,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         {
             card.Text($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}");
             card.Text(duties.Waiting(worker) ?? "Keeps at it until it can go no further, or you call it off.", "Faint");
-            card.Action("Stop", () => duties.Stop(worker));
+            card.Action("Stop", () => duties.Stop(worker), tooltip: worker.Stopping);
         }
         else
         {
@@ -354,7 +354,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 {
                     duties.Stop(person);
                 }
-            }, choice is DutyKind asked ? duties.Refusal(person, asked) : null, choice is DutyKind told ? $"{catalog.Get(told).Description} {rules.Rate(told, person)}" : "Wait to be asked.");
+            }, choice is DutyKind asked ? duties.Refusal(person, asked) : null, choice is DutyKind told ? $"{catalog.Get(told).Description} {rules.Rate(told, person)}" : person.Rounds ? person.Stopping : "Wait to be asked.");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ClipText = true;
             button.Modulate = person.Doing == choice ? new Color(1.25f, 1.15f, 0.8f) : Colors.White;

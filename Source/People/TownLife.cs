@@ -96,6 +96,15 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 person.Goal = -1;
             }
 
+            if (person.Resuming)
+            {
+                person.Resuming = false;
+                if (person.At < 0 && person.Bound is [float column, float row])
+                {
+                    Route(person, new Vector2(column, row));
+                }
+            }
+
             if (person.Mission == 0)
             {
                 if (person.HurtUntil > state.Minutes)
@@ -140,6 +149,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     {
         person.Activity = activity;
         Route(person, spot.Position);
+        Remember(person, spot.Position);
         person.Goal = site;
         person.At = person.Path.Count == 0 ? site : -1;
         person.Heading = spot.Facing;
@@ -151,6 +161,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     {
         person.Activity = activity;
         Route(person, spot);
+        Remember(person, spot);
         person.Goal = -1;
         person.At = -1;
         person.Heading = null;
@@ -190,6 +201,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 if (person.Path.Count == 0)
                 {
                     person.At = person.Goal;
+                    person.Bound = null;
                     Turn(person);
                 }
             }
@@ -200,6 +212,10 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             }
         }
     }
+
+    // Routes are not saved, and the prophet, who keeps no routine, would otherwise stop short after a load.
+    private void Remember(Person person, Vector2 spot)
+        => person.Bound = person.IsProphet && person.Path.Count > 0 ? [spot.X, spot.Y] : null;
 
     private void Turn(Person person)
     {
