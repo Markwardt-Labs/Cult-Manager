@@ -18,6 +18,7 @@ internal sealed class InteriorView
     private readonly IViewpoint viewpoint;
     private readonly IWardrobe wardrobe;
     private readonly ICeremonies ceremonies;
+    private readonly IDepthOrder depths;
     private readonly Dictionary<int, Polygon2D> bedrolls = [];
     private CeremonyDressing? dressing;
     private Ceremony dressed;
@@ -27,12 +28,12 @@ internal sealed class InteriorView
     private readonly Node2D root = new() { Name = "Interior", Visible = false };
     private readonly Node2D floor = new();
     private readonly Node2D underfoot = new();
-    private readonly Node2D things = new() { YSortEnabled = true };
+    private readonly Node2D things = new();
+    private readonly Dictionary<Node, Footing> footings = [];
     private readonly Node2D above = new() { ZIndex = 100 };
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, Vector2> feet = [];
     private readonly List<Burst> bursts = [];
-    private readonly List<(Vector2I Cell, Vector2I Size, float Depth)> pieces = [];
     private readonly Sprite2D hoverRing;
     private readonly Sprite2D pickRing;
     private readonly List<ColorRect> dots = [];
@@ -56,8 +57,9 @@ internal sealed class InteriorView
     /// <param name="viewpoint">Which floor is looked at.</param>
     /// <param name="wardrobe">What people have on.</param>
     /// <param name="ceremonies">Where something is being observed.</param>
+    /// <param name="depths">What is drawn over what.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, IDepthOrder depths, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -70,6 +72,7 @@ internal sealed class InteriorView
         this.viewpoint = viewpoint;
         this.wardrobe = wardrobe;
         this.ceremonies = ceremonies;
+        this.depths = depths;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -146,7 +149,7 @@ internal sealed class InteriorView
 
         sprites.Clear();
         feet.Clear();
-        pieces.Clear();
+        footings.Clear();
         FloorPlan plan = building.Floors[storey];
         Shell(building, plan);
         Furnish(plan);
@@ -251,6 +254,7 @@ internal sealed class InteriorView
         }
 
         Solemnize(building, delta);
+        Arrange();
 
         Place(hoverRing, HoveredPerson == attention.Person ? -1 : HoveredPerson);
         Place(pickRing, attention.Person);
@@ -280,6 +284,9 @@ internal sealed class InteriorView
 
     private Vector2 Screen(Vector2 cells)
         => new((cells.X - cells.Y) * 16, (cells.X + cells.Y) * 8);
+
+    private Vector2 Cells(Vector2 screen)
+        => new(((screen.X / 16) + (screen.Y / 8)) / 2, ((screen.Y / 8) - (screen.X / 16)) / 2);
 
     private void Shell(BuildingPlan building, FloorPlan plan)
     {
@@ -391,9 +398,10 @@ internal sealed class InteriorView
     private void Partition(FloorPlan plan, Vector2I behind, Vector2I before, Vector2 from, Vector2 to, float shade)
     {
         Vector2 middle = (from + to) / 2;
-        // Sorted with the furniture and the people by where it stands.
         Node2D wall = new() { Position = middle };
         things.AddChild(wall);
+        // It stands on the line between the two cells.
+        footings[wall] = new Footing { Ground = new Rect2(before, new Vector2I(before.Y - behind.Y, before.X - behind.X)) };
         (Vector2 a, Vector2 b) = (from - middle, to - middle);
         if (plan.Rooms[plan.RoomAt(behind)].Use == RoomUse.Cells || plan.Rooms[plan.RoomAt(before)].Use == RoomUse.Cells)
         {
@@ -444,15 +452,11 @@ internal sealed class InteriorView
             // Where the footprint's back corner lies within the piece's box on the sheet.
             Vector2 anchor = new(32 + ((size.Y - size.X) * 8), 76 - ((size.X + size.Y) * 8));
             Vector2 corner = Screen(new(piece.Cell.X, piece.Cell.Y)) - anchor;
-            Vector2 middle = Screen(new(piece.Cell.X + (size.X / 2f), piece.Cell.Y + (size.Y / 2f)));
             Sprite2D sprite = Sheet(piece.Kind.Flat ? floor : things, TextureKeys.Furniture, new Rect2((index % 8) * 64, (index / 8) * 80, 64, 80), corner);
             sprite.FlipH = piece.Turned;
             if (!piece.Kind.Flat)
             {
-                // Placed at its middle, which is what it is sorted by.
-                sprite.Position = middle;
-                sprite.Offset = corner - middle;
-                pieces.Add((piece.Cell, size, middle.Y));
+                footings[sprite] = new Footing { Ground = new Rect2(piece.Cell, size) };
             }
         }
     }
@@ -485,23 +489,34 @@ internal sealed class InteriorView
 
         Vector2 ground = Screen(actor.Position).Round();
         Vector2 stood = ground - new Vector2(0, spot?.Raise ?? 0);
-        float depth = ground.Y;
-        // On a chair or a bed they are drawn over it.
-        Vector2I cell = new((int)actor.Position.X, (int)actor.Position.Y);
-        foreach ((Vector2I at, Vector2I size, float piece) in pieces)
-        {
-            if (cell.X >= at.X && cell.Y >= at.Y && cell.X < at.X + size.X && cell.Y < at.Y + size.Y)
-            {
-                depth = Math.Max(depth, piece + 0.5f);
-            }
-        }
-
         sprite.RegionRect = livery.Frame(wardrobe.Look(person), actor.Facing, column);
-        sprite.Position = new Vector2(ground.X, depth);
+        sprite.Position = ground;
         // The sheet draws a seat a little above the floor already, so a chair lifts by the rest.
-        sprite.Offset = new Vector2(-6, stood.Y - depth - 19 + (actor.Seated ? seatHeight : 0));
+        sprite.Offset = new Vector2(-6, stood.Y - ground.Y - 19 + (actor.Seated ? seatHeight : 0));
+        // The picture is twelve pixels wide, and a cell is sixteen across the screen.
+        footings[sprite] = new Footing { Ground = new Rect2(actor.Position, Vector2.Zero), Girth = 6 / 16f };
         feet[person.Id] = stood;
     }
+
+    // Walls, furniture, people and candles are drawn from the back to the front.
+    private void Arrange()
+    {
+        List<Node2D> standing = [.. things.GetChildren().OfType<Node2D>().Where(node => !node.IsQueuedForDeletion())];
+        IReadOnlyList<int> order = depths.Arrange([.. standing.Select(Stood)]);
+        for (int place = 0; place < order.Count; place++)
+        {
+            Node2D node = standing[order[place]];
+            if (node.GetIndex() != place)
+            {
+                things.MoveChild(node, place);
+            }
+        }
+    }
+
+    // What a ceremony puts out stands on the spot it is placed at.
+    private Footing Stood(Node2D node)
+        => footings.TryGetValue(node, out Footing known) ? known
+            : new Footing { Ground = new Rect2(Cells(node.Position), Vector2.Zero), Girth = 6 / 16f };
 
     private Polygon2D Bedroll(Vector2 at)
     {

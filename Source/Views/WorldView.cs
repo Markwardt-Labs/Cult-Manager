@@ -148,6 +148,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required ICeremonies Ceremonies { get; init; }
 
+    /// <summary>Gets what is drawn over what indoors.</summary>
+    [Inject]
+    public required IDepthOrder Depths { get; init; }
+
     /// <summary>Gets where people stand.</summary>
     [Inject]
     public required ISpots Spots { get; init; }
@@ -198,7 +202,7 @@ internal sealed partial class WorldView : TextureRect
         town.AddChild(rising);
         ceremonial = new CeremonyView(Ceremonies, Session, Spots, Projection, Livery, floor, entities, rising);
         town.AddChild(overlay);
-        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, Ceremonies, world);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, Ceremonies, Depths, world);
         // A layer of its own keeps the weather still as the camera moves.
         air = new CanvasLayer();
         world.AddChild(air);

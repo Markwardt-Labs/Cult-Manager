@@ -24,6 +24,10 @@ A building is as large inside as the lot it stands on, a cell for a cell, with a
 
 Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished from what it is for, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
 
+## What hides what
+
+Walls, furniture, people and candles are ordered by the floor each stands on, not by a single point: of two that overlap on screen, the one farther back along that part of the screen is drawn first. Sorting by one point goes wrong for anything long, as a wall beside the far end of a bed would be drawn over the bed. Somebody on a chair or a bed is drawn over it.
+
 ## Whose room
 
 Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
