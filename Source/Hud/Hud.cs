@@ -86,7 +86,6 @@ internal sealed partial class Hud : CanvasLayer
     private MapPanel? map;
     private Button mapButton = null!;
     private Button cultButton = null!;
-    private AtlasTexture prophetFace = null!;
 
     /// <summary>Gets or sets the world under the interface.</summary>
     [Export]
@@ -583,13 +582,6 @@ internal sealed partial class Hud : CanvasLayer
 
         ready = Badge(tabs[PageKind.Prospects], Palette.Bone);
         wavering = Badge(tabs[PageKind.Flock], Palette.Bad);
-
-        prophetFace = Livery.Likeness(Session.State.Prophet.Look);
-        Button find = IconButton(row, Icon.Check, "Find the prophet (C)", () => Attention.Watch(0), 36);
-        find.Icon = prophetFace;
-        find.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
-        // Only the head and shoulders are worth showing at this size.
-        prophetFace.Region = prophetFace.Region with { Size = new Vector2(12, 12) };
     }
 
     private Label Badge(Button on, Color color)
@@ -725,7 +717,6 @@ internal sealed partial class Hud : CanvasLayer
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
-        prophetFace.Region = Livery.Frame(state.Prophet.Look, Facing.SouthEast);
         speedRow.Visible = Unlocks.Has(Feature.Speed);
         mapButton.Visible = Unlocks.Has(Feature.Map);
         time.Text = $"{state.Weekday.ToString()[..3]}, Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";

@@ -80,7 +80,7 @@ The journal keeps a tally of what the cult has done, repeated on the last screen
 
 ## The faithful
 
-The prophet heads the followers' page (F), then the wavering and the higher ranked. From five followers it can be sorted by loyalty or by any skill instead.
+The followers' page (F) is there from the start. The prophet heads it, so Find there goes to you as it does to anybody else (C does too), then come the wavering and the higher ranked. From five followers it can be sorted by loyalty or by any skill instead.
 
 ## Held or hurt
 

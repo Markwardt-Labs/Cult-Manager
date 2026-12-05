@@ -48,7 +48,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
         [
             new()
             {
-                Level = 1, Act = 1, Needed = 16, Reaches = 0, Title = "Rock Bottom", Reveals = [Feature.Speed, Feature.Prospects],
+                Level = 1, Act = 1, Needed = 16, Reaches = 0, Title = "Rock Bottom", Reveals = [Feature.Speed, Feature.Prospects, Feature.Followers],
                 Story = "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, you own the clothes you stand in, and nobody has heard of you.",
                 Advice = "Reputation is how the cult rises. Each level has its own ways of earning it, listed at the top left, and when you rise past a level they earn no more. Press \"Beg\" at the bottom left: it pays by the hour, day and night. Nobody can be talked round until you know something about them: \"Search the Trash\" turns up drifters and the retired. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
                 Sources = [new(Deed.Beg, 2, "An hour of begging"), new(Deed.Discovery, 4, "Find out about somebody") { Lead = found }],
@@ -62,7 +62,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             },
             new()
             {
-                Level = 3, Act = 1, Needed = 70, Reaches = 1, Title = "Spreading the Word", Reveals = [Feature.Home, Feature.Followers, Feature.Duties, Feature.SupplyPanel, Feature.Journal, Feature.Map, Feature.Skills, Feature.Pamphlets],
+                Level = 3, Act = 1, Needed = 70, Reaches = 1, Title = "Spreading the Word", Reveals = [Feature.Home, Feature.Duties, Feature.SupplyPanel, Feature.Journal, Feature.Map, Feature.Skills, Feature.Pamphlets],
                 Story = "One conversation at a time will take for ever. Paper is patient, and ordinary folk have begun to listen.",
                 Advice = "Ordinary folk need a Stake Out to find out about. Pamphlets cost money to print, and a park bench holds one follower: rent a motel room from the Home panel and win more. Give followers duties from the Duties panel (U), to print, earn and hand out pamphlets: they bring in nothing otherwise. With two followers behind you, you can knock on doors yourself.",
                 Sources = [new(Deed.Pamphlets, 2, "An hour handing out pamphlets") { Lead = Doing(DutyKind.Pamphlets) }, new(Deed.DoorKnocking, 4, "An hour knocking on doors (2 followers)") { Lead = Doing(DutyKind.DoorKnocking) }],

@@ -243,7 +243,7 @@ internal sealed partial class Tour : Node
     private async Task Opening()
     {
         CultState cult = Session.State.Cult;
-        Expect(VisibleTabs() == 2, "a new game shows only the prospects and the button that finds the prophet");
+        Expect(VisibleTabs() == 2, "a new game shows only the prospects and the faithful");
         await Press("Beg");
         Person prophet = Session.State.Prophet;
         Expect(prophet.Doing == DutyKind.Beg, "begging can be taken up");

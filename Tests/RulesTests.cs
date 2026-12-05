@@ -28,8 +28,8 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         IUnlocks unlocks = rig.Get<IUnlocks>();
 
-        // The time controls are there from the start, as a day is long, and so are those to talk to.
-        Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed, Feature.Prospects]);
+        // The time controls are there from the start, as a day is long, and so are those to talk to and the faithful.
+        Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed, Feature.Prospects, Feature.Followers]);
         rig.Cult.Money.ShouldBe(0);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Park).Id);
         new MissionCatalog().All.Where(mission => mission.ReputationLevel <= 1).ShouldBeEmpty();
