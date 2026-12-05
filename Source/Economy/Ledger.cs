@@ -44,8 +44,8 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
     {
         get
         {
-            // The nightly accounts are not spoken of until the journal has been.
-            if (!unlocks.Has(Feature.Journal))
+            // The nightly accounts are not spoken of until they have been revealed.
+            if (!unlocks.Has(Feature.Accounts))
             {
                 return "Money";
             }
@@ -159,8 +159,8 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
         get
         {
             string heading = "Followers and the room your home has";
-            // Nightly matters are not spoken of until the journal has been.
-            if (!unlocks.Has(Feature.Journal) || flock.Count == 0)
+            // Nightly matters are not spoken of until they have been revealed.
+            if (!unlocks.Has(Feature.Accounts) || flock.Count == 0)
             {
                 return heading;
             }

@@ -39,7 +39,7 @@ internal interface IDailyRound
 }
 
 /// <inheritdoc />
-internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IReputation reputation) : IDailyRound
+internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, INewsFeed news, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IReputation reputation) : IDailyRound
 {
     private readonly int campaignCost = 80;
 
@@ -76,7 +76,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         if (unpaid)
         {
             cult.Campaign = Campaign.None;
-            journal.Write("The bills could not be paid.", Tone.Bad);
+            news.Post("The bills could not be paid.", Tone.Bad);
             signals.Play(Cue.Failure);
             signals.Alarm();
         }
@@ -94,13 +94,13 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         cult.Heat = Math.Max(0, cult.Heat - accounts.Cooling);
         if (accounts.Net != 0)
         {
-            journal.Write(accounts.Net > 0 ? $"The day's takings: {accounts.Net.Dollars}." : $"The day left the cult {(-accounts.Net).Dollars} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
+            news.Post(accounts.Net > 0 ? $"The day's takings: {accounts.Net.Dollars}." : $"The day left the cult {(-accounts.Net).Dollars} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
         }
 
         double devotion = Spirits(hungry, unpaid, cult.Heat).Change;
         if (hungry)
         {
-            journal.Write("There is not enough to feed the faithful.", Tone.Bad);
+            news.Post("There is not enough to feed the faithful.", Tone.Bad);
             signals.Play(Cue.Failure);
             signals.Alarm();
         }
@@ -194,7 +194,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         if (cult.Campaign != Campaign.None && session.State.Voices == 0)
         {
             cult.Campaign = Campaign.None;
-            journal.Write("You have no voice left in town. The campaign falls silent.", Tone.Bad);
+            news.Post("You have no voice left in town. The campaign falls silent.", Tone.Bad);
         }
     }
 }

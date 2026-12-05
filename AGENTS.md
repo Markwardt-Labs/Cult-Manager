@@ -50,7 +50,7 @@
 
 ## Game
 
-- Rules never touch the scene tree: everything under `Source/` except views, pages, the HUD, menus and `GameServices` must run in a test with no scene. Views read state and follow events (`ISignals`, `IAttention`, `IJournal`); they do not decide outcomes.
+- Rules never touch the scene tree: everything under `Source/` except views, pages, the HUD, menus and `GameServices` must run in a test with no scene. Views read state and follow events (`ISignals`, `IAttention`, `INewsFeed`); they do not decide outcomes.
 - Everything that must survive a save lives in `GameState`; the town is rebuilt from the seed, so `TownPlanner` must stay deterministic.
 - Chance in the rules goes through `IDice`, so a test can repeat a game.
 - Every person in the game is an adult.

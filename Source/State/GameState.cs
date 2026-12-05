@@ -8,6 +8,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the version of the save format.</summary>
     public int Version { get; set; } = 6;
 
+    /// <summary>Gets or sets whether the prophet's opening has still to be shown.</summary>
+    public bool Unwelcomed { get; set; }
+
     /// <summary>Gets or sets the seed the town was built from.</summary>
     public int Seed { get; set; }
 
@@ -34,9 +37,6 @@ internal sealed class GameState
 
     /// <summary>Gets or sets how each planned mission was last sent out, so it can be sent again.</summary>
     public Dictionary<MissionKind, Outing> Outings { get; set; } = [];
-
-    /// <summary>Gets or sets the journal, oldest first.</summary>
-    public List<JournalEntry> Journal { get; set; } = [];
 
     /// <summary>Gets or sets the identifier of the next mission.</summary>
     public int NextMission { get; set; } = 1;

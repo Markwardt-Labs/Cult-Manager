@@ -62,9 +62,6 @@ internal enum Icon
     /// <summary>Spells.</summary>
     Spells,
 
-    /// <summary>Journal.</summary>
-    Journal,
-
     /// <summary>Help.</summary>
     Help,
 

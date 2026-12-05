@@ -49,12 +49,12 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
                 IHappenings happenings = rig.Get<IHappenings>();
                 happenings.Raise(kind).ShouldBeTrue(kind.ToString());
                 happenings.Story.ShouldNotContain("{");
-                int written = rig.State.Journal.Count;
+                int written = rig.News.Count;
 
                 happenings.Choose(choice);
 
                 happenings.Waiting.ShouldBeNull();
-                rig.State.Journal.Count.ShouldBeGreaterThan(written);
+                rig.News.Count.ShouldBeGreaterThan(written);
                 rig.Cult.Money.ShouldBeGreaterThanOrEqualTo(0);
                 rig.Cult.Supplies.ShouldBeGreaterThanOrEqualTo(0);
             }

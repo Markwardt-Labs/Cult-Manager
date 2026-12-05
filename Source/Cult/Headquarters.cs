@@ -57,7 +57,7 @@ internal interface IHeadquarters
 }
 
 /// <inheritdoc />
-internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, ITownLife life, IJournal journal, ISignals signals) : IHeadquarters
+internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, ITownLife life, INewsFeed news, ISignals signals) : IHeadquarters
 {
     /// <inheritdoc />
     public event Action? Rebuilt;
@@ -117,7 +117,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             life.Send(prophet, Base.Id, Activity.Waiting);
         }
 
-        journal.Write($"You move into {next.Phrase}.", Tone.Omen, site: Base.Id);
+        news.Post($"You move into {next.Phrase}.", Tone.Omen, site: Base.Id);
         signals.Play(Cue.Stage);
         Rebuilt?.Invoke();
         return true;
@@ -158,7 +158,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         session.State.Cult.Money -= Price(definition.Money);
         session.State.Cult.Supplies -= definition.Supplies;
         session.State.Cult.Upgrades.Add(upgrade);
-        journal.Write($"The {definition.Name} is ready.", Tone.Good, site: Base.Id);
+        news.Post($"The {definition.Name} is ready.", Tone.Good, site: Base.Id);
         signals.Play(Cue.Coin);
         return true;
     }

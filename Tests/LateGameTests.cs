@@ -82,7 +82,7 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
 
         rig.Get<IFlock>().Lose(head, "Gone.");
 
-        rig.State.Journal.Last().Text.ShouldBe($"{diner.Name} is no longer yours.");
+        rig.News.Last().Text.ShouldBe($"{diner.Name} is no longer yours.");
     }
 
     private Person Follower()

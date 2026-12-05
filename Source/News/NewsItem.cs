@@ -1,13 +1,10 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One line of the cult's journal.
+/// One piece of news.
 /// </summary>
-internal sealed record JournalEntry
+internal sealed record NewsItem
 {
-    /// <summary>Gets the game minute it happened.</summary>
-    public required double Minutes { get; init; }
-
     /// <summary>Gets the words.</summary>
     public required string Text { get; init; }
 

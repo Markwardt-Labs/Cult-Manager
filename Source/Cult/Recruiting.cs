@@ -62,7 +62,7 @@ internal interface IRecruiting
 }
 
 /// <inheritdoc />
-internal sealed class Recruiting(IGameSession session, IReputationCatalog levels, IFlock flock, IJournal journal) : IRecruiting
+internal sealed class Recruiting(IGameSession session, IReputationCatalog levels, IFlock flock, INewsFeed news) : IRecruiting
 {
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
 
@@ -132,7 +132,7 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
                 if (cult.FullNoticeDay != session.State.Day)
                 {
                     cult.FullNoticeDay = session.State.Day;
-                    journal.Write($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad, person.Id);
+                    news.Post($"{person.Name} would join, but you have no room. Find a bigger home, or cast somebody out.", Tone.Bad, person.Id);
                 }
             }
         }

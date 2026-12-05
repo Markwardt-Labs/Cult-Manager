@@ -51,6 +51,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IDuties Duties { get; init; }
 
+    /// <summary>Gets the news.</summary>
+    [Inject]
+    public required INewsFeed Feed { get; init; }
+
     /// <summary>Gets the followers.</summary>
     [Inject]
     public required IFlock Flock { get; init; }
@@ -351,7 +355,6 @@ internal sealed partial class Tour : Node
         await Page(PageKind.Sanctum, "10-home");
         await Page(PageKind.Missions, "11-missions");
         await Page(PageKind.Flock, "12-flock");
-        await Page(PageKind.Journal, "13-journal");
         await News();
         Attention.Close();
         await Map();
@@ -1073,9 +1076,12 @@ internal sealed partial class Tour : Node
         await Wait(0.3);
     }
 
-    // A line of the journal is clicked, and the wheel is turned over the panel it opens.
+    // A line of news is clicked, and the wheel is turned over the panel it opens.
     private async Task News()
     {
+        Attention.Close();
+        Feed.Post("Something stirs in the park.", Tone.Omen, site: Session.Town.First(SiteKind.Park).Id);
+        await Wait(0.3);
         await Press(button => button.ThemeTypeVariation == "News", "a line of news");
         await Wait(0.8);
         Expect(Attention.Page is PageKind.Person or PageKind.Site, "news takes the player to what it speaks of");
@@ -1289,7 +1295,7 @@ internal sealed partial class Tour : Node
         Attention.Watch(Session.Town.First(SiteKind.Diner).Center);
         Hover(new Vector2(size.X - 160, size.Y / 2));
         await Wait(0.6);
-        Attention.Toggle(PageKind.Journal);
+        Attention.Toggle(PageKind.Flock);
         await Wait(0.8);
         await Shot("29b-panel-under-pointer");
         Attention.Close();

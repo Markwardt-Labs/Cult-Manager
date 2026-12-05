@@ -15,7 +15,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Home | Find the cult's home |
 | N | Town map |
 | F11 | Full screen |
-| P, F, U, R, H, J, M, T, G | Prospects, followers, duties, supply, home, journal, missions, town, dark arts |
+| P, F, U, R, H, M, T, G | Prospects, followers, duties, supply, home, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
 | Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
@@ -54,7 +54,7 @@ What missions and duties bring in, police attention a mission draws, trust and b
 
 ## News
 
-A line at the bottom of the screen or in the journal that ends in » can be clicked to look at the person or place it speaks of.
+News appears at the bottom of the screen, fades after a few seconds and is not kept. A line that ends in » can be clicked to look at the person or place it speaks of.
 
 ## Finding people
 
@@ -72,11 +72,11 @@ Send yourself or a follower from the duties panel, a building's panel (to choose
 
 ## Loyalty
 
-Once the journal appears, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
+From the third level, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
 
 ## The record
 
-The journal keeps a tally of what the cult has done, repeated on the last screen of the game. Once it holds a few lines, it can be narrowed to trouble or to good news.
+The last screen of the game keeps a tally of what the cult has done.
 
 ## The faithful
 
@@ -107,7 +107,7 @@ From the third level the supply panel (R) shows what a day brings and takes of m
 
 ## Accounts
 
-Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
+From the third level, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
 
 ## Planning
 

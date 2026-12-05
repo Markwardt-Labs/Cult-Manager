@@ -29,9 +29,6 @@ internal enum PageKind
     /// <summary>The dark arts.</summary>
     Spells,
 
-    /// <summary>The journal.</summary>
-    Journal,
-
     /// <summary>One person.</summary>
     Person,
 

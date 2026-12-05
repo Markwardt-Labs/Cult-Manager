@@ -28,8 +28,12 @@ internal sealed class GameRig
         services.AddSingleton(new SaveOptions { Path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json") });
         services.AddSingleton<IDice>(dice ?? new SeededDice(seed));
         provider = services.BuildServiceProvider();
+        Get<INewsFeed>().Posted += News.Add;
         Session.New(seed);
     }
+
+    /// <summary>Gets everything that has been news, oldest first.</summary>
+    public List<NewsItem> News { get; } = [];
 
     /// <summary>Gets the game.</summary>
     public IGameSession Session => Get<IGameSession>();

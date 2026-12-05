@@ -22,7 +22,7 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
     {
         Person person = rig.State.People[3];
         rig.Get<IFlock>().Join(person);
-        JournalEntry joined = rig.State.Journal.First(entry => entry.Text.Contains("has joined"));
+        NewsItem joined = rig.News.First(entry => entry.Text.Contains("has joined"));
         // A plan under way must not take them as its target.
         attention.Prepare(MissionKind.Meeting, -1, [0]);
 
@@ -38,9 +38,9 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
     public void NewsAboutAPlaceShowsIt()
     {
         Site park = rig.Session.Town.First(SiteKind.Park);
-        rig.Get<IJournal>().Write("Something stirs.", Tone.Omen, site: park.Id);
+        rig.Get<INewsFeed>().Post("Something stirs.", Tone.Omen, site: park.Id);
 
-        glance.Follow(rig.State.Journal[^1]);
+        glance.Follow(rig.News[^1]);
 
         attention.Page.ShouldBe(PageKind.Site);
         attention.Site.ShouldBe(park.Id);
@@ -53,9 +53,9 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
         rig.State.Cult.SanctumLevel = 1;
         int homed = 0;
         attention.Homed += () => homed++;
-        rig.Get<IJournal>().Write("The kettle boils.", site: rig.Session.Town.Base(1).Id);
+        rig.Get<INewsFeed>().Post("The kettle boils.", site: rig.Session.Town.Base(1).Id);
 
-        glance.Follow(rig.State.Journal[^1]);
+        glance.Follow(rig.News[^1]);
 
         homed.ShouldBe(1);
         looks.ShouldBeEmpty();
@@ -64,15 +64,15 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NewsAboutNothingOrNobodyLeftLeadsNowhere()
     {
-        IJournal journal = rig.Get<IJournal>();
-        journal.Write("The wind turns.");
-        glance.Leads(rig.State.Journal[^1]).ShouldBeFalse();
+        INewsFeed news = rig.Get<INewsFeed>();
+        news.Post("The wind turns.");
+        glance.Leads(rig.News[^1]).ShouldBeFalse();
 
         rig.State.People[3].Gone = true;
-        journal.Write("Gone.", person: 3);
-        glance.Leads(rig.State.Journal[^1]).ShouldBeFalse();
+        news.Post("Gone.", person: 3);
+        glance.Leads(rig.News[^1]).ShouldBeFalse();
 
-        glance.Follow(rig.State.Journal[^1]);
+        glance.Follow(rig.News[^1]);
         looks.ShouldBeEmpty();
     }
 
@@ -85,6 +85,6 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
 
         rig.Get<IBattlefield>().Start(0, park.Id, [defender.Id], 2, 0);
 
-        rig.State.Journal[^1].Site.ShouldBe(park.Id);
+        rig.News[^1].Site.ShouldBe(park.Id);
     }
 }

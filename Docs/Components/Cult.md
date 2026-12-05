@@ -20,7 +20,7 @@ A follower brings no money or goods by being one, whatever their job or rank: on
 
 ## Holdings
 
-Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, which the journal says, as nothing else would show it; jail does not lose it. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.
+Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, which makes the news, as nothing else would show it; jail does not lose it. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.
 
 ## Good works
 

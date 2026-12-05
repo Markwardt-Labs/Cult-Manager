@@ -47,7 +47,7 @@ internal interface IFlock
     /// Takes a follower out of the cult.
     /// </summary>
     /// <param name="person">Who.</param>
-    /// <param name="reason">What the journal says.</param>
+    /// <param name="reason">The news of it.</param>
     void Lose(Person person, string reason);
 
     /// <summary>
@@ -73,7 +73,7 @@ internal interface IFlock
 }
 
 /// <inheritdoc />
-internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, IReputation reputation) : IFlock
+internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INewsFeed news, ISignals signals, IReputation reputation) : IFlock
 {
     private readonly int mastery = 8;
 
@@ -129,7 +129,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Confidence = 100;
         person.Brainwash = 100;
         person.Loyalty = session.State.Cult.Patron == Patron.DrownedMother ? 75 : 60;
-        journal.Write($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good, person.Id);
+        news.Post($"{person.Name}, {person.Title.ToLowerInvariant()}, has joined the faithful.", Tone.Good, person.Id);
         signals.Show(person, Bubble.Heart);
         signals.Float(person, "Joined!", Tone.Good);
         signals.Play(Cue.Join);
@@ -154,12 +154,12 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
             person.Look = person.Plain ?? 0;
         }
 
-        journal.Write(reason, Tone.Bad, person.Id);
+        news.Post(reason, Tone.Bad, person.Id);
         // A place is held only through whoever heads it, and would otherwise slip away unnoticed.
         if (person.Owns >= 0)
         {
             Site place = session.Town.Sites[person.Owns];
-            journal.Write($"{place.Name} is no longer yours.", Tone.Bad, site: place.Id);
+            news.Post($"{place.Name} is no longer yours.", Tone.Bad, site: place.Id);
         }
 
         session.State.Cult.Tally(Counter.Departed);
@@ -169,7 +169,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     public void Jail(Person person, double days)
     {
         person.JailedUntil = session.State.Minutes + (days * 1440);
-        journal.Write($"{person.Name} has been arrested.", Tone.Bad, person.Id);
+        news.Post($"{person.Name} has been arrested.", Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Arrests);
         signals.Float(person, "Arrested", Tone.Bad);
         signals.Play(Cue.Failure);
@@ -193,7 +193,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         if (person.Experience % every == 0 && person.Skills[(int)skill] < mastery)
         {
             person.Skills[(int)skill]++;
-            journal.Write($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good, person.Id);
+            news.Post($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good, person.Id);
             signals.Float(person, $"+1 {skill.ToString().ToLowerInvariant()}", Tone.Good);
         }
     }

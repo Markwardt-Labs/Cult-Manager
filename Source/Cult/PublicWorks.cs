@@ -31,7 +31,7 @@ internal interface IPublicWorks
 }
 
 /// <inheritdoc />
-internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, IJournal journal, ISignals signals, IReputation reputation) : IPublicWorks
+internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsFeed news, ISignals signals, IReputation reputation) : IPublicWorks
 {
     /// <inheritdoc />
     public IReadOnlyList<PublicWorkDefinition> All { get; } =
@@ -75,7 +75,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, IJourn
             person.Opinion = Math.Min(100, person.Opinion + Goodwill);
         }
 
-        journal.Write($"{definition.Name}: done. {definition.Brings}", Tone.Good, site: session.Town.First(definition.At).Id);
+        news.Post($"{definition.Name}: done. {definition.Brings}", Tone.Good, site: session.Town.First(definition.At).Id);
         signals.Play(Cue.Success);
         return true;
     }

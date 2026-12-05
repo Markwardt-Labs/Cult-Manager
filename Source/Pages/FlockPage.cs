@@ -48,7 +48,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         // Worked out once, as it is the same for everybody and takes some working out.
         Mood mood = daily.Spirits();
         double change = mood.Change;
-        if (unlocks.Has(Feature.Journal) && flock.Count > 0)
+        if (unlocks.Has(Feature.Accounts) && flock.Count > 0)
         {
             string why = change < 0 ? $" Weighing on them: {mood.Troubles}." : string.Empty;
             into.Text($"Loyalty at midnight: {change:+0;-0;0} each.{why}", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
@@ -167,7 +167,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
 
     // Whether they will be gone by morning if nothing changes.
     private bool Leaving(Person person, double change)
-        => unlocks.Has(Feature.Journal) && person.IsFollower && person.Loyalty + change < daily.Breaking;
+        => unlocks.Has(Feature.Accounts) && person.IsFollower && person.Loyalty + change < daily.Breaking;
 
     // Empty where there is no rank to offer, else why it cannot be given, or "ready".
     private string Raising(Person person)

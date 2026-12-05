@@ -34,7 +34,6 @@ internal sealed partial class Hud : CanvasLayer
         (PageKind.Duties, Icon.Duties, Key.U, "Duties (U)", Feature.Duties),
         (PageKind.Supply, Icon.Supplies, Key.R, "Supply (R)", Feature.SupplyPanel),
         (PageKind.Sanctum, Icon.Sanctum, Key.H, "Home (H)", Feature.Home),
-        (PageKind.Journal, Icon.Journal, Key.J, "Journal (J)", Feature.Journal),
         (PageKind.Missions, Icon.Missions, Key.M, "Missions (M)", Feature.Missions),
         (PageKind.Town, Icon.Town, Key.T, "The town (T)", Feature.Town),
         (PageKind.Spells, Icon.Spells, Key.G, "Dark arts (G)", Feature.DarkArts),
@@ -165,7 +164,7 @@ internal sealed partial class Hud : CanvasLayer
 
     /// <summary>Gets the news.</summary>
     [Inject]
-    public required IJournal Journal { get; init; }
+    public required INewsFeed Feed { get; init; }
 
     /// <summary>Gets sights and sounds.</summary>
     [Inject]
@@ -291,10 +290,6 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IGlance Glance { get; init; }
 
-    /// <summary>Gets the journal page.</summary>
-    [Inject]
-    public required IJournalPage JournalPage { get; init; }
-
     /// <summary>Gets the supply page.</summary>
     [Inject]
     public required ISupplyPage SupplyPage { get; init; }
@@ -302,7 +297,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage, DutiesPage, SupplyPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage })
         {
             pages[page.Kind] = page;
         }
@@ -325,14 +320,14 @@ internal sealed partial class Hud : CanvasLayer
         Clock.Speed = Session.State.Paused ? 0 : 1;
         depthSeen = Session.State.Cult.DarkLevel;
         seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
-        Journal.Written += Toast;
+        Feed.Posted += Toast;
         Signals.Floated += Rise;
         Signals.Said += Remark;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
         Happenings.Arose += Happened;
 
-        if (Session.State.Journal.Count == 0)
+        if (Session.State.Unwelcomed)
         {
             Welcome();
         }
@@ -353,7 +348,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _ExitTree()
     {
-        Journal.Written -= Toast;
+        Feed.Posted -= Toast;
         Signals.Floated -= Rise;
         Signals.Said -= Remark;
         Progression.Advanced -= Advanced;
@@ -1323,7 +1318,7 @@ internal sealed partial class Hud : CanvasLayer
         => root.GetChildren().Concat(corner.GetChildren()).Concat(toastList.GetChildren()).OfType<Control>()
             .Any(part => part.IsVisibleInTree() && part.MouseFilter != Control.MouseFilterEnum.Ignore && part.GetGlobalRect().HasPoint(point));
 
-    private void Toast(JournalEntry entry)
+    private void Toast(NewsItem entry)
     {
         Control line;
         if (Glance.Leads(entry))
@@ -1433,7 +1428,8 @@ internal sealed partial class Hud : CanvasLayer
 
     private void Welcome()
     {
-        Journal.Write("You have seen what sleeps beneath the valley.", Tone.Omen);
+        Session.State.Unwelcomed = false;
+        Feed.Post("You have seen what sleeps beneath the valley.", Tone.Omen);
         Tell(Progression.Current);
     }
 
@@ -1530,7 +1526,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Faithful => "Rites, and a count of your followers.",
             Feature.Home => "Home (H): where you live and what it costs.",
             Feature.Followers => "The faithful (F).",
-            Feature.Journal => "Journal (J).",
+            Feature.Accounts => "Hover over money to see what midnight will bring.",
             Feature.Map => "The town map (N), top right.",
             Feature.Missions => "Missions (M).",
             Feature.Skills => "Talents: charm, stealth, muscle and the occult.",
@@ -1595,7 +1591,7 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add("N shows the town map; click it to look at that spot.");
         }
 
-        if (Unlocks.Has(Feature.Journal))
+        if (Unlocks.Has(Feature.Accounts))
         {
             string watched = Unlocks.Has(Feature.Heat) ? "money, supplies or police attention to see where they are" : Unlocks.Has(Feature.Supplies) ? "money or supplies to see where they are" : "money to see where it is";
             lines.Add($"Hover over {watched} heading.");
@@ -1693,12 +1689,12 @@ internal sealed partial class Hud : CanvasLayer
         try
         {
             await Saves.Write(Session.State);
-            Journal.Write("Game saved.");
+            Feed.Post("Game saved.");
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
+            Feed.Post($"The game could not be saved: {exception.Message}", Tone.Bad);
             return false;
         }
     }

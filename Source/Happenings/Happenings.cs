@@ -55,7 +55,7 @@ internal interface IHappenings
 }
 
 /// <inheritdoc />
-internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog, IBattlefield battlefield, IJournal journal, ISignals signals, IDice dice) : IHappenings
+internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog, IBattlefield battlefield, INewsFeed news, ISignals signals, IDice dice) : IHappenings
 {
     private readonly int firstLevel = 3;
     private readonly int shortest = 10 * 60;
@@ -197,7 +197,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         session.State.Cult.Supplies -= answer.Supplies;
         session.State.Happening = null;
         (string words, Tone tone) = answer.Outcome(concerned);
-        journal.Write(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
+        news.Post(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
     }
 
     private List<(Happening Happening, int Subject)> Possible()

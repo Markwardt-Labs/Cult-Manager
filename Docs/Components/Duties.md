@@ -67,7 +67,7 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Reporting
 
-Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one journal line at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
+Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
 
 ## The supply account
 

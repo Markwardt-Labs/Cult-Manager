@@ -10,24 +10,24 @@ internal interface IGlance
     /// </summary>
     /// <param name="entry">The line.</param>
     /// <returns>Whether it does.</returns>
-    bool Leads(JournalEntry entry);
+    bool Leads(NewsItem entry);
 
     /// <summary>
     /// Shows whoever or wherever a line is about and moves the camera there.
     /// </summary>
     /// <param name="entry">The line.</param>
-    void Follow(JournalEntry entry);
+    void Follow(NewsItem entry);
 }
 
 /// <inheritdoc />
 internal sealed class Glance(IGameSession session, IAttention attention, IBattlefield battlefield) : IGlance
 {
     /// <inheritdoc />
-    public bool Leads(JournalEntry entry)
+    public bool Leads(NewsItem entry)
         => Somebody(entry) is not null || Somewhere(entry) is not null;
 
     /// <inheritdoc />
-    public void Follow(JournalEntry entry)
+    public void Follow(NewsItem entry)
     {
         if (Somebody(entry) is Person person)
         {
@@ -52,9 +52,9 @@ internal sealed class Glance(IGameSession session, IAttention attention, IBattle
         }
     }
 
-    private Person? Somebody(JournalEntry entry)
+    private Person? Somebody(NewsItem entry)
         => entry.Person >= 0 && entry.Person < session.State.People.Count && !session.State.People[entry.Person].Gone ? session.State.People[entry.Person] : null;
 
-    private Site? Somewhere(JournalEntry entry)
+    private Site? Somewhere(NewsItem entry)
         => entry.Site >= 0 && entry.Site < session.Town.Sites.Count ? session.Town.Sites[entry.Site] : null;
 }

@@ -79,7 +79,7 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         // Back to filling their time, with nothing more to go round.
         acolyte.Rounds.ShouldBeFalse();
         acolyte.Doing.ShouldBe(DutyKind.Beg);
-        rig.State.Journal.ShouldContain(entry => entry.Text == $"{acolyte.Name} finds nobody left on the list.");
+        rig.News.ShouldContain(entry => entry.Text == $"{acolyte.Name} finds nobody left on the list.");
     }
 
     [Test]

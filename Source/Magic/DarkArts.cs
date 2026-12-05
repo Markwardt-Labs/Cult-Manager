@@ -77,7 +77,7 @@ internal interface IDarkArts
 }
 
 /// <inheritdoc />
-internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals signals) : IDarkArts
+internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals signals) : IDarkArts
 {
     private readonly string offeringKey = "Offering";
 
@@ -169,7 +169,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
             person.Path.Clear();
             person.At = -1;
             person.Goal = -1;
-            journal.Write($"{person.Name} is given to the dark.", Tone.Omen);
+            news.Post($"{person.Name} is given to the dark.", Tone.Omen);
         }
 
         foreach (Person person in state.Followers)
@@ -183,7 +183,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
         bool covered = state.Followers.Any(person => person.Role == Role.Officer);
         cult.Heat = Math.Min(100, cult.Heat + (victims.Count * (covered ? 4 : 8) * state.Wariness.Notice));
         Dress();
-        journal.Write($"{depth.Name}: {depth.Boon}", Tone.Omen);
+        news.Post($"{depth.Name}: {depth.Boon}", Tone.Omen);
         signals.Show(EffectKind.Summon, state.Prophet.Position);
         signals.Play(Cue.Spell);
         return true;
@@ -254,7 +254,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
             person.Rewarded = rank;
         }
 
-        journal.Write($"{person.Name} is raised to {(rank == Rank.Acolyte ? "Acolyte" : "High Priest")}.", Tone.Omen, person.Id);
+        news.Post($"{person.Name} is raised to {(rank == Rank.Acolyte ? "Acolyte" : "High Priest")}.", Tone.Omen, person.Id);
         signals.Show(person, Bubble.Eye);
         signals.Play(Cue.Join);
         return true;

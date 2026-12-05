@@ -50,7 +50,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Money = 1;
         rig.Run(60);
 
-        rig.State.Journal.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There is no money for it.").ShouldBe(1);
+        rig.News.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There is no money for it.").ShouldBe(1);
     }
 
     [Test]
@@ -113,7 +113,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         rig.Run((22 * 60) + 30 - rig.State.Clock);
 
-        rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith("The day's duties"));
+        rig.News.ShouldContain(entry => entry.Text.StartsWith("The day's duties"));
         rig.State.DutyTake.Money.ShouldBeLessThan(10);
     }
 
@@ -488,7 +488,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Get<IDutyWork>().Update(60);
 
         prophet.Doing.ShouldBeNull();
-        rig.State.Journal[^1].Text.ShouldBe($"{drifter.Name} trusts you completely and will sit through rites.");
+        rig.News[^1].Text.ShouldBe($"{drifter.Name} trusts you completely and will sit through rites.");
         duties.Ready.ShouldContain(drifter);
         duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
         duties.Refusal(prophet, DutyKind.Befriend, drifter.Id).ShouldBe("They already trust you completely.");
@@ -630,7 +630,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         resident.Known.ShouldBeTrue();
         resident.Confidence.ShouldBe(0);
-        rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith($"{resident.Name} seems"));
+        rig.News.ShouldContain(entry => entry.Text.StartsWith($"{resident.Name} seems"));
     }
 
     [Test]

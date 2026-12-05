@@ -117,11 +117,11 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
             person.IsFollower = true;
         }
 
-        int lines = rig.State.Journal.Count;
+        int lines = rig.News.Count;
         rig.Get<IRecruiting>().Wash(subject, 500);
 
         subject.Brainwash.ShouldBe(99);
-        rig.State.Journal.Count.ShouldBe(lines);
+        rig.News.Count.ShouldBe(lines);
     }
 
     [Test]

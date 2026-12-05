@@ -18,7 +18,7 @@ Loudness and full screen belong to whoever is at the machine, not to a cult, so 
 
 ## News that points somewhere
 
-A journal line may carry who it is about or where it happened, saved with it, so the pop-up and the journal can both lead there without reading names back out of the words.
+A piece of news may carry who it is about or where it happened, so its line on screen can lead there without reading names back out of the words.
 
 ## Revealed by reputation
 

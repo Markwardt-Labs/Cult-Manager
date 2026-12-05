@@ -18,7 +18,7 @@ internal sealed record HappeningChoice
     public Func<Person?, double>? Chance { get; init; }
 
     /// <summary>
-    /// Gets what it does to whomever the happening concerns, null for nobody, returning what the journal says.
+    /// Gets what it does to whomever the happening concerns, null for nobody, returning the news of it.
     /// </summary>
     public required Func<Person?, (string Words, Tone Tone)> Outcome { get; init; }
 }

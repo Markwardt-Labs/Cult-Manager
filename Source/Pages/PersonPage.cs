@@ -442,7 +442,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
     private void Loyalty(VBoxContainer card, Person person)
     {
-        bool nightly = unlocks.Has(Feature.Journal);
+        bool nightly = unlocks.Has(Feature.Accounts);
         double change = daily.Spirits().Change;
         string tonight = nightly ? $" ({change:+0;-0;0} at midnight)" : string.Empty;
         bool leaving = nightly && person.Loyalty + change < daily.Breaking;

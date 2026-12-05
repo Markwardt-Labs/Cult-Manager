@@ -14,7 +14,7 @@ internal interface IMissionOutcomes
 }
 
 /// <inheritdoc />
-internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs, IReputation reputation) : IMissionOutcomes
+internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, INewsFeed news, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs, IReputation reputation) : IMissionOutcomes
 {
     private readonly int rescued = 20;
     private readonly int vaultDays = 3;
@@ -63,7 +63,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             Show(team[0], before);
         }
 
-        journal.Write($"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, site: mission.Site);
+        news.Post($"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, site: mission.Site);
         signals.Play(success ? Cue.Success : Cue.Failure);
 
         foreach (Person person in team.Where(person => person.IsFollower || person.IsProphet))

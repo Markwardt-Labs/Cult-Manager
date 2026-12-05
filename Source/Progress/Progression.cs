@@ -27,7 +27,7 @@ internal interface IProgression
 }
 
 /// <inheritdoc />
-internal sealed class Progression(IGameSession session, IReputationCatalog levels, IDarkArts arts, IJournal journal, ISignals signals) : IProgression
+internal sealed class Progression(IGameSession session, IReputationCatalog levels, IDarkArts arts, INewsFeed news, ISignals signals) : IProgression
 {
     /// <inheritdoc />
     public event Action<ReputationStep>? Advanced;
@@ -62,7 +62,7 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
         // The prophet grows into their name.
         arts.Dress();
         ReputationStep step = Current;
-        journal.Write($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
+        news.Post($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);
         Advanced?.Invoke(step);
     }

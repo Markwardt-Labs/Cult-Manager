@@ -27,7 +27,7 @@ internal interface ISorcery
 }
 
 /// <inheritdoc />
-internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IRecruiting recruiting) : ISorcery
+internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, INewsFeed news, ISignals signals, IRecruiting recruiting) : ISorcery
 {
     /// <inheritdoc />
     public IReadOnlyList<SpellDefinition> All { get; } =
@@ -134,7 +134,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             signals.Show(person, Bubble.Eye);
         }
 
-        journal.Write(heard.Count == 1 ? "Whispers coil around 1 soul." : $"Whispers coil around {heard.Count} souls.", Tone.Omen);
+        news.Post(heard.Count == 1 ? "Whispers coil around 1 soul." : $"Whispers coil around {heard.Count} souls.", Tone.Omen);
         return true;
     }
 
@@ -142,7 +142,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     {
         session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 20);
         signals.Show(EffectKind.Smoke, session.State.Prophet.Position);
-        journal.Write("A veil falls. Witnesses cannot recall what they saw.", Tone.Omen);
+        news.Post("A veil falls. Witnesses cannot recall what they saw.", Tone.Omen);
         return true;
     }
 
@@ -176,7 +176,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 6);
         }
 
-        journal.Write($"{victim.Name} is struck by a wasting hex.", Tone.Omen, victim.Id);
+        news.Post($"{victim.Name} is struck by a wasting hex.", Tone.Omen, victim.Id);
         return true;
     }
 
@@ -197,7 +197,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
         if (hurt.Count > 0)
         {
-            journal.Write(hurt.Count == 1 ? "1 of the faithful rises, whole again." : $"{hurt.Count} of the faithful rise, whole again.", Tone.Omen);
+            news.Post(hurt.Count == 1 ? "1 of the faithful rises, whole again." : $"{hurt.Count} of the faithful rise, whole again.", Tone.Omen);
         }
 
         return hurt.Count > 0;

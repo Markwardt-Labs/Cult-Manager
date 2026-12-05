@@ -11,7 +11,7 @@ The game publishes no library API. This describes the surface the interface uses
 1. `IGameSession.New(seed, identity)` or `Restore(state)` starts a game; `Adopt(identity)` renames and redresses the cult during one.
 2. Each frame the composition root calls `ISimulation.Tick` while the game scene is showing.
 3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and reputation on, and moves traffic. While paused it only checks whether the reputation level is filled, so what is done then counts at once.
-4. Results surface as events: `IJournal.Written`, `ISignals`, `IProgression.Advanced` and `Won`, and `IHappenings.Arose`, which asks for an answer through `Choose`.
+4. Results surface as events: `INewsFeed.Posted`, `ISignals`, `IProgression.Advanced` and `Won`, and `IHappenings.Arose`, which asks for an answer through `Choose`.
 
 ## Commands
 
@@ -23,7 +23,7 @@ Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and t
 
 `ILedger` words the forecasts the interface shows on hover, `ISupply` adds up what a day brings and takes of each commodity, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows the `Lead` of a way to earn reputation, `INeeds` what somebody lacks and what meets it and `IChronicle` the tally of deeds. `IWardrobe` says what somebody has on.
 
-`IJournal.Write` takes an optional person or site, which `IGlance` turns into a page and a camera move. `ISignals.Said` carries remarks too slight for the journal, and `Floated` what changed for somebody, to be drawn where they are.
+`INewsFeed.Post` takes an optional person or site, which `IGlance` turns into a page and a camera move. `ISignals.Said` carries remarks too slight for the news, and `Floated` what changed for somebody, to be drawn where they are.
 
 ## Sky
 

@@ -155,7 +155,7 @@ internal interface IDuties
 }
 
 /// <inheritdoc />
-internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IJournal journal, ISignals signals) : IDuties
+internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, INewsFeed news, ISignals signals) : IDuties
 {
     private readonly int reportHour = 22;
     private readonly string unfound = "Find out about them first.";
@@ -513,7 +513,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
         if (brought.Count > 0)
         {
-            journal.Write($"The day's duties brought {string.Join(", ", brought)}.", Tone.Good);
+            news.Post($"The day's duties brought {string.Join(", ", brought)}.", Tone.Good);
             session.State.DutyTake = new();
         }
     }

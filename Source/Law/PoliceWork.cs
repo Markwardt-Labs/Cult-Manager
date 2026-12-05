@@ -29,7 +29,7 @@ internal sealed class PoliceWork : IPoliceWork
     private readonly IGameSession session;
     private readonly IFlock flock;
     private readonly IBattlefield battlefield;
-    private readonly IJournal journal;
+    private readonly INewsFeed news;
     private readonly ISignals signals;
     private readonly IDice dice;
 
@@ -39,15 +39,15 @@ internal sealed class PoliceWork : IPoliceWork
     /// <param name="session">The game.</param>
     /// <param name="flock">Followers.</param>
     /// <param name="battlefield">Fights.</param>
-    /// <param name="journal">News.</param>
+    /// <param name="news">News.</param>
     /// <param name="signals">Sights and sounds.</param>
     /// <param name="dice">Chance.</param>
-    public PoliceWork(IGameSession session, IFlock flock, IBattlefield battlefield, IJournal journal, ISignals signals, IDice dice)
+    public PoliceWork(IGameSession session, IFlock flock, IBattlefield battlefield, INewsFeed news, ISignals signals, IDice dice)
     {
         this.session = session;
         this.flock = flock;
         this.battlefield = battlefield;
-        this.journal = journal;
+        this.news = news;
         this.signals = signals;
         this.dice = dice;
         battlefield.Ended += Fought;
@@ -73,7 +73,7 @@ internal sealed class PoliceWork : IPoliceWork
             List<Person> suspects = [.. state.Followers.Where(flock.Free)];
             if (suspects.Count > 0)
             {
-                journal.Write("Detectives have been asking about your people.", Tone.Bad);
+                news.Post("Detectives have been asking about your people.", Tone.Bad);
                 flock.Jail(suspects[dice.Range(0, suspects.Count - 1)], 2);
             }
         }
@@ -95,7 +95,7 @@ internal sealed class PoliceWork : IPoliceWork
         if (cult.Relics.Contains(Relic.BlackCodex) && defenders.Count > 0)
         {
             int sanctum = session.Town.Base(cult.SanctumLevel).Id;
-            journal.Write("The police are raiding your home!", Tone.Bad, site: sanctum);
+            news.Post("The police are raiding your home!", Tone.Bad, site: sanctum);
             foreach (int id in defenders)
             {
                 // Everyone able runs to the door.
@@ -136,7 +136,7 @@ internal sealed class PoliceWork : IPoliceWork
         cult.Money -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
         string found = taken > 0 ? $"seize {taken.Dollars}" : "find no money to take";
-        journal.Write($"The police search your home and {found}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
+        news.Post($"The police search your home and {found}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         signals.Alarm();
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
         {

@@ -20,8 +20,8 @@ internal enum Feature
     /// <summary>The list of followers.</summary>
     Followers,
 
-    /// <summary>The journal and the nightly accounts.</summary>
-    Journal,
+    /// <summary>What midnight will bring: the nightly accounts and loyalty.</summary>
+    Accounts,
 
     /// <summary>The map of the whole town.</summary>
     Map,

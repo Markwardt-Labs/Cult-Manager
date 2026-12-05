@@ -48,7 +48,7 @@ internal interface IHoldings
 }
 
 /// <inheritdoc />
-internal sealed class Holdings(IGameSession session, IJournal journal, ISignals signals) : IHoldings
+internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals signals) : IHoldings
 {
     private readonly Dictionary<SiteKind, string> gifts = new()
     {
@@ -140,14 +140,14 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
                 {
                     person.JailedUntil = 0;
                     person.Goal = -1;
-                    journal.Write($"{person.Name} walks out of the cells.", Tone.Good, person.Id);
+                    news.Post($"{person.Name} walks out of the cells.", Tone.Good, person.Id);
                 }
 
                 break;
             case PowerKind.DropCharges:
                 state.Cult.Heat = Math.Max(0, state.Cult.Heat - 40);
                 days = 3;
-                journal.Write("The mayor has a quiet word. Files go missing.", Tone.Good);
+                news.Post("The mayor has a quiet word. Files go missing.", Tone.Good);
                 break;
             default:
                 foreach (Person person in Hurt().ToList())
@@ -157,7 +157,7 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
                 }
 
                 days = 1;
-                journal.Write("The clinic patches everybody up.", Tone.Good);
+                news.Post("The clinic patches everybody up.", Tone.Good);
                 break;
         }
 

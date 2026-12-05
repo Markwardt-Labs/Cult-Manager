@@ -91,7 +91,7 @@ internal interface ICourtship
 }
 
 /// <inheritdoc />
-internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IDailyRound daily, IJournal journal, ISignals signals) : ICourtship
+internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IDailyRound daily, INewsFeed news, ISignals signals) : ICourtship
 {
     private readonly double candles = 2;
     // How many hours of a treat must be spare for it to be given, so that the list never empties the purse.
@@ -328,7 +328,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         worker.Rounds = false;
-        journal.Write($"{worker.Name} finds nobody left on the list.", Tone.Plain, worker.Id);
+        news.Post($"{worker.Name} finds nobody left on the list.", Tone.Plain, worker.Id);
         signals.Complete();
     }
 

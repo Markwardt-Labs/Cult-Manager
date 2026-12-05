@@ -53,7 +53,7 @@ internal interface ITownLife
 }
 
 /// <inheritdoc />
-internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather, ISpots spots, IJournal journal) : ITownLife
+internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFinder paths, IHoldings holdings, IGameClock clock, IWeather weather, ISpots spots, INewsFeed news) : ITownLife
 {
     // Cells a real second at normal speed, so that walking looks like walking however long a day is.
     private readonly float walk = 0.9f;
@@ -260,7 +260,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     {
         if (person.IsProphet || person.IsFollower)
         {
-            journal.Write(person.IsProphet ? yours : $"{person.Name} {theirs}", Tone.Good, person.Id);
+            news.Post(person.IsProphet ? yours : $"{person.Name} {theirs}", Tone.Good, person.Id);
         }
     }
 

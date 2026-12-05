@@ -12,6 +12,6 @@ internal sealed class WordingTests(Node testScene) : TestClass(testScene)
 
         rig.Get<IDuties>().Hour(22);
 
-        rig.State.Journal[^1].Text.ShouldBe("The day's duties brought $4, 1 supply.");
+        rig.News[^1].Text.ShouldBe("The day's duties brought $4, 1 supply.");
     }
 }

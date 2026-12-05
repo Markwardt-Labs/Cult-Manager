@@ -172,7 +172,7 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly IDarkArts arts;
     private readonly IMissionStaging staging;
     private readonly IMarches marches;
-    private readonly IJournal journal;
+    private readonly INewsFeed news;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MissionBoard"/> class.
@@ -193,8 +193,8 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="staging">How teams arrange themselves.</param>
     /// <param name="marches">Teams on the move.</param>
     /// <param name="timetable">When people are free to come.</param>
-    /// <param name="journal">News.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches, ITimetable timetable, IJournal journal)
+    /// <param name="news">News.</param>
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches, ITimetable timetable, INewsFeed news)
     {
         this.session = session;
         this.catalog = catalog;
@@ -212,7 +212,7 @@ internal sealed class MissionBoard : IMissionBoard
         this.staging = staging;
         this.marches = marches;
         this.timetable = timetable;
-        this.journal = journal;
+        this.news = news;
         battlefield.Ended += Fought;
     }
 
@@ -947,7 +947,7 @@ internal sealed class MissionBoard : IMissionBoard
     {
         if (reason is not null)
         {
-            journal.Write($"{catalog.Get(mission.Kind).Name} is given up. {reason}", Tone.Bad, site: mission.Site);
+            news.Post($"{catalog.Get(mission.Kind).Name} is given up. {reason}", Tone.Bad, site: mission.Site);
             signals.Complete();
         }
 

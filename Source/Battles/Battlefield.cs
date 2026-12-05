@@ -75,7 +75,7 @@ internal interface IBattlefield
 }
 
 /// <inheritdoc />
-internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal journal, ISignals signals, IDice dice, IWardrobe wardrobe) : IBattlefield
+internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed news, ISignals signals, IDice dice, IWardrobe wardrobe) : IBattlefield
 {
     private readonly float reach = 1.3f;
     private readonly float pace = 2.4f;
@@ -139,7 +139,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 
         session.State.Skirmishes.Add(skirmish);
         signals.Play(Cue.Siren);
-        journal.Write($"A fight breaks out at {place.Name}!", Tone.Bad, site: place.Id);
+        news.Post($"A fight breaks out at {place.Name}!", Tone.Bad, site: place.Id);
         signals.Alarm();
         Began?.Invoke(skirmish);
     }
@@ -346,12 +346,12 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         if (won)
         {
             session.State.Cult.Tally(Counter.PoliceFightsWon);
-            journal.Write("The officers break and run. The faithful hold the ground.", Tone.Good);
+            news.Post("The officers break and run. The faithful hold the ground.", Tone.Good);
             signals.Play(Cue.Success);
         }
         else
         {
-            journal.Write("The law overwhelms your people.", Tone.Bad);
+            news.Post("The law overwhelms your people.", Tone.Bad);
             signals.Play(Cue.Failure);
         }
 
@@ -359,7 +359,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         int hurt = skirmish.Fighters.Count(fighter => fighter.Person >= 0 && session.State.People[fighter.Person].HurtUntil > session.State.Minutes);
         if (hurt > 0)
         {
-            journal.Write($"Laid up after the fight: {hurt}.", Tone.Bad);
+            news.Post($"Laid up after the fight: {hurt}.", Tone.Bad);
         }
 
         Ended?.Invoke(skirmish, won);

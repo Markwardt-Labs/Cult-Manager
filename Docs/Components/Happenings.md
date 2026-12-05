@@ -12,7 +12,7 @@ Only which happening is pending and whom it concerns are saved, so one left unan
 
 ## Deciding
 
-The journal cannot be read while one waits, so what an answer turns on is put in front of the player: the chance on the button where it is skill or loyalty, and a concerned follower's loyalty in the story. Gambles with no such footing are left unsaid.
+Nothing can be looked up while one waits, so what an answer turns on is put in front of the player: the chance on the button where it is skill or loyalty, and a concerned follower's loyalty in the story. Gambles with no such footing are left unsaid.
 
 ## Loyalty late on
 

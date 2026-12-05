@@ -123,7 +123,7 @@ internal sealed partial class GameServices : ServiceManager
         // The game is saved every two game hours, and as each new day dawns.
         IGameSession session = Provider.GetRequiredService<IGameSession>();
         ISaveStore saves = Provider.GetRequiredService<ISaveStore>();
-        IJournal journal = Provider.GetRequiredService<IJournal>();
+        INewsFeed news = Provider.GetRequiredService<INewsFeed>();
         IGameClock clock = Provider.GetRequiredService<IGameClock>();
         clock.DayPassed += _ => Autosave();
         clock.HourPassed += hour =>
@@ -143,7 +143,7 @@ internal sealed partial class GameServices : ServiceManager
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                journal.Write($"The game could not be saved: {exception.Message}", Tone.Bad);
+                news.Post($"The game could not be saved: {exception.Message}", Tone.Bad);
             }
         }
     }
@@ -197,7 +197,7 @@ internal sealed partial class GameServices : ServiceManager
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                Provider.GetRequiredService<IJournal>().Write($"The game could not be saved: {exception.Message} Close again within half a minute to leave anyway.", Tone.Bad);
+                Provider.GetRequiredService<INewsFeed>().Post($"The game could not be saved: {exception.Message} Close again within half a minute to leave anyway.", Tone.Bad);
             }
             finally
             {

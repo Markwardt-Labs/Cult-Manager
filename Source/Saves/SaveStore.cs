@@ -54,7 +54,6 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
                     People = [new()],
                     Missions = [new()],
                     Skirmishes = [new() { Fighters = { new() } }],
-                    Journal = [new() { Text = string.Empty, Minutes = 0, Tone = Tone.Plain }],
                     Outings = { [MissionKind.Rally] = new() { Site = 0, Members = [] } },
                     Happening = new() { Kind = default, Person = 0 },
                 };

@@ -27,7 +27,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
         board.Update(1);
 
         rig.State.Missions.ShouldBeEmpty();
-        rig.State.Journal[^1].Text.ShouldBe("Burgle a House is given up. Nobody is left to carry it out.");
+        rig.News[^1].Text.ShouldBe("Burgle a House is given up. Nobody is left to carry it out.");
     }
 
     [Test]
@@ -41,8 +41,8 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
         jailed.Status(rig.State.Minutes).ShouldBe("In jail, 3 h to go");
         rig.Run(3 * 60);
 
-        rig.State.Journal.ShouldContain(entry => entry.Text == $"{jailed.Name} is out of the cells.");
-        rig.State.Journal.ShouldContain(entry => entry.Text == $"{hurt.Name} is on their feet again.");
+        rig.News.ShouldContain(entry => entry.Text == $"{jailed.Name} is out of the cells.");
+        rig.News.ShouldContain(entry => entry.Text == $"{hurt.Name} is on their feet again.");
     }
 
     [Test]

@@ -2918,7 +2918,7 @@ static class IconArt
     [
         "Money", "Followers", "Supplies", "Pamphlets", "Essence", "Heat", "Support", "Relic",
         "Sun", "Moon", "Pause", "Play", "Fast", "Fastest", "Missions", "Flock",
-        "Sanctum", "Town", "Spells", "Log", "Help", "Menu", "Whisper", "Veil",
+        "Sanctum", "Town", "Spells", "Help", "Menu", "Whisper", "Veil",
         "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
         "Business", "Police", "Jail", "Warning", "Check", "Lock", "Sigil", "Prophet",
         "Map", "Rain", "Fog", "Duties",
@@ -3117,16 +3117,6 @@ static class IconArt
             "sssssss.ssss..", "sssssssssss...",
             "ssssssssss....", "bbSSSSSSS.....",
             "bbbSSS........", "bbbb..........",
-        ],
-        // Log
-        [
-            "..............", "...rrrrrrrrr..",
-            ".aarwwwwwwwr..", "...rwaaaaawr..",
-            ".aarwwwwwwwr..", "...rwaaaawwr..",
-            ".aarwwwwwwwr..", "...rwaaaaawr..",
-            ".aarwwwwwwwr..", "...rwaaawwwr..",
-            ".aarwwwwwwwr..", "...rrrrrrrrr..",
-            "...RRRRRRRRR..", "..............",
         ],
         // Help
         [

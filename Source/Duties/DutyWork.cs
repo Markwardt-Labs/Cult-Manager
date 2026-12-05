@@ -14,7 +14,7 @@ internal interface IDutyWork
 }
 
 /// <inheritdoc />
-internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable, IReputation reputation) : IDutyWork
+internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, INewsFeed news, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable, IReputation reputation) : IDutyWork
 {
     private readonly double step = 5;
     private readonly double shown = 15;
@@ -264,7 +264,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             reputation.Earn(Deed.Discovery, person);
             signals.Float(person, $"Learned of {found.Name}", Tone.Good);
             signals.Play(Cue.Success);
-            journal.Write(Impression(found), Tone.Good, found.Id);
+            news.Post(Impression(found), Tone.Good, found.Id);
             // Once they have had all a place can tell, they are no longer held to it.
             if (posted && rules.Unfound(duty.Kind, person.Post).Count == 0)
             {
@@ -491,7 +491,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         if (!person.Rounds && !said && person.Doing is DutyKind kind && rules.Short(kind, person.Approach) is string lack)
         {
             person.Labor.Stalled = now;
-            journal.Write($"{what} are held up. {lack}", Tone.Bad, person.Subject);
+            news.Post($"{what} are held up. {lack}", Tone.Bad, person.Subject);
             signals.Complete();
         }
     }
@@ -650,7 +650,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         Show(person);
         if (words is not null)
         {
-            journal.Write(words, tone, subject.Id);
+            news.Post(words, tone, subject.Id);
         }
 
         Done(person);
