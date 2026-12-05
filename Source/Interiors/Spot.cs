@@ -14,6 +14,12 @@ internal sealed record Spot
     /// <summary>Gets the heading taken there.</summary>
     public Facing Facing { get; init; } = Facing.SouthWest;
 
+    /// <summary>Gets what is done there by whoever uses it, or none where that depends on who they are.</summary>
+    public Pose Pose { get; init; }
+
+    /// <summary>Gets whether somebody sits there though it is not simply a seat, as at a desk.</summary>
+    public bool Sits { get; init; }
+
     /// <summary>Gets how many pixels above the floor somebody is there, as on a chair or a bed.</summary>
     public int Raise { get; init; }
 }

@@ -107,6 +107,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IEncounters Encounters { get; init; }
 
+    /// <summary>Gets where people stand and sit.</summary>
+    [Inject]
+    public required ISpots Spots { get; init; }
+
     /// <summary>Gets who is marching.</summary>
     [Inject]
     public required IMarches Marches { get; init; }
@@ -142,6 +146,7 @@ internal sealed partial class Tour : Node
             await Middle();
             await Indoors();
             await Activities();
+            await Gestures();
             await Late();
             await Resize();
             await Ending();
@@ -626,7 +631,7 @@ internal sealed partial class Tour : Node
         Clock.Speed = Clock.Fast;
         await Wait(1.5);
         await Look(prophet.Position, "A6-marching");
-        await Until(() => raising.Phase == MissionPhase.Working && team.All(id => Session.State.People[id].Pose == Pose.Work));
+        await Until(() => raising.Phase == MissionPhase.Working && team.All(id => Session.State.People[id].Pose == Pose.Hammer));
         await Look(prophet.Position, "A7-at-work-in-a-line");
         Board.Recall(raising);
 
@@ -684,6 +689,98 @@ internal sealed partial class Tour : Node
             await Wait(0.8);
             await Shot(name);
             Clock.Speed = speed;
+        }
+    }
+
+    // Benches out of doors, then rooms full of people, to see that each is drawn at what they are there for.
+    private async Task Gestures()
+    {
+        Dictionary<int, (int At, Activity Activity, Queue<Vector2> Path, Vector2 Position, Facing Facing)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<Vector2>(person.Path), person.Position, person.Facing));
+        double minutes = Session.State.Minutes;
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        Clock.Speed = 0;
+        await Dismiss();
+        Attention.Close();
+        Viewpoint.Leave();
+
+        Site square = Session.Town.First(SiteKind.TownSquare);
+        List<Person> sitters = [.. Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && !person.Gone).Take(14)];
+        List<Prop> benches = [.. Session.Town.Props.Where(prop => prop.Kind == PropKind.Bench && square.Contains(prop.Cell)).Take(6)];
+        Pose[] idle = [Pose.Read, Pose.Phone, Pose.Drink, Pose.Eat, Pose.None, Pose.Talk];
+        foreach ((Person person, Prop bench, int index) in sitters.Zip(benches, Enumerable.Range(0, 6)))
+        {
+            Strike(person, Spots.Seat(bench.Cell.Center)!.Value, idle[index]);
+            (person.Seated, person.Facing) = (true, Facing.SouthWest);
+        }
+
+        Pose[] standing = [Pose.Work, Pose.Hammer, Pose.Sweep, Pose.Search, Pose.Read, Pose.Phone, Pose.Dance, Pose.Cheer];
+        GridCell first = benches[0].Cell;
+        foreach ((Person person, int index) in sitters.Skip(6).Select((person, index) => (person, index)))
+        {
+            Strike(person, first.Center + new Vector2(1 + (index * 0.8f), 2.5f - (index * 0.8f)), standing[index]);
+            person.Facing = Facing.SouthEast;
+        }
+
+        await Wheel(MouseButton.WheelUp, 2);
+        Attention.Watch(first.Center + new Vector2(2, 2));
+        await Wait(0.8);
+        await Shot("G1-benches-and-poses");
+        Attention.Watch(benches[1].Cell.Center);
+        await Wait(0.8);
+        await Shot("G2-bench");
+        await Wheel(MouseButton.WheelDown, 2);
+
+        foreach ((SiteKind kind, Activity staff, Activity guests, int hour) in new[]
+        {
+            (SiteKind.Diner, Activity.Working, Activity.Eating, 12),
+            (SiteKind.Bar, Activity.Working, Activity.Drinking, 21),
+            (SiteKind.Nightclub, Activity.Working, Activity.Drinking, 22),
+            (SiteKind.Newspaper, Activity.Working, Activity.Waiting, 11),
+            (SiteKind.Library, Activity.Working, Activity.Studying, 11),
+            (SiteKind.AutoShop, Activity.Working, Activity.Waiting, 11),
+            (SiteKind.Supermarket, Activity.Working, Activity.Shopping, 11),
+            (SiteKind.House2, Activity.AtHome, Activity.Relaxing, 19),
+            (SiteKind.TownHall, Activity.Working, Activity.Waiting, 11),
+        })
+        {
+            Site site = Session.Town.First(kind);
+            Session.State.Minutes = (Session.State.Day * 1440) + (hour * 60);
+            foreach ((Person person, int index) in Session.State.People.Where(person => !person.IsProphet).Take(14).Select((person, index) => (person, index)))
+            {
+                Strike(person, site.Entrance.Center, Pose.None);
+                (person.At, person.Activity) = (site.Id, index < 5 ? staff : guests);
+            }
+
+            Viewpoint.Enter(site.Id);
+            await Wait(0.8);
+            await Dismiss();
+            Attention.Close();
+            await Shot($"G3-{kind}");
+            Viewpoint.Leave();
+            foreach (Person person in Session.State.People.Where(person => !person.IsProphet).Take(14))
+            {
+                person.At = -1;
+            }
+        }
+
+        foreach (Person person in Session.State.People)
+        {
+            (person.At, person.Activity, person.Path, person.Position, person.Facing) = before[person.Id];
+            (person.Pose, person.Seated, person.Partner) = (Pose.None, false, null);
+        }
+
+        Session.State.Minutes = minutes;
+        Clock.Speed = 1;
+        Attention.Watch(0);
+
+        void Strike(Person person, Vector2 spot, Pose pose)
+        {
+            person.Path.Clear();
+            person.Position = spot;
+            person.At = square.Id;
+            person.Goal = -1;
+            person.Mission = 0;
+            (person.Pose, person.Seated, person.Partner) = (pose, false, null);
         }
     }
 

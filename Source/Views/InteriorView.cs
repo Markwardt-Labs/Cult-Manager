@@ -16,6 +16,7 @@ internal sealed class InteriorView
     private readonly IInteriors interiors;
     private readonly IInteriorPlanner planner;
     private readonly IRoomStage stage;
+    private readonly int seatHeight = 3;
     private readonly Node2D root = new() { Name = "Interior", Visible = false };
     private readonly Node2D floor = new();
     private readonly Node2D underfoot = new();
@@ -261,25 +262,9 @@ internal sealed class InteriorView
         }
 
         Spot? spot = actor.Walking ? null : actor.Spot;
-        bool seated = spot?.Use == SpotUse.Seat;
-        bool lying = spot?.Use == SpotUse.Bed;
-        int column = 0;
-        if (actor.Walking)
-        {
-            column = 1 + ((int)(actor.Walked * 3f) % 4);
-        }
-        else if (lying)
-        {
-            column = 6;
-        }
-        else if (person.Pose != Pose.None && !(seated && person.Pose == Pose.Pray))
-        {
-            column = person.Pose.Column(time, person.Id, person.Partner);
-        }
-        else if (spot?.Use == SpotUse.Work && person.Activity == Activity.Working)
-        {
-            column = Pose.Work.Column(time, person.Id, null);
-        }
+        int column = actor.Walking ? Pose.Walking(actor.Walked, 3)
+            : actor.Lying ? Pose.Lying(time, person.Id)
+            : actor.Pose.Column(time, person.Id, actor.Companion, actor.Seated);
 
         Vector2 ground = Screen(actor.Position).Round();
         Vector2 stood = ground - new Vector2(0, spot?.Raise ?? 0);
@@ -294,11 +279,10 @@ internal sealed class InteriorView
             }
         }
 
-        // Sitting hides the legs.
-        int height = seated ? 15 : 20;
-        sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)actor.Facing) * 20, 12, height);
+        sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)actor.Facing) * 20, 12, 20);
         sprite.Position = new Vector2(ground.X, depth);
-        sprite.Offset = new Vector2(-6, stood.Y - depth - (seated ? 14 : 19));
+        // The sheet draws a seat a little above the floor already, so a chair lifts by the rest.
+        sprite.Offset = new Vector2(-6, stood.Y - depth - 19 + (actor.Seated ? seatHeight : 0));
         feet[person.Id] = stood;
     }
 

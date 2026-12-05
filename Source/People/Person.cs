@@ -139,6 +139,10 @@ internal sealed class Person
     [JsonIgnore]
     public Pose Pose { get; set; }
 
+    /// <summary>Gets or sets whether they are sitting on a bench out of doors.</summary>
+    [JsonIgnore]
+    public bool Seated { get; set; }
+
     /// <summary>Gets or sets who they are face to face with, or null.</summary>
     [JsonIgnore]
     public int? Partner { get; set; }

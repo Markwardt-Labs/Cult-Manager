@@ -246,7 +246,8 @@ internal sealed partial class OverlayView : Node2D
             }
 
             Fighter fighter = now[i];
-            int column = fighter.Down ? 6 : fighter.Advancing ? 1 + ((int)(time * 7) % 4) : fighter.Cooldown > 0.7 ? 8 : 0;
+            // On guard between blows, and a blow lands as the wait for the next begins.
+            int column = fighter.Down ? Pose.Lying(time, i) : fighter.Advancing ? Pose.Walking((float)time, 7) : Pose.Striking(fighter.Cooldown > 0.7);
             fighters[i].RegionRect = new Rect2(column * 12, ((fighter.Look * 4) + (int)fighter.Facing) * 20, 12, 20);
             fighters[i].Position = projection.ToScreen(fighter.Position).Round();
             fighters[i].Modulate = fighter.Stunned > 0 ? new Color(0.7f, 0.6f, 1f) : Colors.White;

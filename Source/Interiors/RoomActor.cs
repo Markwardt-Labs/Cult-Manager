@@ -23,6 +23,18 @@ internal sealed class RoomActor
     /// <summary>Gets or sets who they have gone to stand before, or null.</summary>
     public int? Partner { get; set; }
 
+    /// <summary>Gets or sets what they are seen doing.</summary>
+    public Pose Pose { get; set; }
+
+    /// <summary>Gets or sets whether they are sitting.</summary>
+    public bool Seated { get; set; }
+
+    /// <summary>Gets or sets whether they are lying down.</summary>
+    public bool Lying { get; set; }
+
+    /// <summary>Gets or sets who sits beside them to chat with, or null.</summary>
+    public int? Companion { get; set; }
+
     /// <summary>Gets the positions still to walk through.</summary>
     public Queue<Vector2> Path { get; } = new();
 

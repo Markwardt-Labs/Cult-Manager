@@ -139,6 +139,9 @@ internal enum FurnitureKind
 
     /// <summary>A stand of candles.</summary>
     Candles,
+
+    /// <summary>A low stool drawn up to a desk.</summary>
+    DeskStool,
 }
 
 /// <summary>

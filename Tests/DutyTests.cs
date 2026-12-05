@@ -380,6 +380,20 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AScrapLeftOverNeverBuysMoreThanThereIs()
+    {
+        Person follower = Follower();
+        rig.Cult.Pamphlets = 0;
+        duties.Assign(follower, DutyKind.Pamphlets);
+        follower.Labor.Prepaid[Goods.Pamphlets] = 0.002;
+
+        rig.Run(4 * 60);
+
+        rig.Cult.Pamphlets.ShouldBe(0);
+        follower.Labor.Prepaid[Goods.Pamphlets].ShouldBe(0);
+    }
+
+    [Test]
     public async Task DutiesAreKeptInTheSavedGame()
     {
         Person follower = Follower();

@@ -28,11 +28,23 @@ internal interface ISpots
     /// <param name="activity">What for.</param>
     /// <returns>The place; a building's door when they are going in.</returns>
     Place Arrive(Person person, Site site, Activity activity);
+
+    /// <summary>
+    /// Gets where somebody sits on the bench in the cell they are in.
+    /// </summary>
+    /// <param name="position">Where they are.</param>
+    /// <returns>The seat, or null where there is no bench.</returns>
+    Vector2? Seat(Vector2 position);
 }
 
 /// <inheritdoc />
 internal sealed class Spots(IGameSession session, IFormations formations) : ISpots
 {
+    // From the middle of the cell, on the plank in front of the backrest; benches all face the same way.
+    private readonly Vector2 plank = new(0, 0.15f);
+    private readonly HashSet<GridCell> benches = [];
+    private TownMap? surveyed;
+
     /// <inheritdoc />
     public Vector2 Grounds(Site site)
         => site.Kind switch
@@ -81,12 +93,41 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
             return ring[Math.Max(0, faithful.IndexOf(person)) % ring.Count];
         }
 
+        if (activity is Activity.Relaxing or Activity.Eating && person.Id % 3 == 0 && Bench(person, site, taken) is Place bench)
+        {
+            return bench;
+        }
+
         if (activity is Activity.Relaxing or Activity.Eating or Activity.Shopping && person.Id % 3 != 0 && Company(person, site, taken) is Place company)
         {
             return company;
         }
 
         return new Place(formations.Claim(Somewhere(person, site), taken), idle);
+    }
+
+    /// <inheritdoc />
+    public Vector2? Seat(Vector2 position)
+    {
+        if (surveyed != session.Town)
+        {
+            surveyed = session.Town;
+            benches.Clear();
+            benches.UnionWith(session.Town.Props.Where(prop => prop.Kind == PropKind.Bench).Select(prop => prop.Cell));
+        }
+
+        GridCell cell = GridCell.At(position);
+        return benches.Contains(cell) ? new Vector2(cell.X, cell.Y) + plank : null;
+    }
+
+    // A bench with nobody on it.
+    private Place? Bench(Person person, Site site, List<Vector2> taken)
+    {
+        List<Vector2> free = [.. session.Town.Props
+            .Where(prop => prop.Kind == PropKind.Bench && site.Contains(prop.Cell))
+            .Select(prop => new Vector2(prop.Cell.X, prop.Cell.Y) + plank)
+            .Where(seat => taken.All(spot => spot.DistanceTo(seat) >= 0.7f))];
+        return free.Count == 0 ? null : new Place(free[person.Id * 7 % free.Count], Facing.SouthWest);
     }
 
     private bool Shown(Person person, Site site)

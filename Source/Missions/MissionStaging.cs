@@ -91,7 +91,7 @@ internal sealed class MissionStaging(IGameSession session, IMissionCatalog catal
                 break;
             default:
                 // Working side by side at what stands before them.
-                Take(team, formations.Line(grounds, Facing.NorthEast, team.Count, taken), _ => Pose.Work);
+                Take(team, formations.Line(grounds, Facing.NorthEast, team.Count, taken), _ => mission.Kind == MissionKind.RaiseBillboard ? Pose.Hammer : Pose.Work);
                 break;
         }
 
@@ -113,6 +113,7 @@ internal sealed class MissionStaging(IGameSession session, IMissionCatalog catal
             MissionKind.Vigil or MissionKind.Offering or MissionKind.MidnightRite => leading ? Pose.Cheer : Pose.Pray,
             MissionKind.Collection => Pose.Offer,
             MissionKind.Bail or MissionKind.Blackmail or MissionKind.Racket => leading && !guest ? Pose.Talk : Pose.None,
+            MissionKind.Burglary or MissionKind.Smuggling or MissionKind.StealCodex => Pose.Search,
             _ => Pose.Work,
         };
 }

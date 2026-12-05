@@ -6,11 +6,18 @@
 
 What is on screen has to be what the game says is happening, so positions, facing, partners and poses are decided with everything else and views only draw them. All but a duty's chosen spot is worked out again as the game runs, so none of it needs saving.
 
+## What they are seen doing
+
+Anybody staying put has a pose, and may be sitting. The rules say which: a duty, a mission or a conversation sets it, and idlers out of doors take to a pastime that suits what they are there for, the same one each time for the same person. Visits to somebody being won over alternate talk with whatever was brought: coffee, a meal or a present.
+
+Views only turn a pose into columns of the character sheet, two to a loop, standing or seated. `Pose` and the sheet's generator share that column order, so they change together. Walking and lying have columns of their own. A pose with no seated drawing borrows the nearest one.
+
 ## Standing places
 
 - People who stop at the same place are spread out rather than stacked, and never onto ground one cannot walk.
 - Open places have grounds where things are held: before the soapbox, where the park's paths cross, before a billboard.
 - Idlers there may stand beside somebody who is alone, and the two face each other. Mourners stand before graves.
+- Some who stop to rest or eat head for a free bench, and anybody with nothing on hand who comes to a halt at one sits down, one to a bench. Whoever is spoken to or led in a rite gets up.
 - A duty's spot is kept for as long as it is worked at that place. It is beside what the work is done at (bins, crates, graves) and facing it, or outside a building for work done in the street.
 
 ## Groups

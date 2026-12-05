@@ -393,7 +393,6 @@ static class PeopleArt
 {
     private const int CellW = 12;
     private const int CellH = 20;
-    private const int Frames = 11;
     private const int Looks = 44;
 
     private enum Extra
@@ -415,6 +414,92 @@ static class PeopleArt
         Riot,
         Shade,
     }
+
+    // How the legs are set.
+    private enum Stance
+    {
+        Stand,
+        Walk1,
+        Walk2,
+        Walk3,
+        Walk4,
+        Kneel,
+        Crouch,
+        Sit,
+        Lie,
+    }
+
+    // What the arms are about.
+    private enum Hands
+    {
+        Down,
+        ReachHigh,
+        ReachLow,
+        Talk,
+        TalkLow,
+        Offer,
+        OfferHigh,
+        Up,
+        HalfUp,
+        Together,
+        Book,
+        BookTurn,
+        Food,
+        Bite,
+        Cup,
+        Sip,
+        Phone,
+        PhoneTap,
+        Shelf,
+        ShelfLow,
+        Ground,
+        GroundLift,
+        Raise,
+        Strike,
+        SweepOut,
+        SweepIn,
+        DanceLeft,
+        DanceRight,
+        Guard,
+        Punch,
+        Keys,
+        KeysAlternate,
+        Lap,
+    }
+
+    // One column of the sheet. Nod lowers the head alone; Open draws the mouth open.
+    private sealed record Pose(Stance Stance, Hands Hands = Hands.Down, int Nod = 0, bool Open = false);
+
+    // The order must match PoseExtensions in the game: each action is a pair that the game plays in turn.
+    private static readonly Pose[] Columns =
+    [
+        new(Stance.Stand),
+        new(Stance.Walk1), new(Stance.Walk2), new(Stance.Walk3), new(Stance.Walk4),
+        new(Stance.Stand, Nod: 1),
+        new(Stance.Lie), new(Stance.Lie, Nod: 1),
+        new(Stance.Stand, Hands.ReachHigh), new(Stance.Stand, Hands.ReachLow),
+        new(Stance.Stand, Hands.Talk, Open: true), new(Stance.Stand, Hands.TalkLow),
+        new(Stance.Stand, Hands.Offer), new(Stance.Stand, Hands.OfferHigh),
+        new(Stance.Stand, Hands.Up, Open: true), new(Stance.Stand, Hands.HalfUp),
+        new(Stance.Kneel, Hands.Together), new(Stance.Kneel, Hands.Together, Nod: 1),
+        new(Stance.Stand, Hands.Book, Nod: 1), new(Stance.Stand, Hands.BookTurn, Nod: 1),
+        new(Stance.Stand, Hands.Food), new(Stance.Stand, Hands.Bite, Open: true),
+        new(Stance.Stand, Hands.Cup), new(Stance.Stand, Hands.Sip),
+        new(Stance.Stand, Hands.Phone, Nod: 1), new(Stance.Stand, Hands.PhoneTap, Nod: 1),
+        new(Stance.Stand, Hands.Shelf), new(Stance.Stand, Hands.ShelfLow),
+        new(Stance.Crouch, Hands.Ground, Nod: 1), new(Stance.Crouch, Hands.GroundLift),
+        new(Stance.Stand, Hands.Raise), new(Stance.Stand, Hands.Strike, Nod: 1),
+        new(Stance.Stand, Hands.SweepOut, Nod: 1), new(Stance.Stand, Hands.SweepIn, Nod: 1),
+        new(Stance.Walk1, Hands.DanceLeft), new(Stance.Walk3, Hands.DanceRight),
+        new(Stance.Walk2, Hands.Guard), new(Stance.Walk1, Hands.Punch, Open: true),
+        new(Stance.Sit, Hands.Lap), new(Stance.Sit, Hands.Lap, Nod: 1),
+        new(Stance.Sit, Hands.Talk, Open: true), new(Stance.Sit, Hands.TalkLow),
+        new(Stance.Sit, Hands.Food), new(Stance.Sit, Hands.Bite, Open: true),
+        new(Stance.Sit, Hands.Cup), new(Stance.Sit, Hands.Sip),
+        new(Stance.Sit, Hands.Book, Nod: 1), new(Stance.Sit, Hands.BookTurn, Nod: 1),
+        new(Stance.Sit, Hands.Keys), new(Stance.Sit, Hands.KeysAlternate),
+        new(Stance.Sit, Hands.Together, Nod: 1), new(Stance.Sit, Hands.Together, Nod: 2),
+    ];
 
     private sealed record Look(Rgb Skin, Rgb Hair, Rgb Shirt, Rgb Legs, Rgb Shoes, string Head)
     {
@@ -587,6 +672,15 @@ static class PeopleArt
 
         public bool Has(int x, int y) => x >= 0 && y >= 0 && x < CellW && y < CellH && pixels[x, y] is not null;
 
+        public void Line(int x0, int y0, int x1, int y1, Rgb color)
+        {
+            int steps = Math.Max(1, Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)));
+            for (int i = 0; i <= steps; i++)
+            {
+                Set(x0 + (int)Math.Round((x1 - x0) * i / (double)steps), y0 + (int)Math.Round((y1 - y0) * i / (double)steps), color);
+            }
+        }
+
         public void Rect(int x, int y, int w, int h, Rgb color)
         {
             for (int j = y; j < y + h; j++)
@@ -627,7 +721,7 @@ static class PeopleArt
 
     public static Canvas Sheet()
     {
-        Canvas sheet = new(Frames * CellW, Looks * 4 * CellH);
+        Canvas sheet = new(Columns.Length * CellW, Looks * 4 * CellH);
         for (int look = 0; look < Looks; look++)
         {
             // Directions: NE (from behind), SE (front), SW (front, mirrored), NW (behind, mirrored).
@@ -635,7 +729,7 @@ static class PeopleArt
             {
                 bool front = direction is 1 or 2;
                 bool mirror = direction >= 2;
-                for (int frame = 0; frame < Frames; frame++)
+                for (int frame = 0; frame < Columns.Length; frame++)
                 {
                     Cell cell = new();
                     Draw(cell, Wardrobe[look], front, frame);
@@ -650,55 +744,64 @@ static class PeopleArt
     public static Canvas Preview(Canvas sheet)
     {
         // Two columns of appearances, the front (SE) and back (NE) rows of each.
-        const int perColumn = 12;
+        const int perColumn = 22;
         int columns = (Looks + perColumn - 1) / perColumn;
-        Canvas page = new(((Frames * CellW * 2) + 12) * columns, perColumn * CellH);
+        int frames = Columns.Length;
+        Canvas page = new(((frames * CellW) + 12) * columns, perColumn * CellH * 2);
         for (int look = 0; look < Looks; look++)
         {
             int column = look / perColumn;
             int row = look % perColumn;
-            int left = column * ((Frames * CellW * 2) + 12);
+            int left = column * ((frames * CellW) + 12);
             foreach ((int direction, int at) in new[] { (1, 0), (0, 1) })
             {
                 for (int y = 0; y < CellH; y++)
                 {
-                    for (int x = 0; x < Frames * CellW; x++)
+                    for (int x = 0; x < frames * CellW; x++)
                     {
                         int sy = (((look * 4) + direction) * CellH) + y;
                         if (sheet.IsOpaque(x, sy))
                         {
-                            page.Set(left + (at * Frames * CellW) + x, (row * CellH) + y, sheet.Get(x, sy));
+                            page.Set(left + x, (((row * 2) + at) * CellH) + y, sheet.Get(x, sy));
                         }
                     }
                 }
             }
         }
 
-        return Zoom.Of(page, 5);
+        return Zoom.Of(page, 3);
     }
 
     private static void Draw(Cell c, Look look, bool front, int frame)
     {
+        Pose pose = Columns[frame];
         if (look.Extra == Extra.Shade)
         {
-            Shade(c, front, frame);
+            Shade(c, front, frame, pose.Stance == Stance.Lie, pose.Hands is Hands.ReachHigh or Hands.ReachLow or Hands.Punch);
             return;
         }
 
-        if (frame == 6)
+        if (pose.Stance == Stance.Lie)
         {
-            Lying(c, look);
+            Lying(c, look, pose.Nod);
             return;
         }
 
-        // 7 talks, 8 holds something out, 9 raises both arms and 10 kneels with head bowed.
-        bool contact = frame is 1 or 3;
+        int walk = pose.Stance is >= Stance.Walk1 and <= Stance.Walk4 ? pose.Stance - Stance.Walk1 + 1 : 0;
+        bool contact = walk is 1 or 3;
         int bob = contact ? 1 : 0;
         int small = look.Short ? 2 : 0;
-        int kneel = frame == 10 ? 3 : 0;
-        int top = 1 + bob + small + kneel + (frame == 10 ? 1 : 0);
-        int torso = 8 + bob + small + kneel;
-        int hips = Math.Min(16, 14 + small + kneel);
+        // How far the body is lowered by bending the knees.
+        int low = pose.Stance switch
+        {
+            Stance.Kneel => 3,
+            Stance.Crouch => 3,
+            Stance.Sit => 2,
+            _ => 0,
+        };
+        int top = Math.Min(8, 1 + bob + small + low + pose.Nod);
+        int torso = 8 + bob + small + low;
+        int hips = Math.Min(16, 14 + small + low);
         bool robed = look.Extra is Extra.Sash or Extra.Priest or Extra.Cultist;
 
         Rgb shirt = look.Shirt;
@@ -708,17 +811,33 @@ static class PeopleArt
         Rgb legsDim = legs.Darker(0.28);
 
         // Legs and feet.
-        if (!robed && frame == 10)
+        if (!robed)
         {
-            // Knees on the ground, feet tucked behind.
-            c.Rect(3, hips, 6, CellH - 1 - hips, legs);
-            c.Rect(8, hips, 1, CellH - 1 - hips, legsDim);
-            c.Rect(4, CellH - 1, 6, 1, legs.Darker(0.15));
-            c.Rect(2, CellH - 1, 2, 1, look.Shoes);
-        }
-        else if (!robed)
-        {
-            Legs(c, look, hips + bob, frame, legs, legsDim);
+            switch (pose.Stance)
+            {
+                case Stance.Kneel:
+                    // Knees on the ground, feet tucked behind.
+                    c.Rect(3, hips, 6, CellH - 1 - hips, legs);
+                    c.Rect(8, hips, 1, CellH - 1 - hips, legsDim);
+                    c.Rect(4, CellH - 1, 6, 1, legs.Darker(0.15));
+                    c.Rect(2, CellH - 1, 2, 1, look.Shoes);
+                    break;
+                case Stance.Crouch:
+                    // Squatting, knees forward.
+                    c.Rect(3, hips, 7, 2, legs);
+                    c.Rect(9, hips, 1, 2, legsDim);
+                    c.Rect(3, hips + 2, 2, CellH - 1 - (hips + 2), legsDim);
+                    c.Rect(7, hips + 2, 2, CellH - 1 - (hips + 2), legs);
+                    c.Rect(3, CellH - 1, 3, 1, look.Shoes);
+                    c.Rect(7, CellH - 1, 3, 1, look.Shoes);
+                    break;
+                case Stance.Sit:
+                    SittingLegs(c, look, front, hips, legs, legsDim);
+                    break;
+                default:
+                    Legs(c, look, hips + bob, walk, legs, legsDim);
+                    break;
+            }
         }
 
         // Torso.
@@ -734,7 +853,7 @@ static class PeopleArt
             }
         }
 
-        if (look.Skirt)
+        if (look.Skirt && pose.Stance != Stance.Sit)
         {
             c.Rect(3, hips + bob, 6, 2, legs);
             c.Rect(2, hips + bob + 2, 8, 1, legs);
@@ -744,13 +863,20 @@ static class PeopleArt
 
         if (robed)
         {
-            Robes(c, look, torso, frame, front);
+            if (pose.Stance == Stance.Sit)
+            {
+                SittingRobes(c, look, front, torso, hips);
+            }
+            else
+            {
+                Robes(c, look, torso, walk, front);
+            }
         }
 
         if (look.Extra == Extra.Trench)
         {
-            // A ragged coat hanging to the knees.
-            int hem = frame == 10 ? CellH - 1 : 16 + bob;
+            // A ragged coat hanging to the knees, or lying across the lap.
+            int hem = pose.Stance == Stance.Sit ? hips + 1 : low > 0 ? CellH - 1 : 16 + bob;
             c.Rect(3, torso, 6, hem - torso, shirt);
             c.Rect(3, torso, 1, hem - torso, shirtLit);
             c.Rect(8, torso, 1, hem - torso, shirtDim);
@@ -769,21 +895,24 @@ static class PeopleArt
             }
         }
 
-        // Arms, swinging against the legs; the near arm is raised to act.
+        // Arms: at rest they swing against the legs; the near arm is the one that acts.
         Rgb sleeve = look.Extra == Extra.Vest ? look.Shirt.Darker(0.1) : shirt.Darker(0.14);
         Rgb sleeveFar = shirt.Darker(0.32);
-        int swing = frame == 1 ? 1 : frame == 3 ? -1 : 0;
-        if (frame is not (9 or 10))
+        int swing = walk == 1 ? 1 : walk == 3 ? -1 : 0;
+        bool idle = pose.Hands == Hands.Down;
+        bool free = pose.Hands is Hands.Down or Hands.Talk or Hands.TalkLow or Hands.Offer or Hands.OfferHigh or Hands.ReachHigh or Hands.ReachLow
+            or Hands.Food or Hands.Bite or Hands.Cup or Hands.Sip or Hands.Shelf or Hands.ShelfLow or Hands.Raise or Hands.Strike or Hands.Phone or Hands.PhoneTap;
+        if (free)
         {
             Arm(c, 2, torso, swing, sleeve.Lighter(0.06), look.Skin, -1);
         }
 
-        if (frame is not (5 or 7 or 8 or 9 or 10))
+        if (idle)
         {
             Arm(c, 9, torso, -swing, sleeveFar, look.Skin.Darker(0.12), 1);
         }
 
-        Details(c, look, front, torso, hips + bob, frame);
+        Details(c, look, front, torso, hips + bob, idle);
         if (look.Female)
         {
             // A waist drawn in by shade, so the outline of the figure stays whole.
@@ -793,33 +922,15 @@ static class PeopleArt
         }
 
         Head(c, look, front, top);
-
-        if (frame == 5)
+        if (pose.Open && front)
         {
-            // Raised and reaching forward.
-            c.Set(9, torso + 1, sleeve);
-            c.Set(9, torso, sleeve);
-            c.Set(10, torso, sleeve);
-            c.Set(10, torso - 1, sleeve.Darker(0.1));
-            c.Set(10, torso + 1, sleeveFar);
-            c.Set(11, torso - 1, sleeveFar);
-            c.Set(11, torso - 2, look.Skin);
-            c.Set(10, torso - 2, look.Skin);
-            c.Set(11, torso - 3, look.Skin.Darker(0.12));
-            if (look.Extra == Extra.Priest)
-            {
-                c.Set(11, torso - 4, Rgb.Of(214, 156, 246));
-                c.Set(10, torso - 3, Rgb.Of(168, 98, 220));
-                c.Set(11, torso - 5, Rgb.Of(168, 98, 220));
-            }
+            c.Set(6, top + 5, Rgb.Of(96, 40, 44));
+            c.Set(7, top + 5, Rgb.Of(96, 40, 44));
         }
 
-        if (frame is 7 or 8 or 9 or 10)
-        {
-            Gesture(c, look, front, frame, torso, sleeve, sleeveFar);
-        }
+        Gesture(c, look, front, pose.Hands, torso, sleeve, sleeveFar);
 
-        if (look.Extra == Extra.Cane && frame is not (9 or 10))
+        if (look.Extra == Extra.Cane && idle && pose.Stance != Stance.Sit)
         {
             int hand = torso + 5;
             c.Set(10, hand - 1, look.Skin);
@@ -836,46 +947,177 @@ static class PeopleArt
         }
     }
 
-    private static void Gesture(Cell c, Look look, bool front, int frame, int torso, Rgb sleeve, Rgb sleeveFar)
+    // Seen from the front the thighs come forward and the shins drop from the knees; from behind, only the
+    // seat and the heels show.
+    private static void SittingLegs(Cell c, Look look, bool front, int hips, Rgb legs, Rgb legsDim)
+    {
+        Rgb shin = look.Skirt ? look.Skin : legs;
+        c.Rect(3, hips, 6, 2, legs);
+        c.Rect(8, hips, 1, 2, legsDim);
+        if (front)
+        {
+            c.Rect(7, hips, 4, 2, legs);
+            c.Rect(7, hips + 1, 4, 1, legsDim);
+            c.Rect(7, hips + 2, 1, CellH - 1 - (hips + 2), shin.Darker(0.2));
+            c.Rect(9, hips + 2, 2, CellH - 1 - (hips + 2), shin);
+            c.Rect(7, CellH - 1, 1, 1, look.Shoes.Darker(0.2));
+            c.Rect(9, CellH - 1, 3, 1, look.Shoes);
+        }
+        else
+        {
+            c.Rect(4, hips + 2, 1, CellH - 1 - (hips + 2), shin.Darker(0.25));
+            c.Rect(7, hips + 2, 1, CellH - 1 - (hips + 2), shin.Darker(0.35));
+            c.Rect(4, CellH - 1, 2, 1, look.Shoes.Darker(0.2));
+            c.Rect(7, CellH - 1, 2, 1, look.Shoes.Darker(0.3));
+        }
+    }
+
+    private static void SittingRobes(Cell c, Look look, bool front, int torso, int hips)
+    {
+        Rgb cloth = look.Shirt;
+        Rgb lit = cloth.Lighter(0.13);
+        Rgb dim = cloth.Darker(0.3);
+        c.Rect(3, torso + 4, 6, hips + 2 - (torso + 4), cloth);
+        if (front)
+        {
+            c.Rect(3, hips, 8, 2, cloth);
+            c.Rect(7, hips + 2, 4, CellH - 1 - (hips + 2), cloth);
+            c.Rect(10, hips, 1, CellH - 1 - hips, dim);
+            c.Rect(3, hips, 1, 2, lit);
+            c.Rect(8, CellH - 1, 3, 1, look.Shoes);
+        }
+        else
+        {
+            c.Rect(3, hips + 2, 6, CellH - (hips + 2), cloth);
+            c.Rect(3, hips + 2, 1, CellH - (hips + 2), lit);
+            c.Rect(8, hips + 2, 1, CellH - (hips + 2), dim);
+        }
+
+        if (look.Extra is Extra.Priest or Extra.Cultist)
+        {
+            Rgb trim = look.Extra == Extra.Priest ? CultGold : look.Accent;
+            if (front)
+            {
+                c.Rect(7, CellH - 2, 4, 1, trim);
+                c.Rect(6, torso + 1, 1, hips - torso - 1, trim);
+            }
+            else
+            {
+                c.Rect(3, CellH - 2, 6, 1, trim);
+            }
+        }
+
+        if (look.Extra == Extra.Sash)
+        {
+            for (int n = 0; n < Math.Min(6, hips - torso); n++)
+            {
+                c.Set(front ? 3 + n : 8 - n, torso + n, Crimson);
+            }
+
+            c.Rect(3, hips, 6, 1, Crimson.Darker(0.1));
+        }
+    }
+
+    // What the near arm, or both, are doing, and whatever is held. Seen from behind, things held before the
+    // body only show where they stick out past it.
+    private static void Gesture(Cell c, Look look, bool front, Hands hands, int torso, Rgb sleeve, Rgb sleeveFar)
     {
         Rgb skin = look.Skin;
         Rgb far = skin.Darker(0.12);
-        switch (frame)
+        Rgb paper = Rgb.Of(236, 230, 212);
+        Rgb cover = Rgb.Of(150, 52, 48);
+        Rgb china = Rgb.Of(232, 232, 236);
+        Rgb bread = Rgb.Of(214, 158, 84);
+        Rgb wood = Rgb.Of(140, 100, 62);
+        Rgb iron = Rgb.Of(150, 154, 166);
+        Rgb straw = Rgb.Of(222, 188, 98);
+        Rgb dark = Rgb.Of(40, 38, 48);
+        Rgb screen = Rgb.Of(150, 208, 232);
+
+        void Dot(int x, int y, Rgb color) => c.Set(x, y, color);
+
+        // The near arm bent, its elbow out and the hand brought in before the chest.
+        void Bent(int hand, int height)
         {
-            case 7:
-                // One hand up beside the chest, the mouth open.
-                c.Rect(9, torso, 1, 3, sleeveFar);
-                c.Set(10, torso + 2, sleeveFar);
-                c.Set(10, torso + 1, sleeveFar);
-                c.Set(10, torso, skin);
-                c.Set(11, torso - 1, far);
-                if (front)
+            c.Rect(9, torso, 1, 4, sleeve);
+            Dot(8, torso + 3, sleeve);
+            Dot(hand + 1, height + 1, sleeveFar);
+            Dot(hand, height, skin);
+        }
+
+        switch (hands)
+        {
+            case Hands.ReachHigh:
+            case Hands.ReachLow:
                 {
-                    c.Set(6, torso - 2, Rgb.Of(96, 40, 44));
-                    c.Set(7, torso - 2, Rgb.Of(96, 40, 44));
+                    // Raised and reaching forward, then brought down onto the work.
+                    int lift = hands == Hands.ReachHigh ? 0 : 2;
+                    Dot(9, torso + 1, sleeve);
+                    Dot(9, torso + lift, sleeve);
+                    Dot(10, torso + lift, sleeve);
+                    Dot(10, torso - 1 + lift, sleeve.Darker(0.1));
+                    Dot(10, torso + 1 + lift, sleeveFar);
+                    Dot(11, torso - 1 + lift, sleeveFar);
+                    Dot(11, torso - 2 + lift, skin);
+                    Dot(10, torso - 2 + lift, skin);
+                    Dot(11, torso - 3 + lift, far);
+                    if (look.Extra == Extra.Priest)
+                    {
+                        Dot(11, torso - 4 + lift, Rgb.Of(214, 156, 246));
+                        Dot(10, torso - 3 + lift, Rgb.Of(168, 98, 220));
+                        Dot(11, torso - 5 + lift, Rgb.Of(168, 98, 220));
+                    }
+
+                    break;
                 }
 
+            case Hands.Talk:
+                // One hand up beside the chest.
+                c.Rect(9, torso, 1, 3, sleeveFar);
+                Dot(10, torso + 2, sleeveFar);
+                Dot(10, torso + 1, sleeveFar);
+                Dot(10, torso, skin);
+                Dot(11, torso - 1, far);
                 break;
-            case 8:
-                // The near arm held straight out, with the open hand at its end.
-                c.Rect(9, torso, 1, 3, sleeve);
-                c.Set(10, torso + 2, sleeve);
-                c.Set(10, torso + 3, sleeveFar);
-                c.Set(11, torso + 2, skin);
-                c.Set(11, torso + 1, far);
+            case Hands.TalkLow:
+                c.Rect(9, torso, 1, 4, sleeveFar);
+                Dot(10, torso + 3, sleeveFar);
+                Dot(11, torso + 2, skin);
                 break;
-            case 9:
+            case Hands.Offer:
+            case Hands.OfferHigh:
+                {
+                    // The near arm held straight out, with the open hand at its end.
+                    int row = torso + (hands == Hands.Offer ? 2 : 1);
+                    c.Rect(9, torso, 1, row - torso + 1, sleeve);
+                    Dot(10, row, sleeve);
+                    Dot(10, row + 1, sleeveFar);
+                    Dot(11, row, skin);
+                    Dot(11, row - 1, far);
+                    break;
+                }
+
+            case Hands.Up:
                 foreach ((int x, int hand, Rgb cloth) in new[] { (2, 1, sleeve), (9, 10, sleeveFar) })
                 {
                     c.Rect(x, torso - 1, 1, 3, cloth);
                     c.Rect(hand, torso - 4, 1, 3, cloth);
-                    c.Set(hand, torso - 5, skin);
-                    c.Set(hand, torso - 6, far);
+                    Dot(hand, torso - 5, skin);
+                    Dot(hand, torso - 6, far);
                 }
 
                 break;
-            default:
-                // Hands together before the chest.
+            case Hands.HalfUp:
+                foreach ((int x, int hand, Rgb cloth) in new[] { (2, 1, sleeve), (9, 10, sleeveFar) })
+                {
+                    c.Rect(x, torso, 1, 3, cloth);
+                    c.Rect(hand, torso, 1, 2, cloth);
+                    Dot(hand, torso - 1, skin);
+                    Dot(hand, torso - 2, far);
+                }
+
+                break;
+            case Hands.Together:
                 c.Rect(2, torso, 1, 3, sleeve);
                 c.Rect(9, torso, 1, 3, sleeveFar);
                 if (front)
@@ -883,9 +1125,196 @@ static class PeopleArt
                     c.Rect(3, torso + 3, 2, 1, sleeve);
                     c.Rect(7, torso + 3, 2, 1, sleeveFar);
                     c.Rect(5, torso + 2, 2, 2, skin);
-                    c.Set(5, torso + 1, far);
+                    Dot(5, torso + 1, far);
                 }
 
+                break;
+            case Hands.Book:
+            case Hands.BookTurn:
+                c.Rect(2, torso, 1, 4, sleeve);
+                c.Rect(9, torso, 1, 4, sleeveFar);
+                if (front)
+                {
+                    // Open before the chest, both covers showing around the pages.
+                    c.Rect(3, torso + 1, 7, 4, cover);
+                    c.Rect(3, torso + 1, 3, 3, paper);
+                    c.Rect(7, torso + 1, 3, 3, paper.Darker(0.08));
+                    c.Rect(4, torso + 2, 2, 1, dark.Lighter(0.4));
+                    c.Rect(7, torso + 3, 2, 1, dark.Lighter(0.4));
+                    Dot(3, torso + 4, skin);
+                    Dot(9, torso + 4, far);
+                    if (hands == Hands.BookTurn)
+                    {
+                        Dot(6, torso, paper);
+                        Dot(6, torso + 1, paper);
+                        Dot(7, torso, paper);
+                        Dot(8, torso, skin);
+                    }
+                }
+                else
+                {
+                    c.Rect(10, torso + 1, 1, 4, cover);
+                    Dot(1, torso + 3, cover);
+                    Dot(10, torso + (hands == Hands.BookTurn ? 0 : 1), paper);
+                }
+
+                break;
+            case Hands.Food:
+                Bent(front ? 6 : 10, torso + 2);
+                c.Rect(front ? 5 : 10, torso + 1, 2, 1, bread);
+                break;
+            case Hands.Bite:
+                Bent(front ? 8 : 10, torso - 1);
+                c.Rect(front ? 7 : 10, torso - 2, 2, 1, bread);
+                break;
+            case Hands.Cup:
+                Bent(front ? 7 : 10, torso + 2);
+                c.Rect(front ? 5 : 10, torso + 1, 2, 2, china);
+                Dot(front ? 6 : 11, torso + 1, china.Darker(0.3));
+                break;
+            case Hands.Sip:
+                Bent(front ? 9 : 10, torso - 1);
+                c.Rect(front ? 7 : 10, torso - 3, 2, 2, china);
+                break;
+            case Hands.Phone:
+            case Hands.PhoneTap:
+                Bent(front ? 8 : 10, torso + 2);
+                if (front)
+                {
+                    c.Rect(6, torso, 2, 3, dark);
+                    Dot(6, torso, screen);
+                    Dot(hands == Hands.Phone ? 7 : 6, torso + 1, screen.Lighter(0.4));
+                }
+                else
+                {
+                    c.Rect(10, torso, 1, 3, dark);
+                    Dot(10, hands == Hands.Phone ? torso : torso + 1, screen);
+                }
+
+                break;
+            case Hands.Shelf:
+                // Up to the top shelf.
+                c.Rect(9, torso - 2, 1, 4, sleeve);
+                c.Rect(10, torso - 4, 1, 3, sleeve);
+                Dot(10, torso - 5, skin);
+                Dot(11, torso - 5, far);
+                break;
+            case Hands.ShelfLow:
+                c.Rect(9, torso, 1, 2, sleeve);
+                c.Rect(10, torso - 1, 1, 2, sleeve);
+                c.Rect(10, torso - 3, 2, 2, cover);
+                Dot(10, torso - 1, skin);
+                break;
+            case Hands.Ground:
+            case Hands.GroundLift:
+                {
+                    // Down among what lies on the floor, or lifting something out of it.
+                    int hand = hands == Hands.Ground ? CellH - 2 : torso + 2;
+                    c.Rect(9, torso, 1, 3, sleeve);
+                    c.Rect(10, torso + 2, 1, Math.Max(1, hand - torso - 2), sleeve);
+                    Dot(10, hand, skin);
+                    Dot(11, hand, far);
+                    c.Rect(2, torso, 1, 4, sleeve.Darker(0.1));
+                    Dot(2, torso + 4, skin);
+                    if (hands == Hands.GroundLift)
+                    {
+                        c.Rect(10, hand - 2, 2, 2, bread.Darker(0.25));
+                    }
+
+                    break;
+                }
+
+            case Hands.Raise:
+                // A tool swung back above the shoulder.
+                c.Rect(9, torso - 1, 1, 4, sleeve);
+                Dot(10, torso - 2, skin);
+                c.Rect(10, torso - 5, 1, 3, wood);
+                c.Rect(9, torso - 6, 3, 2, iron);
+                break;
+            case Hands.Strike:
+                c.Rect(9, torso, 1, 3, sleeve);
+                Dot(9, torso + 3, sleeve);
+                Dot(10, torso + 3, skin);
+                Dot(10, torso + 4, wood);
+                Dot(11, torso + 5, wood);
+                c.Rect(10, torso + 6, 2, 2, iron);
+                break;
+            case Hands.SweepOut:
+            case Hands.SweepIn:
+                {
+                    // Both hands on a broom, its head swept out and drawn back.
+                    int foot = hands == Hands.SweepOut ? 10 : 7;
+                    c.Rect(9, torso, 1, 3, sleeve);
+                    c.Rect(2, torso, 1, 3, sleeve);
+                    c.Rect(3, torso + 3, 3, 1, sleeve);
+                    c.Line(7, torso + 1, foot, CellH - 3, wood);
+                    Dot(7, torso + 2, skin);
+                    Dot(6, torso + 3, skin);
+                    c.Rect(foot - 1, CellH - 2, 3, 2, straw);
+                    Dot(foot - 1, CellH - 1, straw.Darker(0.25));
+                    break;
+                }
+
+            case Hands.DanceLeft:
+            case Hands.DanceRight:
+                {
+                    bool left = hands == Hands.DanceLeft;
+                    (int high, int out_, int hand) = left ? (2, 9, 11) : (9, 2, 0);
+                    int step = left ? -1 : 1;
+                    c.Rect(high, torso - 3, 1, 5, sleeve);
+                    Dot(high + step, torso - 4, skin);
+                    c.Rect(out_, torso, 1, 3, sleeveFar);
+                    Dot(out_ - step, torso + 2, sleeveFar);
+                    Dot(hand == 11 ? 11 : 0, torso + 1, skin);
+                    break;
+                }
+
+            case Hands.Guard:
+                c.Rect(9, torso, 1, 3, sleeve);
+                Dot(10, torso + 2, sleeve);
+                Dot(10, torso + 1, skin);
+                c.Rect(2, torso, 1, 3, sleeve);
+                Dot(2, torso + 3, skin);
+                break;
+            case Hands.Punch:
+                c.Rect(9, torso, 1, 2, sleeve);
+                c.Rect(9, torso + 1, 2, 1, sleeve);
+                c.Rect(10, torso + 1, 2, 2, skin);
+                c.Rect(2, torso, 1, 3, sleeve);
+                Dot(3, torso + 2, skin);
+                break;
+            case Hands.Keys:
+            case Hands.KeysAlternate:
+                {
+                    // Both forearms out over the desk, the fingers rising and falling.
+                    bool other = hands == Hands.KeysAlternate;
+                    c.Rect(2, torso, 1, 3, sleeve);
+                    c.Rect(9, torso, 1, 3, sleeve);
+                    Dot(10, torso + 2, sleeve);
+                    Dot(11, torso + (other ? 2 : 3), skin);
+                    Dot(3, torso + 3, sleeve);
+                    Dot(front ? 6 : 1, torso + (other ? 4 : 3), skin);
+                    if (front)
+                    {
+                        c.Rect(4, torso + 3, 2, 1, sleeve);
+                    }
+
+                    break;
+                }
+
+            case Hands.Lap:
+                c.Rect(2, torso, 1, 4, sleeve);
+                c.Rect(9, torso, 1, 4, sleeveFar);
+                if (front)
+                {
+                    Dot(3, torso + 4, sleeve);
+                    Dot(4, torso + 5, skin);
+                    Dot(8, torso + 4, sleeveFar);
+                    Dot(7, torso + 5, far);
+                }
+
+                break;
+            default:
                 break;
         }
     }
@@ -1035,7 +1464,7 @@ static class PeopleArt
         }
     }
 
-    private static void Details(Cell c, Look look, bool front, int torso, int hips, int frame)
+    private static void Details(Cell c, Look look, bool front, int torso, int hips, bool idle)
     {
         switch (look.Extra)
         {
@@ -1177,7 +1606,7 @@ static class PeopleArt
             case Extra.Armband:
                 c.Set(2, torso + 1, Crimson.Lighter(0.15));
                 c.Set(2, torso + 2, Crimson);
-                if (frame != 5)
+                if (idle)
                 {
                     c.Set(9, torso + 1, Crimson);
                     c.Set(9, torso + 2, Crimson.Darker(0.2));
@@ -1326,7 +1755,7 @@ static class PeopleArt
         }
     }
 
-    private static void Lying(Cell c, Look look)
+    private static void Lying(Cell c, Look look, int breath)
     {
         bool robed = look.Extra is Extra.Sash or Extra.Priest or Extra.Cultist;
         Rgb shirt = look.Extra == Extra.Vest ? look.Accent : look.Shirt;
@@ -1362,9 +1791,9 @@ static class PeopleArt
                 break;
         }
 
-        // Torso and legs along the ground, one arm flung out.
-        c.Rect(4, 15, 4, 4, shirt);
-        c.Rect(4, 15, 4, 1, shirt.Lighter(0.15));
+        // Torso and legs along the ground, one arm flung out; the chest rises with each breath.
+        c.Rect(4, 15 - breath, 4, 4 + breath, shirt);
+        c.Rect(4, 15 - breath, 4, 1, shirt.Lighter(0.15));
         c.Rect(4, 18, 4, 1, shirt.Darker(0.25));
         c.Rect(8, 16, 3, 3, legs);
         c.Rect(8, 18, 3, 1, legs.Darker(0.3));
@@ -1390,13 +1819,12 @@ static class PeopleArt
     }
 
     /// <summary>A summoned thing of smoke with burning eyes; it has no feet, only a trailing tail.</summary>
-    private static void Shade(Cell c, bool front, int frame)
+    private static void Shade(Cell c, bool front, int frame, bool down, bool clawing)
     {
         Rgb deep = Rgb.Of(26, 18, 36);
         Rgb body = Rgb.Of(46, 30, 66);
         Rgb edge = Rgb.Of(82, 52, 112);
         Rgb wisp = Rgb.Of(122, 80, 164);
-        bool down = frame == 6;
         double phase = frame * 1.6;
         for (int y = down ? 13 : 2; y < CellH; y++)
         {
@@ -1438,7 +1866,7 @@ static class PeopleArt
         c.Set(8, 2 + ((frame + 1) % 2), edge);
         c.Set(2, 1 + (frame % 2), wisp);
         c.Set(9, 1 + ((frame + 1) % 2), wisp);
-        int reach = frame == 5 ? -3 : frame is 1 or 2 ? 1 : 0;
+        int reach = clawing ? -3 : frame is 1 or 2 ? 1 : 0;
         c.Set(1, 10 + (frame % 2), edge);
         c.Set(1, 11 + (frame % 2), edge);
         c.Set(0, 12 + (frame % 2), wisp);
@@ -1452,7 +1880,7 @@ static class PeopleArt
             c.Set(8, 5, Rgb.Of(232, 190, 255));
             c.Set(5, 6, Rgb.Of(170, 92, 232));
             c.Set(7, 5, Rgb.Of(170, 92, 232));
-            if (frame == 5)
+            if (clawing)
             {
                 c.Rect(5, 8, 3, 1, Rgb.Of(170, 92, 232));
             }

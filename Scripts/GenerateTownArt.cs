@@ -2870,6 +2870,7 @@ static class Interiors
         (1, 1, Mat),
         (2, 1, BottleShelf),
         (1, 1, CandleStand),
+        (1, 1, DeskStool),
     ];
 
     /// <summary>
@@ -2960,6 +2961,14 @@ static class Interiors
         s.Post(0.5, 0.5, 0, 8, Pal.Chrome[2], 2);
         s.Drum(0.5, 0.5, 2, 0, 1, Pal.Chrome[1]);
         s.Drum(0.5, 0.5, 5, 8, 11, Pal.Red);
+    }
+
+    private static void DeskStool(Scene s)
+    {
+        // Toward the desk, which stands behind it.
+        s.Post(0.5, 0.3, 0, 4, Pal.Iron[2], 2);
+        s.Drum(0.5, 0.3, 2, 0, 1, Pal.Iron[1]);
+        s.Drum(0.5, 0.3, 4, 4, 6, Pal.Iron[3]);
     }
 
     private static void Booth(Scene s)

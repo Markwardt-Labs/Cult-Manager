@@ -141,8 +141,8 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                     Register(room, x, 6);
                 }
 
-                Work(room, 0.5f, 3.5f, Facing.NorthEast);
-                Work(room, 11.5f, 3.5f, Facing.NorthEast);
+                Work(room, 0.5f, 3.5f, Facing.NorthEast, Pose.Browse);
+                Work(room, 11.5f, 3.5f, Facing.NorthEast, Pose.Browse);
                 break;
             case SiteKind.GasStation:
                 Aisle(room, 0, 0, 2);
@@ -158,15 +158,16 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Counter(room, 1, 2, 2);
                 Stools(room, 1, 3, 4);
                 Put(room, FurnitureKind.PoolTable, 5, 3);
-                Stand(room, 7.5f, 3.5f, Facing.NorthWest);
-                Stand(room, 5.5f, 5.5f, Facing.NorthEast);
+                // Either side of the pool table, taking a shot.
+                Stand(room, 7.5f, 3.5f, Facing.NorthWest, Pose.Work);
+                Stand(room, 5.5f, 5.5f, Facing.NorthEast, Pose.Work);
                 Table(room, 7, 5);
                 break;
             case SiteKind.Laundromat:
                 foreach (int x in Enumerable.Range(1, 6))
                 {
                     Put(room, FurnitureKind.Washer, x, 0);
-                    Browse(room, x + 0.5f, 1.5f, Facing.NorthEast);
+                    Browse(room, x + 0.5f, 1.5f, Facing.NorthEast, Pose.Search);
                 }
 
                 foreach (int y in Enumerable.Range(2, 3))
@@ -197,7 +198,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Row(room, FurnitureKind.Boxes, 7, 0, 2);
                 Aisle(room, 2, 3, 2);
                 Counter(room, 7, 4, 1);
-                Work(room, 4.5f, 1.5f, Facing.NorthEast);
+                Work(room, 4.5f, 1.5f, Facing.NorthEast, Pose.Hammer);
                 break;
             case SiteKind.Convenience:
                 Aisle(room, 0, 0, 2);
@@ -232,11 +233,11 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Row(room, FurnitureKind.Boxes, 10, 0, 2);
                 Put(room, FurnitureKind.CarLift, 2, 3);
                 Put(room, FurnitureKind.CarLift, 7, 3);
-                Work(room, 4.5f, 3.5f, Facing.NorthWest);
+                Work(room, 4.5f, 3.5f, Facing.NorthWest, Pose.Hammer);
                 Work(room, 9.5f, 3.5f, Facing.NorthWest);
                 Work(room, 3.0f, 5.5f, Facing.NorthEast);
-                Work(room, 8.0f, 5.5f, Facing.NorthEast);
-                Work(room, 1.0f, 1.5f, Facing.NorthEast);
+                Work(room, 8.0f, 5.5f, Facing.NorthEast, Pose.Hammer);
+                Work(room, 1.0f, 1.5f, Facing.NorthEast, Pose.Hammer);
                 break;
             case SiteKind.Nightclub:
                 Put(room, FurnitureKind.Speaker, 0, 0);
@@ -249,8 +250,8 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 foreach (Vector2I tile in new Vector2I[] { new(2, 2), new(4, 2), new(2, 4), new(4, 4) })
                 {
                     Put(room, FurnitureKind.DanceFloor, tile.X, tile.Y);
-                    Stand(room, tile.X + 0.6f, tile.Y + 0.7f, Facing.SouthEast);
-                    Stand(room, tile.X + 1.4f, tile.Y + 1.2f, Facing.SouthWest);
+                    Stand(room, tile.X + 0.6f, tile.Y + 0.7f, Facing.SouthEast, Pose.Dance);
+                    Stand(room, tile.X + 1.4f, tile.Y + 1.2f, Facing.SouthWest, Pose.Dance);
                 }
 
                 SideBooth(room, 0, 2);
@@ -263,9 +264,9 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Put(room, FurnitureKind.Flag, 11, 0);
                 foreach (int x in new[] { 4, 6 })
                 {
-                    Put(room, FurnitureKind.LongTable, x, 3);
-                    Chair(room, x, 2);
-                    Chair(room, x + 1, 2);
+                    Put(room, FurnitureKind.LongTable, x, 4);
+                    Chair(room, x, 3);
+                    Chair(room, x + 1, 3);
                 }
 
                 Desk(room, 1, 5);
@@ -308,8 +309,8 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Put(room, FurnitureKind.Candles, 2, 0);
                 Put(room, FurnitureKind.Candles, 5, 0);
                 Put(room, FurnitureKind.Pulpit, 6, 1);
-                Work(room, 4.0f, 1.4f, Facing.SouthWest);
-                Work(room, 6.5f, 0.5f, Facing.SouthWest);
+                Work(room, 4.0f, 1.4f, Facing.SouthWest, Pose.Talk);
+                Work(room, 6.5f, 0.5f, Facing.SouthWest, Pose.Talk);
                 foreach (int y in new[] { 3, 5, 7 })
                 {
                     Pew(room, 1, y);
@@ -321,15 +322,15 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Put(room, FurnitureKind.Lockers, 0, 0);
                 Put(room, FurnitureKind.Bookshelf, 9, 0);
                 Put(room, FurnitureKind.Desk, 4, 1);
-                Work(room, 5.0f, 0.5f, Facing.SouthWest);
-                Work(room, 7.5f, 1.5f, Facing.SouthWest);
-                Work(room, 2.5f, 1.5f, Facing.SouthWest);
+                Work(room, 5.0f, 0.5f, Facing.SouthWest, Pose.Talk);
+                Work(room, 7.5f, 1.5f, Facing.SouthWest, Pose.Talk);
+                Work(room, 2.5f, 1.5f, Facing.SouthWest, Pose.Talk);
                 foreach (int y in new[] { 2, 4, 6 })
                 {
                     foreach (int x in new[] { 2, 4, 6, 8, 10 }.Where(x => y > 2 || x is not (4 or 6)))
                     {
                         Put(room, FurnitureKind.SchoolDesk, x, y);
-                        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x + 0.5f, y + 1.3f), Facing = Facing.NorthEast, Raise = 3 });
+                        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x + 0.5f, y + 1.3f), Facing = Facing.NorthEast, Raise = 3, Pose = Pose.Read });
                     }
                 }
 
@@ -338,7 +339,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 foreach (int x in new[] { 0, 2, 4, 6, 8 })
                 {
                     Put(room, FurnitureKind.Bookshelf, x, 0);
-                    Browse(room, x + 1f, 1.5f, Facing.NorthEast);
+                    Browse(room, x + 1f, 1.5f, Facing.NorthEast, Pose.Read);
                 }
 
                 Put(room, FurnitureKind.Bookshelf, 0, 2, true);
@@ -371,7 +372,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 foreach (int x in new[] { 0, 2, 4 })
                 {
                     Put(room, FurnitureKind.Sorter, x, 0);
-                    Work(room, x + 1f, 1.5f, Facing.NorthEast);
+                    Work(room, x + 1f, 1.5f, Facing.NorthEast, Pose.Browse);
                 }
 
                 Row(room, FurnitureKind.Boxes, 7, 0, 2);
@@ -382,7 +383,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 Put(room, FurnitureKind.Speaker, 5, 0);
                 Sofa(room, 6, 0);
                 Put(room, FurnitureKind.RadioDesk, 2, 1);
-                Work(room, 3.0f, 2.5f, Facing.NorthEast);
+                Work(room, 3.0f, 2.5f, Facing.NorthEast, Pose.Talk);
                 Desk(room, 6, 3);
                 Desk(room, 2, 4);
                 Row(room, FurnitureKind.Cabinet, 9, 0);
@@ -405,12 +406,12 @@ internal sealed class InteriorPlanner : IInteriorPlanner
                 {
                     Row(room, FurnitureKind.Boxes, 2, y, 3);
                     Row(room, FurnitureKind.Boxes, 7, y, 3);
-                    Work(room, 5.5f, y + 0.5f, Facing.NorthWest);
-                    Work(room, 10.5f, y + 0.5f, Facing.NorthWest);
+                    Work(room, 5.5f, y + 0.5f, Facing.NorthWest, Pose.Search);
+                    Work(room, 10.5f, y + 0.5f, Facing.NorthWest, Pose.Search);
                 }
 
                 Put(room, FurnitureKind.Workbench, 0, 3, true);
-                Work(room, 1.5f, 4.0f, Facing.NorthWest);
+                Work(room, 1.5f, 4.0f, Facing.NorthWest, Pose.Hammer);
                 break;
             case SiteKind.Factory:
                 foreach (int y in new[] { 1, 5 })
@@ -532,14 +533,14 @@ internal sealed class InteriorPlanner : IInteriorPlanner
         }
     }
 
-    private void Stand(RoomPlan room, float x, float y, Facing facing)
-        => room.Spots.Add(new() { Use = SpotUse.Stand, Position = new(x, y), Facing = facing });
+    private void Stand(RoomPlan room, float x, float y, Facing facing, Pose pose = Pose.None)
+        => room.Spots.Add(new() { Use = SpotUse.Stand, Position = new(x, y), Facing = facing, Pose = pose });
 
-    private void Work(RoomPlan room, float x, float y, Facing facing)
-        => room.Spots.Add(new() { Use = SpotUse.Work, Position = new(x, y), Facing = facing });
+    private void Work(RoomPlan room, float x, float y, Facing facing, Pose pose = Pose.Work)
+        => room.Spots.Add(new() { Use = SpotUse.Work, Position = new(x, y), Facing = facing, Pose = pose });
 
-    private void Browse(RoomPlan room, float x, float y, Facing facing)
-        => room.Spots.Add(new() { Use = SpotUse.Browse, Position = new(x, y), Facing = facing });
+    private void Browse(RoomPlan room, float x, float y, Facing facing, Pose pose = Pose.None)
+        => room.Spots.Add(new() { Use = SpotUse.Browse, Position = new(x, y), Facing = facing, Pose = pose });
 
     private void Bed(RoomPlan room, int x, int y)
     {
@@ -605,7 +606,8 @@ internal sealed class InteriorPlanner : IInteriorPlanner
     private void Desk(RoomPlan room, int x, int y)
     {
         Put(room, FurnitureKind.Desk, x, y);
-        Work(room, x + 1f, y + 1.4f, Facing.NorthEast);
+        Put(room, FurnitureKind.DeskStool, x + 1, y + 1);
+        room.Spots.Add(new() { Use = SpotUse.Work, Position = new(x + 1.5f, y + 1.25f), Facing = Facing.NorthEast, Pose = Pose.Type, Sits = true, Raise = 5 });
     }
 
     // Counters run along X, served from behind and queued at in front.
@@ -616,7 +618,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
             int column = x + (place * 2);
             Put(room, FurnitureKind.Counter, column, y);
             Work(room, column + 1f, y - 0.4f, Facing.SouthWest);
-            Browse(room, column + 1f, y + 1.5f, Facing.NorthEast);
+            Browse(room, column + 1f, y + 1.5f, Facing.NorthEast, Pose.Offer);
         }
     }
 
@@ -624,7 +626,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
     {
         Put(room, FurnitureKind.Register, x, y);
         Work(room, x + 0.5f, y - 0.4f, Facing.SouthWest);
-        Browse(room, x + 0.5f, y + 1.5f, Facing.NorthEast);
+        Browse(room, x + 0.5f, y + 1.5f, Facing.NorthEast, Pose.Offer);
     }
 
     private void Aisle(RoomPlan room, int x, int y, int count)

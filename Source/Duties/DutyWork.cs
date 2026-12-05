@@ -282,6 +282,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         person.Activity = Activity.Mission;
+        Share(person, subject);
         Converse(person, subject, minutes);
         foreach (double hours in Steps(person, minutes))
         {
@@ -317,6 +318,30 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             {
                 return;
             }
+        }
+    }
+
+    // Talk takes turns with whatever has been brought, a couple of game minutes each.
+    private void Share(Person person, Person subject)
+    {
+        if ((int)(session.State.Minutes / 2) % 2 != 0)
+        {
+            return;
+        }
+
+        switch (person.Approach)
+        {
+            case CultManager.Approach.Coffee:
+                (person.Pose, subject.Pose) = (Pose.Drink, Pose.Drink);
+                break;
+            case CultManager.Approach.Meal:
+                (person.Pose, subject.Pose) = (Pose.Eat, Pose.Eat);
+                break;
+            case CultManager.Approach.Present or CultManager.Approach.Lavish:
+                person.Pose = Pose.Offer;
+                break;
+            default:
+                break;
         }
     }
 
@@ -455,6 +480,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         (person.Partner, subject.Partner) = (subject.Id, person.Id);
         person.Pose = Pose.Cheer;
         subject.Pose = Pose.Pray;
+        (person.Seated, subject.Seated) = (false, false);
         Chatter(person, minutes);
         foreach (double hours in Steps(person, minutes))
         {
@@ -541,13 +567,16 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             double need = rate * hours;
             while (person.Labor.Prepaid.GetValueOrDefault(good) < need - 0.0001)
             {
+                // The last scrap of one is used up before another is bought, so that having none is plain to the rules.
+                need -= person.Labor.Prepaid.GetValueOrDefault(good);
+                person.Labor.Prepaid[good] = 0;
                 if (rules.Obstacle(person) is not null)
                 {
                     return false;
                 }
 
                 Add(good, -1);
-                person.Labor.Prepaid[good] = person.Labor.Prepaid.GetValueOrDefault(good) + 1;
+                person.Labor.Prepaid[good] = 1;
             }
 
             person.Labor.Prepaid[good] -= need;

@@ -77,6 +77,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         {
             person.Pose = Pose.None;
             person.Partner = null;
+            person.Seated = false;
             person.Outside = false;
             if (person.Gone)
             {
@@ -127,6 +128,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         }
 
         PassTheTime();
+        SitDown();
     }
 
     /// <inheritdoc />
@@ -249,11 +251,56 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             Pair(other, person);
         }
 
+        // Whoever is left to themselves finds something to do.
+        foreach (Person person in still.Where(person => person.Partner is null && person.Pose == Pose.None))
+        {
+            person.Pose = Pastime(person);
+        }
+
         void Pair(Person one, Person two)
         {
             one.Partner = two.Id;
             one.Pose = Pose.Talk;
             one.Facing = (two.Position - one.Position).ToFacing();
+        }
+    }
+
+    // The same person keeps to the same pastime.
+    private Pose Pastime(Person person)
+        => person.Activity switch
+        {
+            Activity.Eating => Pose.Eat,
+            Activity.Drinking => Pose.Drink,
+            Activity.Studying => Pose.Read,
+            Activity.Working => Pose.Work,
+            Activity.Shopping => person.Id % 4 == 0 ? Pose.Phone : Pose.None,
+            Activity.Relaxing => (person.Id % 5) switch
+            {
+                0 => Pose.Read,
+                1 => Pose.Phone,
+                2 => Pose.Drink,
+                _ => Pose.None,
+            },
+            _ => Pose.None,
+        };
+
+    // Anybody with nothing on hand who has stopped at a bench sits on it, one to a bench.
+    private void SitDown()
+    {
+        HashSet<Vector2> occupied = [];
+        foreach (Person person in session.State.People)
+        {
+            if (person.Gone || person.IsMoving || person.Mission != 0 || person.Doing is not null || person.Partner is not null || person.Engaged || person.Attending
+                || person.JailedUntil > session.State.Minutes || person.HurtUntil > session.State.Minutes
+                || (person.At >= 0 && !session.Town.Sites[person.At].Type.Outdoor)
+                || spots.Seat(person.Position) is not Vector2 seat || !occupied.Add(seat))
+            {
+                continue;
+            }
+
+            person.Position = seat;
+            person.Facing = Facing.SouthWest;
+            person.Seated = true;
         }
     }
 

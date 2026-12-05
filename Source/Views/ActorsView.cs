@@ -10,6 +10,8 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
     private readonly Dictionary<int, Vector2> asides = [];
     private double time;
+    // How far a bench lifts whoever sits on it, past the height the sheet draws a seat at.
+    private readonly int benched = 3;
 
     /// <summary>
     /// Gets where a person's feet are drawn.
@@ -26,7 +28,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     /// <returns>The identifier, or -1.</returns>
     public int Pick(Vector2 point)
         => sprites
-            .Where(pair => pair.Key >= 0 && pair.Value.Visible && new Rect2(pair.Value.Position - new Vector2(8, 22), new Vector2(16, 25)).HasPoint(point))
+            .Where(pair => pair.Key >= 0 && pair.Value.Visible && new Rect2(pair.Value.Position + pair.Value.Offset - new Vector2(2, 3), new Vector2(16, 25)).HasPoint(point))
             .OrderByDescending(pair => pair.Value.Position.Y)
             .Select(pair => pair.Key)
             .FirstOrDefault(-1);
@@ -68,12 +70,36 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
             }
 
             Aside(person, (float)seconds);
-            sprite.Position = Feet(person);
+            Place(sprite, person);
             float walked = Stride(person);
-            int column = person.IsMoving ? 1 + ((int)(walked * 4.5f) % 4) : person.Pose.Column(time, person.Id, person.Partner);
+            int column = person.IsMoving ? Pose.Walking(walked, 4.5f) : person.Pose.Column(time, person.Id, person.Partner, person.Seated);
 
             sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)person.Facing) * 20, 12, 20);
             sprite.GetNode<ColorRect>("Pip").Visible = person.IsFollower;
+        }
+    }
+
+    // Sorted by their feet, except on a bench, which they must be drawn in front of.
+    private void Place(Sprite2D sprite, Person person)
+    {
+        Vector2 feet = Feet(person);
+        float depth = feet.Y;
+        float lift = 0;
+        if (person.Seated)
+        {
+            GridCell cell = GridCell.At(person.Position);
+            // A bench's own strips sort four pixels below the middle of its cell.
+            depth = ((cell.X + cell.Y) * 8) + 5;
+            lift = benched;
+        }
+
+        float drop = feet.Y - lift - depth;
+        sprite.Position = new Vector2(feet.X, depth);
+        sprite.Offset = new Vector2(-6, drop - 19);
+        sprite.GetNode<ColorRect>("Pip").Position = new Vector2(-1, drop - 23);
+        if (sprite.GetNodeOrNull<Sprite2D>("Marker") is Sprite2D marker)
+        {
+            marker.Position = new Vector2(0, feet.Y - depth);
         }
     }
 
@@ -97,13 +123,13 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
 
     private Sprite2D Make(Person person)
     {
-        Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false, Offset = new Vector2(-6, -19) };
+        Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false };
         if (person.IsProphet)
         {
-            sprite.AddChild(new Sprite2D { Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) });
+            sprite.AddChild(new Sprite2D { Name = "Marker", Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) });
         }
 
-        sprite.AddChild(new ColorRect { Name = "Pip", Position = new Vector2(-1, -23), Size = new Vector2(2, 3), Color = new Color(0.95f, 0.2f, 0.25f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore });
+        sprite.AddChild(new ColorRect { Name = "Pip", Size = new Vector2(2, 3), Color = new Color(0.95f, 0.2f, 0.25f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore });
         entities.AddChild(sprite);
         return sprite;
     }

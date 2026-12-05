@@ -30,6 +30,7 @@ internal interface IRoomStage
 internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 {
     private readonly float pace = 1.8f;
+    private readonly float company = 1.1f;
     private readonly Dictionary<int, RoomActor> actors = [];
     private RoomPlan? room;
     private bool fresh;
@@ -94,7 +95,78 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
                 other.Facing = Toward(other.Position, actor.Position);
             }
         }
+
+        Dictionary<int, Person> inside = occupants.ToDictionary(person => person.Id);
+        foreach (RoomActor actor in actors.Values)
+        {
+            Settled(actor, inside.GetValueOrDefault(actor.Person));
+        }
     }
+
+    // What somebody is seen at once they are where they were going. The town's word comes first; otherwise it
+    // follows from what they are there for and what the spot is for.
+    private void Settled(RoomActor actor, Person? person)
+    {
+        Spot? spot = actor.Walking ? null : actor.Spot;
+        actor.Lying = spot?.Use == SpotUse.Bed;
+        actor.Seated = spot is not null && Sits(spot);
+        actor.Companion = null;
+        actor.Pose = Pose.None;
+        if (spot is null || person is null || actor.Lying)
+        {
+            return;
+        }
+
+        if (person.Pose != Pose.None)
+        {
+            actor.Pose = person.Pose;
+            actor.Companion = person.Partner;
+            return;
+        }
+
+        if (actor.Seated && actor.Partner is null && person.Activity is Activity.AtHome or Activity.Relaxing or Activity.Drinking or Activity.Waiting)
+        {
+            actor.Companion = Beside(actor);
+        }
+
+        actor.Pose = Idle(person, spot, actor.Companion);
+    }
+
+    private bool Sits(Spot spot)
+        => spot.Sits || spot.Use == SpotUse.Seat;
+
+    private int? Beside(RoomActor actor)
+        => actors.Values
+            .FirstOrDefault(other => other != actor && !other.Walking && other.Spot is Spot theirs && Sits(theirs) && other.Position.DistanceTo(actor.Position) <= company)?.Person;
+
+    private Pose Idle(Person person, Spot spot, int? companion)
+        => person.Activity switch
+        {
+            Activity.Working => spot.Use switch
+            {
+                SpotUse.Work => spot.Pose == Pose.None ? Pose.Work : spot.Pose,
+                SpotUse.Browse => Pose.Browse,
+                SpotUse.Seat => Pose.Type,
+                _ => Pose.None,
+            },
+            Activity.Eating => Pose.Eat,
+            Activity.Drinking => spot.Pose == Pose.Dance ? Pose.Dance : companion is not null ? Pose.Talk : Pose.Drink,
+            Activity.Studying => Pose.Read,
+            Activity.Praying => Pose.Pray,
+            // The cult at its ordinary gathering kneels; a mission says for itself what its people do.
+            Activity.Gathering => spot.Use == SpotUse.Circle && person.Mission == 0 ? Pose.Pray : Pose.None,
+            Activity.Shopping => spot.Use == SpotUse.Browse ? spot.Pose == Pose.None ? Pose.Browse : spot.Pose : Pose.None,
+            Activity.Sleeping or Activity.Recovering or Activity.Jailed or Activity.Mission => Pose.None,
+            _ => companion is not null ? Pose.Talk : spot.Pose != Pose.None ? spot.Pose : Pastime(person, Sits(spot)),
+        };
+
+    private Pose Pastime(Person person, bool seated)
+        => (person.Id % 4) switch
+        {
+            0 => Pose.Read,
+            1 => seated ? Pose.Drink : Pose.Phone,
+            _ => Pose.None,
+        };
 
     // The one whose business it is crosses the room; the other stays put, but gets out of bed for it.
     private void Meet(RoomPlan room, Person person)

@@ -202,6 +202,8 @@ internal sealed class Encounters : IEncounters
         (one.Partner, two.Partner) = (two.Id, one.Id);
         one.Pose = Pose.Talk;
         two.Pose = Pose.Talk;
+        // Nobody stays sat on a bench with their back half turned on whoever has come to talk.
+        (one.Seated, two.Seated) = (false, false);
     }
 
     private Vector2 Beside(Person worker, Person other)
