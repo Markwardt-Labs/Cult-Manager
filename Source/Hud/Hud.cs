@@ -319,7 +319,7 @@ internal sealed partial class Hud : CanvasLayer
         BuildSide();
         BuildTabs();
         BuildNotices();
-        dialogs = new Dialogs(Simulation);
+        dialogs = new Dialogs(Simulation, Clock);
         root.AddChild(dialogs);
 
         // Time may have been left racing by the last game. A game saved while stopped stays stopped.

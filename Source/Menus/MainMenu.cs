@@ -48,6 +48,10 @@ internal sealed partial class MainMenu : Control
     [Inject]
     public required ISimulation Simulation { get; init; }
 
+    /// <summary>Gets what time runs by, which a question asks of it.</summary>
+    [Inject]
+    public required IGameClock Clock { get; init; }
+
     /// <summary>Gets the game scene.</summary>
     [Inject(SceneKeys.Game)]
     public required ISceneAsset GameScene { get; init; }
@@ -77,7 +81,7 @@ internal sealed partial class MainMenu : Control
         column.Action("Quit", () => GetTree().Quit());
         notice = column.Text(string.Empty, "Faint");
         notice.Visible = false;
-        dialogs = new Dialogs(Simulation);
+        dialogs = new Dialogs(Simulation, Clock);
         AddChild(dialogs);
         Look();
     }

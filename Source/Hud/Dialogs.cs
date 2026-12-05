@@ -1,10 +1,10 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Modal dialogs, one at a time, holding time still while any is open.
+/// Modal dialogs, one at a time, holding time still while any is open. Answering one brings time back to normal speed.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed partial class Dialogs(ISimulation simulation) : Control
+internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) : Control
 {
     private readonly Queue<(string Title, string Body, Choice[] Choices)> waiting = new();
     private bool open;
@@ -110,6 +110,8 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
                 escape = null;
                 only = null;
                 simulation.Release();
+                // Never faster than normal after a popup, though whoever stopped time themselves finds it still stopped.
+                clock.Speed = Math.Min(clock.Speed, 1);
                 chosen.Chosen();
                 if (!open)
                 {
