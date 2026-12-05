@@ -45,6 +45,11 @@ internal sealed partial class IdentityPanel : Control
         Name = nameof(IdentityPanel);
     }
 
+    /// <summary>
+    /// Gets how wary the town is to be, offered only where this is set, as when a cult is founded.
+    /// </summary>
+    public Wariness? Wariness { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -69,6 +74,11 @@ internal sealed partial class IdentityPanel : Control
         HBoxContainer buttons = all.Row(10);
         buttons.Action("Back", Leave);
         buttons.Action("Surprise me", Invent, tooltip: "Makes everything up");
+        if (Wariness is not null)
+        {
+            BuildWariness(buttons);
+        }
+
         buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         buttons.Action(confirmation, Confirm).CustomMinimumSize = new Vector2(160, 36);
         Change(draft);
@@ -81,6 +91,22 @@ internal sealed partial class IdentityPanel : Control
         {
             GetViewport().SetInputAsHandled();
             Leave();
+        }
+    }
+
+    private void BuildWariness(HBoxContainer into)
+    {
+        into.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        into.Tag("The town is", "Faint");
+        foreach (Wariness wariness in Enum.GetValues<Wariness>())
+        {
+            Wariness choice = wariness;
+            Button button = into.Action(choice.ToString(), () =>
+            {
+                Wariness = choice;
+                Change(draft);
+            }, tooltip: choice.Meaning);
+            refreshes.Add(() => button.ThemeTypeVariation = Wariness == choice ? "Chosen" : string.Empty);
         }
     }
 

@@ -55,9 +55,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             return $"Needs {spell.Cost} essence.";
         }
 
-        if (state.Cult.SpellReady.GetValueOrDefault(kind.ToString()) > state.Minutes)
+        double left = state.Cult.SpellReady.GetValueOrDefault(kind.ToString()) - state.Minutes;
+        if (left > 0)
         {
-            return "Still gathering.";
+            // Told in whole hours, so that the page it stands on is not forever being rebuilt.
+            return left < 60 ? "Still gathering." : $"Still gathering: {Math.Ceiling(left / 60)} h to go.";
         }
 
         if (kind == SpellKind.Veil && state.Cult.Heat < 1)
@@ -68,6 +70,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         if (kind == SpellKind.Mend && battlefield.Current is null && !Hurt().Any())
         {
             return "Nobody is laid up.";
+        }
+
+        if (kind == SpellKind.Mend && battlefield.Current is Skirmish fight && fight.Fighters.All(fighter => fighter.Police || fighter.Health >= fighter.MaxHealth))
+        {
+            return "Nobody is hurt.";
         }
 
         return spell.CombatOnly && battlefield.Current is null ? "Only in a fight." : null;

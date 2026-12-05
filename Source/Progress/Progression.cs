@@ -51,6 +51,7 @@ internal sealed class Progression(IGameSession session, IStageCatalog stages, IJ
         {
             state.Finished = true;
             state.FinishedDay = state.Day;
+            state.FinishedFaithful = state.Followers.Count();
             signals.Play(Cue.Stage);
             Won?.Invoke();
             return;

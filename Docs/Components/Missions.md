@@ -6,7 +6,7 @@
 
 Missions are the one-off undertakings: gatherings, crimes that take a plan, dark rites and the campaign's set pieces. Everyday work and winning people over are duties. Most missions are planned with a chosen place and team; a few are direct, one click, with the board choosing who goes. Whoever is sent keeps their duty and returns to it.
 
-Once the town is taken the Final Rite cannot be held again.
+Once the town is taken the Final Rite cannot be held again, and a precinct whose chief follows the prophet cannot be stormed: it is already the cult's.
 
 Meetings and vigils happen wherever the cult currently lives, and bring their guests there. A meeting takes two followers to help and a vigil three, so neither can be held by the prophet alone. A vigil takes six guests, a meeting twelve (two more with a third helper), a rally forty. The collection plate, a meeting and a vigil each happen once an evening, which lasts past midnight, and one called off before it starts does not count: repeated at will they would make loyalty and brainwashing free of time. For the same reason a vigil passes over anyone still resting from a rite.
 

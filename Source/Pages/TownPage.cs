@@ -67,6 +67,11 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         law.Heading($"Police attention: {(int)heat}");
         law.AddChild(new ProgressBar { Value = heat, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         law.Text(Danger(heat), "Faint");
+        if (session.State.Wariness != Wariness.Ordinary)
+        {
+            law.Text($"This is a {session.State.Wariness.ToString().ToLowerInvariant()} town.", "Faint");
+        }
+
         foreach (Person person in Jailed())
         {
             law.Text($"{person.Name}: {person.Status(session.State.Minutes).ToLowerInvariant()}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);

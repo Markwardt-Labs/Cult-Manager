@@ -6,6 +6,10 @@ The player manages a secret cult that worships dark gods in a modern small town.
 
 The player names the cult and its prophet, a man or a woman, and chooses its symbol and colors. They show on the prophet, the followers' robes, the cult's homes and billboards and the interface, and change nothing about how the game plays.
 
+## How wary the town is
+
+A new cult is founded in a sleepy, ordinary or watchful town, for good. It is the difficulty: a sleepy town warms to people a quarter faster and notices much less of what they do, a watchful one is slower to trust and notices much more. Ordinary is what everything else is balanced for.
+
 ## Core loop
 
 1. **Find.** Talk to people, or go through their trash, to learn how vulnerable they are.

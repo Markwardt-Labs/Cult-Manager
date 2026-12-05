@@ -10,4 +10,7 @@ internal sealed record Mood
 
     /// <summary>Gets the change to each follower's loyalty.</summary>
     public double Change => Causes.Sum(cause => cause.Pull);
+
+    /// <summary>Gets what weighs against them, in words, or an empty string.</summary>
+    public string Troubles => string.Join(", ", Causes.Where(cause => cause.Pull < 0).Select(cause => cause.Cause.ToLowerInvariant()));
 }

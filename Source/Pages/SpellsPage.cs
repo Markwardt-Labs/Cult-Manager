@@ -67,7 +67,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         VBoxContainer card = into.Card();
         card.Heading($"Next: {next.Name}");
         card.Text(next.Boon, "Faint");
-        card.Text($"Demands {next.Price}. Those given are gone for good.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        card.Text($"Demands {next.Price}. Those given are gone for good, the rest lose a little faith and the police take notice.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         string? refusal = board.SacrificeRefusal([.. chosen]);
         card.Action("Make the offering", () =>
         {
@@ -86,6 +86,11 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         if (refusal is not null)
         {
             card.Text(refusal, "Faint");
+        }
+
+        if (arts.Shortage is string shortage)
+        {
+            card.Text(shortage, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
         }
 
         card.Text($"Chosen {chosen.Count} of {next.Offerings}:", "Faint");

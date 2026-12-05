@@ -14,6 +14,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the game time in minutes since the first midnight.</summary>
     public double Minutes { get; set; } = 8 * 60;
 
+    /// <summary>Gets or sets how readily the town grows suspicious.</summary>
+    public Wariness Wariness { get; set; } = Wariness.Ordinary;
+
     /// <summary>Gets or sets what the cult is called and looks like.</summary>
     public CultIdentity Identity { get; set; } = new();
 
@@ -59,6 +62,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the day on which the town was taken, 0 while it has not been or where that was not kept.</summary>
     public int FinishedDay { get; set; }
 
+    /// <summary>Gets or sets how many were faithful when the town was taken, 0 while it has not been or where that was not kept.</summary>
+    public int FinishedFaithful { get; set; }
+
     /// <summary>Gets the day, counted from 1.</summary>
     [JsonIgnore]
     public int Day => (int)(Minutes / 1440) + 1;
@@ -83,7 +89,7 @@ internal sealed class GameState
 
     /// <summary>Gets a line telling this game from another.</summary>
     [JsonIgnore]
-    public string Summary => $"{Identity.Name}, day {Day}, stage {Cult.Stage}";
+    public string Summary => $"{Identity.Name}, day {Day}, stage {Cult.Stage}{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
 
     /// <summary>Gets the player's character.</summary>
     [JsonIgnore]
@@ -98,6 +104,10 @@ internal sealed class GameState
     /// </summary>
     [JsonIgnore]
     public int OfficialsHeld => People.Count(person => person.Role is Role.Mayor or Role.Councillor && (person.IsFollower || Cult.Blackmailed.Contains(person.Id)));
+
+    /// <summary>Gets the official whom blackmail would reach next, or null once none is left.</summary>
+    [JsonIgnore]
+    public Person? NextOfficial => People.FirstOrDefault(person => person.Role is Role.Mayor or Role.Councillor && !Cult.Blackmailed.Contains(person.Id) && !person.IsFollower && !person.Gone);
 
     /// <summary>
     /// Gets the businesses and organizations whose heads have joined the cult.

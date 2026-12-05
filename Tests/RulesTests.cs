@@ -172,6 +172,21 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TakingTheTownKeepsHowManyWereThere()
+    {
+        GameRig rig = new();
+        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
+        rig.Cult.Stage = 26;
+        rig.Cult.DarkLevel = 4;
+        rig.Cult.Tally(Counter.FinalRites);
+
+        rig.Get<IProgression>().Check();
+
+        rig.State.Finished.ShouldBeTrue();
+        rig.State.FinishedFaithful.ShouldBe(1);
+    }
+
+    [Test]
     public void ConvertedOfficialsCountAsHeld()
     {
         GameRig rig = new();

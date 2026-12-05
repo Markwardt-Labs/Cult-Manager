@@ -302,6 +302,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.Collection when cult.LastCollectionDay == state.Evening => "The plate has gone round today.",
             MissionKind.Collection when !state.Followers.Any(person => person.JailedUntil <= state.Minutes) => "You have nobody to give.",
             MissionKind.Bail or MissionKind.Jailbreak when !state.People.Any(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > state.Minutes) => "Nobody is behind bars.",
+            MissionKind.StormPrecinct when holdings.Controls(SiteKind.PoliceStation) => "The precinct already answers to you.",
             MissionKind.StealCodex when cult.Relics.Contains(Relic.BlackCodex) => "The Codex is already yours.",
             MissionKind.MidnightRite when cult.DarkLevel < 1 => "Nothing will answer until you have made an offering.",
             MissionKind.Curse when cult.DarkLevel < 2 => "Needs the second depth of dark magic.",

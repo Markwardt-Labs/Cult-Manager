@@ -150,7 +150,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             }
 
             Reach(person, duty, site, hours);
-            session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours));
+            session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours * session.State.Wariness.Notice));
             bool hour = Advance(person);
             Tell(person, hour);
             if (duty.Kind == DutyKind.Dig && person.Labor.Worked % lead < step)

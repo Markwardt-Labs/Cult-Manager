@@ -20,7 +20,7 @@ People fall into tiers by role and by whether they head a business. A tier sets 
 
 ## Holdings
 
-Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, and jail does not. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.
+Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, which the journal says, as nothing else would show it; jail does not lose it. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.
 
 ## Good works
 

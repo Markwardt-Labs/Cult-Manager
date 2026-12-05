@@ -63,7 +63,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         // A fight takes as long as it takes.
         double real = mission.Duration / clock.Rate / 60;
         string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). ";
-        if ($"{takes}{mission.Notice}".TrimEnd() is { Length: > 0 } timing)
+        if ($"{takes}{mission.Notice(session.State.Wariness)}".TrimEnd() is { Length: > 0 } timing)
         {
             card.Text(timing, "Faint");
         }
@@ -111,6 +111,12 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         Site site = session.Town.Sites[attention.Site];
         Label name = card.Text(string.Empty, "Heading");
         Keep(() => name.Text = headquarters.NameOf(site));
+        if (mission.Kind == MissionKind.Blackmail)
+        {
+            Label mark = card.Text(string.Empty, "Faint");
+            Keep(() => Say(mark, session.State.NextOfficial is Person official ? $"This time it is {official.Name}." : string.Empty));
+        }
+
         // Who is about only matters to what is done away from home.
         if (!mission.AtHome)
         {
@@ -247,6 +253,10 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         else if (mission.Crime && !mission.Certain)
         {
             yield return "If it fails, each of the team may be arrested (1 in 4).";
+        }
+        else if (mission.Kind == MissionKind.Election)
+        {
+            yield return $"If the count goes against you, the {board.Cost(mission.Kind).Dollars} is lost. You can stand again.";
         }
 
         if (Full(mission))

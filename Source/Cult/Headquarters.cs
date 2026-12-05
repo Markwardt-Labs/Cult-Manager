@@ -168,7 +168,8 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         CultState cult = session.State.Cult;
         if (cult.Money < money)
         {
-            return $"Needs {money.Dollars}.";
+            // Both at once, or the second is only found out about once the first has been saved up.
+            return cult.Supplies < supplies ? $"Needs {money.Dollars} and {supplies} supplies." : $"Needs {money.Dollars}.";
         }
 
         return cult.Supplies < supplies ? $"Needs {supplies} supplies." : null;

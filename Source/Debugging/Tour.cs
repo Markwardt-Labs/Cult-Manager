@@ -175,6 +175,8 @@ internal sealed partial class Tour : Node
         await PressNamed("ClothColorSapphire");
         await PressNamed("TrimColorSilver");
         await PressNamed("HairColorBlonde");
+        await Press("Watchful");
+        Expect(Find<IdentityPanel>(GetTree().Root)?.Wariness == Wariness.Watchful, "how wary the town is can be chosen");
         await Wait(0.5);
         await Shot("01c-founding-changed");
         await Press("Surprise me");

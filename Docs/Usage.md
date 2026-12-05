@@ -17,24 +17,26 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | F11 | Full screen |
 | P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
-| Enter | Close a message that asks nothing |
+| Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
 Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
 
 ## Inside buildings
 
-Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow with camera, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it.
+Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow with camera, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it. While you look inside, news and a fight's spells stand at the upper right, and a large room leaves fewer missions listed in the corner: the "Under way" button opens them all.
 
 Buildings with more than one floor show one at a time: PgUp and PgDn, the buttons under the way out, or a click on the stairs change floor, and the camera changes floor with whoever it follows. "Find it" on the Home page goes straight to the cult's own room.
 
 ## Your cult
 
-New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview. Surprise me makes all of it up. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.
+New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview, and how wary the town is, which is how hard the game is and cannot be changed later. Surprise me makes up the cult and prophet. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.
 
 ## First steps
 
 Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+
+Up to the twelfth stage, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
 
 ## People's days
 
@@ -64,6 +66,10 @@ Once the journal appears, hover over the follower count to see what midnight wil
 
 The journal keeps a tally of what the cult has done, repeated on the last screen of the game.
 
+## Held or hurt
+
+While you are jailed or laid up, the corner above your own buttons says for how long.
+
 ## Duties
 
 Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Treats and rites that run out of money wait for more, and the news says so. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, cafe, burger bar, library, bar, park or square for talk and presents, a diner or cafe for coffee and a diner or burger bar for meals (the bar when those are shut).
@@ -85,7 +91,7 @@ Once the journal appears, hover over money to see what midnight will bring. Supp
 
 ## Planning
 
-A plan opens on the place likeliest to succeed. The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
+A plan opens on the place likeliest to succeed. The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. A blackmail plan names the official it will reach. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
 
 ## Again
 

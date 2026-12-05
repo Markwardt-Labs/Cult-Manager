@@ -17,9 +17,10 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     /// <inheritdoc />
     public string Signature()
     {
-        double change = daily.Spirits().Change;
+        Mood mood = daily.Spirits();
+        double change = mood.Change;
         // Loyalty and what each is about change by the minute, and are updated in place.
-        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}";
+        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
     }
 
     /// <inheritdoc />
@@ -43,10 +44,12 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         }
 
         // Worked out once, as it is the same for everybody and takes some working out.
-        double change = daily.Spirits().Change;
+        Mood mood = daily.Spirits();
+        double change = mood.Change;
         if (unlocks.Has(Feature.Journal) && flock.Count > 0)
         {
-            into.Text($"Loyalty at midnight: {change:+0;-0;0} each.", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
+            string why = change < 0 ? $" Weighing on them: {mood.Troubles}." : string.Empty;
+            into.Text($"Loyalty at midnight: {change:+0;-0;0} each.{why}", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
         }
 
         Orders(into);

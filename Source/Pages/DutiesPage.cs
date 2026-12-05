@@ -177,7 +177,8 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     private string? Refusal(DutyKind kind)
     {
         List<Person> idle = [.. session.State.Followers.Where(person => person.Doing is null)];
-        return idle.Count == 0 ? "No follower is idle."
+        return !session.State.Followers.Any() ? "You have no followers yet."
+            : idle.Count == 0 ? "No follower is idle."
             : idle.Any(person => duties.Refusal(person, kind) is null) ? null
             : duties.Refusal(idle[0], kind);
     }

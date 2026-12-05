@@ -30,7 +30,8 @@ internal interface IGameSession
     /// </summary>
     /// <param name="seed">The seed of the town.</param>
     /// <param name="identity">The cult the player made, or null for the plain one.</param>
-    void New(int seed, CultIdentity? identity = null);
+    /// <param name="wariness">How readily the town grows suspicious.</param>
+    void New(int seed, CultIdentity? identity = null, Wariness wariness = Wariness.Ordinary);
 
     /// <summary>
     /// Takes up a saved game.
@@ -64,10 +65,10 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     public TownMap Town => town ?? throw new InvalidOperationException("No game is under way.");
 
     /// <inheritdoc />
-    public void New(int seed, CultIdentity? identity = null)
+    public void New(int seed, CultIdentity? identity = null, Wariness wariness = Wariness.Ordinary)
     {
         town = planner.Plan(seed);
-        state = new GameState { Seed = seed, People = population.Populate(town, seed) };
+        state = new GameState { Seed = seed, Wariness = wariness, People = population.Populate(town, seed) };
         Site park = town.Base(0);
         state.Prophet.Position = park.Entrance.Center;
         state.Prophet.At = park.Id;

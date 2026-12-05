@@ -78,6 +78,9 @@ internal sealed class InteriorView
     /// <summary>Gets the pixels a floor takes up, walls and doorstep included.</summary>
     public Rect2 Extent { get; private set; }
 
+    /// <summary>Gets the corners of what a floor draws, going round, which is less than the box around it.</summary>
+    public IReadOnlyList<Vector2> Outline { get; private set; } = [];
+
     /// <summary>Gets or sets whether the inside is shown.</summary>
     public bool Visible
     {
@@ -105,6 +108,13 @@ internal sealed class InteriorView
         Lay(building, Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1));
         Vector2 corner = new(-building.Depth * 16, -42);
         Extent = new Rect2(corner, new Vector2((building.Width + building.Depth) * 16, ((building.Width + building.Depth) * 8) + 52));
+        // Walls stand above the two far edges and the floor has its thickness below the two near ones.
+        Vector2 right = Screen(new(building.Width, 0));
+        Vector2 left = Screen(new(0, building.Depth));
+        Vector2 near = Screen(new(building.Width, building.Depth));
+        Vector2 up = new(0, -38);
+        Vector2 under = new(0, 5);
+        Outline = [up, right + up, right + under, near + under, left + under, left + up];
     }
 
     // Takes down whatever floor is up and puts up another.

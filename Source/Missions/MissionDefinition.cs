@@ -114,8 +114,11 @@ internal static class MissionDefinitionExtensions
         /// <summary>
         /// Gets the police attention it draws, or an empty string if none.
         /// </summary>
-        public string Notice => !mission.Crime ? string.Empty
-            : mission.Fight || mission.Certain ? $"Draws {mission.Heat} police attention."
-            : $"Draws {mission.Heat} police attention, twice that if it fails.";
+        /// <param name="wariness">How readily the town grows suspicious.</param>
+        /// <returns>The words.</returns>
+        public string Notice(Wariness wariness = Wariness.Ordinary)
+            => !mission.Crime ? string.Empty
+                : mission.Fight || mission.Certain ? $"Draws {mission.Heat * wariness.Notice:0} police attention."
+                : $"Draws {mission.Heat * wariness.Notice:0} police attention, twice that if it fails.";
     }
 }

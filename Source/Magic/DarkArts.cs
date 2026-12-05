@@ -17,6 +17,11 @@ internal interface IDarkArts
     DarkDepth? Next { get; }
 
     /// <summary>
+    /// Gets why those who could be given are too few for the next depth, whoever were chosen, or null.
+    /// </summary>
+    string? Shortage { get; }
+
+    /// <summary>
     /// Tells whether somebody can be given to the dark.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -89,6 +94,23 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
     public DarkDepth? Next => session.State.Cult.DarkLevel < Depths.Count ? Depths[session.State.Cult.DarkLevel] : null;
 
     /// <inheritdoc />
+    public string? Shortage
+    {
+        get
+        {
+            if (Next is not DarkDepth next)
+            {
+                return null;
+            }
+
+            List<Person> open = [.. session.State.People.Where(Eligible)];
+            return open.Count < next.Offerings ? "Too few of yours can be given. Heads of businesses and officials never are: win more followers."
+                : open.Count(person => person.Rank >= Rank.Acolyte) < next.Acolytes ? "Too few of your Acolytes can be given. Raise a follower from the faithful (F)."
+                : null;
+        }
+    }
+
+    /// <inheritdoc />
     public bool Eligible(Person person)
         // Heads of businesses and officials would be missed far too loudly.
         => person.IsFollower && !person.Gone && person.Owns < 0 && person.Role is not (Role.Councillor or Role.Mayor);
@@ -159,7 +181,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
         cult.PowerReady[offeringKey] = state.Minutes + 2880;
         cult.Essence += 25 * depth.Level;
         bool covered = state.Followers.Any(person => person.Role == Role.Officer);
-        cult.Heat = Math.Min(100, cult.Heat + (victims.Count * (covered ? 4 : 8)));
+        cult.Heat = Math.Min(100, cult.Heat + (victims.Count * (covered ? 4 : 8) * state.Wariness.Notice));
         Dress();
         journal.Write($"{depth.Name}: {depth.Boon}", Tone.Omen);
         signals.Show(EffectKind.Summon, state.Prophet.Position);

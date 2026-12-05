@@ -14,10 +14,14 @@ internal sealed partial class Hud : CanvasLayer
     private readonly List<(Label Words, Person Over, Vector2 At, int Place, double Born)> floaters = [];
     private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
+    private readonly float insideWidth = 300;
+    private readonly float barHeight = 52;
     // Roughly the room one mission takes in the corner, and what frames the list of them.
     private readonly ulong settling = 500;
     private readonly float missionHeight = 78;
     private readonly float missionFrame = 90;
+    private readonly float missionRest = 48;
+    private readonly float moreHeight = 32;
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
@@ -43,6 +47,7 @@ internal sealed partial class Hud : CanvasLayer
     private VBoxContainer missionList = null!;
     private VBoxContainer corner = null!;
     private VBoxContainer actionList = null!;
+    private Label counsel = null!;
     private HBoxContainer speedRow = null!;
     private string actionSignature = string.Empty;
     private int depthSeen;
@@ -71,6 +76,7 @@ internal sealed partial class Hud : CanvasLayer
     private double sinceRefresh;
     private bool patronAsked;
     private bool stageHidden;
+    private bool indoors;
     private Label ready = null!;
     private Label wavering = null!;
     private IdentityPanel? editor;
@@ -179,6 +185,10 @@ internal sealed partial class Hud : CanvasLayer
     /// <summary>Gets the way from an objective to where it is worked on.</summary>
     [Inject]
     public required IGuide Guide { get; init; }
+
+    /// <summary>Gets what to say to a player who has nothing going on.</summary>
+    [Inject]
+    public required ICounsel Counsel { get; init; }
 
     /// <summary>Gets the dark magic.</summary>
     [Inject]
@@ -355,6 +365,7 @@ internal sealed partial class Hud : CanvasLayer
 
         Drift();
         Hover();
+        Arrange();
         Doorway();
         Caption();
     }
@@ -515,7 +526,12 @@ internal sealed partial class Hud : CanvasLayer
         missionList = missionsPanel.Column(3);
         PanelContainer actions = new();
         corner.AddChild(actions);
-        actionList = actions.Column(4);
+        VBoxContainer column = actions.Column(4);
+        // Above the buttons, which a panel growing upward leaves where they are.
+        counsel = column.Text(string.Empty);
+        counsel.AddThemeColorOverride("font_color", Palette.Gold);
+        counsel.Visible = false;
+        actionList = column.Column(4);
     }
 
     private void BuildSide()
@@ -743,11 +759,12 @@ internal sealed partial class Hud : CanvasLayer
         WaveringBadge();
         StageBox();
         ActionBox();
+        Advise();
         MissionBox();
         SideBox();
         BattleBox();
         aimText.Visible = Attention.Aiming is not null;
-        aimText.Text = $"Click in town to cast {Attention.Aiming}. Right-click to cancel.";
+        aimText.Text = $"{(Viewpoint.Inside >= 0 ? "Step outside" : "Click in town")} to cast {Attention.Aiming}. Right-click to cancel.";
         // While a click in town is choosing a target, news lets it through.
         bool choosing = Attention.Aiming is not null || Attention.Page == PageKind.Plan;
         for (int i = toasts.Count - 1; i >= 0; i--)
@@ -904,14 +921,31 @@ internal sealed partial class Hud : CanvasLayer
         missionsPanel.Visible = state.Missions.Count > 0;
         List<Mission> ordered = state.Missions;
         // No more than fit between the objectives above and the buttons below.
-        int fit = Math.Clamp((int)((root.Size.Y - ((Control)stagePanel.GetParent()).GetRect().End.Y - ((Control)actionList.GetParent()).Size.Y - missionFrame) / missionHeight), 1, 4);
+        int fit = Math.Clamp((int)((root.Size.Y - ((Control)stagePanel.GetParent()).GetRect().End.Y - ((Control)actionList.GetParent().GetParent()).Size.Y - missionFrame) / missionHeight), 1, 4);
+        // A large room reaches into the corner, so only as many are listed as stay clear of it.
+        if (GetNode<WorldView>(World).Room() is Vector2[] room)
+        {
+            while (fit > 0 && Covers(room, Math.Min(fit, ordered.Count), ordered.Count > fit))
+            {
+                fit--;
+            }
+        }
+
         string signature = $"{fit}|{string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"))}";
         if (signature != missionSignature)
         {
             missionSignature = signature;
             missionList.Clear();
             progress.Clear();
-            missionList.Heading($"Under way: {state.Missions.Count}");
+            if (fit > 0)
+            {
+                missionList.Heading($"Under way: {state.Missions.Count}");
+            }
+            else
+            {
+                missionList.Action($"Under way: {state.Missions.Count} \u00bb", ShowMissions, tooltip: "See and call back any of them.");
+            }
+
             foreach (Mission mission in ordered.TakeLast(fit))
             {
                 Mission current = mission;
@@ -934,15 +968,9 @@ internal sealed partial class Hud : CanvasLayer
                 progress[mission.Id] = (status, bar);
             }
 
-            if (ordered.Count > fit)
+            if (fit > 0 && ordered.Count > fit)
             {
-                missionList.Action($"And {ordered.Count - fit} more \u00bb", () =>
-                {
-                    if (Attention.Page != PageKind.Missions)
-                    {
-                        Open(PageKind.Missions);
-                    }
-                }, tooltip: "See and call back any of them.");
+                missionList.Action($"And {ordered.Count - fit} more \u00bb", ShowMissions, tooltip: "See and call back any of them.");
             }
         }
 
@@ -962,6 +990,34 @@ internal sealed partial class Hud : CanvasLayer
         }
     }
 
+    private void ShowMissions()
+    {
+        if (Attention.Page != PageKind.Missions)
+        {
+            Open(PageKind.Missions);
+        }
+    }
+
+    // Judged by the room the list would take, not what it takes now, or it would grow and shrink by turns.
+    private bool Covers(Vector2[] room, int listed, bool more)
+    {
+        Control actions = (Control)actionList.GetParent().GetParent();
+        float bottom = actions.GetGlobalRect().Position.Y - 4;
+        float top = bottom - missionRest - (listed * missionHeight) - (more ? moreHeight : 0);
+        float left = corner.OffsetLeft;
+        float right = left + corner.Size.X;
+        Vector2[] box = [new(left, top), new(right, top), new(right, bottom), new(left, bottom)];
+        return Geometry2D.IntersectPolygons(room, box).Count > 0;
+    }
+
+    // Written in place, so that a line coming or going never rebuilds a button under the pointer.
+    private void Advise()
+    {
+        string words = Counsel.Now ?? string.Empty;
+        counsel.Text = words;
+        counsel.Visible = words.Length > 0;
+    }
+
     private void ActionBox()
     {
         Person prophet = Session.State.Prophet;
@@ -972,7 +1028,10 @@ internal sealed partial class Hud : CanvasLayer
         string? waiting = Duties.Waiting(prophet);
         int listed = Unlocks.Has(Feature.Faithful) ? Courtship.Listed.Count : 0;
         string? rounds = Courtship.Words(prophet);
-        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}";
+        double minutes = Session.State.Minutes;
+        bool jailed = prophet.JailedUntil > minutes;
+        string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
+        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
         if (signature == actionSignature)
         {
             return;
@@ -980,11 +1039,21 @@ internal sealed partial class Hud : CanvasLayer
 
         actionSignature = signature;
         actionList.Clear();
+        // Said here, or a prophet who is held would only be found out by an order that does nothing.
+        if (confined is not null)
+        {
+            actionList.Text($"You are {char.ToLowerInvariant(confined[0])}{confined[1..]}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            if (jailed && Session.State.Cult.Stage >= Missions.Get(MissionKind.Bail).Stage)
+            {
+                actionList.Text("Post Bail (M) can get you out sooner.", "Faint");
+            }
+        }
+
         if (words is not null)
         {
             Label doing = actionList.Text($"You: {words}", "Faint");
             doing.AddThemeColorOverride("font_color", Palette.Gold);
-            if (waiting is not null)
+            if (waiting is not null && confined is null)
             {
                 actionList.Text(waiting, "Faint");
             }
@@ -1101,7 +1170,8 @@ internal sealed partial class Hud : CanvasLayer
         List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind != SpellKind.Whisper)];
         int faithful = skirmish.Fighters.Count(fighter => !fighter.Police && !fighter.Down);
         int police = skirmish.Fighters.Count(fighter => fighter.Police && !fighter.Down);
-        string signature = $"{faithful}|{police}|{Session.State.Cult.Essence}|{string.Join(',', spells.Select(spell => Sorcery.Refusal(spell.Kind) ?? "ok"))}";
+        bool inside = Viewpoint.Inside >= 0;
+        string signature = $"{inside}|{faithful}|{police}|{Session.State.Cult.Essence}|{string.Join(',', spells.Select(spell => Sorcery.Refusal(spell.Kind) ?? "ok"))}";
         if (signature == battleSignature)
         {
             Countdown();
@@ -1117,7 +1187,9 @@ internal sealed partial class Hud : CanvasLayer
             battleContent.Text($"Each spell costs essence. You hold {Session.State.Cult.Essence}.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
         }
 
-        GridContainer row = new() { Columns = 3, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        // Narrower at the side of a room.
+        battlePanel.CustomMinimumSize = new Vector2(inside ? 320 : 380, 0);
+        GridContainer row = new() { Columns = inside ? 2 : 3, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         battleContent.AddChild(row);
         foreach (SpellDefinition spell in spells)
         {
@@ -1125,13 +1197,18 @@ internal sealed partial class Hud : CanvasLayer
             Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Effect);
             button.Icon = Shelf.Icon(kind);
             button.ExpandIcon = true;
-            button.CustomMinimumSize = new Vector2(168, 34);
+            button.CustomMinimumSize = new Vector2(inside ? 150 : 168, 34);
             battleSpells.Add((spell, button));
         }
 
         if (spells.Count == 0)
         {
             battleContent.Text("Your people fight with fists and fervor.", "Faint");
+        }
+
+        if (skirmish.Mission == 0)
+        {
+            battleContent.Text("A raid: lose, and they also seize a quarter of your money.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");
@@ -1148,7 +1225,44 @@ internal sealed partial class Hud : CanvasLayer
         {
             // A fight runs at normal speed, so game minutes still to wait are real seconds at that rate.
             double wait = (Session.State.Cult.SpellReady.GetValueOrDefault(spell.Kind.ToString()) - Session.State.Minutes) / Clock.Rate;
-            button.Text = wait > 0 ? $"{spell.Name} ({Math.Ceiling(wait)} s)" : $"{spell.Name} ({spell.Cost})";
+            // One that takes longer to gather than the fight can last is simply used up.
+            button.Text = wait > Battlefield.Remaining ? $"{spell.Name} (spent)" : wait > 0 ? $"{spell.Name} ({Math.Ceiling(wait)} s)" : $"{spell.Name} ({spell.Cost})";
+        }
+    }
+
+    // Inside a building the room takes the middle and the foot of the window, so a fight and the news stand at the
+    // upper right, beside any page open there.
+    private void Arrange()
+    {
+        bool inside = Viewpoint.Inside >= 0;
+        float edge = side.Visible ? side.OffsetLeft - 8 : -8;
+        float across = inside ? 1 : 0.5f;
+        battlePanel.AnchorLeft = across;
+        battlePanel.AnchorRight = across;
+        battlePanel.GrowHorizontal = inside ? Control.GrowDirection.Begin : Control.GrowDirection.Both;
+        battlePanel.OffsetLeft = inside ? edge : 0;
+        battlePanel.OffsetRight = inside ? edge : 0;
+
+        float down = inside ? 0 : 1;
+        toastList.AnchorLeft = across;
+        toastList.AnchorRight = across;
+        toastList.AnchorTop = down;
+        toastList.AnchorBottom = down;
+        toastList.GrowVertical = inside ? Control.GrowDirection.End : Control.GrowDirection.Begin;
+        toastList.Alignment = inside ? BoxContainer.AlignmentMode.Begin : BoxContainer.AlignmentMode.End;
+        float under = barHeight + (battlePanel.Visible ? battlePanel.Size.Y + 6 : 0);
+        toastList.OffsetLeft = inside ? edge - insideWidth : -340;
+        toastList.OffsetRight = inside ? edge : 270;
+        toastList.OffsetTop = inside ? under : -190;
+        toastList.OffsetBottom = inside ? under : -70;
+
+        if (inside != indoors)
+        {
+            indoors = inside;
+            foreach ((Control line, _) in toasts)
+            {
+                Fit(line);
+            }
         }
     }
 
@@ -1173,7 +1287,7 @@ internal sealed partial class Hud : CanvasLayer
         leave.OffsetRight = aside;
         storeys.OffsetLeft = aside;
         storeys.OffsetRight = aside;
-        leave.OffsetTop = battlePanel.Visible ? battlePanel.OffsetTop + battlePanel.Size.Y + 6 : battlePanel.OffsetTop;
+        leave.OffsetTop = barHeight;
         leave.OffsetBottom = leave.OffsetTop + leave.GetCombinedMinimumSize().Y;
         if (!storeys.Visible)
         {
@@ -1245,14 +1359,14 @@ internal sealed partial class Hud : CanvasLayer
                     Glance.Follow(entry);
                 }
             });
-            Fit(news, news.Text);
+            Fit(news);
             line = news;
         }
         else
         {
             Label label = new() { Text = entry.Text, ThemeTypeVariation = "Line", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
             label.AddThemeColorOverride("font_color", Palette.Of(entry.Tone));
-            Fit(label, label.Text);
+            Fit(label);
             toastList.AddChild(label);
             line = label;
         }
@@ -1314,18 +1428,20 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        Label label = new() { Text = words, ThemeTypeVariation = "Line", HorizontalAlignment = HorizontalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        Label label = new() { Text = words, ThemeTypeVariation = "Line", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeColorOverride("font_color", Palette.Bone);
+        Fit(label);
         toastList.AddChild(label);
         Post(label);
     }
 
     // Only as wide as its words, so the plate is no bigger and the town beside it can still be clicked.
-    private void Fit(Control line, string words)
+    private void Fit(Control line)
     {
+        string words = line is Button news ? news.Text : ((Label)line).Text;
         float width = root.GetThemeDefaultFont().GetStringSize(words, fontSize: root.GetThemeDefaultFontSize()).X + 24;
-        line.CustomMinimumSize = new Vector2(Math.Min(toastWidth, width), 0);
-        line.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        line.CustomMinimumSize = new Vector2(Math.Min(indoors ? insideWidth : toastWidth, width), 0);
+        line.SizeFlagsHorizontal = indoors ? Control.SizeFlags.ShrinkEnd : Control.SizeFlags.ShrinkCenter;
     }
 
     private void Post(Control line)
@@ -1441,7 +1557,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("The Many-Eyed: stealth, and police attention that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"On day {(Session.State.FinishedDay > 0 ? Session.State.FinishedDay : Session.State.Day)} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
+        => dialogs.Ask("The Town Is Ours", $"On day {(Session.State.FinishedDay > 0 ? Session.State.FinishedDay : Session.State.Day)} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {(Session.State.FinishedFaithful > 0 ? Session.State.FinishedFaithful : Flock.Count)} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
             new Choice("Stay a while in your town", () => { }, Escape: true),
             new Choice("Return to the main menu", async () =>
             {

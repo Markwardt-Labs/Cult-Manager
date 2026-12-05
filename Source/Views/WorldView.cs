@@ -735,6 +735,21 @@ internal sealed partial class WorldView : TextureRect
     }
 
     /// <summary>
+    /// Gets the corners of the room looked into as it stands on screen before any panning, going round.
+    /// </summary>
+    /// <returns>The corners in the interface's coordinates, or null out of doors.</returns>
+    public Vector2[]? Room()
+    {
+        if (shown < 0)
+        {
+            return null;
+        }
+
+        Vector2 middle = camera.Position - roomPan.Round() - (new Vector2(world.Size.X, world.Size.Y) / 2f);
+        return [.. room.Outline.Select(corner => (corner - middle) * Closeness() / Stretch())];
+    }
+
+    /// <summary>
     /// Gets the corners of what the town's camera shows, or would show on leaving a building, going round.
     /// </summary>
     /// <returns>The corners, as grid positions.</returns>

@@ -109,11 +109,15 @@ internal sealed partial class MainMenu : Control
     }
 
     private void Found()
-        => AddChild(new IdentityPanel(Livery, Themes, Identities, new CultIdentity(), "Found Your Cult", "Begin", Begin, () => { }));
-
-    private async void Begin(CultIdentity identity)
     {
-        Session.New(Random.Shared.Next(1, 100000), identity);
+        IdentityPanel panel = null!;
+        panel = new IdentityPanel(Livery, Themes, Identities, new CultIdentity(), "Found Your Cult", "Begin", identity => Begin(identity, panel.Wariness ?? Wariness.Ordinary), () => { }) { Wariness = Wariness.Ordinary };
+        AddChild(panel);
+    }
+
+    private async void Begin(CultIdentity identity, Wariness wariness)
+    {
+        Session.New(Random.Shared.Next(1, 100000), identity, wariness);
         await GameScene.Open();
     }
 

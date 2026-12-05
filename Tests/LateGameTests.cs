@@ -1,0 +1,94 @@
+namespace Markwardt.CultManager;
+
+internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
+{
+    private GameRig rig = null!;
+
+    [Setup]
+    public void Setup()
+    {
+        rig = new GameRig();
+        rig.Cult.Stage = 21;
+        rig.Cult.SanctumLevel = 4;
+        rig.Cult.Money = 500;
+        rig.Cult.Supplies = 50;
+        rig.Cult.Essence = 100;
+        rig.Cult.DarkLevel = 2;
+        rig.Cult.Relics.Add(Relic.BlackCodex);
+        rig.State.Minutes = 12 * 60;
+    }
+
+    [Test]
+    public void APrecinctWhoseChiefFollowsIsNotStormed()
+    {
+        Site station = rig.Session.Town.First(SiteKind.PoliceStation);
+        for (int i = 0; i < 8; i++)
+        {
+            Follower();
+        }
+
+        rig.Get<IMissionBoard>().Refusal(MissionKind.StormPrecinct).ShouldBeNull();
+
+        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Owns == station.Id));
+
+        rig.Get<IMissionBoard>().Refusal(MissionKind.StormPrecinct).ShouldBe("The precinct already answers to you.");
+    }
+
+    [Test]
+    public void NoMendingIsWastedOnAFightWithNobodyHurt()
+    {
+        Person defender = Follower();
+        rig.Get<IBattlefield>().Start(0, rig.Get<IHeadquarters>().Base.Id, [defender.Id], 3, 0);
+        ISorcery sorcery = rig.Get<ISorcery>();
+
+        sorcery.Refusal(SpellKind.Mend).ShouldBe("Nobody is hurt.");
+
+        rig.State.Skirmishes[0].Fighters[0].Health -= 5;
+        sorcery.Refusal(SpellKind.Mend).ShouldBeNull();
+    }
+
+    [Test]
+    public void ASlowSpellSaysHowLongItStillNeeds()
+    {
+        rig.Cult.Heat = 80;
+        ISorcery sorcery = rig.Get<ISorcery>();
+
+        sorcery.Cast(SpellKind.Veil).ShouldBeTrue();
+
+        sorcery.Refusal(SpellKind.Veil).ShouldBe("Still gathering: 6 h to go.");
+    }
+
+    [Test]
+    public void AnOfferingSaysWhenTooFewCanBeGiven()
+    {
+        IDarkArts arts = rig.Get<IDarkArts>();
+        Person first = Follower();
+        Follower();
+        arts.Shortage.ShouldNotBeNull().ShouldStartWith("Too few of yours");
+
+        Follower();
+        arts.Shortage.ShouldNotBeNull().ShouldStartWith("Too few of your Acolytes");
+
+        first.Rank = Rank.Acolyte;
+        arts.Shortage.ShouldBeNull();
+    }
+
+    [Test]
+    public void ABusinessLostWithItsHeadIsToldOf()
+    {
+        Site diner = rig.Session.Town.First(SiteKind.Diner);
+        Person head = rig.State.People.First(person => person.Owns == diner.Id);
+        rig.Get<IFlock>().Join(head);
+
+        rig.Get<IFlock>().Lose(head, "Gone.");
+
+        rig.State.Journal.Last().Text.ShouldBe($"{diner.Name} is no longer yours.");
+    }
+
+    private Person Follower()
+    {
+        Person person = rig.State.People.First(person => !person.IsFollower && person.Owns < 0 && person.Role is Role.Retiree or Role.Student or Role.Drifter);
+        rig.Get<IFlock>().Join(person);
+        return person;
+    }
+}

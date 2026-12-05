@@ -155,6 +155,13 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         }
 
         journal.Write(reason, Tone.Bad, person.Id);
+        // A place is held only through whoever heads it, and would otherwise slip away unnoticed.
+        if (person.Owns >= 0)
+        {
+            Site place = session.Town.Sites[person.Owns];
+            journal.Write($"{place.Name} is no longer yours.", Tone.Bad, site: place.Id);
+        }
+
         session.State.Cult.Tally(Counter.Departed);
     }
 

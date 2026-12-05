@@ -29,7 +29,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
         string place = mission.Site >= 0 ? session.Town.Sites[mission.Site].Name : string.Empty;
         (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before = (cult.Money, cult.Supplies, cult.Pamphlets, cult.Essence, cult.Heat);
-        cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2)), 0, 100);
+        cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2) * state.Wariness.Notice), 0, 100);
 
         string report = Resolve(mission, team, success);
         if (team.Count > 0)
@@ -250,8 +250,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                         return "They threaten to call the state police.";
                     }
 
-                    Person? official = state.People.FirstOrDefault(person => person.Role is Role.Councillor or Role.Mayor && !cult.Blackmailed.Contains(person.Id) && !person.IsFollower && !person.Gone);
-                    if (official is null)
+                    if (state.NextOfficial is not Person official)
                     {
                         return "There is nobody left to squeeze.";
                     }

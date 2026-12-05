@@ -474,7 +474,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     /// <inheritdoc />
     public double Notice()
         => session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null)
-            .Sum(person => catalog.Get(person.Doing!.Value).Heat);
+            .Sum(person => catalog.Get(person.Doing!.Value).Heat) * session.State.Wariness.Notice;
 
     /// <inheritdoc />
     public void Hour(int hour)

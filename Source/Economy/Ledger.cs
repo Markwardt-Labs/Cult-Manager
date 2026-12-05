@@ -98,6 +98,9 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
                 lines.Add(nights == 0 ? "Not enough for tonight." : $"Enough for {nights} {(nights == 1 ? "night" : "nights")}.");
             }
 
+            // Scavenging is not spoken of before it can be ordered.
+            lines.Add(session.State.Cult.Stage >= 10 ? "More from Scavenge Materials and Search the Trash (Duties)." : "More from Search the Trash (Duties).");
+
             return string.Join('\n', lines);
         }
     }

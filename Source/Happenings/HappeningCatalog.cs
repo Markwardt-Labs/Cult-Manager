@@ -1406,7 +1406,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     {
         if (unlocks.Has(Feature.Heat))
         {
-            Cult.Heat = Math.Clamp(Cult.Heat + amount, 0, 100);
+            Cult.Heat = Math.Clamp(Cult.Heat + (amount > 0 ? amount * session.State.Wariness.Notice : amount), 0, 100);
         }
     }
 

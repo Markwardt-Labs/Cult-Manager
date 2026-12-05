@@ -22,4 +22,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether the game stands still while its window is not the one in use.</summary>
     public bool PauseAway { get; init; }
+
+    /// <summary>Gets whether a new player is told what to do when something stands idle.</summary>
+    public bool Hints { get; init; } = true;
 }
