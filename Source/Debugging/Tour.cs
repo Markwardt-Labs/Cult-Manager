@@ -1019,7 +1019,7 @@ internal sealed partial class Tour : Node
         }
 
         Expect(scroll is not null, "preaching is listed among the duties");
-        if (scroll is ScrollContainer list && sermon?.GetParent() is Control card)
+        if (scroll is ScrollContainer list && sermon?.GetParent()?.GetParent() is Control card)
         {
             list.EnsureControlVisible(card);
             await Wait(0.4);
@@ -1033,6 +1033,9 @@ internal sealed partial class Tour : Node
         Clock.Speed = 1;
         await Dismiss();
         await Page(PageKind.Duties, "13f-duties-given");
+        await Press(button => button.Text.StartsWith("Who (", StringComparison.Ordinal), "who is doing it");
+        await Wait(0.4);
+        await Shot("13f2-duties-listed");
         Person bound = Session.State.Followers.First();
         Attention.Close();
         Attention.PickPerson(bound.Id);

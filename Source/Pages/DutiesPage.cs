@@ -11,6 +11,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
 {
     private readonly int named = 6;
     private readonly List<Action> live = [];
+    private readonly HashSet<DutyKind> listed = [];
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Duties;
@@ -23,7 +24,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         string general = string.Join(';', duties.Offered.Select(kind =>
         {
             IReadOnlyList<Person> workers = duties.Doing(kind);
-            return $"{kind}{Open(kind, workers)}{Unbacked(kind)}{prophet.Doing == kind}{Rallying(kind)}{string.Join(',', workers.Select(person => person.Id))}";
+            return $"{kind}{Open(kind, workers)}{Unbacked(kind)}{prophet.Doing == kind}{Rallying(kind)}{listed.Contains(kind)}{string.Join(',', workers.Select(person => person.Id))}";
         }));
         string winning = string.Join(';', Winning().Select(person => $"{person.Id}.{person.Subject}{person.Doing}"));
         string ready = string.Join(',', duties.Ready.Take(named).Select(person => $"{person.Id}{duties.Best(DutyKind.Rite, person.Id) is null}"));
@@ -77,7 +78,14 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         IReadOnlyList<Person> workers = duties.Doing(kind);
         int followers = workers.Count(person => !person.IsProphet);
         Person prophet = session.State.Prophet;
-        card.Text(duty.Name, "Heading");
+        HBoxContainer title = card.Row();
+        title.Text(duty.Name, "Heading");
+        if (workers.Count > 0)
+        {
+            bool shown = listed.Contains(kind);
+            title.Action(shown ? "Hide" : $"Who ({workers.Count})", () => Toggle(kind), tooltip: shown ? "Put the list away." : "List everyone doing it.");
+        }
+
         card.Text(duty.Description, "Faint");
         Label rate = card.Text(string.Empty, "Faint");
         Keep(() => Say(rate, rules.Rate(kind)));
@@ -115,7 +123,26 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             Keep(() => Gate(mine, duties.Refusal(prophet, kind)));
         }
 
-        foreach (Person person in workers.Take(named))
+        if (listed.Contains(kind))
+        {
+            Workers(card, workers);
+        }
+        else
+        {
+            Label held = card.Text(string.Empty, "Faint");
+            held.AddThemeColorOverride("font_color", Palette.Gold);
+            Keep(() => Say(held, workers.Count(person => duties.Waiting(person) is not null) is int count and > 0 ? $"{count} held up." : string.Empty));
+        }
+
+        if (Rallying(kind))
+        {
+            card.Action($"All idle followers ({duties.Idle})", () => duties.AssignRest(kind));
+        }
+    }
+
+    private void Workers(VBoxContainer card, IReadOnlyList<Person> workers)
+    {
+        foreach (Person person in workers)
         {
             int id = person.Id;
             Button button = card.Action(string.Empty, () => Show(id));
@@ -127,15 +154,13 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
                 button.Text = button.TooltipText = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}";
             });
         }
+    }
 
-        if (workers.Count > named)
+    private void Toggle(DutyKind kind)
+    {
+        if (!listed.Remove(kind))
         {
-            card.Text($"And {workers.Count - named} more.", "Faint");
-        }
-
-        if (Rallying(kind))
-        {
-            card.Action($"All idle followers ({duties.Idle})", () => duties.AssignRest(kind));
+            listed.Add(kind);
         }
     }
 

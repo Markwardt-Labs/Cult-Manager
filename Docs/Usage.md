@@ -99,7 +99,7 @@ You win people over by hand, step by step. Once you raise an Acolyte, a list app
 
 Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
 
-The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out. Followers bring in money and goods only through duties and jobs, so give the idle something to do.
+Who, beside a duty on that panel, lists everyone doing it and why any of them is held up; until then it only counts those held up. The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out. Followers bring in money and goods only through duties and jobs, so give the idle something to do.
 
 ## Supply
 
