@@ -1029,7 +1029,7 @@ internal sealed partial class Tour : Node
             await Shot("13e2-duties-preaching");
         }
 
-        await Press(button => button.Text.StartsWith("All idle followers", StringComparison.Ordinal), "all idle followers");
+        await Press(button => button.Text == "All" && !button.Disabled, "all idle followers");
         Expect(Session.State.Followers.All(person => person.Doing == DutyKind.Beg), "everyone is given the duty");
         Clock.Speed = Clock.Fastest;
         await Wait(5);

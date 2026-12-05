@@ -20,6 +20,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     public PageKind Kind => PageKind.Person;
 
     /// <inheritdoc />
+    public string Title => attention.Person < 0 ? string.Empty : session.State.People[attention.Person].Name;
+
+    /// <inheritdoc />
+    public string About => attention.Person >= 0 && session.State.People[attention.Person].IsProphet ? "This is you. Right-click in town to walk somewhere, which stops whatever you were at." : string.Empty;
+
+    /// <inheritdoc />
     public string Signature()
     {
         // A question left open in another game is not carried into this one.
@@ -58,25 +64,36 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         Person person = session.State.People[attention.Person];
         // A question left hanging about somebody else is forgotten.
         doubted = doubted == person.Id ? doubted : -1;
-        HBoxContainer header = into.Row(10);
-        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(48, 80)));
-        VBoxContainer name = header.Column(2);
-        name.Heading(person.Name);
-        name.Text(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");
-        name.Text(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes, duties.Words(person)), "Faint");
+        HBoxContainer header = into.Row(8);
+        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(36, 60)));
+        VBoxContainer facts = header.Column(1);
+        HBoxContainer top = facts.Row();
+        top.Line(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}");
+        if (!person.Gone)
+        {
+            top.Small("Follow", () => attention.Watch(person.Id), tooltip: "Follow with the camera.");
+        }
+
+        facts.Note(person.Gone ? "Given to the dark" : person.Status(session.State.Minutes, duties.Words(person)), Palette.Bone);
         if (person.Gone)
         {
             return;
         }
 
+        // Where their days are spent, which says where they can be found.
         if (!person.IsProphet && (person.Known || person.IsFollower))
         {
-            Days(into, person);
+            string place = person.Work >= 0 ? $"{headquarters.NameOf(session.Town.Sites[person.Work])}. " : string.Empty;
+            facts.Note($"{place}{timetable.Hours(person)}");
+        }
+
+        if (unlocks.Has(Feature.Skills))
+        {
+            Talents(into, person);
         }
 
         if (person.IsProphet)
         {
-            into.Card().Text("This is you. Right-click in town to walk somewhere, which stops whatever you were at.", "Faint");
             Duty(into, person);
         }
         else if (person.IsFollower)
@@ -87,21 +104,6 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         {
             Prospect(into, person);
         }
-
-        if (unlocks.Has(Feature.Skills))
-        {
-            Talents(into, person);
-        }
-
-        into.Action("Follow with camera", () => attention.Watch(person.Id));
-    }
-
-    // Where their days are spent, which says where they can be found.
-    private void Days(VBoxContainer into, Person person)
-    {
-        VBoxContainer card = into.Card();
-        string place = person.Work >= 0 ? $"{headquarters.NameOf(session.Town.Sites[person.Work])}. " : string.Empty;
-        card.Text($"{place}{timetable.Hours(person)}", "Faint");
     }
 
     private void Prospect(VBoxContainer into, Person person)
@@ -113,14 +115,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         VBoxContainer card = into.Card();
-        card.Text($"{person.Mind}.", "Heading");
-        card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.", "Faint");
-        card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}", "Faint");
-        card.AddChild(new ProgressBar { Value = person.Confidence, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+        card.Section($"{person.Mind}.");
+        card.Note($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.");
+        card.Meter(person.Confidence, $"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}");
         if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
         {
-            card.Text($"Brainwashed {(int)person.Brainwash}% (joins at 100%)", "Faint");
-            card.AddChild(new ProgressBar { Value = person.Brainwash, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+            card.Meter(person.Brainwash, $"Brainwashed {(int)person.Brainwash}% (joins at 100%)");
         }
 
         if (recruiting.Reluctance(person) is string reluctance)
@@ -158,14 +158,14 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         foreach (Person by in Looking(person))
         {
             card.Text($"{(by.IsProphet ? "You" : by.Name)}: {duties.Words(by)}");
-            card.Action($"Stop {(by.IsProphet ? "yourself" : by.Name)}", () => duties.Stop(by), tooltip: by.Stopping).ClipText = true;
+            card.Small($"Stop {(by.IsProphet ? "yourself" : by.Name)}", () => duties.Stop(by), tooltip: by.Stopping).ClipText = true;
         }
 
         HashSet<string> said = [];
         foreach ((int place, string name, Person? worker, string? refusal) in Looks(person))
         {
             string sent = worker is { IsProphet: false } ? $" {worker.Name} will see to it." : worker?.Doing is not null ? " You will leave what you are doing." : string.Empty;
-            into.Action(name, () =>
+            into.Small(name, () =>
             {
                 if (worker is not null)
                 {
@@ -210,11 +210,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         int place = courtship.Listed.ToList().IndexOf(person);
         if (place >= 0)
         {
-            into.Action($"Take off the list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
+            into.Small($"Take off the list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
         }
         else
         {
-            into.Action("Add to the list", () => courtship.Add(person), courtship.Refusal(person), "Acolytes work down it one after another, from talk to joining: see Prospects.");
+            into.Small("Add to the list", () => courtship.Add(person), courtship.Refusal(person), "Acolytes work down it one after another, from talk to joining: see Prospects.");
         }
     }
 
@@ -224,11 +224,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (courtship.Words(person) is string words)
         {
             card.Text(words, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            card.Action("Stop working the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
+            card.Small("Stop working the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
         }
         else if (person.IsFollower && courtship.Listed.Count > 0 && rules.Trusted(person))
         {
-            card.Action($"Work down the list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
+            card.Small($"Work down the list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
         }
     }
 
@@ -236,39 +236,44 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     {
         VBoxContainer card = into.Card();
         Person? worker = duties.Worker(person.Id);
-        if (worker is not null)
-        {
-            card.Text($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}");
-            card.Text(duties.Waiting(worker) ?? "Keeps at it until it can go no further, or you call it off.", "Faint");
-            card.Action("Stop", () => duties.Stop(worker), tooltip: worker.Stopping);
-        }
-        else
-        {
-            card.Text("Choose how to win them over. It carries on by itself.", "Faint");
-        }
-
+        HBoxContainer header = card.Row();
+        header.Line("Win them over", "Section").Explain("Choose how. It carries on by itself until it can go no further, or you call it off.");
         // Only once there is a choice of who to send is it worth offering.
         if (session.State.Followers.Any(rules.Trusted))
         {
-            string who = chosenFor == person.Id && chosen >= 0 ? Name(session.State.People[chosen]) : worker is not null ? Name(worker) : "whoever is best placed";
-            card.Action($"Who: {who}", () => Cycle(person), tooltip: "Click to choose who sees to it.").ClipText = true;
+            string who = chosenFor == person.Id && chosen >= 0 ? Name(session.State.People[chosen]) : worker is not null ? Name(worker) : "best placed";
+            header.Small($"Who: {who}", () => Cycle(person), tooltip: "Click to choose who sees to it.");
         }
 
-        HashSet<string> said = [];
+        if (worker is not null)
+        {
+            HBoxContainer under = card.Row();
+            under.Line($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}", "Value").Explain($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}");
+            under.Small("Stop", () => duties.Stop(worker), tooltip: worker.Stopping);
+            if (duties.Waiting(worker) is string waiting)
+            {
+                card.Note(waiting, Palette.Gold);
+            }
+        }
+
+        GridContainer ways = card.Grid(2);
+        List<string> refusals = [];
         foreach ((DutyKind kind, Approach approach, string name, string description, Person? by, string? refusal) in Ways(person))
         {
             string sent = by is { IsProphet: false } ? $" {by.Name} will see to it." : by?.Doing is not null && by.Subject != person.Id ? " You will leave what you are doing." : string.Empty;
-            Button button = into.Action(name, () =>
+            Button button = ways.Small(name, () =>
             {
                 if (by is not null)
                 {
                     duties.Assign(by, kind, person.Id, approach);
                 }
             }, refusal, description + sent);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.ClipText = true;
             // The one approach they need stands out from the rest.
             if (refusal is null && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
             {
-                button.ThemeTypeVariation = "Chosen";
+                button.ThemeTypeVariation = "SmallChosen";
             }
 
             if (worker is not null && worker.Doing == kind && (kind == DutyKind.Rite || worker.Approach == approach))
@@ -276,10 +281,16 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 button.Modulate = new Color(1.25f, 1.15f, 0.8f);
             }
 
-            if (refusal is not null && said.Add(refusal))
+            if (refusal is not null && !refusals.Contains(refusal))
             {
-                into.Text(refusal, "Faint");
+                refusals.Add(refusal);
             }
+        }
+
+        // Said once each under the buttons, which stay where they are whatever stands in their way.
+        foreach (string refusal in refusals)
+        {
+            card.Note(refusal);
         }
     }
 
@@ -305,7 +316,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         foreach (ApproachDefinition way in duties.Approaches)
         {
             double price = rules.Price(way.Approach);
-            string name = price > 0 ? $"{way.Name} (${price:0} an hour)" : way.Name;
+            string name = price > 0 ? $"{way.Name}  ${price:0}/h" : way.Name;
             Person worker = Sent(person, DutyKind.Befriend, way.Approach);
             yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach) ?? Unpaid(person, DutyKind.Befriend, way.Approach));
         }
@@ -314,7 +325,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
-            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  ${rite.Uses[Goods.Money]:0}/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
         }
     }
 
@@ -334,7 +345,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     {
         VBoxContainer card = into.Card();
         Loyalty(card, person);
-        card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.", "Faint");
+        card.Note($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.");
         Standing(card, person);
         if (unlocks.Has(Feature.Ranks) && person.Rank != Rank.HighPriest)
         {
@@ -343,10 +354,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
             string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
-            into.Action($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains);
+            card.Small($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains);
             if (refusal is not null)
             {
-                into.Text(refusal, "Faint");
+                card.Note(refusal);
             }
         }
 
@@ -358,7 +369,9 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
         else
         {
-            into.Action("Cast out", () => { }, "Not while they are away, held or laid up.");
+            HBoxContainer row = into.Row();
+            row.Spring();
+            row.Small("Cast out", () => { }, "Not while they are away, held or laid up.");
         }
     }
 
@@ -367,15 +380,19 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     {
         if (doubted != person.Id)
         {
-            into.Action("Cast out", () => (doubted, doubtedAt) = (person.Id, Time.GetTicksMsec()), tooltip: "Frees a place under your roof.");
+            HBoxContainer row = into.Row();
+            row.Spring();
+            row.Small("Cast out", () => (doubted, doubtedAt) = (person.Id, Time.GetTicksMsec()), tooltip: "Frees a place under your roof.");
             return;
         }
 
         VBoxContainer card = into.Card();
         string holding = person.Owns >= 0 ? $" {headquarters.NameOf(session.Town.Sites[person.Owns])} goes with them." : string.Empty;
-        card.Text($"Cast {person.Name} out?{holding}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
-        card.Action("Keep them", () => doubted = -1);
-        card.Action("Yes, cast them out", () =>
+        card.Note($"Cast {person.Name} out?{holding}", Palette.Bad);
+        HBoxContainer answers = card.Row();
+        answers.Small("Keep them", () => doubted = -1);
+        answers.Spring();
+        answers.Small("Yes, cast them out", () =>
         {
             // The page scrolls to the question, which can bring this under the second press of a double click.
             if (Time.GetTicksMsec() - doubtedAt < settling)
@@ -398,32 +415,34 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         VBoxContainer card = into.Card();
-        card.Text(duties.Words(person) is string words ? $"Duty: {words}" : "No duty");
-        string about = person.Doing is DutyKind held
-            ? duties.Waiting(person) ?? rules.Rate(held, person)
-            : "Whatever you choose is kept up until you say otherwise.";
-        if (about.Length > 0)
-        {
-            card.Text(about, "Faint");
-        }
+        HBoxContainer header = card.Row();
+        string headline = duties.Words(person) is string words ? $"Duty: {words}" : "No duty";
+        header.Text(headline);
         if (person.Doing is DutyKind kind && catalog.Get(kind).ForPerson)
         {
             int subject = person.Subject;
-            card.Action("Find them", () =>
+            header.Small("Find them", () =>
             {
                 attention.PickPerson(subject);
                 attention.Watch(subject);
             });
         }
 
+        string about = person.Doing is DutyKind held
+            ? duties.Waiting(person) ?? rules.Rate(held, person)
+            : "Whatever you choose is kept up until you say otherwise.";
+        if (about.Length > 0)
+        {
+            card.Note(about);
+        }
+
         Rounds(card, person);
 
-        GridContainer choices = new() { Columns = 2 };
-        card.AddChild(choices);
+        GridContainer choices = card.Grid(2);
         foreach (DutyKind? offered in duties.Offered.Select(offered => (DutyKind?)offered).Prepend(null))
         {
             DutyKind? choice = offered;
-            Button button = choices.Action(choice is DutyKind named ? catalog.Get(named).Name : "None", () =>
+            Button button = choices.Small(choice is DutyKind named ? catalog.Get(named).Name : "None", () =>
             {
                 if (choice is DutyKind taken)
                 {
@@ -436,7 +455,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             }, choice is DutyKind asked ? duties.Refusal(person, asked) : null, choice is DutyKind told ? $"{catalog.Get(told).Description} {rules.Rate(told, person)}" : person.Rounds ? person.Stopping : "Wait to be asked.");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             button.ClipText = true;
-            button.Modulate = person.Doing == choice ? new Color(1.25f, 1.15f, 0.8f) : Colors.White;
+            if (person.Doing == choice)
+            {
+                button.ThemeTypeVariation = "SmallChosen";
+            }
         }
     }
 
@@ -447,7 +469,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         string tonight = nightly ? $" ({change:+0;-0;0} at midnight)" : string.Empty;
         bool leaving = nightly && person.Loyalty + change < daily.Breaking;
         bool shaky = leaving || person.Loyalty < flock.Shaky;
-        Label label = card.Text($"Loyalty {(int)person.Loyalty}%{tonight}", shaky ? "Heading" : string.Empty);
+        (ProgressBar _, Label label) = card.Meter(person.Loyalty, $"Loyalty {(int)person.Loyalty}%{tonight}");
         if (!shaky)
         {
             return;
@@ -456,10 +478,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         label.AddThemeColorOverride("font_color", Palette.Bad);
         if (leaving)
         {
-            card.Text("They will leave tonight unless something changes.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            card.Note("They will leave tonight unless something changes.", Palette.Bad);
         }
 
-        card.Text($"{(leaving ? string.Empty : "Wavering. ")}{ledger.Mending}", "Faint");
+        card.Note($"{(leaving ? string.Empty : "Wavering. ")}{ledger.Mending}");
     }
 
     private void Standing(VBoxContainer card, Person person)
@@ -481,14 +503,13 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
     private void Talents(VBoxContainer into, Person person)
     {
-        GridContainer skills = new() { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        into.Card().AddChild(skills);
+        HBoxContainer skills = into.Card().Row();
         foreach (Skill skill in Enum.GetValues<Skill>())
         {
             Icon icon = (Icon)((int)Icon.Charm + (int)skill);
-            HBoxContainer entry = skills.Row();
-            entry.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(22, 22)));
-            entry.Tag($"{skill} {person.Level(skill)}");
+            HBoxContainer entry = skills.Row(2);
+            entry.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(18, 18)));
+            entry.Tag($"{skill} {person.Level(skill)}", "Faint");
         }
     }
 }

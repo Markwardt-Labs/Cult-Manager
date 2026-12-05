@@ -17,6 +17,15 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     public PageKind Kind => PageKind.Duties;
 
     /// <inheritdoc />
+    public string Title => "Duties";
+
+    /// <inheritdoc />
+    public string Aside => session.State.Followers.Any() ? $"{duties.Idle} of {session.State.Followers.Count()} idle" : "No followers";
+
+    /// <inheritdoc />
+    public string About => "Whoever has a duty keeps at it, day and night, until you say otherwise. \"Do it\" sends you; - and + take followers off it or put them on, and All sends every idle one. Point at a duty to read what it is.";
+
+    /// <inheritdoc />
     public string Signature()
     {
         // Only what adds, removes or reorders anything: what merely reads differently is updated in place.
@@ -44,29 +53,20 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     public void Build(VBoxContainer into)
     {
         live.Clear();
-        into.Heading("Duties");
-        into.Text("Whoever has a duty keeps at it, day and night, until you say otherwise.", "Faint");
-        int followers = session.State.Followers.Count();
-        into.Text(followers == 0 ? "You have no followers yet. You can still take up a duty yourself."
-            : duties.Idle == 0 ? "Every follower has a duty."
-            : followers == 1 ? "Your one follower is idle."
-            : $"{duties.Idle} of {followers} followers {(duties.Idle == 1 ? "is" : "are")} idle.", "Faint");
+        HBoxContainer summary = into.Row();
+        Label totals = summary.Note(string.Empty, Palette.Good);
+        Keep(() => totals.Text = Totals() is { Length: > 0 } amounts ? $"Each hour: {amounts}" : string.Empty);
+        if (Busy())
+        {
+            summary.Small("Stop all followers", duties.StopAll);
+        }
 
-        Label totals = into.Text(string.Empty, "Faint");
-        totals.AddThemeColorOverride("font_color", Palette.Good);
-        Keep(() => Say(totals, Totals() is { Length: > 0 } amounts ? $"All told, each hour: {amounts}." : string.Empty));
-        Label notice = into.Text(string.Empty, "Faint");
-        notice.AddThemeColorOverride("font_color", Palette.Bad);
+        Label notice = into.Note(string.Empty, Palette.Bad);
         Keep(() => Say(notice, Notice()));
 
         foreach (DutyKind kind in duties.Offered)
         {
             General(into.Card(), kind);
-        }
-
-        if (Busy())
-        {
-            into.Action("Stop all followers", duties.StopAll);
         }
 
         People(into);
@@ -78,49 +78,52 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         IReadOnlyList<Person> workers = duties.Doing(kind);
         int followers = workers.Count(person => !person.IsProphet);
         Person prophet = session.State.Prophet;
+        bool open = Open(kind, workers);
+
         HBoxContainer title = card.Row();
-        title.Text(duty.Name, "Heading");
+        title.Line(duty.Name).Explain(duty.Description);
+        if (prophet.Doing == kind)
+        {
+            title.Small("Stop", () => duties.Stop(prophet), tooltip: prophet.Stopping).ThemeTypeVariation = "SmallChosen";
+        }
+        else
+        {
+            Button mine = title.Small("Do it", () => duties.Assign(prophet, kind));
+            Keep(() => Gate(mine, duties.Refusal(prophet, kind), "Do it yourself."));
+        }
+
+        if (open)
+        {
+            Button fewer = title.Small("-", () => duties.Remove(kind), followers == 0 ? "No follower is doing this." : null, "Take one follower off it.");
+            fewer.CustomMinimumSize = new Vector2(22, 0);
+            Label count = title.Tag($"{followers}", "Value");
+            count.CustomMinimumSize = new Vector2(18, 0);
+            count.HorizontalAlignment = HorizontalAlignment.Center;
+            Button more = title.Small("+", () => duties.Add(kind));
+            more.CustomMinimumSize = new Vector2(22, 0);
+            Keep(() => Gate(more, Refusal(kind), "Give it to an idle follower."));
+            // Always there, so that the steppers of every duty stand in one column.
+            title.Small("All", () => duties.AssignRest(kind), Rallying(kind) ? null : duties.Idle > 1 ? "Only sent one at a time." : "Fewer than two followers are idle.", $"Send all idle followers ({duties.Idle}).");
+        }
+        else
+        {
+            Label only = title.Tag("  You only", "Faint");
+            only.Explain(unlocks.Has(Feature.Ranks) ? "Only you or an Acolyte can do this." : "Only you can do this, until followers can be raised.");
+        }
+
+        HBoxContainer about = card.Row();
+        Label rate = about.Note(string.Empty);
+        Keep(() => rate.Text = rules.Rate(kind));
         if (workers.Count > 0)
         {
             bool shown = listed.Contains(kind);
-            title.Action(shown ? "Hide" : $"Who ({workers.Count})", () => Toggle(kind), tooltip: shown ? "Put the list away." : "List everyone doing it.");
-        }
-
-        card.Text(duty.Description, "Faint");
-        Label rate = card.Text(string.Empty, "Faint");
-        Keep(() => Say(rate, rules.Rate(kind)));
-
-        bool open = Open(kind, workers);
-        if (!open)
-        {
-            card.Text(unlocks.Has(Feature.Ranks) ? "Only you or an Acolyte can do this." : "Only you can do this, until followers can be raised.", "Faint");
+            Button who = about.Small(shown ? "Hide" : $"Who ({workers.Count})", () => Toggle(kind), tooltip: shown ? "Put the list away." : "List everyone doing it.");
+            who.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         }
 
         if (Unbacked(kind) is string unbacked)
         {
-            card.Text(unbacked, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-        }
-
-        HBoxContainer row = card.Row();
-        if (open)
-        {
-            Button fewer = row.Action("-", () => duties.Remove(kind), followers == 0 ? "No follower is doing this." : null, "Take one follower off it.");
-            fewer.CustomMinimumSize = new Vector2(30, 0);
-            row.Tag($"{followers}").CustomMinimumSize = new Vector2(24, 0);
-            Button more = row.Action("+", () => duties.Add(kind));
-            more.CustomMinimumSize = new Vector2(30, 0);
-            Keep(() => Gate(more, Refusal(kind), "Give it to an idle follower."));
-        }
-
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        if (prophet.Doing == kind)
-        {
-            row.Action("Stop yourself", () => duties.Stop(prophet), tooltip: prophet.Stopping);
-        }
-        else
-        {
-            Button mine = row.Action("Do it yourself", () => duties.Assign(prophet, kind));
-            Keep(() => Gate(mine, duties.Refusal(prophet, kind)));
+            card.Note(unbacked, Palette.Gold);
         }
 
         if (listed.Contains(kind))
@@ -129,14 +132,8 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         }
         else
         {
-            Label held = card.Text(string.Empty, "Faint");
-            held.AddThemeColorOverride("font_color", Palette.Gold);
+            Label held = card.Note(string.Empty, Palette.Gold);
             Keep(() => Say(held, workers.Count(person => duties.Waiting(person) is not null) is int count and > 0 ? $"{count} held up." : string.Empty));
-        }
-
-        if (Rallying(kind))
-        {
-            card.Action($"All idle followers ({duties.Idle})", () => duties.AssignRest(kind));
         }
     }
 
@@ -145,13 +142,13 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         foreach (Person person in workers)
         {
             int id = person.Id;
-            Button button = card.Action(string.Empty, () => Show(id));
-            button.ClipText = true;
+            Button button = card.Link(string.Empty, () => Show(id));
             Person worker = person;
             Keep(() =>
             {
                 string waiting = duties.Waiting(worker) is string reason ? $": {reason}" : string.Empty;
-                button.Text = button.TooltipText = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}";
+                button.Text = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}  \u00bb";
+                button.TooltipText = button.Text.Wrapped;
             });
         }
     }
@@ -195,7 +192,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     private void Gate(Button button, string? refusal, string tooltip = "")
     {
         button.Disabled = refusal is not null;
-        button.TooltipText = refusal ?? tooltip;
+        button.TooltipText = (refusal ?? tooltip).Wrapped;
     }
 
     // Why no idle follower can be given it.
@@ -215,39 +212,38 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             return;
         }
 
-        into.Heading("Winning people");
+        into.Section("Winning people");
         List<Person> winning = [.. Winning()];
         if (winning.Count == 0)
         {
-            into.Text("Nobody is being worked on. Choose somebody on the Prospects panel, or click them in town.", "Faint");
+            into.Note("Nobody is being worked on. Start from the Prospects panel or by clicking somebody in town.");
         }
 
         foreach (Person person in winning)
         {
             VBoxContainer card = into.Card();
             Person worker = person;
-            Label doing = card.Text(string.Empty);
-            Label waiting = card.Text(string.Empty, "Faint");
-            waiting.AddThemeColorOverride("font_color", Palette.Gold);
-            ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 6) };
-            card.AddChild(bar);
+            HBoxContainer row = card.Row();
+            Label doing = row.Text(string.Empty);
+            int subject = person.Subject;
+            row.Small("Find", () => Show(subject), tooltip: "Find who is being won over.");
+            row.Small("Stop", () => duties.Stop(person), tooltip: person.Stopping);
+            (ProgressBar bar, Label words) = card.Meter(0, string.Empty);
+            Label waiting = card.Note(string.Empty, Palette.Gold);
             Keep(() =>
             {
                 doing.Text = $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}";
                 Say(waiting, duties.Waiting(worker) ?? string.Empty);
                 bar.Value = Progress(worker);
+                words.Text = $"{(worker.Doing == DutyKind.Rite ? "Brainwashed" : "Trust")} {Progress(worker)}%";
             });
-            HBoxContainer row = card.Row();
-            int subject = person.Subject;
-            row.Action("Find them", () => Show(subject));
-            row.Action("Stop", () => duties.Stop(person), tooltip: person.Stopping);
         }
 
         foreach (Person person in duties.Ready.Take(named))
         {
             int id = person.Id;
             Person? leader = duties.Best(DutyKind.Rite, id);
-            into.Action($"Hold rites for {person.Name}", () =>
+            into.Small($"Hold rites for {person.Name}", () =>
             {
                 if (duties.Best(DutyKind.Rite, id) is Person worker)
                 {

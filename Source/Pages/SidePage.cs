@@ -15,6 +15,21 @@ internal interface ISidePage
     PageKind Kind { get; }
 
     /// <summary>
+    /// Gets what heads the panel, above whatever scrolls.
+    /// </summary>
+    string Title { get; }
+
+    /// <summary>
+    /// Gets a count or state shown beside the title, short enough to share its line.
+    /// </summary>
+    string Aside => string.Empty;
+
+    /// <summary>
+    /// Gets how the page works, shown only when asked for.
+    /// </summary>
+    string About => string.Empty;
+
+    /// <summary>
     /// Sums up everything the page shows.
     /// </summary>
     /// <returns>A text that changes when the page should.</returns>

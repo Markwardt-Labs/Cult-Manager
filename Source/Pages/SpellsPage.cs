@@ -16,6 +16,12 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     public PageKind Kind => PageKind.Spells;
 
     /// <inheritdoc />
+    public string Title => "Dark Arts";
+
+    /// <inheritdoc />
+    public string Aside => session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Depth {session.State.Cult.DarkLevel}/{arts.Depths.Count}, essence {session.State.Cult.Essence}" : string.Empty;
+
+    /// <inheritdoc />
     public string Signature()
     {
         Settle();
@@ -27,19 +33,17 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     public void Build(VBoxContainer into)
     {
         CultState cult = session.State.Cult;
-        into.Heading("The Dark Arts");
         if (!cult.Relics.Contains(Relic.BlackCodex))
         {
-            into.Text("You have only words and candles. The real thing is written in a book under Carnegie Library.", "Faint");
+            into.Note("You have only words and candles. The real thing is written in a book under Carnegie Library.");
             if (catalog.Get(MissionKind.StealCodex).ReputationLevel <= cult.ReputationLevel)
             {
-                into.Action("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
+                into.Small("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
             }
 
             return;
         }
 
-        into.Text($"Depth {cult.DarkLevel} of {arts.Depths.Count}. Essence {cult.Essence}.", "Faint");
         if (arts.Next is DarkDepth next && catalog.Get(MissionKind.Offering).ReputationLevel <= cult.ReputationLevel)
         {
             Offering(into, next);
@@ -48,28 +52,31 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         List<SpellDefinition> spells = [.. sorcery.All.Where(spell => spell.Level <= cult.DarkLevel)];
         if (spells.Count > 0)
         {
-            into.Heading("Spells");
+            into.Section("Spells");
         }
 
         foreach (SpellDefinition spell in spells)
         {
             VBoxContainer card = into.Card();
-            HBoxContainer top = card.Row();
-            top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(28, 28)));
-            top.Text($"{spell.Name} ({spell.Cost})");
-            top.Action(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind));
-            card.Text(spell.Effect, "Faint");
+            HBoxContainer top = card.Row(6);
+            top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(22, 22)));
+            top.Line(spell.Name);
+            top.Tag($"{spell.Cost} essence", "Faint");
+            top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind));
+            card.Note(spell.Effect);
         }
     }
 
     private void Offering(VBoxContainer into, DarkDepth next)
     {
         VBoxContainer card = into.Card();
-        card.Heading($"Next: {next.Name}");
-        card.Text(next.Boon, "Faint");
-        card.Text($"Demands {next.Price}. Those given are gone for good, the rest lose a little faith and the police take notice.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        card.Section($"Next: {next.Name}");
+        card.Note(next.Boon);
+        card.Note($"Demands {next.Price}. Those given are gone for good, the rest lose a little faith and the police take notice.", Palette.Gold);
         string? refusal = board.SacrificeRefusal([.. chosen]);
-        card.Action("Make the offering", () =>
+        HBoxContainer order = card.Row(6);
+        order.Line($"Chosen {chosen.Count} of {next.Offerings}", "Value");
+        order.Small("Make the offering", () =>
         {
             if (board.Sacrifice([.. chosen]) is null)
             {
@@ -85,20 +92,19 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
 
         if (refusal is not null)
         {
-            card.Text(refusal, "Faint");
+            card.Note(refusal);
         }
 
         if (arts.Shortage is string shortage)
         {
-            card.Text(shortage, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            card.Note(shortage, Palette.Bad);
         }
 
-        card.Text($"Chosen {chosen.Count} of {next.Offerings}:", "Faint");
         // Where a depth asks for the raised, they come first rather than at the foot of a long list.
         foreach (Person person in Eligible().OrderByDescending(person => next.Acolytes > 0 && person.Rank >= Rank.Acolyte))
         {
             string rank = person.Rank == Rank.Follower ? string.Empty : person.Rank == Rank.Acolyte ? ", Acolyte" : ", High Priest";
-            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ThemeTypeVariation = "Tick" };
             int id = person.Id;
             if (chosen.Count >= next.Offerings && !chosen.Contains(id))
             {

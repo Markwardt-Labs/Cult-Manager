@@ -42,6 +42,10 @@ internal sealed partial class Hud : CanvasLayer
     private Dialogs dialogs = null!;
     private PanelContainer side = null!;
     private VBoxContainer sideContent = null!;
+    private Label sideTitle = null!;
+    private Label sideAside = null!;
+    private Label sideAbout = null!;
+    private Button sideAsk = null!;
     private ScrollContainer sideScroll = null!;
     private VBoxContainer reputationPanel = null!;
     private PanelContainer missionsPanel = null!;
@@ -551,12 +555,16 @@ internal sealed partial class Hud : CanvasLayer
         side.OffsetBottom = -66;
         VBoxContainer column = side.Column(6);
         // Above the scrolling part, so that it is never scrolled out of reach.
-        HBoxContainer header = column.Row();
-        header.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        header.Action("Close", Attention.Close);
+        HBoxContainer header = column.Row(6);
+        sideTitle = header.Line(string.Empty, "Heading");
+        sideAside = header.Tag(string.Empty, "Faint");
+        sideAsk = header.Small("?", () => sideAbout.Visible = !sideAbout.Visible);
+        header.Small("X", Attention.Close, tooltip: "Close (Esc)");
+        sideAbout = column.Note(string.Empty);
+        sideAbout.Visible = false;
         sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         column.AddChild(sideScroll);
-        sideContent = sideScroll.Column(6);
+        sideContent = sideScroll.Column(4);
     }
 
     private void BuildTabs()
@@ -1091,6 +1099,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         side.Visible = true;
+        Head(page);
         string signature = $"{page.Kind}:{page.Signature()}";
         if (signature == sideSignature && shown == page.Kind)
         {
@@ -1111,6 +1120,22 @@ internal sealed partial class Hud : CanvasLayer
         page.Build(sideContent);
         sideScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, scroll);
         Reveal();
+    }
+
+    // Kept up to date apart from the page, whose counts change without anything on it moving.
+    private void Head(ISidePage page)
+    {
+        if (shown != page.Kind)
+        {
+            sideAbout.Visible = false;
+        }
+
+        sideTitle.Text = page.Title;
+        sideAside.Text = page.Aside;
+        sideAbout.Text = page.About;
+        sideAsk.Visible = page.About.Length > 0;
+        sideAsk.TooltipText = page.About.Wrapped;
+        sideAbout.Visible &= sideAsk.Visible;
     }
 
     private async void Reveal()

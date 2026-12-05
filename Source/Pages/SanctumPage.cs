@@ -13,6 +13,9 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     public PageKind Kind => PageKind.Sanctum;
 
     /// <inheritdoc />
+    public string Title => sanctums.Get(session.State.Cult.SanctumLevel).Name;
+
+    /// <inheritdoc />
     public string Signature()
         => $"{session.State.Cult.SanctumLevel}|{session.State.Cult.ReputationLevel}|{headquarters.ExpandRefusal()}|{string.Join(',', sanctums.Upgrades.Select(upgrade => headquarters.FitRefusal(upgrade.Upgrade) ?? "ok"))}|{daily.Forecast()}|{flock.Count}|{flock.Capacity}";
 
@@ -21,22 +24,23 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     {
         CultState cult = session.State.Cult;
         SanctumLevel level = sanctums.Get(cult.SanctumLevel);
-        into.Heading(level.Name);
-        into.Text($"Room for {flock.Capacity} {(flock.Capacity == 1 ? "follower" : "followers")}.", "Faint");
-        into.Action("Find it", attention.WatchHome);
+        HBoxContainer room = into.Row();
+        room.Line($"Room for {flock.Capacity} {(flock.Capacity == 1 ? "follower" : "followers")}.", "Value");
+        room.Small("Find it", attention.WatchHome);
 
         if (cult.SanctumLevel < sanctums.Levels.Count - 1)
         {
             SanctumLevel next = sanctums.Get(cult.SanctumLevel + 1);
             VBoxContainer card = into.Card();
-            card.Heading($"Next: {next.Name}");
-            string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
-            card.Text($"Room for {next.Capacity + flock.Capacity - level.Capacity}. {headquarters.Price(next.Money).Dollars}{supplies} to move in, then {next.Upkeep.Dollars} a day.", "Faint");
+            HBoxContainer top = card.Row();
+            top.Line($"Next: {next.Name}", "Section");
             string? refusal = headquarters.ExpandRefusal();
-            card.Action("Move in", () => headquarters.Expand(), refusal);
+            top.Small("Move in", () => headquarters.Expand(), refusal);
+            string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
+            card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}. {headquarters.Price(next.Money).Dollars}{supplies} to move in, then {next.Upkeep.Dollars} a day.");
             if (refusal is not null)
             {
-                card.Text(refusal, "Faint");
+                card.Note(refusal, Palette.Bad);
             }
         }
 
@@ -45,73 +49,79 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         List<UpgradeDefinition> rooms = [.. sanctums.Upgrades.Where(upgrade => upgrade.ReputationLevel <= cult.ReputationLevel)];
         if (rooms.Count > 0)
         {
-            into.Heading("Rooms");
+            into.Section("Rooms");
         }
 
         foreach (UpgradeDefinition upgrade in rooms)
         {
             VBoxContainer card = into.Card();
-            HBoxContainer top = card.Row();
-            top.Text(upgrade.Name);
+            HBoxContainer top = card.Row(6);
+            top.Line(upgrade.Name);
             if (cult.Upgrades.Contains(upgrade.Upgrade))
             {
-                top.Tag("Built", "Heading");
+                top.Tag("Built", "Section");
             }
             else
             {
-                top.Action("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade));
+                top.Tag($"{headquarters.Price(upgrade.Money).Dollars}, {upgrade.Supplies} supplies", "Faint");
+                top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade));
             }
 
-            card.Text(upgrade.Effect, "Faint");
-            if (!cult.Upgrades.Contains(upgrade.Upgrade))
-            {
-                card.Text($"{headquarters.Price(upgrade.Money).Dollars}, {upgrade.Supplies} supplies", "Faint");
-            }
+            card.Note(upgrade.Effect);
         }
     }
 
     private void Books(VBoxContainer into)
     {
         Accounts accounts = daily.Forecast();
-        List<string> lines = [];
+        VBoxContainer books = into.Card();
+        books.Section("At midnight");
+        GridContainer lines = books.Grid(2);
         if (accounts.Protection > 0)
         {
-            lines.Add($"Protection +{accounts.Protection.Dollars}");
+            Entry(lines, "Protection", $"+{accounts.Protection.Dollars}");
         }
 
         if (accounts.Business > 0)
         {
-            lines.Add($"Businesses +{accounts.Business.Dollars}");
+            Entry(lines, "Businesses", $"+{accounts.Business.Dollars}");
         }
 
-        lines.Add($"Rent and upkeep -{accounts.Upkeep.Dollars}");
-        lines.Add($"In all {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}");
+        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.Dollars}");
+        Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
         if (unlocks.Has(Feature.Supplies))
         {
-            lines.Add($"Supplies eaten {accounts.SuppliesUsed}");
+            Entry(lines, "Supplies eaten", $"{accounts.SuppliesUsed}");
             if (accounts.SuppliesGained > 0)
             {
-                lines.Add($"Supplies arriving {accounts.SuppliesGained}");
+                Entry(lines, "Supplies arriving", $"{accounts.SuppliesGained}");
             }
         }
 
         if (accounts.PamphletsGained > 0)
         {
-            lines.Add($"Pamphlets printed {accounts.PamphletsGained}");
+            Entry(lines, "Pamphlets printed", $"{accounts.PamphletsGained}");
         }
 
         if (accounts.EssenceGained > 0 && unlocks.Has(Feature.DarkArts))
         {
-            lines.Add($"Essence gathering {accounts.EssenceGained}");
+            Entry(lines, "Essence gathering", $"{accounts.EssenceGained}");
         }
 
         if (unlocks.Has(Feature.Heat))
         {
-            lines.Add($"Police attention fades {accounts.Cooling:0}");
+            Entry(lines, "Police attention fades", $"{accounts.Cooling:0}");
         }
+    }
 
-        VBoxContainer books = into.Card();
-        books.Heading("At midnight");
-        books.Text(string.Join('\n', lines), "Faint");
+    private void Entry(GridContainer into, string what, string amount, Color? color = null)
+    {
+        into.Line(what, "Faint");
+        Label figure = into.Tag(amount, "Value");
+        figure.HorizontalAlignment = HorizontalAlignment.Right;
+        if (color is Color tint)
+        {
+            figure.AddThemeColorOverride("font_color", tint);
+        }
     }
 }

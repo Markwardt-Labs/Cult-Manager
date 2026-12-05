@@ -18,6 +18,15 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     public PageKind Kind => PageKind.Prospects;
 
     /// <inheritdoc />
+    public string Title => "Prospects";
+
+    /// <inheritdoc />
+    public string Aside => $"{Known().Count()}";
+
+    /// <inheritdoc />
+    public string About => "People you have met who have not joined. The open ones are easiest.";
+
+    /// <inheritdoc />
     public string Signature()
     {
         // Only what adds, removes or reorders anything: what merely reads differently is updated in place.
@@ -45,11 +54,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     public void Build(VBoxContainer into)
     {
         live.Clear();
-        Label heading = into.Heading(string.Empty);
-        into.Text("People you have met who have not joined. The open ones are easiest.", "Faint");
         if (!Known().Any())
         {
-            into.Text("Nobody yet. Only an investigation finds anybody: press \"Search the Trash\" at the bottom left.", "Faint");
+            into.Note("Nobody yet. Only an investigation finds anybody: press \"Search the Trash\" at the bottom left.");
         }
 
         // Until somebody of theirs can work a list, each step is the player's own to order.
@@ -68,10 +75,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             Prospect(into.Card(), person, places.IndexOf(person.Id), places.Count, listing);
         }
 
-        Label more = into.Text(string.Empty, "Faint");
+        Label more = into.Note(string.Empty);
         Keep(() =>
         {
-            heading.Text = $"Prospects: {Known().Count()}";
             int unshown = Known().Count(person => !seen.Contains(person.Id));
             Say(more, unshown > 0 ? $"And {unshown} more." : string.Empty);
         });
@@ -80,33 +86,33 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     // The place is that on the list, or -1 for somebody not on it.
     private void Prospect(VBoxContainer card, Person person, int place, int listed, bool listing)
     {
-        HBoxContainer row = card.Row(8);
+        HBoxContainer row = card.Row(6);
         row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
-        VBoxContainer words = row.Column(0);
-        Label name = words.Text(string.Empty);
-        Label about = words.Text(string.Empty, "Faint");
-        Label trust = words.Text(string.Empty, "Faint");
-        Label standing = card.Text(string.Empty, "Faint");
-        Label work = card.Text(string.Empty, "Faint");
-        work.AddThemeColorOverride("font_color", Palette.Gold);
+        VBoxContainer words = row.Column(1);
+        Label name = words.Line(string.Empty);
+        Label about = words.Note(string.Empty);
+        (ProgressBar bar, Label trust) = words.Meter(0, string.Empty);
+        Label reluctant = words.Note(string.Empty, Palette.Bad);
+        Label standing = card.Note(string.Empty);
+        Label work = card.Note(string.Empty, Palette.Gold);
 
         // What the buttons act on is what they were last made to say.
         Person? worker = null;
         (DutyKind Kind, Approach Approach, Person Worker)? offer = null;
         HBoxContainer actions = card.Row();
-        actions.Action("Find", () =>
+        actions.Small("Find", () =>
         {
             attention.PickPerson(person.Id);
             attention.Watch(person.Id);
         });
-        Button stop = actions.Action("Stop", () =>
+        Button stop = actions.Small("Stop", () =>
         {
             if (worker is not null)
             {
                 duties.Stop(worker);
             }
         });
-        Button send = actions.Action(string.Empty, () =>
+        Button send = actions.Small(string.Empty, () =>
         {
             if (offer is (DutyKind kind, Approach approach, Person by))
             {
@@ -114,15 +120,16 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             }
         });
 
+        actions.Spring();
         if (place >= 0)
         {
-            actions.Action("Up", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
-            actions.Action("Down", () => courtship.Move(person, 1), place == listed - 1 ? "Already last." : null, "See to them later.");
-            actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off the list. Whoever is seeing to them finishes first.");
+            actions.Small("Up", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
+            actions.Small("Down", () => courtship.Move(person, 1), place == listed - 1 ? "Already last." : null, "See to them later.");
+            actions.Small("Unlist", () => courtship.Remove(person), tooltip: "Take them off the list. Whoever is seeing to them finishes first.");
         }
         else if (listing)
         {
-            actions.Action("List", () => courtship.Add(person), tooltip: "Put them at the end of the list.");
+            actions.Small("List", () => courtship.Add(person), tooltip: "Put them at the end of the list.");
         }
 
         Keep(() =>
@@ -133,8 +140,13 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             name.Text = place < 0 ? person.Name : $"{place + 1}. {person.Name}";
             string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
             about.Text = $"{person.Title}. {person.Mind}.{lack}";
-            string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
-            trust.Text = recruiting.Reluctance(person) ?? $"Trust {(int)person.Confidence}%{wash}";
+            string? reluctance = recruiting.Reluctance(person);
+            Say(reluctant, reluctance ?? string.Empty);
+            bar.Visible = reluctance is null;
+            // Once the rites have begun it is how far they have taken that matters.
+            bool washing = person.Brainwash > 0;
+            bar.Value = washing ? person.Brainwash : person.Confidence;
+            trust.Text = washing ? $"Trust {(int)person.Confidence}%, brainwashed {(int)person.Brainwash}%" : $"Trust {(int)person.Confidence}%";
             // Who is listed is told where they stand.
             Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : string.Empty);
             string waiting = worker is not null && duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
@@ -155,30 +167,27 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private void List(VBoxContainer into, IReadOnlyList<Person> listed)
     {
         VBoxContainer card = into.Card();
-        card.Text("The list", "Heading");
-        card.Text(listed.Count == 0
-            ? "Line people up and your Acolytes see to them one after another: talk, treats and rites."
-            : $"{listed.Count} lined up, each to be taken all the way to joining.", "Faint");
+        HBoxContainer header = card.Row();
+        header.Line("The list", "Section").Explain("Line people up and your Acolytes see to them one after another, from talk to joining: talk, treats and rites.");
+        header.Tag($"{listed.Count} lined up", "Faint");
+        HFlowContainer actions = card.Flow();
         foreach (Person recruiter in Recruiters())
         {
             string first = recruiter.Name.Split(' ')[0];
             if (recruiter.Rounds)
             {
-                Label words = card.Text(string.Empty, "Faint");
-                words.AddThemeColorOverride("font_color", Palette.Gold);
+                Label words = card.Note(string.Empty, Palette.Gold);
                 Keep(() => words.Text = $"{recruiter.Name}: {courtship.Words(recruiter)}");
-                card.Action($"Call {first} off the list", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
+                actions.Small($"Call {first} off the list", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.");
             }
             else if (listed.Count > 0)
             {
-                Button begin = card.Action($"Send {first} down it", () => courtship.Begin(recruiter));
-                begin.ClipText = true;
+                Button begin = actions.Small($"Send {first} down it", () => courtship.Begin(recruiter));
                 Keep(() => Gate(begin, courtship.RoundsRefusal(recruiter), "Between visits they go on with what they were doing, or beg."));
             }
         }
 
-        HBoxContainer row = card.Row();
-        Button add = row.Action("Add the likeliest", () =>
+        Button add = actions.Small("Add the likeliest", () =>
         {
             foreach (Person person in courtship.Likeliest(likeliest))
             {
@@ -188,7 +197,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         Keep(() => Gate(add, courtship.Likeliest(likeliest).Count == 0 ? "Nobody else you know would listen yet." : null, $"The {likeliest} furthest along and easiest of those you know."));
         if (listed.Count > 0)
         {
-            row.Action("Clear", () =>
+            actions.Small("Clear", () =>
             {
                 foreach (Person person in courtship.Listed)
                 {
@@ -214,7 +223,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private void Gate(Button button, string? refusal, string tooltip)
     {
         button.Disabled = refusal is not null;
-        button.TooltipText = refusal ?? tooltip;
+        button.TooltipText = (refusal ?? tooltip).Wrapped;
     }
 
     private IEnumerable<Person> Recruiters()

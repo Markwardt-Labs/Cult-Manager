@@ -15,6 +15,9 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
     public PageKind Kind => PageKind.Site;
 
     /// <inheritdoc />
+    public string Title => attention.Site < 0 ? string.Empty : headquarters.NameOf(session.Town.Sites[attention.Site]);
+
+    /// <inheritdoc />
     public string Signature()
     {
         if (attention.Site < 0)
@@ -37,16 +40,17 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         Site site = session.Town.Sites[attention.Site];
         bool home = site.Id == headquarters.Base.Id;
-        into.Heading(headquarters.NameOf(site));
-        into.Text(site.Kind == SiteKind.Headquarters && session.State.Cult.SanctumLevel < 3 ? "A weed-choked lot with a house nobody wants. Yet." : site.Type.Blurb, "Faint");
+        string blurb = site.Kind == SiteKind.Headquarters && session.State.Cult.SanctumLevel < 3 ? "A weed-choked lot with a house nobody wants. Yet." : site.Type.Blurb;
+        string hours = !site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24 ? $" Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00." : string.Empty;
+        into.Note($"{blurb}{hours}");
         if (home)
         {
-            into.Text("You live here.", "Faint");
-        }
-
-        if (!site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24)
-        {
-            into.Text($"Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00", "Faint");
+            HBoxContainer lived = into.Row();
+            lived.Line("You live here.", "Value");
+            if (unlocks.Has(Feature.Home))
+            {
+                lived.Small("Open the home panel", () => attention.Toggle(PageKind.Sanctum));
+            }
         }
 
         if (unlocks.Has(Feature.Town))
@@ -57,40 +61,44 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         List<MissionDefinition> missions = [.. Here()];
         if (missions.Count > 0)
         {
-            into.Heading("Do here");
+            into.Section("Do here");
+            GridContainer offered = into.Grid(2);
             foreach (MissionDefinition mission in missions)
             {
                 int cost = board.Cost(mission.Kind);
                 string text = cost > 0 ? $"{mission.Name} ({cost.Dollars})" : mission.Name;
-                into.Action(text, () => Begin(mission, site), Refusal(mission), mission.Description);
+                Button button = offered.Small(text, () => Begin(mission, site), Refusal(mission), mission.Description);
+                button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                button.ClipText = true;
             }
         }
 
         Work(into, site);
-        if (home && unlocks.Has(Feature.Home))
-        {
-            into.Action("Open the home panel", () => attention.Toggle(PageKind.Sanctum));
-        }
 
         List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
-        into.Heading($"{(site.Type.Outdoor ? "Stopped here" : "Inside now")}: {inside.Count}");
+        Label count = into.Section($"{(site.Type.Outdoor ? "Stopped here" : "Inside now")}: {inside.Count}");
         if (site.Type.Outdoor)
         {
-            into.Text("Those only passing through are not counted.", "Faint");
+            count.Explain("Those only passing through are not counted.");
         }
+
+        GridContainer people = into.Grid(2);
         foreach (Person person in inside.Take(occupants))
         {
-            HBoxContainer row = into.Row();
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(18, 30)));
-            string mark = person.IsFollower ? "  (faithful)" : person.Known && !person.IsProphet ? "  (met)" : string.Empty;
-            Button button = row.Action($"{person.Name}{mark}", () => attention.PickPerson(person.Id), tooltip: person.Title);
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.ClipText = true;
+            HBoxContainer row = people.Row(2);
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(14, 24)));
+            bool met = person.Known && !person.IsProphet;
+            string mark = person.IsFollower ? ", one of the faithful" : met ? ", somebody you have met" : string.Empty;
+            Button button = row.Link(person.Name, () => attention.PickPerson(person.Id), $"{person.Title}{mark}");
+            if (person.IsFollower || met)
+            {
+                button.AddThemeColorOverride("font_color", person.IsFollower ? Palette.Omen : Palette.Good);
+            }
         }
 
         if (inside.Count > occupants)
         {
-            into.Text($"And {inside.Count - occupants} more.", "Faint");
+            into.Note($"And {inside.Count - occupants} more.");
         }
     }
 
@@ -106,17 +114,17 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         bool earns = site.Type.Income > 0;
         card.Text(yours ? earns ? $"Yours. Earns ${site.Type.Income} a day." : "Yours."
             : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day."
-            : earns ? $"Independent. Would earn you ${site.Type.Income} a day." : "Independent.");
+            : earns ? $"Independent. Would earn you ${site.Type.Income} a day." : "Independent.", "Value");
         if (holdings.Gift(site.Kind) is string gift)
         {
-            card.Text(gift, "Faint");
+            card.Note(gift);
         }
 
-        card.Action($"Run by {head.Name}", () =>
+        card.Link($"Run by {head.Name}  \u00bb", () =>
         {
             attention.PickPerson(head.Id);
             attention.Watch(head.Id);
-        }, tooltip: "Convert whoever runs a place and it is yours.");
+        }, "Convert whoever runs a place and it is yours.");
     }
 
     private void Work(VBoxContainer into, Site site)
@@ -127,25 +135,31 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             return;
         }
 
-        into.Heading("Duties here");
+        into.Section("Duties here").Explain("Keeps at it here until told otherwise. Each button names whoever would be sent.");
+        GridContainer offered = into.Grid(2);
+        List<Person> posted = [];
         foreach (DutyKind kind in here)
         {
             DutyDefinition duty = dutyCatalog.Get(kind);
             Person? worker = duties.Best(kind);
             // Said as the order it is, or a name would read as somebody already at it.
-            string who = worker is null ? string.Empty : worker.IsProphet ? ": go yourself" : $": send {worker.Name.Split(' ')[0]}";
+            string who = worker is null ? "nobody can" : worker.IsProphet ? "go yourself" : $"send {worker.Name.Split(' ')[0]}";
             string leaving = worker is not null && duties.Words(worker) is string busy ? $" {(worker.IsProphet ? "You leave" : "They leave")} off: {busy.TrimEnd('.')}." : string.Empty;
-            into.Action($"{duty.Name}{who}", () =>
+            Button button = offered.Small($"{duty.Name}\n{who}", () =>
             {
                 if (duties.Best(kind) is Person chosen)
                 {
                     duties.Assign(chosen, kind, post: site.Id);
                 }
             }, rules.Barren(kind, site.Id) ?? (worker is null ? duties.Refusal(session.State.Prophet, kind) ?? "Nobody can take this." : null), $"Keeps at it here until told otherwise. {rules.Rate(kind)}{leaving}");
-            foreach (Person person in Posted(kind))
-            {
-                into.Action($"Stop {(person.IsProphet ? "yourself" : person.Name)}", () => duties.Stop(person), tooltip: person.Stopping).ClipText = true;
-            }
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.ClipText = true;
+            posted.AddRange(Posted(kind));
+        }
+
+        foreach (Person person in posted)
+        {
+            into.Small($"Stop {(person.IsProphet ? "yourself" : person.Name)}: {duties.Words(person)}", () => duties.Stop(person), tooltip: person.Stopping).ClipText = true;
         }
     }
 

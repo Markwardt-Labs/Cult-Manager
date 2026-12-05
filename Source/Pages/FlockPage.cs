@@ -17,6 +17,15 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     public PageKind Kind => PageKind.Flock;
 
     /// <inheritdoc />
+    public string Title => "The Faithful";
+
+    /// <inheritdoc />
+    public string Aside => $"{flock.Count} of {flock.Capacity}";
+
+    /// <inheritdoc />
+    public string About => "Followers keep their jobs. They bring the cult money and goods only through what you set them to.";
+
+    /// <inheritdoc />
     public string Signature()
     {
         Mood mood = daily.Spirits();
@@ -38,11 +47,9 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     public void Build(VBoxContainer into)
     {
         live.Clear();
-        into.Heading($"The Faithful: {flock.Count} of {flock.Capacity}");
-        into.Text("Followers keep their jobs. They bring the cult money and goods only through what you set them to.", "Faint");
         if (flock.Count >= flock.Capacity)
         {
-            into.Text($"No room for more. {flock.Remedy} Casting out is done from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            into.Note($"No room for more. {flock.Remedy} Casting out is done from their page.", Palette.Gold);
         }
 
         // Worked out once, as it is the same for everybody and takes some working out.
@@ -51,73 +58,83 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         if (unlocks.Has(Feature.Accounts) && flock.Count > 0)
         {
             string why = change < 0 ? $" Weighing on them: {mood.Troubles}." : string.Empty;
-            into.Text($"Loyalty at midnight: {change:+0;-0;0} each.{why}", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
+            into.Note($"Loyalty at midnight: {change:+0;-0;0} each.{why}", change < 0 ? Palette.Bad : Palette.Bone);
         }
 
         Sorting(into);
 
         foreach (Person person in Members())
         {
-            HBoxContainer row = into.Card().Row(8);
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
-            VBoxContainer words = row.Column(0);
-            string rank = person.Rank switch
-            {
-                Rank.Acolyte => "  (Acolyte)",
-                Rank.HighPriest => "  (High Priest)",
-                _ => string.Empty,
-            };
-            words.Text(person.Name + rank);
-            if (!person.IsProphet)
-            {
-                Label standing = words.Text(string.Empty, "Faint");
-                Person member = person;
-                Keep(() => standing.Text = $"{member.Title}. Loyalty {(int)member.Loyalty}%{(Leaving(member, change) ? ", leaving tonight" : string.Empty)}");
-                if (person.Loyalty < flock.Shaky)
-                {
-                    standing.AddThemeColorOverride("font_color", Palette.Bad);
-                }
-            }
-
-            if (unlocks.Has(Feature.Skills))
-            {
-                words.Text(string.Join(", ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
-            }
-
-            Label doing = words.Text(string.Empty, "Faint");
-            Person busy = person;
-            Keep(() =>
-            {
-                doing.Text = busy.Status(session.State.Minutes, duties.Words(busy));
-                if (busy.Doing is not null)
-                {
-                    doing.AddThemeColorOverride("font_color", Palette.Gold);
-                }
-                else
-                {
-                    doing.RemoveThemeColorOverride("font_color");
-                }
-            });
-
-            if (Raising(person) is { Length: > 0 })
-            {
-                Person raised = person;
-                (int money, int essence) = arts.Cost(person.Rank + 1);
-                string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
-                string price = $"Costs {money.Dollars} and {essence} essence.";
-                // The price is wanted all the more by whoever cannot yet pay it.
-                words.Action($"Raise to {title}", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? refusal : $"{refusal} {price}", price).ClipText = true;
-            }
-
-            row.Action("Find", () =>
-            {
-                attention.PickPerson(person.Id);
-                attention.Watch(person.Id);
-            });
+            Member(into.Card(), person, change);
         }
     }
 
-    // A handful can be taken in at a glance.
+    private void Member(VBoxContainer card, Person person, double change)
+    {
+        HBoxContainer row = card.Row(6);
+        row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
+        VBoxContainer words = row.Column(1);
+        HBoxContainer top = words.Row();
+        string rank = person.Rank switch
+        {
+            Rank.Acolyte => "  (Acolyte)",
+            Rank.HighPriest => "  (High Priest)",
+            _ => string.Empty,
+        };
+        top.Line(person.Name + rank);
+        if (Raising(person) is { Length: > 0 })
+        {
+            Person raised = person;
+            (int money, int essence) = arts.Cost(person.Rank + 1);
+            string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
+            string price = $"Raise to {title}. Costs {money.Dollars} and {essence} essence.";
+            // The price is wanted all the more by whoever cannot yet pay it.
+            top.Small("Raise", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? $"{refusal} {price}" : $"{price} {refusal}", price);
+        }
+
+        top.Small("Find", () =>
+        {
+            attention.PickPerson(person.Id);
+            attention.Watch(person.Id);
+        });
+
+        Label doing = words.Note(string.Empty);
+        Person busy = person;
+        Keep(() =>
+        {
+            string status = busy.Status(session.State.Minutes, duties.Words(busy));
+            doing.Text = busy.IsProphet ? status : $"{busy.Title}. {status}";
+            if (busy.Doing is not null)
+            {
+                doing.AddThemeColorOverride("font_color", Palette.Gold);
+            }
+            else
+            {
+                doing.RemoveThemeColorOverride("font_color");
+            }
+        });
+
+        if (!person.IsProphet)
+        {
+            (ProgressBar bar, Label loyalty) = words.Meter(person.Loyalty, string.Empty);
+            Person member = person;
+            Keep(() =>
+            {
+                bar.Value = member.Loyalty;
+                loyalty.Text = $"Loyalty {(int)member.Loyalty}%{(Leaving(member, change) ? ", leaving tonight" : string.Empty)}";
+            });
+            if (person.Loyalty < flock.Shaky)
+            {
+                loyalty.AddThemeColorOverride("font_color", Palette.Bad);
+            }
+        }
+
+        if (unlocks.Has(Feature.Skills))
+        {
+            words.Text(string.Join("   ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
+        }
+    }
+
     private void Sorting(VBoxContainer into)
     {
         if (flock.Count < sortable)
@@ -125,16 +142,16 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             return;
         }
 
-        VBoxContainer card = into.Card();
-        card.Text("Sort by", "Faint");
-        GridContainer choices = new() { Columns = 3 };
-        card.AddChild(choices);
-        foreach (FlockOrder choice in Enum.GetValues<FlockOrder>().Where(choice => choice < FlockOrder.Charm || unlocks.Has(Feature.Skills)))
+        // One bar of equal choices, of which one is lit.
+        List<FlockOrder> orders = [.. Enum.GetValues<FlockOrder>().Where(choice => choice < FlockOrder.Charm || unlocks.Has(Feature.Skills))];
+        GridContainer choices = into.Grid(orders.Count);
+        choices.AddThemeConstantOverride("h_separation", 1);
+        foreach (FlockOrder choice in orders)
         {
             FlockOrder wanted = choice;
-            Button button = choices.Action(wanted.ToString(), () => order = wanted, tooltip: Meaning(wanted));
+            Button button = choices.Small(wanted.ToString(), () => order = wanted, tooltip: $"Sort: {Meaning(wanted)}");
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.ThemeTypeVariation = order == wanted ? "Chosen" : string.Empty;
+            button.ThemeTypeVariation = order == wanted ? "SmallChosen" : "Small";
         }
     }
 

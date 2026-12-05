@@ -15,6 +15,12 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     public PageKind Kind => PageKind.Supply;
 
     /// <inheritdoc />
+    public string Title => "Supply";
+
+    /// <inheritdoc />
+    public string About => "What a day brings and takes as things stand: duties at their set rates, around the clock, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.";
+
+    /// <inheritdoc />
     public string Signature()
         => string.Join(
             '|',
@@ -25,8 +31,6 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
-        into.Heading("Supply");
-        into.Text("What a day brings and takes as things stand: duties at their set rates, around the clock, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.", "Faint");
         IReadOnlyList<Flow> flows = supply.Flows();
         foreach (Commodity commodity in Shown())
         {
@@ -37,46 +41,51 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
         if (held.Count > 0)
         {
             VBoxContainer card = into.Card();
-            card.Text("Held up, so not counted", "Heading");
+            card.Section("Held up, so not counted");
             foreach (string line in held.Take(named))
             {
-                card.Text(line, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+                card.Note(line, Palette.Gold);
             }
 
             if (held.Count > named)
             {
-                card.Text($"And {held.Count - named} more.", "Faint");
+                card.Note($"And {held.Count - named} more.");
             }
         }
     }
 
     private void Account(VBoxContainer card, Commodity commodity, IReadOnlyList<Flow> flows)
     {
-        card.Text($"{Name(commodity)}: {Stock(commodity)}", "Heading");
+        HBoxContainer header = card.Row(8);
+        header.Line($"{Name(commodity)}: {Stock(commodity)}", "Section");
         if (flows.Count == 0)
         {
-            card.Text("Nothing comes in or goes out.", "Faint");
+            header.Tag("no change", "Faint");
             return;
         }
 
         double net = flows.Sum(flow => flow.Daily);
         // Police attention is the one thing that is better falling.
         bool good = commodity == Commodity.Heat ? net <= 0 : net >= 0;
-        card.Text($"{Amount(commodity, net)} a day").AddThemeColorOverride("font_color", good ? Palette.Good : Palette.Bad);
+        header.Tag($"{Amount(commodity, net)} a day").AddThemeColorOverride("font_color", good ? Palette.Good : Palette.Bad);
+        GridContainer lines = card.Grid(2);
         foreach (Flow flow in flows.OrderByDescending(flow => flow.Daily))
         {
-            card.Text($"{Amount(commodity, flow.Daily)}  {flow.Source}", "Faint");
+            Label amount = lines.Tag(Amount(commodity, flow.Daily), "Faint");
+            amount.HorizontalAlignment = HorizontalAlignment.Right;
+            amount.CustomMinimumSize = new Vector2(48, 0);
+            lines.Line(flow.Source, "Faint");
         }
 
         if (commodity != Commodity.Heat && net < 0)
         {
             int days = (int)(Held(commodity) / -net);
-            card.Text(days == 0 ? "Runs out within a day." : $"Runs out in about {days} {(days == 1 ? "day" : "days")}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+            card.Note(days == 0 ? "Runs out within a day." : $"Runs out in about {days} {(days == 1 ? "day" : "days")}.", Palette.Bad);
         }
 
         if (commodity == Commodity.Pamphlets && duties.Working.Any(person => person.Doing == DutyKind.Print))
         {
-            card.Text("Printing stops once there are sixty.", "Faint");
+            card.Note("Printing stops once there are sixty.");
         }
     }
 

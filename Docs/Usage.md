@@ -22,9 +22,13 @@ Start with `dotnet run --file Scripts/Run.cs`.
 
 Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
 
+## Panels
+
+A panel's "?" explains it and its X closes it. Point at a name or a button to read what it is for; a grayed button says why it cannot be pressed.
+
 ## Inside buildings
 
-Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow with camera, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it. While you look inside, news and a fight's spells stand at the upper right, and a large room leaves fewer missions listed in the corner: the "Under way" button opens them all.
+Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow on a person's page, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it. While you look inside, news and a fight's spells stand at the upper right, and a large room leaves fewer missions listed in the corner: the "Under way" button opens them all.
 
 Buildings are far roomier inside than they look from the street: zoom out with the wheel to take in a whole floor, or pan (WASD, arrows, middle drag) to look around. Those with more than one floor show one at a time: PgUp and PgDn, the buttons under the way out, or a click on the stairs change floor, and the camera changes floor with whoever it follows. "Find it" on the Home page goes straight to the cult's own room.
 
@@ -90,8 +94,8 @@ While you are jailed or laid up, the corner above your own buttons says for how 
 
 Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour from the moment it is given, changed only by who does it and what the cult owns. The walking, meetings and passers-by you see are a picture of it: weather, opening hours and the time of day change nothing. Treats and rites that run out of money wait for more, and the news says so.
 
-- Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
-- Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
+- Yourself: the buttons at the bottom left, your own page or Do it on the duties panel.
+- Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page.
 - At one place: Duties here on a building's panel, which is how to choose where it is seen or whom to look into.
 - On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
 

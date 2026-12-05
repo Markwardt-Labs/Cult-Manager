@@ -8,6 +8,7 @@ internal static class UiExtensions
 {
     // Words that wrap are given a width before they are shown, or they are first laid out a word to a line.
     private static readonly float wrapping = 280;
+    private static readonly int tipped = 56;
 
     extension(Node parent)
     {
@@ -46,6 +47,128 @@ internal static class UiExtensions
             => parent.Text(text, "Heading");
 
         /// <summary>
+        /// Adds a title within a page, over the things it names.
+        /// </summary>
+        /// <param name="text">The words.</param>
+        /// <returns>The label.</returns>
+        public Label Section(string text)
+            => parent.Text(text, "Section");
+
+        /// <summary>
+        /// Adds a faint line of text that wraps, in a color if it calls for one.
+        /// </summary>
+        /// <param name="text">The words.</param>
+        /// <param name="color">Their color, or null to stay faint.</param>
+        /// <returns>The label.</returns>
+        public Label Note(string text, Color? color = null)
+        {
+            Label label = parent.Text(text, "Faint");
+            if (color is Color tint)
+            {
+                label.AddThemeColorOverride("font_color", tint);
+            }
+
+            return label;
+        }
+
+        /// <summary>
+        /// Adds a line that takes the room left in its row and is cut short rather than wrapped.
+        /// </summary>
+        /// <param name="text">The words.</param>
+        /// <param name="variation">The theme variation.</param>
+        /// <returns>The label.</returns>
+        public Label Line(string text, string variation = "")
+        {
+            Label label = new() { Text = text, ThemeTypeVariation = variation, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            parent.AddChild(label);
+            return label;
+        }
+
+        /// <summary>
+        /// Adds a compact button.
+        /// </summary>
+        /// <param name="text">Its words.</param>
+        /// <param name="pressed">What it does.</param>
+        /// <param name="refusal">Why it cannot be pressed, shown as its tooltip; null leaves it enabled.</param>
+        /// <param name="tooltip">What it is for.</param>
+        /// <returns>The button.</returns>
+        public Button Small(string text, Action pressed, string? refusal = null, string tooltip = "")
+        {
+            Button button = parent.Action(text, pressed, refusal, tooltip);
+            button.ThemeTypeVariation = "Small";
+            // Kept to its own height beside words that run to more lines.
+            button.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            return button;
+        }
+
+        /// <summary>
+        /// Adds a name that is clicked, taking the room left in its row.
+        /// </summary>
+        /// <param name="text">Its words.</param>
+        /// <param name="pressed">What it does.</param>
+        /// <param name="tooltip">What it is for.</param>
+        /// <returns>The button.</returns>
+        public Button Link(string text, Action pressed, string tooltip = "")
+        {
+            Button button = parent.Action(text, pressed, null, tooltip);
+            button.ThemeTypeVariation = "Link";
+            button.Alignment = HorizontalAlignment.Left;
+            button.ClipText = true;
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            return button;
+        }
+
+        /// <summary>
+        /// Adds a bar with what it measures written on it.
+        /// </summary>
+        /// <param name="value">How full, out of 100.</param>
+        /// <param name="text">The words.</param>
+        /// <returns>The bar and its words, to be brought up to date together.</returns>
+        public (ProgressBar Bar, Label Words) Meter(double value, string text)
+        {
+            ProgressBar bar = new() { Value = value, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 16), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            parent.AddChild(bar);
+            Label words = new() { Text = text, ThemeTypeVariation = "Meter", ClipText = true, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            bar.AddChild(words);
+            words.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            return (bar, words);
+        }
+
+        /// <summary>
+        /// Adds a grid of equal columns.
+        /// </summary>
+        /// <param name="columns">How many.</param>
+        /// <returns>The grid.</returns>
+        public GridContainer Grid(int columns)
+        {
+            GridContainer grid = new() { Columns = columns, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            grid.AddThemeConstantOverride("h_separation", 4);
+            grid.AddThemeConstantOverride("v_separation", 3);
+            parent.AddChild(grid);
+            return grid;
+        }
+
+        /// <summary>
+        /// Adds a row that breaks onto more lines when its parts do not fit on one.
+        /// </summary>
+        /// <returns>The row.</returns>
+        public HFlowContainer Flow()
+        {
+            HFlowContainer flow = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            flow.AddThemeConstantOverride("h_separation", 4);
+            flow.AddThemeConstantOverride("v_separation", 3);
+            parent.AddChild(flow);
+            return flow;
+        }
+
+        /// <summary>
+        /// Adds room that pushes what follows to the far end of a row.
+        /// </summary>
+        public void Spring()
+            => parent.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+
+        /// <summary>
         /// Adds a button.
         /// </summary>
         /// <param name="text">Its words.</param>
@@ -55,7 +178,7 @@ internal static class UiExtensions
         /// <returns>The button.</returns>
         public Button Action(string text, Action pressed, string? refusal = null, string tooltip = "")
         {
-            Button button = new() { Text = text, Disabled = refusal is not null, TooltipText = refusal ?? tooltip, FocusMode = Control.FocusModeEnum.None };
+            Button button = new() { Text = text, Disabled = refusal is not null, TooltipText = (refusal ?? tooltip).Wrapped, FocusMode = Control.FocusModeEnum.None };
             button.Pressed += pressed;
             parent.AddChild(button);
             return button;
@@ -84,7 +207,7 @@ internal static class UiExtensions
         /// </summary>
         /// <param name="gap">The space between its parts.</param>
         /// <returns>The row.</returns>
-        public HBoxContainer Row(int gap = 6)
+        public HBoxContainer Row(int gap = 4)
         {
             HBoxContainer row = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             row.AddThemeConstantOverride("separation", gap);
@@ -97,7 +220,7 @@ internal static class UiExtensions
         /// </summary>
         /// <param name="gap">The space between its parts.</param>
         /// <returns>The stack.</returns>
-        public VBoxContainer Column(int gap = 4)
+        public VBoxContainer Column(int gap = 3)
         {
             VBoxContainer column = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             column.AddThemeConstantOverride("separation", gap);
@@ -113,7 +236,7 @@ internal static class UiExtensions
         {
             PanelContainer card = new() { ThemeTypeVariation = "Card", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             parent.AddChild(card);
-            return card.Column(3);
+            return card.Column(2);
         }
 
         /// <summary>
@@ -125,6 +248,51 @@ internal static class UiExtensions
             {
                 parent.RemoveChild(child);
                 child.QueueFree();
+            }
+        }
+    }
+
+    extension(Control control)
+    {
+        /// <summary>
+        /// Gives it an explanation that shows when it is pointed at.
+        /// </summary>
+        /// <param name="words">The explanation.</param>
+        public void Explain(string words)
+        {
+            control.TooltipText = words.Wrapped;
+            // Labels let the pointer by unless asked not to.
+            control.MouseFilter = Control.MouseFilterEnum.Pass;
+        }
+    }
+
+    extension(string words)
+    {
+        /// <summary>Gets the words broken into lines short enough for a tooltip, which does not wrap by itself.</summary>
+        public string Wrapped
+        {
+            get
+            {
+                StringBuilder broken = new();
+                int length = 0;
+                foreach (string word in words.Split(' '))
+                {
+                    if (length > 0 && length + word.Length >= tipped)
+                    {
+                        broken.Append('\n');
+                        length = 0;
+                    }
+                    else if (length > 0)
+                    {
+                        broken.Append(' ');
+                        length++;
+                    }
+
+                    broken.Append(word);
+                    length = word.Contains('\n') ? word.Length - word.LastIndexOf('\n') - 1 : length + word.Length;
+                }
+
+                return broken.ToString();
             }
         }
     }

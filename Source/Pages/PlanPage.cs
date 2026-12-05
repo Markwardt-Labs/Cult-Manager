@@ -16,6 +16,9 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     public PageKind Kind => PageKind.Plan;
 
     /// <inheritdoc />
+    public string Title => catalog.Get(attention.Plan).Name;
+
+    /// <inheritdoc />
     public string Signature()
     {
         Settle();
@@ -44,46 +47,47 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     {
         live.Clear();
         MissionDefinition mission = catalog.Get(attention.Plan);
-        HBoxContainer header = into.Row();
-        header.Text(mission.Name, "Heading");
-        header.Action("Back", () =>
+        HBoxContainer header = into.Row(6);
+        Button back = header.Small("Back", () =>
         {
             attention.Close();
             attention.Toggle(PageKind.Missions);
         });
-        into.Text(mission.Description, "Faint");
+        back.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        header.Note(mission.Description);
         Target(into.Card(), mission);
-        Team(into.Card(), mission);
 
+        // The verdict and the order stand above the team, so that they stay in view while it is picked.
         VBoxContainer card = into.Card();
-        Label heading = card.Heading(string.Empty);
-        VBoxContainer factors = card.Column(3);
-        VBoxContainer warnings = card.Column(3);
-
-        // A fight takes as long as it takes.
-        double real = mission.Duration / clock.Rate / 60;
-        string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). ";
-        if ($"{takes}{mission.Notice(session.State.Wariness)}".TrimEnd() is { Length: > 0 } timing)
-        {
-            card.Text(timing, "Faint");
-        }
-
-        string price = mission.Price(board.Cost(mission.Kind));
-        if (price.Length > 0)
-        {
-            card.Text(price + ".", "Faint");
-        }
-
-        Label invited = card.Text(string.Empty, "Faint");
-        Button begin = into.Action("Begin", () =>
+        HBoxContainer verdict = card.Row();
+        Label heading = verdict.Line(string.Empty, "Section");
+        Button begin = verdict.Action("Begin", () =>
         {
             if (board.Launch(mission.Kind, attention.Site, [.. attention.Team]) is null)
             {
                 attention.Close();
             }
         });
-        Label refused = into.Text(string.Empty, "Faint");
-        refused.AddThemeColorOverride("font_color", Palette.Bad);
+        Label refused = card.Note(string.Empty, Palette.Bad);
+        VBoxContainer factors = card.Column(0);
+        VBoxContainer warnings = card.Column(0);
+
+        // A fight takes as long as it takes.
+        double real = mission.Duration / clock.Rate / 60;
+        string takes = mission.Fight ? string.Empty : $"Takes {((double)mission.Duration).Spelled} once there ({real:0.#} real minutes at normal speed). ";
+        if ($"{takes}{mission.Notice(session.State.Wariness)}".TrimEnd() is { Length: > 0 } timing)
+        {
+            card.Note(timing);
+        }
+
+        string price = mission.Price(board.Cost(mission.Kind));
+        if (price.Length > 0)
+        {
+            card.Note(price + ".");
+        }
+
+        Label invited = card.Note(string.Empty);
+        Team(into.Card(), mission);
 
         Keep(() =>
         {
@@ -95,7 +99,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             Say(invited, guests > 0 ? $"{guests} would be invited now." : string.Empty);
             string? refusal = Refusal();
             begin.Disabled = refusal is not null;
-            begin.TooltipText = refusal ?? string.Empty;
+            begin.TooltipText = (refusal ?? string.Empty).Wrapped;
             Say(refused, refusal ?? string.Empty);
         });
     }
@@ -104,44 +108,41 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     {
         if (attention.Site < 0)
         {
-            card.Text("No fitting place right now.", "Faint");
+            card.Note("No fitting place right now.");
             return;
         }
 
         Site site = session.Town.Sites[attention.Site];
-        Label name = card.Text(string.Empty, "Heading");
-        Keep(() => name.Text = headquarters.NameOf(site));
+        bool several = board.Targets(mission.Kind).Count > 1;
+        HBoxContainer row = card.Row();
+        Label name = row.Line(string.Empty, "Section");
+        Keep(() =>
+        {
+            name.Text = headquarters.NameOf(site);
+            name.TooltipText = name.Text;
+            name.MouseFilter = Control.MouseFilterEnum.Pass;
+        });
+        if (several)
+        {
+            row.Small("<", () => Step(-1), tooltip: "The place before");
+            row.Small(">", () => Step(1), tooltip: "The next place");
+        }
+
+        row.Small("Show", () => attention.Watch(site.Entrance.Center));
         if (mission.Kind == MissionKind.Blackmail)
         {
-            Label mark = card.Text(string.Empty, "Faint");
+            Label mark = card.Note(string.Empty);
             Keep(() => Say(mark, session.State.NextOfficial is Person official ? $"This time it is {official.Name}." : string.Empty));
         }
 
         // Who is about only matters to what is done away from home.
-        if (!mission.AtHome)
+        Label company = card.Note(string.Empty);
+        Keep(() =>
         {
-            Label company = card.Text(string.Empty, "Faint");
-            Keep(() => company.Text = Company(mission, site));
-        }
-
-        bool several = board.Targets(mission.Kind).Count > 1;
-        HBoxContainer row = card.Row();
-        if (several)
-        {
-            row.Action("<", () => Step(-1), tooltip: "The place before");
-            row.Action(">", () => Step(1), tooltip: "The next place");
-        }
-
-        row.Action("Show", () => attention.Watch(site.Entrance.Center));
-        if (several)
-        {
-            Label place = row.Tag(string.Empty, "Faint");
-            Keep(() =>
-            {
-                IReadOnlyList<Site> targets = board.Targets(mission.Kind);
-                place.Text = $"Place {Math.Max(0, targets.ToList().FindIndex(other => other.Id == site.Id)) + 1} of {targets.Count}";
-            });
-        }
+            IReadOnlyList<Site> targets = board.Targets(mission.Kind);
+            string place = several ? $"Place {Math.Max(0, targets.ToList().FindIndex(other => other.Id == site.Id)) + 1} of {targets.Count}. " : string.Empty;
+            Say(company, $"{place}{(mission.AtHome ? string.Empty : Company(mission, site))}".TrimEnd());
+        });
     }
 
     // A break-in meets only those indoors; anything else reaches the pavement too.
@@ -156,27 +157,31 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     private void Team(VBoxContainer card, MissionDefinition mission)
     {
         HBoxContainer header = card.Row();
-        Label chosen = header.Text(string.Empty, "Heading");
-        Keep(() => chosen.Text = $"Team: {attention.Team.Count} chosen");
-        header.Action("Best", () =>
+        Label chosen = header.Line(string.Empty, "Section");
+        string size = mission.MinTeam == mission.MaxTeam ? $"{mission.MinTeam}" : $"{mission.MinTeam} to {mission.MaxTeam}";
+        Keep(() => chosen.Text = $"Team: {attention.Team.Count}");
+        header.Tag($"takes {size}", "Faint");
+        header.Small("Best", () =>
         {
             attention.Team.Clear();
             attention.Team.UnionWith(board.Suggest(mission.Kind));
-        });
-        header.Action("None", attention.Team.Clear);
-        string size = mission.MinTeam == mission.MaxTeam ? $"{mission.MinTeam}" : $"{mission.MinTeam} to {mission.MaxTeam}";
-        card.Text($"Takes {size}.", "Faint");
+        }, tooltip: "Choose the ablest.");
+        header.Small("None", attention.Team.Clear, tooltip: "Choose nobody.");
         List<Person> free = [.. Free(mission)];
         if (free.Count == 0)
         {
-            card.Text("Nobody is free.", "Faint");
+            card.Note("Nobody is free.");
+        }
+        else
+        {
+            card.Note($"The number by each name is their {mission.Skill.ToString().ToLowerInvariant()}.");
         }
 
         foreach (Person person in free)
         {
             HBoxContainer row = card.Row();
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(18, 30)));
-            CheckBox box = new() { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true };
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(14, 24)));
+            CheckBox box = new() { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, ThemeTypeVariation = "Tick" };
             int id = person.Id;
             box.Toggled += on =>
             {
@@ -195,16 +200,22 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             };
             row.AddChild(box);
             // They go back to it afterwards, but it waits meanwhile.
-            Label busy = card.Text(string.Empty, "Faint");
+            Label busy = row.Tag("busy", "Faint");
+            busy.AddThemeColorOverride("font_color", Palette.Gold);
             Keep(() =>
             {
-                box.Text = $"{person.Name}  ({mission.Skill} {person.Level(mission.Skill)})";
+                box.Text = $"{person.Name}  {person.Level(mission.Skill)}";
                 box.SetPressedNoSignal(attention.Team.Contains(id));
                 bool full = attention.Team.Count >= mission.MaxTeam && !attention.Team.Contains(id);
                 box.Disabled = full;
                 box.TooltipText = full ? $"No more than {mission.MaxTeam} can go." : person.Title;
                 string who = person.IsProphet ? "You are" : $"{person.Name.Split(' ')[0]} is";
-                Say(busy, duties.Words(person) is string doing ? $"{who} now {char.ToLowerInvariant(doing[0])}{doing[1..].TrimEnd('.')}." : string.Empty);
+                string? doing = duties.Words(person);
+                busy.Visible = doing is not null;
+                if (doing is not null)
+                {
+                    busy.Explain($"{who} now {char.ToLowerInvariant(doing[0])}{doing[1..].TrimEnd('.')}.");
+                }
             });
         }
     }
