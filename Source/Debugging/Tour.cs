@@ -560,12 +560,13 @@ internal sealed partial class Tour : Node
         Duties.Assign(prophet, DutyKind.Beg, post: square.Id);
         await Until(() => Encounters.Visits.Any(visit => visit.Arrived && visit.Host == prophet));
         await Look(prophet.Position, "A1-begging-given");
+        Expect(Session.Town.GroundAt(GridCell.At(prophet.Position)) == Ground.Sidewalk, "begging is done on the sidewalk");
         Expect(Encounters.Visits.Any(visit => visit.Host == prophet && visit.Visitor.Position.DistanceTo(prophet.Position) < 1.6f), "somebody walks up to give");
         Duties.Stop(prophet);
 
         Person stranger = Session.State.People.First(person => person.Role == Role.Drifter && !person.IsFollower);
-        Stand(prophet, park.Entrance.Center);
-        Stand(stranger, park.Entrance.Center + new Vector2(3, 0));
+        Stand(prophet, Spots.Grounds(park) + new Vector2(3, 0));
+        Stand(stranger, Spots.Grounds(park) + new Vector2(-3, 0));
         stranger.Known = true;
         stranger.Confidence = 10;
         Duties.Assign(prophet, DutyKind.Befriend, stranger.Id);
@@ -574,26 +575,25 @@ internal sealed partial class Tour : Node
         Expect(prophet.Position.DistanceTo(stranger.Position) < 1.3f && stranger.Facing == (prophet.Position - stranger.Position).ToFacing(), "those talking stand face to face");
         Duties.Stop(prophet);
 
-        // Indoors, whoever comes to talk crosses the room to stand before the other. Whoever is sought is kept at work, day off or not.
+        // Coffee is taken at the diner, the two sat at one table.
         Site diner = Session.Town.First(SiteKind.Diner);
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         Person server = Session.State.People.First(person => person.Work == diner.Id && !person.IsFollower);
         Stand(prophet, diner.Entrance.Center);
         Stand(server, diner.Entrance.Center);
         (prophet.At, prophet.Goal, server.At, server.Goal, server.Activity) = (diner.Id, diner.Id, diner.Id, diner.Id, Activity.Working);
-        (server.Known, server.Confidence, server.Engaged) = (true, 10, true);
+        (server.Known, server.Confidence) = (true, 10);
         Attention.Close();
         Viewpoint.Enter(diner.Id);
         await Wait(0.5);
-        Duties.Assign(prophet, DutyKind.Befriend, server.Id);
+        Duties.Assign(prophet, DutyKind.Befriend, server.Id, Approach.Coffee);
         await Until(() => prophet.Partner == server.Id);
-        await Wait(4);
+        await Wait(10);
         await Dismiss();
         Attention.Close();
-        await Shot("A2b-talking-indoors");
-        Expect(Viewpoint.Inside == diner.Id && prophet.At == diner.Id && server.At == diner.Id && prophet.Partner == server.Id, "those talking indoors are partnered");
+        await Shot("A2b-coffee-at-the-diner");
+        Expect(Viewpoint.Inside == diner.Id && prophet.At == diner.Id && server.At == diner.Id && prophet.Partner == server.Id, "coffee is had together at the diner");
         Duties.Stop(prophet);
-        server.Engaged = false;
         Viewpoint.Leave();
 
         Duties.Assign(prophet, DutyKind.Sermon, post: square.Id);
@@ -606,7 +606,7 @@ internal sealed partial class Tour : Node
         Duties.Assign(hands[2], DutyKind.BakeSale, post: market.Id);
         Duties.Assign(hands[3], DutyKind.Dig, post: market.Id);
         await Until(() => hands.All(hand => hand.Pose != Pose.None) && Encounters.Visits.Any(visit => visit.Arrived));
-        await Look(market.Entrance.Center + new Vector2(2, 0), "A4-outside-the-market");
+        await Look(hands[0].Position, "A4-outside-the-market");
         Duties.StopAll();
 
         Site house = Session.Town.First(SiteKind.House2);

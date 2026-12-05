@@ -23,7 +23,7 @@ Each kind of building has one hand-placed layout, the same every time, so nothin
 
 ## Places and walking
 
-A layout lists spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a room is opened is already settled. Later comers walk from the door, and goers walk out, around the furniture. Whoever has come to talk to somebody or hold a rite goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
+A layout lists spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a room is opened is already settled. Later comers walk from the door, and goers walk out, around the furniture. Two who meet take seats together, at a table where one is free. Otherwise, and for rites, whoever has come to somebody goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
 
 ## Gestures
 

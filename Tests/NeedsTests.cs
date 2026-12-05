@@ -108,19 +108,16 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
         (seeker.Brainwash / usual).ShouldBe(1.5, 0.01);
     }
 
-    // An hour of one approach, standing beside them.
+    // An hour of one approach, sat with them.
     private double Given(Approach approach, Person to)
     {
         rig.Cult.Money = 500;
         to.Known = true;
         to.Confidence = 0;
-        to.Path.Clear();
         Person prophet = rig.State.Prophet;
-        prophet.Path.Clear();
-        prophet.Position = to.Position;
-        prophet.At = to.At;
         IDuties duties = rig.Get<IDuties>();
         duties.Assign(prophet, DutyKind.Befriend, to.Id, approach).ShouldBeNull();
+        rig.Meet(prophet, to);
         rig.Get<IDutyWork>().Update(60);
         duties.Stop(prophet);
         return to.Confidence;

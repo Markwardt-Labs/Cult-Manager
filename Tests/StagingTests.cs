@@ -84,29 +84,26 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
 
         rig.Get<ICrowds>().Visible(follower).ShouldBeTrue();
         rig.Get<IInteriors>().Containing(follower).ShouldBe(-1);
-        follower.Position.Y.ShouldBeGreaterThanOrEqualTo(market.Entrance.Y + 0.5f);
+        rig.Session.Town.GroundAt(GridCell.At(follower.Position)).ShouldBe(Ground.Sidewalk);
     }
 
     [Test]
-    public void TalkStopsSomebodyOnTheirWayAndTheTwoStandFaceToFace()
+    public void TalkIsHadAtAPublicPlaceBothGoTo()
     {
         Person prophet = rig.State.Prophet;
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
-        drifter.Known = true;
-        Site park = rig.Session.Town.Base(0);
-        prophet.Position = park.Entrance.Center;
-        drifter.Position = park.Entrance.Center + new Vector2(2, 0);
-        drifter.At = -1;
-        drifter.Goal = park.Id;
-        drifter.Path = new Queue<Vector2>([park.Entrance.Center + new Vector2(8, 0)]);
+        Site park = rig.Session.Town.First(SiteKind.Park);
+        Vector2 grounds = rig.Get<ISpots>().Grounds(park);
+        Stand(prophet, grounds + new Vector2(6, 0));
+        Stand(drifter, grounds + new Vector2(-6, 0));
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id);
 
-        Tick(200, () => prophet.Pose == Pose.Talk);
+        Tick(600, () => prophet.Partner == drifter.Id);
 
+        prophet.Partner.ShouldBe(drifter.Id);
         prophet.Pose.ShouldBe(Pose.Talk);
         drifter.Pose.ShouldBe(Pose.Talk);
-        drifter.Halted.ShouldBeTrue();
-        prophet.Partner.ShouldBe(drifter.Id);
+        (prophet.At, drifter.At).ShouldBe((park.Id, park.Id));
         prophet.Position.DistanceTo(drifter.Position).ShouldBe(1f, 0.2f);
         prophet.Facing.ShouldBe((drifter.Position - prophet.Position).ToFacing());
         drifter.Facing.ShouldBe((prophet.Position - drifter.Position).ToFacing());
@@ -114,7 +111,63 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         duties.Stop(prophet);
         Tick(3, () => false);
 
-        drifter.Halted.ShouldBeFalse();
+        drifter.Engaged.ShouldBeFalse();
+
+        void Stand(Person person, Vector2 spot)
+        {
+            person.Position = spot;
+            person.Path.Clear();
+            person.At = -1;
+            person.Goal = -1;
+        }
+    }
+
+    [Test]
+    public void CoffeeIsTakenWhereItIsServedAtThatHour()
+    {
+        Person prophet = rig.State.Prophet;
+        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
+        drifter.Known = true;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBeNull();
+        IDutyWork work = rig.Get<IDutyWork>();
+
+        Heading().ShouldBe(SiteKind.Diner);
+        drifter.Engaged.ShouldBeTrue();
+        rig.State.Minutes = 23 * 60;
+        Heading().ShouldBe(SiteKind.Bar);
+        rig.State.Minutes = 28 * 60;
+        work.Update(1);
+        duties.Waiting(prophet).ShouldBe("Nowhere is serving at this hour.");
+        drifter.Engaged.ShouldBeFalse();
+
+        SiteKind Heading()
+        {
+            work.Update(1);
+            drifter.Goal.ShouldBe(prophet.Goal);
+            return rig.Session.Town.Sites[prophet.Goal].Kind;
+        }
+    }
+
+    [Test]
+    public void WorkOnPassersByIsDoneOnTheSidewalkOfAStreet()
+    {
+        Person prophet = rig.State.Prophet;
+        TownMap town = rig.Session.Town;
+        IDutyPosts posts = rig.Get<IDutyPosts>();
+
+        foreach (DutyKind kind in new[] { DutyKind.Beg, DutyKind.Pamphlets, DutyKind.BakeSale })
+        {
+            foreach (Site site in rig.Get<IDutyRules>().Places(kind).Where(site => kind == DutyKind.Beg || !site.Type.Outdoor))
+            {
+                prophet.Labor = new();
+                GridCell cell = GridCell.At(posts.Of(prophet, rig.Get<IDutyCatalog>().Get(kind), site).Position);
+
+                town.GroundAt(cell).ShouldBe(Ground.Sidewalk, site.Name);
+                // In view, not round the back of a building.
+                town.SiteAt(cell.Offset(3, 3))?.Type.Outdoor.ShouldBeTrue(site.Name);
+                rig.Get<ITownPlanner>().Streets.ShouldContain(street => (street.AlongX ? cell.Y : cell.X) >= street.Start && (street.AlongX ? cell.Y : cell.X) < street.End, site.Name);
+            }
+        }
     }
 
     [Test]

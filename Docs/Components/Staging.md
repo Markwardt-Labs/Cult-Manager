@@ -1,6 +1,6 @@
 # Staging
 
-`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Encounters` and `Pose`: where people stand, which way they face and what they are seen doing.
+`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Meetings`, `Encounters` and `Pose`: where people stand, which way they face and what they are seen doing.
 
 ## Why it is part of the rules
 
@@ -19,16 +19,21 @@ Views only turn a pose into columns of the character sheet, two to a loop, stand
 - Idlers there may stand beside somebody who is alone, and the two face each other. Mourners stand before graves.
 - Some who stop to rest or eat head for a free bench, and anybody with nothing on hand who comes to a halt at one sits down, one to a bench. Whoever is spoken to or led in a rite gets up.
 - A duty's spot is kept for as long as it is worked at that place. It is beside what the work is done at (bins, crates, graves) and facing it, or outside a building for work done in the street.
+- Begging, and pamphlets and bake sales that belong to a building, are done on the street sidewalk nearest the front door rather than in the lot before it: in view rather than behind a building, clear of the corners, apart from each other and looking along it, so that whoever comes up stands on it too.
 
 ## Groups
 
 - A team of two or more with far to go comes together, then walks as a column, the leader ahead and the rest two abreast, at the pace of the slowest. Stragglers are not waited for indefinitely.
 - The work decides the shape: a ring around the leader for rites, helpers behind a speaker and the guests in rows before them, a line side by side for manual work, a line for a fight.
 
-## Coming face to face
+## Meeting somebody
 
-- Talk starts only once the two stand next to each other and face each other. Somebody walking by stops for it, for a limited time, and is then left alone for a while.
-- Indoors, being in the same building is enough, and the room places the two.
+Winning somebody over is not done wherever they happen to be: both leave what they were at and go to a place fit for it, and the work starts once both are there, face to face. The one met stays out of their routine until the work stops or cannot go on.
+
+- Talk and presents are had at a diner, library, bar, the park or the town square: the nearest open one, indoors when it rains.
+- Coffee and meals are had at the diner, or at the bar once it has closed. When neither is open the work waits.
+- A place once chosen is kept while it stays open.
+- Out of doors the two stand face to face; indoors being in the same building is enough, and the room places them.
 
 ## People who come up
 

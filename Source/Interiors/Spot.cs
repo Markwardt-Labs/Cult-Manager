@@ -20,6 +20,9 @@ internal sealed record Spot
     /// <summary>Gets whether somebody sits there though it is not simply a seat, as at a desk.</summary>
     public bool Sits { get; init; }
 
+    /// <summary>Gets whether it is a seat drawn up to a table.</summary>
+    public bool AtTable { get; init; }
+
     /// <summary>Gets how many pixels above the floor somebody is there, as on a chair or a bed.</summary>
     public int Raise { get; init; }
 }

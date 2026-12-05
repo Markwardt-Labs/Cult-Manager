@@ -16,10 +16,14 @@ internal interface IDutyPosts
 }
 
 /// <inheritdoc />
-internal sealed class DutyPosts(IGameSession session, IFormations formations, ISpots spots) : IDutyPosts
+internal sealed class DutyPosts(IGameSession session, IFormations formations, ISpots spots, ITownPlanner planner) : IDutyPosts
 {
     // Before a door and to either side of it, nearest first.
     private readonly Vector2[] doorways = [new(0, 1), new(-2, 1), new(2, 1), new(-1, 2), new(1, 2), new(-3, 2), new(3, 2)];
+    private readonly List<(GridCell Cell, bool AlongX)> pavements = [];
+    // Cells along the line of sight over which a building's walls reach.
+    private readonly int screened = 7;
+    private TownMap? surveyed;
 
     /// <inheritdoc />
     public Place Of(Person worker, DutyDefinition duty, Site site)
@@ -42,6 +46,11 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
         }
 
         List<Vector2> taken = spots.Taken(site.Id, worker);
+        if (duty.Sidewalk && (!site.Type.Outdoor || duty.Kind == DutyKind.Beg) && Pavement(site, taken) is Place pavement)
+        {
+            return pavement;
+        }
+
         if (duty.Beside.Count > 0 && Next(worker, duty, site, taken) is Place beside)
         {
             return beside;
@@ -63,6 +72,56 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
         Place open = spots.Arrive(worker, site, Activity.Mission);
         return open;
     }
+
+    // The stretch of street sidewalk with room nearest the front door (or, for open ground, its edge), looking
+    // along it, so that whoever comes up stands on it too.
+    private Place? Pavement(Site site, List<Vector2> taken)
+    {
+        Survey();
+        Vector2 door = site.Entrance.Center;
+        return pavements
+            .Where(pavement => taken.All(other => other.DistanceTo(pavement.Cell.Center) >= 2f))
+            .OrderBy(pavement => site.Type.Outdoor ? Gap(site, pavement.Cell) : 0)
+            .ThenBy(pavement => pavement.Cell.Center.DistanceSquaredTo(door))
+            .Select(pavement => (Place?)new Place(pavement.Cell.Center, pavement.AlongX ? Facing.SouthEast : Facing.SouthWest))
+            .FirstOrDefault();
+    }
+
+    // How far a cell lies from the footprint of a place.
+    private int Gap(Site site, GridCell cell)
+        => Math.Max(0, Math.Max(site.Origin.X - cell.X, cell.X - (site.Origin.X + site.Type.Width - 1)))
+            + Math.Max(0, Math.Max(site.Origin.Y - cell.Y, cell.Y - (site.Origin.Y + site.Type.Depth - 1)));
+
+    // Every clear cell of sidewalk along a street, leaving out the corners where streets cross.
+    private void Survey()
+    {
+        TownMap town = session.Town;
+        if (surveyed == town)
+        {
+            return;
+        }
+
+        surveyed = town;
+        pavements.Clear();
+        HashSet<GridCell> cluttered = [.. town.Props.Select(prop => prop.Cell)];
+        foreach (Street street in planner.Streets)
+        {
+            int[] strips = [street.Start, street.Start + 1, street.End - 2, street.End - 1];
+            int length = street.AlongX ? town.Width : town.Height;
+            List<Street> crossings = [.. planner.Streets.Where(other => other.AlongX != street.AlongX)];
+            foreach (int along in Enumerable.Range(0, length).Where(along => !crossings.Any(other => along >= other.Start && along < other.End)))
+            {
+                pavements.AddRange(strips
+                    .Select(across => street.AlongX ? new GridCell(along, across) : new GridCell(across, along))
+                    .Where(cell => town.Walkable(cell) && town.GroundAt(cell) == Ground.Sidewalk && !cluttered.Contains(cell) && !Hidden(cell))
+                    .Select(cell => (cell, street.AlongX)));
+            }
+        }
+    }
+
+    // Whether a building stands in front of a cell as the town is looked at, near enough to hide who stands there.
+    private bool Hidden(GridCell cell)
+        => Enumerable.Range(1, screened).Any(step => session.Town.SiteAt(cell.Offset(step, step)) is { Type.Outdoor: false });
 
     // Beside one of the things the work is done at, facing it.
     private Place? Next(Person worker, DutyDefinition duty, Site site, List<Vector2> taken)

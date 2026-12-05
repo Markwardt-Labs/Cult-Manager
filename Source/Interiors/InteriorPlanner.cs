@@ -573,7 +573,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
     private void Chair(RoomPlan room, int x, int y)
     {
         Put(room, FurnitureKind.Chair, x, y);
-        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x + 0.5f, y + 0.55f), Raise = 5 });
+        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x + 0.5f, y + 0.55f), Raise = 5, AtTable = true });
     }
 
     private void Table(RoomPlan room, int x, int y)
@@ -581,7 +581,7 @@ internal sealed class InteriorPlanner : IInteriorPlanner
         Put(room, FurnitureKind.Table, x, y);
         Chair(room, x, y - 1);
         Put(room, FurnitureKind.Chair, x - 1, y, true);
-        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x - 0.45f, y + 0.5f), Facing = Facing.SouthEast, Raise = 5 });
+        room.Spots.Add(new() { Use = SpotUse.Seat, Position = new(x - 0.45f, y + 0.5f), Facing = Facing.SouthEast, Raise = 5, AtTable = true });
     }
 
     private void Stools(RoomPlan room, int x, int y, int count)

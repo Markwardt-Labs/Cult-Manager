@@ -209,7 +209,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         Person prophet = rig.State.Prophet;
 
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
-        Beside(prophet, drifter);
+        rig.Meet(prophet, drifter);
         IDutyWork work = rig.Get<IDutyWork>();
         work.Update(15);
         drifter.Known.ShouldBeFalse();
@@ -218,7 +218,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Count(Counter.Talks).ShouldBe(1);
         work.Update(60);
         double early = drifter.Confidence;
-        Beside(prophet, drifter);
+        rig.Meet(prophet, drifter);
         work.Update(60);
 
         early.ShouldBeGreaterThan(0);
@@ -233,7 +233,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         Person drifter = Stranger();
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
-        Beside(prophet, drifter);
+        rig.Meet(prophet, drifter);
 
         rig.Get<IDutyWork>().Update(25);
 
@@ -265,7 +265,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         drifter.Known = true;
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
-        Beside(prophet, drifter);
+        rig.Meet(prophet, drifter);
 
         rig.Get<IDutyWork>().Update(120);
 
@@ -298,7 +298,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBe("They must trust you completely first (99 of 100%).");
         duties.Ready.ShouldNotContain(drifter);
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
-        Beside(prophet, drifter);
+        rig.Meet(prophet, drifter);
 
         rig.Get<IDutyWork>().Update(60);
 
@@ -496,13 +496,4 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
     private Person Stranger()
         => rig.State.People.First(person => !person.IsFollower && !person.Known && person.Role == Role.Drifter);
-
-    // Stood next to one another without waiting for the walk.
-    private void Beside(Person worker, Person subject)
-    {
-        subject.Path.Clear();
-        worker.Path.Clear();
-        worker.Position = subject.Position;
-        worker.At = subject.At;
-    }
 }

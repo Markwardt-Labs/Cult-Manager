@@ -826,7 +826,6 @@ internal sealed class MissionBoard : IMissionBoard
         {
             guest.Mission = mission.Id;
             guest.Engaged = false;
-            guest.Halted = false;
             guest.Activity = Activity.Gathering;
             guest.Goal = -1;
         }

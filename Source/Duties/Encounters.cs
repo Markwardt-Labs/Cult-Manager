@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Brings people face to face: those who talk, and those who come up to somebody at work to give, buy, take,
-/// listen or answer the door. None of it is saved.
+/// Brings townspeople face to face with somebody at work: to give, buy, take, listen or answer the door. None of
+/// it is saved.
 /// </summary>
 internal interface IEncounters
 {
@@ -17,15 +17,7 @@ internal interface IEncounters
     IReadOnlyList<Visit> Visits { get; }
 
     /// <summary>
-    /// Brings somebody face to face with another: beside them out of doors, or in the same building.
-    /// </summary>
-    /// <param name="worker">Who goes to them.</param>
-    /// <param name="other">Who is spoken to, who stops on their way to hear it.</param>
-    /// <returns>Whether the two are face to face now.</returns>
-    bool Face(Person worker, Person other);
-
-    /// <summary>
-    /// Moves the visits on, and lets go of anybody no longer being talked to.
+    /// Moves the visits on.
     /// </summary>
     /// <param name="minutes">Game minutes that passed.</param>
     void Update(double minutes);
@@ -34,17 +26,13 @@ internal interface IEncounters
 /// <inheritdoc />
 internal sealed class Encounters : IEncounters
 {
-    private readonly float earshot = 2.5f;
     private readonly float draw = 14f;
-    private readonly double longestStop = 30;
     private readonly double between = 15;
     private readonly double patience = 90;
     private readonly int crowd = 5;
     private readonly int[] strangers = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 15];
     private readonly List<Person> passersby = [];
     private readonly List<Visit> visits = [];
-    private readonly Dictionary<int, double> stopped = [];
-    private readonly HashSet<int> addressed = [];
     private readonly Dictionary<int, double> rested = [];
     private readonly Dictionary<int, double> next = [];
     private readonly IGameSession session;
@@ -91,72 +79,6 @@ internal sealed class Encounters : IEncounters
     public IReadOnlyList<Visit> Visits => visits;
 
     /// <inheritdoc />
-    public bool Face(Person worker, Person other)
-    {
-        if (other.At >= 0 && !other.IsMoving && !other.Outside && !session.Town.Sites[other.At].Type.Outdoor)
-        {
-            if (worker.At != other.At || worker.IsMoving)
-            {
-                return false;
-            }
-
-            Pair(worker, other);
-            return true;
-        }
-
-        if (worker.Position.DistanceTo(other.Position) > earshot)
-        {
-            return false;
-        }
-
-        // Somebody caught on their way stops to hear it, though not for ever and not again at once.
-        if (other.Mission == 0 && !other.IsProphet && !other.IsFollower)
-        {
-            if (other.IsMoving && rested.GetValueOrDefault(other.Id) <= session.State.Minutes)
-            {
-                other.Halted = true;
-                other.Engaged = true;
-                stopped.TryAdd(other.Id, 0);
-            }
-
-            addressed.Add(other.Id);
-        }
-
-        Vector2 spot = Beside(worker, other);
-        if (worker.Position.DistanceTo(spot) > 0.15f)
-        {
-            // Two who stand in one another step apart.
-            if (!worker.IsMoving && worker.Position.DistanceTo(other.Position) < 0.7f)
-            {
-                worker.Position = spot;
-            }
-            else
-            {
-                if (worker.Path.Count == 0 || worker.Path.Last().DistanceTo(spot) > 0.15f)
-                {
-                    life.Send(worker, spot, Activity.Mission);
-                }
-
-                return false;
-            }
-        }
-
-        if (worker.IsMoving)
-        {
-            return false;
-        }
-
-        worker.Facing = (other.Position - worker.Position).ToFacing();
-        if (!other.IsMoving)
-        {
-            other.Facing = (worker.Position - other.Position).ToFacing();
-        }
-
-        Pair(worker, other);
-        return true;
-    }
-
-    /// <inheritdoc />
     public void Update(double minutes)
     {
         if (minutes <= 0)
@@ -164,7 +86,6 @@ internal sealed class Encounters : IEncounters
             return;
         }
 
-        Release(minutes);
         foreach (Visit visit in visits.ToList())
         {
             Advance(visit, minutes);
@@ -190,48 +111,8 @@ internal sealed class Encounters : IEncounters
     {
         passersby.Clear();
         visits.Clear();
-        stopped.Clear();
-        addressed.Clear();
         rested.Clear();
         next.Clear();
-    }
-
-    private void Pair(Person one, Person two)
-    {
-        // Taking turns: one speaks while the other listens.
-        (one.Partner, two.Partner) = (two.Id, one.Id);
-        one.Pose = Pose.Talk;
-        two.Pose = Pose.Talk;
-        // Nobody stays sat on a bench with their back half turned on whoever has come to talk.
-        (one.Seated, two.Seated) = (false, false);
-    }
-
-    private Vector2 Beside(Person worker, Person other)
-        => new[] { Facing.SouthEast, Facing.SouthWest, Facing.NorthWest, Facing.NorthEast }
-            .Select(way => other.Position + way.Step)
-            .Where(spot => session.Town.Walkable(GridCell.At(spot)))
-            .OrderBy(spot => spot.DistanceSquaredTo(worker.Position))
-            .FirstOrDefault(other.Position + Facing.SouthEast.Step);
-
-    // Those stopped go on their way once nobody is speaking to them, or they have stood long enough.
-    private void Release(double minutes)
-    {
-        foreach (int id in stopped.Keys.ToList())
-        {
-            Person person = session.State.People[id];
-            stopped[id] += minutes;
-            if (person.Halted && addressed.Contains(id) && stopped[id] < longestStop)
-            {
-                continue;
-            }
-
-            person.Halted = false;
-            person.Engaged = false;
-            rested[id] = session.State.Minutes + between;
-            stopped.Remove(id);
-        }
-
-        addressed.Clear();
     }
 
     private bool Hosting(Person person)
@@ -374,7 +255,8 @@ internal sealed class Encounters : IEncounters
     {
         (Person host, Person visitor) = (visit.Host, visit.Visitor);
         bool passing = visitor.Id < 0;
-        if (!Hosting(host) || host.Doing != visit.Duty || !Available(visitor) || visitor.IsFollower)
+        // Whoever somebody has since set out to win over has an appointment to keep.
+        if (!Hosting(host) || host.Doing != visit.Duty || !Available(visitor) || visitor.IsFollower || session.State.People.Any(worker => worker.Subject == visitor.Id))
         {
             Part(visit, false);
             return;

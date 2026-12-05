@@ -155,10 +155,6 @@ internal sealed class Person
     [JsonIgnore]
     public bool Engaged { get; set; }
 
-    /// <summary>Gets or sets whether they have stopped on their way to talk.</summary>
-    [JsonIgnore]
-    public bool Halted { get; set; }
-
     /// <summary>Gets or sets whether their steps are those of a column they march in.</summary>
     [JsonIgnore]
     public bool Led { get; set; }
@@ -181,7 +177,7 @@ internal sealed class Person
 
     /// <summary>Gets whether they are walking somewhere.</summary>
     [JsonIgnore]
-    public bool IsMoving => !Halted && Path.Count > 0;
+    public bool IsMoving => Path.Count > 0;
 
     /// <summary>
     /// Gets a talent.

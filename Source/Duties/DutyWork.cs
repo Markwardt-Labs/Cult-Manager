@@ -13,14 +13,13 @@ internal interface IDutyWork
 }
 
 /// <inheritdoc />
-internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IEncounters encounters, IFormations formations, IInteriors interiors) : IDutyWork
+internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors) : IDutyWork
 {
     private readonly double step = 5;
     private readonly double meeting = 20;
     private readonly double shown = 15;
     private readonly double rite = 9;
     private readonly int trainingHours = 8;
-    private readonly float beside = 2.5f;
     private readonly string nobody = "Nobody is about just now.";
 
     /// <inheritdoc />
@@ -47,6 +46,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         Release();
+        meetings.Release();
     }
 
     // Whoever nobody is holding rites for any longer goes home.
@@ -270,13 +270,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
-        if (!encounters.Face(person, subject))
-        {
-            Approach(person, subject);
-            return;
-        }
-
-        if (rules.Obstacle(person) is not null)
+        // Nobody is asked out to what cannot be paid for.
+        if (rules.Obstacle(person) is not null || !meetings.Gather(person, subject))
         {
             return;
         }
@@ -522,22 +517,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         duties.Stop(person);
         signals.Complete();
-    }
-
-    // Heads for somebody, and afresh once they have wandered well away from where they were headed for.
-    private void Approach(Person person, Person subject)
-    {
-        if (subject.At >= 0 && !subject.IsMoving && !subject.Outside && !session.Town.Sites[subject.At].Type.Outdoor)
-        {
-            if (person.Goal != subject.At)
-            {
-                life.Send(person, subject.At, Activity.Mission);
-            }
-        }
-        else if (person.Position.DistanceTo(subject.Position) > beside && (!person.IsMoving || person.Path.Last().DistanceTo(subject.Position) > 3f))
-        {
-            life.Send(person, subject.Position, Activity.Mission);
-        }
     }
 
     // Splits time that passed into steps small enough that nothing overshoots.

@@ -22,9 +22,7 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
         rig.Cult.Stage = 3;
         Person prophet = rig.State.Prophet;
         rig.Get<IDuties>().Assign(prophet, DutyKind.Befriend, drifter.Id);
-        drifter.Path.Clear();
-        prophet.Position = drifter.Position;
-        prophet.At = drifter.At;
+        rig.Meet(prophet, drifter);
 
         rig.Get<IDutyWork>().Update(60);
 

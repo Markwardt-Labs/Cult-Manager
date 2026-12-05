@@ -139,7 +139,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void WhoeverComesToTalkStandsBeforeTheOtherAndTheyFaceEachOther()
+    public void WhoeverComesToHoldRitesStandsBeforeTheOtherAndTheyFaceEachOther()
     {
         IRoomStage stage = rig.Get<IRoomStage>();
         RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.House1), 0);
@@ -147,7 +147,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         Person caller = rig.State.People[0];
         host.Activity = Activity.Sleeping;
         caller.Activity = Activity.Mission;
-        caller.Doing = DutyKind.Befriend;
+        caller.Doing = DutyKind.Rite;
         (caller.Partner, host.Partner) = (host.Id, caller.Id);
 
         stage.Open(room);
@@ -161,6 +161,26 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         come.Position.DistanceTo(there.Position).ShouldBeLessThan(1.1f);
         come.Facing.ShouldBe((there.Position - come.Position).ToFacing());
         there.Facing.ShouldBe((come.Position - there.Position).ToFacing());
+    }
+
+    [Test]
+    public void ThoseWhoMeetOverCoffeeSitAtOneTable()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Diner), 0);
+        Person guest = rig.State.People[1];
+        Person host = rig.State.People[0];
+        guest.Activity = Activity.Drinking;
+        host.Activity = Activity.Mission;
+        host.Doing = DutyKind.Befriend;
+        (host.Partner, guest.Partner) = (guest.Id, host.Id);
+
+        stage.Open(room);
+        stage.Update([guest, host], 0);
+        stage.Update([guest, host], 60);
+
+        stage.Actors.ShouldAllBe(actor => actor.Seated && actor.Spot!.AtTable);
+        stage.Actors.First().Position.DistanceTo(stage.Actors.Last().Position).ShouldBeLessThan(1.5f);
     }
 
     [Test]

@@ -49,6 +49,22 @@ internal sealed class GameRig
         => provider.GetRequiredService<T>();
 
     /// <summary>
+    /// Takes somebody at work on another, and that other, to where they meet without waiting for the walk.
+    /// </summary>
+    /// <param name="worker">Who is at work on them.</param>
+    /// <param name="subject">Who is being won over.</param>
+    public void Meet(Person worker, Person subject)
+    {
+        Get<IMeetings>().Gather(worker, subject);
+        foreach (Person person in new[] { worker, subject })
+        {
+            person.Position = person.Path.Count > 0 ? person.Path.Last() : person.Position;
+            person.Path.Clear();
+            person.At = person.Goal;
+        }
+    }
+
+    /// <summary>
     /// Runs the simulation for some game time.
     /// </summary>
     /// <param name="minutes">Game minutes.</param>

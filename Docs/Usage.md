@@ -58,7 +58,7 @@ The journal keeps a tally of what the cult has done, repeated on the last screen
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over.
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, library, bar, park or square for talk and presents, the diner (or the bar late at night) for coffee and meals.
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.

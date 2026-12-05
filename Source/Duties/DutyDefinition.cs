@@ -32,6 +32,12 @@ internal sealed record DutyDefinition
     /// <summary>Gets whether it is done out of doors even where the place is a building.</summary>
     public bool Outside { get; init; }
 
+    /// <summary>
+    /// Gets whether it deals with passers-by, and so is done on the sidewalk of the nearest street rather than in
+    /// whatever lot lies before a building. In a square or park only begging keeps to the sidewalk.
+    /// </summary>
+    public bool Sidewalk { get; init; }
+
     /// <summary>Gets the things it is done beside, where there are any at the place.</summary>
     public IReadOnlyList<PropKind> Beside { get; init; } = [];
 

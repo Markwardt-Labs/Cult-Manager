@@ -166,8 +166,8 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     /// <inheritdoc />
     public void Step(Person person, float seconds)
     {
-        // Somebody stopped to talk, or walking in a column, is not walking on their own.
-        if (person.Halted || person.Led)
+        // Somebody walking in a column is not walking on their own.
+        if (person.Led)
         {
             return;
         }
@@ -212,7 +212,6 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
 
     private void Route(Person person, Vector2 to)
     {
-        person.Halted = false;
         person.Led = false;
         List<Vector2> way = [.. paths.Find(session.Town, GridCell.At(person.Position), GridCell.At(to)).Select(cell => cell.Center)];
         // The last stretch ends on the very spot, not the middle of its cell.
@@ -308,7 +307,6 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     {
         Site jail = session.Town.First(SiteKind.PoliceStation);
         person.Path.Clear();
-        person.Halted = false;
         person.Led = false;
         person.At = jail.Id;
         person.Goal = jail.Id;

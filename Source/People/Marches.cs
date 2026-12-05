@@ -91,7 +91,6 @@ internal sealed class Marches : IMarches
             person.Path = new Queue<Vector2>([to]);
             person.Goal = site;
             person.At = -1;
-            person.Halted = false;
             person.Led = true;
         }
 

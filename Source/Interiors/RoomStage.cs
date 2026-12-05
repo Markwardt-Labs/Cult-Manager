@@ -31,6 +31,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 {
     private readonly float pace = 1.8f;
     private readonly float company = 1.1f;
+    private readonly float table = 1.5f;
     private readonly Dictionary<int, RoomActor> actors = [];
     private RoomPlan? room;
     private bool fresh;
@@ -89,7 +90,8 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 
         foreach (RoomActor actor in actors.Values.Where(actor => actor.Partner is not null && !actor.Walking))
         {
-            if (actors.TryGetValue(actor.Partner!.Value, out RoomActor? other) && !other.Walking)
+            // Those sat at a table keep to it rather than twisting round on their seats.
+            if (actors.TryGetValue(actor.Partner!.Value, out RoomActor? other) && !other.Walking && !(actor.Spot?.Use == SpotUse.Seat && other.Spot?.Use == SpotUse.Seat))
             {
                 actor.Facing = Toward(actor.Position, other.Position);
                 other.Facing = Toward(other.Position, actor.Position);
@@ -187,8 +189,53 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 
         actor.Partner = partner;
         actor.Spot = null;
-        actor.Spot = partner is int met && actors[met].Spot is Spot theirs ? Before(room, theirs, person.Id) : Choose(room, person);
+        if (partner is int met && actors[met].Spot is Spot theirs)
+        {
+            if (person.Doing == DutyKind.Befriend && Table(room, actor, actors[met]))
+            {
+                return;
+            }
+
+            actor.Spot = Before(room, theirs, person.Id);
+        }
+        else
+        {
+            actor.Spot = Choose(room, person);
+        }
+
         Go(room, actor);
+    }
+
+    // The two take seats together where there are any free, a table before a counter or a sofa. Whoever was
+    // sought keeps their seat if there is one free beside it.
+    private bool Table(RoomPlan room, RoomActor visitor, RoomActor host)
+    {
+        HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor != visitor && actor != host && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
+        List<Spot> seats = [.. room.Spots.Where(spot => spot.Use == SpotUse.Seat && !taken.Contains(spot.Position))];
+        (Spot Theirs, Spot Mine)[] pairs =
+        [
+            .. seats
+                .SelectMany(theirs => seats.Where(mine => mine != theirs && mine.Position.DistanceTo(theirs.Position) <= table).Select(mine => (theirs, mine)))
+                .OrderByDescending(pair => pair.theirs.AtTable && pair.mine.AtTable)
+                .ThenByDescending(pair => pair.theirs == host.Spot)
+                .ThenBy(pair => pair.theirs.Position.DistanceSquaredTo(host.Position))
+                .ThenBy(pair => pair.mine.Position.DistanceSquaredTo(pair.theirs.Position))
+                .Take(1),
+        ];
+        if (pairs.Length == 0)
+        {
+            return false;
+        }
+
+        if (host.Spot != pairs[0].Theirs)
+        {
+            host.Spot = pairs[0].Theirs;
+            Go(room, host);
+        }
+
+        visitor.Spot = pairs[0].Mine;
+        Go(room, visitor);
+        return true;
     }
 
     private Spot Before(RoomPlan room, Spot theirs, int person)
