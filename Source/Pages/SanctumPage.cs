@@ -23,7 +23,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         SanctumLevel level = sanctums.Get(cult.SanctumLevel);
         into.Heading(level.Name);
         into.Text($"Room for {flock.Capacity} {(flock.Capacity == 1 ? "follower" : "followers")}.", "Faint");
-        into.Action("Find it", () => attention.Watch(headquarters.Base.Entrance.Center));
+        into.Action("Find it", attention.WatchHome);
 
         if (cult.SanctumLevel < sanctums.Levels.Count - 1)
         {

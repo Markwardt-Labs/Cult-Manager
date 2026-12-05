@@ -48,6 +48,20 @@ internal sealed class GlanceTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void NewsFromAHomeIndoorsGoesIn()
+    {
+        rig.State.Cult.SanctumLevel = 1;
+        int homed = 0;
+        attention.Homed += () => homed++;
+        rig.Get<IJournal>().Write("The kettle boils.", site: rig.Session.Town.Base(1).Id);
+
+        glance.Follow(rig.State.Journal[^1]);
+
+        homed.ShouldBe(1);
+        looks.ShouldBeEmpty();
+    }
+
+    [Test]
     public void NewsAboutNothingOrNobodyLeftLeadsNowhere()
     {
         IJournal journal = rig.Get<IJournal>();

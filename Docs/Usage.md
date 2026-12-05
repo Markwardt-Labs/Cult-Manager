@@ -24,6 +24,8 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 Double click a building, or somebody waiting at its door, to see inside. Esc or the button at the top leaves. Everyone there can be hovered and clicked as in the street; to walk the prophet or aim a spell, step outside first. Whoever the camera follows (C, Follow with camera, a click on a name that looks for them) is gone in and out of buildings with, until you pan away or leave. The cult's own lot has nothing to see until a house stands on it.
 
+Buildings with more than one floor show one at a time: PgUp and PgDn, the buttons under the way out, or a click on the stairs change floor, and the camera changes floor with whoever it follows. "Find it" on the Home page goes straight to the cult's own room.
+
 ## Your cult
 
 New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview. Surprise me makes all of it up. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile.

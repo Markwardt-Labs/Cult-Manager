@@ -20,7 +20,7 @@ internal interface IGlance
 }
 
 /// <inheritdoc />
-internal sealed class Glance(IGameSession session, IAttention attention) : IGlance
+internal sealed class Glance(IGameSession session, IAttention attention, IBattlefield battlefield) : IGlance
 {
     /// <inheritdoc />
     public bool Leads(JournalEntry entry)
@@ -40,7 +40,15 @@ internal sealed class Glance(IGameSession session, IAttention attention) : IGlan
         {
             attention.Close();
             attention.PickSite(site.Id);
-            attention.Watch(site.Entrance.Center);
+            // News of the cult's home is looked into, unless there is a fight at its door.
+            if (!site.Type.Outdoor && site.Id == session.Town.Base(session.State.Cult.SanctumLevel).Id && battlefield.Current?.Site != site.Id)
+            {
+                attention.WatchHome();
+            }
+            else
+            {
+                attention.Watch(site.Entrance.Center);
+            }
         }
     }
 

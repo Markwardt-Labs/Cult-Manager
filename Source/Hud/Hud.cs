@@ -48,6 +48,10 @@ internal sealed partial class Hud : CanvasLayer
     private Label hoverText = null!;
     private Label aimText = null!;
     private Button leave = null!;
+    private HBoxContainer storeys = null!;
+    private Button lower = null!;
+    private Button higher = null!;
+    private Button storey = null!;
     private Label time = null!;
     private TextureRect sky = null!;
     private string sideSignature = string.Empty;
@@ -381,6 +385,12 @@ internal sealed partial class Hud : CanvasLayer
             case Key.Escape when Viewpoint.Inside >= 0:
                 Viewpoint.Leave();
                 break;
+            case Key.Pageup when Viewpoint.Inside >= 0:
+                Climb(1);
+                break;
+            case Key.Pagedown when Viewpoint.Inside >= 0:
+                Climb(-1);
+                break;
             case Key.Escape:
                 Pause();
                 break;
@@ -568,10 +578,32 @@ internal sealed partial class Hud : CanvasLayer
         leave.AnchorLeft = 0.5f;
         leave.AnchorRight = 0.5f;
 
+        // Under it, where a building has more than one floor.
+        storeys = new HBoxContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both };
+        root.AddChild(storeys);
+        storeys.AnchorLeft = 0.5f;
+        storeys.AnchorRight = 0.5f;
+        lower = new Button { Text = "Down (PgDn)", FocusMode = Control.FocusModeEnum.None };
+        lower.Pressed += () => Climb(-1);
+        storeys.AddChild(lower);
+        storey = new Button { FocusMode = Control.FocusModeEnum.None, MouseFilter = Control.MouseFilterEnum.Ignore };
+        storeys.AddChild(storey);
+        higher = new Button { Text = "Up (PgUp)", FocusMode = Control.FocusModeEnum.None };
+        higher.Pressed += () => Climb(1);
+        storeys.AddChild(higher);
+
         hover = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(hover);
         hoverText = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
         hover.AddChild(hoverText);
+    }
+
+    private void Climb(int floors)
+    {
+        if (Viewpoint.Climb(floors))
+        {
+            Signals.Play(Cue.Click);
+        }
     }
 
     private void ToggleMap()
@@ -997,6 +1029,7 @@ internal sealed partial class Hud : CanvasLayer
     private void Doorway()
     {
         leave.Visible = Viewpoint.Inside >= 0;
+        storeys.Visible = leave.Visible && Viewpoint.Floors > 1;
         if (!leave.Visible)
         {
             return;
@@ -1011,6 +1044,22 @@ internal sealed partial class Hud : CanvasLayer
 
         leave.OffsetTop = battlePanel.Visible ? battlePanel.OffsetTop + battlePanel.Size.Y + 6 : battlePanel.OffsetTop;
         leave.OffsetBottom = leave.OffsetTop + leave.GetCombinedMinimumSize().Y;
+        if (!storeys.Visible)
+        {
+            return;
+        }
+
+        string level = $"Floor {Viewpoint.Floor + 1} of {Viewpoint.Floors}";
+        if (storey.Text != level)
+        {
+            storey.Text = level;
+            storeys.ResetSize();
+        }
+
+        lower.Disabled = Viewpoint.Floor == 0;
+        higher.Disabled = Viewpoint.Floor == Viewpoint.Floors - 1;
+        storeys.OffsetTop = leave.OffsetBottom + 4;
+        storeys.OffsetBottom = storeys.OffsetTop + storeys.GetCombinedMinimumSize().Y;
     }
 
     private void Hover()

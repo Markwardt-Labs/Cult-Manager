@@ -10,20 +10,27 @@ Somebody is inside a building once they have arrived, and out of it as soon as t
 
 ## The viewpoint
 
-One service holds which building is looked into and who is followed, so the world and the interface agree and tests can drive it without a scene.
+One service holds which building and floor are looked into and who is followed, so the world and the interface agree and tests can drive it without a scene.
 
-- Following somebody goes in and out of buildings with them.
-- Panning or dragging stops following without leaving the room.
+- Following somebody goes in and out of buildings, and up and down stairs, with them.
+- Panning or changing floor by hand stops following without leaving the building.
 - Leaving stops following, or the camera would be pulled straight back in.
 - Looking at a place (map, news, a fight) returns to the town.
+- Going home (the Home page, or news of the home with no fight at its door) opens the cult's own room, on its floor. A park bench has no inside, so it is looked at in the town.
 
-## Rooms
+## Buildings, floors and rooms
 
-Each kind of building has one hand-placed layout, the same every time, so nothing about it needs saving. A room is smaller than the largest footprints to keep people large enough to make out. It has two back walls and an open front with the door in it, so nothing hides anyone. The cult's own house is finished differently as the prophet's homes grow.
+A building is as large inside as the lot it stands on, a cell for a cell, with as many floors as its picture shows: four of flats, two for the motel, the college and the like, one for most shops. The cult's own house is instead sized to what stands on its lot at that rung. The largest floors are drawn closer to the edges of the window so that people stay large enough to make out.
+
+Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished from what it is for, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+
+## Whose room
+
+Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
 
 ## Places and walking
 
-A layout lists spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a room is opened is already settled. Later comers walk from the door, and goers walk out, around the furniture. Two who meet take seats together, at a table where one is free. Otherwise, and for rites, whoever has come to somebody goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
+Rooms list spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. Somebody takes a spot in their own room first, then in a room open to all; other people's rooms and beds are left alone. The cult's rites crowd into the cult's room. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a building is opened is already settled. Later comers walk from the door, and goers walk out, through the doorways, around the furniture and by the stairs. Two who meet take seats together, at a table where one is free. Otherwise, and for rites, whoever has come to somebody goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
 
 ## Gestures
 

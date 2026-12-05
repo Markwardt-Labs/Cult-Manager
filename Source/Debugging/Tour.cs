@@ -95,6 +95,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IAlmanac Almanac { get; init; }
 
+    /// <summary>Gets which buildings can be seen into.</summary>
+    [Inject]
+    public required IInteriors Interiors { get; init; }
+
     /// <summary>Gets where the player looks from.</summary>
     [Inject]
     public required IViewpoint Viewpoint { get; init; }
@@ -145,6 +149,7 @@ internal sealed partial class Tour : Node
             await Opening();
             await Middle();
             await Indoors();
+            await Storeys();
             await Activities();
             await Gestures();
             await Late();
@@ -531,6 +536,143 @@ internal sealed partial class Tour : Node
         Session.State.Minutes = minutes;
         Clock.Speed = 1;
         Attention.Watch(0);
+    }
+
+    // Floors and rooms: home is gone to from its page, tenants are in their own rooms, and the stairs are climbed.
+    private async Task Storeys()
+    {
+        Dictionary<int, (int At, Activity Activity, Queue<Vector2> Path, Vector2 Position)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<Vector2>(person.Path), person.Position));
+        CultState cult = Session.State.Cult;
+        (int stage, int sanctum, double minutes) = (cult.Stage, cult.SanctumLevel, Session.State.Minutes);
+        cult.Stage = 26;
+        Session.State.Minutes = (Session.State.Day * 1440) + 720;
+        Clock.Speed = 0;
+        Duties.StopAll();
+        await Dismiss();
+        Person prophet = Session.State.Prophet;
+        WorldView world = Find<WorldView>(GetTree().Root)!;
+        // Nobody is followed, so that whoever is found at home is already settled there.
+        Viewpoint.Leave();
+
+        foreach (int level in new[] { 1, 2, 3, 4, 5, 6 })
+        {
+            cult.SanctumLevel = level;
+            Site home = Session.Town.Base(level);
+            House(home);
+            (prophet.At, prophet.Goal, prophet.Activity, prophet.Position) = (home.Id, home.Id, Activity.Waiting, home.Entrance.Center);
+            prophet.Path.Clear();
+            Attention.Close();
+            Attention.Toggle(PageKind.Sanctum);
+            await Wait(0.4);
+            await Press("Find it");
+            await Wait(0.8);
+            BuildingPlan plan = Interiors.Plan(home.Id);
+            Expect(Viewpoint.Inside == home.Id && Viewpoint.Floor == plan.Heart.Floor && plan.Seat, $"home {level} is gone to at the cult's own room");
+            await Dismiss();
+            await Shot($"S{level}-home");
+            Attention.Close();
+            await Wheel(MouseButton.WheelDown, 1);
+            for (int floor = 0; floor < plan.Floors.Count; floor++)
+            {
+                Viewpoint.Climb(floor - Viewpoint.Floor);
+                await Wait(0.4);
+                await Shot($"S{level}-floor{floor + 1}");
+            }
+
+            Viewpoint.Leave();
+            await Wait(0.3);
+        }
+
+        cult.SanctumLevel = 0;
+        Site apartments = Session.Town.First(SiteKind.Apartments);
+        House(apartments);
+        Viewpoint.Enter(apartments.Id);
+        await Wait(0.6);
+        await Tap(Key.Pageup);
+        Expect(Viewpoint.Floor == 1, "page up looks a floor higher");
+        await Tap(Key.Pagedown);
+        Expect(Viewpoint.Floor == 0, "page down looks a floor lower");
+        await Press("Up (PgUp)");
+        Expect(Viewpoint.Floor == 1, "the button looks a floor higher");
+        Viewpoint.Climb(-1);
+        await Wait(0.5);
+        Vector2 window = DisplayServer.WindowGetSize();
+        Vector2? flight = null;
+        for (float y = window.Y * 0.2f; y < window.Y * 0.9f && flight is null; y += 14)
+        {
+            for (float x = window.X * 0.15f; x < window.X * 0.85f && flight is null; x += 14)
+            {
+                Vector2 at = GetViewport().GetScreenTransform().AffineInverse() * new Vector2(x, y);
+                flight = world.Point(at) == "Stairs up (click)" ? new Vector2(x, y) : null;
+            }
+        }
+
+        Expect(flight is not null, "the stairs are named under the pointer");
+        if (flight is Vector2 stairs)
+        {
+            await Click(stairs, MouseButton.Left);
+            Expect(Viewpoint.Floor == 1, "clicking the stairs goes up");
+        }
+
+        // A tenant is followed up to their own room.
+        BuildingPlan flats = Interiors.Plan(apartments.Id);
+        Person tenant = Session.State.People[flats.Lodgings.First(lodging => lodging.Value.Floor == 2).Key];
+        Viewpoint.Leave();
+        (tenant.At, tenant.Goal, tenant.Activity) = (-1, -1, Activity.Waiting);
+        tenant.Position = apartments.Entrance.Offset(-3, 1).Center;
+        tenant.Path.Clear();
+        Attention.Watch(tenant.Id);
+        await Wait(0.3);
+        // At night, so that the day's round does not call them away again.
+        Session.State.Minutes = (Session.State.Day * 1440) + 1380;
+        Life.Send(tenant, apartments.Id, Activity.Sleeping);
+        Clock.Speed = 1;
+        await Until(() => Viewpoint.Inside == apartments.Id);
+        await Wait(1.5);
+        await Shot("S7-tenant-comes-in");
+        await Until(() => Viewpoint.Floor == 2);
+        Expect(Viewpoint.Floor == 2 && Viewpoint.Following == tenant.Id, "whoever is followed is gone upstairs with");
+        await Wait(8);
+        await Shot("S8-tenant-in-their-room");
+        Clock.Speed = 0;
+        Viewpoint.Leave();
+
+        foreach (Person person in Session.State.People)
+        {
+            (person.At, person.Activity, person.Path, person.Position) = before[person.Id];
+        }
+
+        (cult.Stage, cult.SanctumLevel, Session.State.Minutes) = (stage, sanctum, minutes);
+        Clock.Speed = 1;
+        Attention.Close();
+        Attention.Watch(0);
+
+        // Those who live and work there are put inside, and some followers of the cult at its home.
+        void House(Site site)
+        {
+            foreach (Person person in Session.State.People)
+            {
+                if (person.At == site.Id)
+                {
+                    person.At = -1;
+                }
+            }
+
+            foreach ((Person person, int index) in Session.State.People.Where(person => !person.IsProphet && !person.Gone && (person.Home == site.Id || person.Work == site.Id)).Select((person, index) => (person, index)))
+            {
+                person.Path.Clear();
+                (person.At, person.Activity) = (site.Id, person.Work == site.Id ? Activity.Working : index % 3 == 0 ? Activity.Sleeping : Activity.AtHome);
+            }
+
+            if (site.Kind == SiteKind.Headquarters)
+            {
+                foreach ((Person person, int index) in Session.State.People.Where(person => !person.IsProphet && !person.Gone).Take(18).Select((person, index) => (person, index)))
+                {
+                    person.Path.Clear();
+                    (person.At, person.Activity) = (site.Id, index < 12 ? Activity.Gathering : Activity.Sleeping);
+                }
+            }
+        }
     }
 
     // What people are at is staged and looked at close: who comes, where they stand and which way they face.

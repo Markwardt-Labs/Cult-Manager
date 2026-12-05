@@ -13,6 +13,13 @@ internal interface IInteriors
     bool Enterable(int site);
 
     /// <summary>
+    /// Lays out the inside of a building as things stand, with a room for each who lives there.
+    /// </summary>
+    /// <param name="site">The building.</param>
+    /// <returns>The inside.</returns>
+    BuildingPlan Plan(int site);
+
+    /// <summary>
     /// Finds the building somebody is inside.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -28,7 +35,7 @@ internal interface IInteriors
 }
 
 /// <inheritdoc />
-internal sealed class Interiors(IGameSession session, IBattlefield battlefield) : IInteriors
+internal sealed class Interiors(IGameSession session, IBattlefield battlefield, IInteriorPlanner planner) : IInteriors
 {
     // Below this rung of the prophet's homes the cult's own lot holds nothing to walk into.
     private readonly int firstHouse = 3;
@@ -43,6 +50,16 @@ internal sealed class Interiors(IGameSession session, IBattlefield battlefield) 
 
         Site place = session.Town.Sites[site];
         return !place.Type.Outdoor && (place.Kind != SiteKind.Headquarters || session.State.Cult.SanctumLevel >= firstHouse);
+    }
+
+    /// <inheritdoc />
+    public BuildingPlan Plan(int site)
+    {
+        Site place = session.Town.Sites[site];
+        int level = session.State.Cult.SanctumLevel;
+        // Those who are gone still count, so that nobody else is moved about for it.
+        List<int> lodgers = [.. session.State.People.Where(person => person.Home == site && !person.IsProphet).Select(person => person.Id)];
+        return planner.Plan(place.Type, level, session.Town.Base(level).Id == site && !place.Type.Outdoor, lodgers);
     }
 
     /// <inheritdoc />

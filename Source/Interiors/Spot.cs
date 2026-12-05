@@ -5,10 +5,13 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record Spot
 {
+    /// <summary>Gets the floor it is on.</summary>
+    public int Floor { get; init; }
+
     /// <summary>Gets what is done there.</summary>
     public required SpotUse Use { get; init; }
 
-    /// <summary>Gets where the feet are, in cells from the room's back corner.</summary>
+    /// <summary>Gets where the feet are, in cells from the floor's back corner.</summary>
     public required Vector2 Position { get; init; }
 
     /// <summary>Gets the heading taken there.</summary>

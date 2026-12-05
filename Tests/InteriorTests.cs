@@ -11,31 +11,112 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void EveryBuildingHasARoomThatCanBeWalked()
+    public void EveryFloorOfEveryBuildingCanBeWalked()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
-        IRoomRoutes routes = rig.Get<IRoomRoutes>();
         // Everything wrong with every kind is gathered, to be put right at once.
         List<string> wrong = [];
         foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor))
         {
-            RoomPlan room = planner.Plan(type, 6);
-            List<Vector2I> covered = [.. room.Furnishings.Where(piece => !piece.Kind.Flat).SelectMany(Cells)];
-            wrong.AddRange(covered.Where(cell => cell.X < 0 || cell.Y < 0 || cell.X >= room.Width || cell.Y >= room.Depth).Select(cell => $"{type.Kind} furniture outside at {cell}"));
-            wrong.AddRange(covered.GroupBy(cell => cell).Where(group => group.Count() > 1).Select(group => $"{type.Kind} furniture overlaps at {group.Key}"));
-            wrong.AddRange(room.Spots.Where(spot => !new Rect2(0, 0, room.Width, room.Depth).HasPoint(spot.Position)).Select(spot => $"{type.Kind} {spot.Use} outside at {spot.Position}"));
-            // The lockup is the one place nobody can walk out of.
-            wrong.AddRange(room.Spots.Where(spot => spot.Use != SpotUse.Cell && routes.Find(room, room.Doorstep, spot.Position) is null).Select(spot => $"{type.Kind} {spot.Use} cut off at {spot.Position}"));
-            if (!room.Free(room.DoorCell) || room.Spots.Count == 0)
+            bool home = type.Kind is SiteKind.Motel or SiteKind.Apartments or SiteKind.Headquarters;
+            foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
             {
-                wrong.Add($"{type.Kind} has a blocked door or nowhere to be");
+                foreach (bool seat in home ? new[] { false, true } : [false])
+                {
+                    List<int> lodgers = [.. Enumerable.Range(1, type.Kind == SiteKind.Headquarters ? 0 : type.Residents)];
+                    BuildingPlan plan = planner.Plan(type, sanctum, seat, lodgers);
+                    wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{type.Kind} {sanctum}{(seat ? " as home" : string.Empty)}: {fault}"));
+                    if (type.Kind != SiteKind.Headquarters && (plan.Width != type.Width || plan.Depth != type.Depth))
+                    {
+                        wrong.Add($"{type.Kind} is {plan.Width}x{plan.Depth} on a {type.Width}x{type.Depth} lot");
+                    }
+                }
             }
         }
 
         wrong.ShouldBeEmpty(string.Join("; ", wrong));
+    }
 
-        static IEnumerable<Vector2I> Cells(Furnishing piece)
-            => Enumerable.Range(0, piece.Size.X * piece.Size.Y).Select(index => piece.Cell + new Vector2I(index % piece.Size.X, index / piece.Size.X));
+    [Test]
+    public void EveryTenantHasARoomAndTheCultItsOwn()
+    {
+        IInteriors interiors = rig.Get<IInteriors>();
+        Site apartments = rig.Session.Town.Sites.First(site => site.Kind == SiteKind.Apartments);
+        List<int> residents = [.. rig.State.People.Where(person => person.Home == apartments.Id && !person.IsProphet).Select(person => person.Id)];
+
+        BuildingPlan before = interiors.Plan(apartments.Id);
+        before.Floors.Count.ShouldBe(4);
+        before.Seat.ShouldBeFalse();
+        residents.Select(id => before.Lodgings[id]).ShouldBeUnique();
+        before.Lodgings.Count.ShouldBe(residents.Count);
+
+        rig.State.Cult.SanctumLevel = 2;
+        BuildingPlan after = interiors.Plan(apartments.Id);
+        after.Seat.ShouldBeTrue();
+        after.At(after.Heart).Use.ShouldBe(RoomUse.Shrine);
+        after.Lodgings[0].ShouldBe(after.Heart);
+        // Nobody is turned out of their room, nor moved, to make way.
+        residents.ShouldAllBe(id => after.Lodgings[id] == before.Lodgings[id] && after.Lodgings[id] != after.Heart);
+    }
+
+    [Test]
+    public void GoingHomeOpensTheCultsOwnRoom()
+    {
+        IViewpoint viewpoint = rig.Get<IViewpoint>();
+        IInteriors interiors = rig.Get<IInteriors>();
+        // A bench in the park has no inside to go to.
+        viewpoint.Home().ShouldBeFalse();
+        viewpoint.Inside.ShouldBe(-1);
+
+        foreach (int sanctum in new[] { 1, 2, 3 })
+        {
+            rig.State.Cult.SanctumLevel = sanctum;
+            viewpoint.Home().ShouldBeTrue();
+            viewpoint.Inside.ShouldBe(rig.Session.Town.Base(sanctum).Id);
+            viewpoint.Floor.ShouldBe(interiors.Plan(viewpoint.Inside).Heart.Floor);
+            viewpoint.Following.ShouldBe(-1);
+        }
+
+        rig.State.Cult.SanctumLevel = 2;
+        viewpoint.Home();
+        viewpoint.Floor.ShouldBe(1);
+        viewpoint.Floors.ShouldBe(4);
+        Arrive(rig.State.Prophet, viewpoint.Inside);
+        viewpoint.Follow(0);
+        viewpoint.Climb(9).ShouldBeTrue();
+        viewpoint.Floor.ShouldBe(3);
+        viewpoint.Following.ShouldBe(-1);
+        viewpoint.Climb(1).ShouldBeFalse();
+    }
+
+    [Test]
+    public void TenantsGoUpTheStairsToTheirOwnRoomsAndBackDown()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        Site apartments = rig.Session.Town.Sites.First(site => site.Kind == SiteKind.Apartments);
+        BuildingPlan plan = rig.Get<IInteriors>().Plan(apartments.Id);
+        Person tenant = rig.State.People[plan.Lodgings.First(lodging => lodging.Value.Floor == 2).Key];
+        tenant.Activity = Activity.Sleeping;
+
+        stage.Open(plan);
+        stage.Update([], 0);
+        stage.Update([tenant], 0);
+        RoomActor actor = stage.Actors.Single();
+        actor.Floor.ShouldBe(0);
+        stage.Update([tenant], 60);
+        actor.Floor.ShouldBe(2);
+        plan.Floors[2].RoomAt(actor.Position).ShouldBe(plan.Lodgings[tenant.Id].Room);
+        actor.Lying.ShouldBeTrue();
+
+        // A hair's breadth still to go is gone, not stuck at for ever.
+        actor.Path.Enqueue((actor.Floor, actor.Position + new Vector2(0.0005f, 0)));
+        stage.Update([tenant], 1);
+        actor.Walking.ShouldBeFalse();
+
+        stage.Update([], 1);
+        actor.Floor.ShouldBe(2);
+        stage.Update([], 60);
+        stage.Actors.ShouldBeEmpty();
     }
 
     [Test]
@@ -113,13 +194,13 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void ThoseInsideAreSettledAndLaterComersAndGoersWalk()
     {
         IRoomStage stage = rig.Get<IRoomStage>();
-        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Diner), 0);
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Diner), 0);
         Person cook = rig.State.People[1];
         Person diner = rig.State.People[2];
         cook.Activity = Activity.Working;
         diner.Activity = Activity.Eating;
 
-        stage.Open(room);
+        stage.Open(plan);
         stage.Update([cook], 0);
         RoomActor behind = stage.Actors.Single();
         behind.Walking.ShouldBeFalse();
@@ -127,7 +208,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
 
         stage.Update([cook, diner], 0);
         RoomActor guest = stage.Actors.Single(actor => actor.Person == diner.Id);
-        guest.Position.ShouldBe(room.Doorstep);
+        guest.Position.ShouldBe(plan.Doorstep);
         stage.Update([cook, diner], 60);
         guest.Position.ShouldBe(guest.Spot!.Position);
         guest.Spot.Use.ShouldBe(SpotUse.Seat);
@@ -142,7 +223,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void WhoeverComesToHoldRitesStandsBeforeTheOtherAndTheyFaceEachOther()
     {
         IRoomStage stage = rig.Get<IRoomStage>();
-        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.House1), 0);
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.House1), 0, false, [1]);
         Person host = rig.State.People[1];
         Person caller = rig.State.People[0];
         host.Activity = Activity.Sleeping;
@@ -150,7 +231,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         caller.Doing = DutyKind.Rite;
         (caller.Partner, host.Partner) = (host.Id, caller.Id);
 
-        stage.Open(room);
+        stage.Open(plan);
         stage.Update([host, caller], 0);
         stage.Update([host, caller], 60);
 
@@ -167,7 +248,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void ThoseWhoMeetOverCoffeeSitAtOneTable()
     {
         IRoomStage stage = rig.Get<IRoomStage>();
-        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Diner), 0);
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Diner), 0);
         Person guest = rig.State.People[1];
         Person host = rig.State.People[0];
         guest.Activity = Activity.Drinking;
@@ -175,7 +256,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         host.Doing = DutyKind.Befriend;
         (host.Partner, guest.Partner) = (guest.Id, host.Id);
 
-        stage.Open(room);
+        stage.Open(plan);
         stage.Update([guest, host], 0);
         stage.Update([guest, host], 60);
 
@@ -187,19 +268,89 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void VisitorsWithNowhereToSitStayOutOfTheLockup()
     {
         IRoomStage stage = rig.Get<IRoomStage>();
-        RoomPlan room = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.PoliceStation), 0);
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.PoliceStation), 0);
         List<Person> crowd = [.. rig.State.People.Skip(1).Take(30)];
         foreach (Person person in crowd)
         {
             person.Activity = Activity.Waiting;
         }
 
-        stage.Open(room);
+        stage.Open(plan);
         stage.Update(crowd, 0);
 
-        IRoomRoutes routes = rig.Get<IRoomRoutes>();
-        stage.Actors.ShouldAllBe(actor => routes.Find(room, room.Doorstep, actor.Position) != null);
+        stage.Actors.ShouldAllBe(actor => Reaches(plan, actor.Floor, actor.Position));
+        stage.Actors.ShouldAllBe(actor => plan.Floors[actor.Floor].Rooms[plan.Floors[actor.Floor].RoomAt(actor.Position)].Use != RoomUse.Cells);
     }
+
+    private IEnumerable<string> Faults(BuildingPlan plan, List<int> lodgers)
+    {
+        if (!plan.Floors[0].Free(plan.DoorCell))
+        {
+            yield return "the door is blocked";
+        }
+
+        if (plan.Lodgings.Count != lodgers.Count + (plan.Seat ? 1 : 0))
+        {
+            yield return $"{plan.Lodgings.Count} lodgings for {lodgers.Count} lodgers";
+        }
+
+        foreach (IGrouping<RoomAddress, int> shared in lodgers.Where(plan.Lodgings.ContainsKey).GroupBy(person => plan.Lodgings[person]))
+        {
+            int beds = plan.Floors[shared.Key.Floor].Spots.Count(spot => spot.Use == SpotUse.Bed && plan.Floors[shared.Key.Floor].RoomAt(spot.Position) == shared.Key.Room);
+            if (beds < shared.Count())
+            {
+                yield return $"{beds} beds for {shared.Count()} in {shared.Key}";
+            }
+        }
+
+        for (int level = 0; level < plan.Floors.Count; level++)
+        {
+            FloorPlan floor = plan.Floors[level];
+            List<Vector2I> cells = [.. Enumerable.Range(0, floor.Width * floor.Depth).Select(index => new Vector2I(index % floor.Width, index / floor.Width))];
+            if (cells.Any(cell => floor.Rooms.Count(room => room.Area.HasPoint(cell)) != 1))
+            {
+                yield return $"floor {level} is not shared out exactly";
+            }
+
+            List<Vector2I> covered = [.. floor.Furnishings.Where(piece => !piece.Kind.Flat).SelectMany(Cells)];
+            foreach (Vector2I cell in covered.Where(cell => !floor.Has(cell)))
+            {
+                yield return $"floor {level} has furniture outside at {cell}";
+            }
+
+            foreach (IGrouping<Vector2I, Vector2I> cell in covered.GroupBy(cell => cell).Where(group => group.Count() > 1))
+            {
+                yield return $"floor {level} has furniture overlapping at {cell.Key}";
+            }
+
+            // The lockup is the one place nobody can walk out of.
+            foreach (Spot spot in floor.Spots.Where(spot => spot.Use != SpotUse.Cell && (spot.Floor != level || !Reaches(plan, level, spot.Position))))
+            {
+                yield return $"floor {level} {spot.Use} cut off at {spot.Position}";
+            }
+
+            for (int index = 0; index < floor.Rooms.Count; index++)
+            {
+                Room room = floor.Rooms[index];
+                if (room.Use != RoomUse.Cells && !cells.Any(cell => floor.RoomAt(cell) == index && floor.Free(cell) && Reaches(plan, level, cell + new Vector2(0.5f, 0.5f))))
+                {
+                    yield return $"floor {level} {room.Use} at {room.Area.Position} cannot be entered";
+                }
+            }
+
+            if (level < plan.Floors.Count - 1 && !Reaches(plan, level, plan.FootOfStairs))
+            {
+                yield return $"floor {level} cannot reach the stairs up";
+            }
+        }
+
+        static IEnumerable<Vector2I> Cells(Furnishing piece)
+            => Enumerable.Range(0, piece.Size.X * piece.Size.Y).Select(index => piece.Cell + new Vector2I(index % piece.Size.X, index / piece.Size.X));
+    }
+
+    // From the street door downstairs, and from the head of the stairs above.
+    private bool Reaches(BuildingPlan plan, int level, Vector2 position)
+        => rig.Get<IRoomRoutes>().Find(plan.Floors[level], level == 0 ? plan.Doorstep : plan.HeadOfStairs, position) is not null;
 
     private void Arrive(Person person, int site)
     {

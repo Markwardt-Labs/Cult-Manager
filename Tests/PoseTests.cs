@@ -56,7 +56,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
         stage.Actors.Single().Pose.ShouldBeOneOf(Pose.Type, Pose.Talk, Pose.Work);
 
         guest.Activity = Activity.Sleeping;
-        stage.Open(planner.Plan(sites.All.First(type => type.Kind == SiteKind.House1), 0));
+        stage.Open(planner.Plan(sites.All.First(type => type.Kind == SiteKind.House1), 0, false, [guest.Id]));
         stage.Update([guest], 0);
         stage.Actors.Single().Lying.ShouldBeTrue();
     }

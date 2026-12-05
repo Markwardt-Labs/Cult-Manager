@@ -1,12 +1,15 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One person as they appear in the room being looked into.
+/// One person as they appear in the building being looked into.
 /// </summary>
 internal sealed class RoomActor
 {
     /// <summary>Gets who they are.</summary>
     public required int Person { get; init; }
+
+    /// <summary>Gets or sets which floor they are on.</summary>
+    public int Floor { get; set; }
 
     /// <summary>Gets or sets where their feet are, in cells.</summary>
     public Vector2 Position { get; set; }
@@ -35,8 +38,8 @@ internal sealed class RoomActor
     /// <summary>Gets or sets who sits beside them to chat with, or null.</summary>
     public int? Companion { get; set; }
 
-    /// <summary>Gets the positions still to walk through.</summary>
-    public Queue<Vector2> Path { get; } = new();
+    /// <summary>Gets the positions still to walk through, each with its floor; a change of floor is made at once.</summary>
+    public Queue<(int Floor, Vector2 At)> Path { get; } = new();
 
     /// <summary>Gets or sets the cells walked, for the swing of the legs.</summary>
     public float Walked { get; set; }

@@ -11,6 +11,11 @@ internal interface IAttention
     event Action<int, Vector2>? Looked;
 
     /// <summary>
+    /// Raised when the view should go to the cult's home.
+    /// </summary>
+    event Action? Homed;
+
+    /// <summary>
     /// Gets the page open.
     /// </summary>
     PageKind Page { get; }
@@ -88,6 +93,11 @@ internal interface IAttention
     /// </summary>
     /// <param name="position">Where.</param>
     void Watch(Vector2 position);
+
+    /// <summary>
+    /// Asks to be taken to the cult's home, inside to the cult's own room where it has one.
+    /// </summary>
+    void WatchHome();
 }
 
 /// <inheritdoc />
@@ -95,6 +105,9 @@ internal sealed class Attention : IAttention
 {
     /// <inheritdoc />
     public event Action<int, Vector2>? Looked;
+
+    /// <inheritdoc />
+    public event Action? Homed;
 
     /// <inheritdoc />
     public PageKind Page { get; private set; }
@@ -176,4 +189,8 @@ internal sealed class Attention : IAttention
     /// <inheritdoc />
     public void Watch(Vector2 position)
         => Looked?.Invoke(-1, position);
+
+    /// <inheritdoc />
+    public void WatchHome()
+        => Homed?.Invoke();
 }

@@ -2871,6 +2871,8 @@ static class Interiors
         (2, 1, BottleShelf),
         (1, 1, CandleStand),
         (1, 1, DeskStool),
+        (1, 2, StairsUp),
+        (1, 2, StairsDown),
     ];
 
     /// <summary>
@@ -2969,6 +2971,41 @@ static class Interiors
         s.Post(0.5, 0.3, 0, 4, Pal.Iron[2], 2);
         s.Drum(0.5, 0.3, 2, 0, 1, Pal.Iron[1]);
         s.Drum(0.5, 0.3, 4, 4, 6, Pal.Iron[3]);
+    }
+
+    private static void StairsUp(Scene s)
+    {
+        // Climbing away from its foot at the front, the farthest and highest tread drawn first.
+        for (int step = 5; step >= 0; step--)
+        {
+            double front = 2.0 - (step / 3.0);
+            s.Box(0.12, front - (1.0 / 3.0), 0, 0.88, front, (step + 1) * 5, step % 2 == 0 ? Pal.Wood[3] : Pal.Wood[2]);
+        }
+
+        s.Post(0.88, 1.9, 5, 17, Pal.Wood[1], 2);
+        s.Post(0.88, 0.15, 30, 42, Pal.Wood[1], 2);
+        s.Line(0.88, 1.9, 16, 0.88, 0.15, 41, Pal.Wood[4]);
+    }
+
+    private static void StairsDown(Scene s)
+    {
+        // A well in the floor, darker the farther down, with a rail round all but the side it is entered from.
+        for (int step = 0; step < 6; step++)
+        {
+            double front = 1.95 - (step * 0.3);
+            s.Quad(0.1, front - 0.3, 0.9, front, 0, Pal.Wood[2].Darker(step * 0.14));
+        }
+
+        s.Line(0.08, 0.1, 0, 0.08, 1.95, 0, Pal.Wood[0]);
+        s.Line(0.92, 0.1, 0, 0.92, 1.95, 0, Pal.Wood[0]);
+        foreach ((double x, double y) in new[] { (0.08, 0.1), (0.92, 0.1), (0.08, 1.0), (0.92, 1.0), (0.08, 1.9), (0.92, 1.9) })
+        {
+            s.Post(x, y, 0, 11, Pal.Wood[1]);
+        }
+
+        s.Line(0.08, 0.1, 11, 0.92, 0.1, 11, Pal.Wood[4]);
+        s.Line(0.08, 0.1, 11, 0.08, 1.9, 11, Pal.Wood[4]);
+        s.Line(0.92, 0.1, 11, 0.92, 1.9, 11, Pal.Wood[4]);
     }
 
     private static void Booth(Scene s)

@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Places the people of one room and walks them in, about and out. It only shows what the town has already
-/// decided: nothing here changes the game.
+/// Places the people of one building in its rooms and walks them in, about, up and down its stairs and out. It
+/// only shows what the town has already decided: nothing here changes the game.
 /// </summary>
 internal interface IRoomStage
 {
@@ -12,14 +12,14 @@ internal interface IRoomStage
     IReadOnlyCollection<RoomActor> Actors { get; }
 
     /// <summary>
-    /// Begins showing a room. Whoever is in it at the next update is already settled.
+    /// Begins showing a building. Whoever is in it at the next update is already settled.
     /// </summary>
-    /// <param name="room">The room.</param>
+    /// <param name="building">The building.</param>
     /// <param name="walkingIn">Somebody who is only now coming through the door, or -1.</param>
-    void Open(RoomPlan room, int walkingIn = -1);
+    void Open(BuildingPlan building, int walkingIn = -1);
 
     /// <summary>
-    /// Matches the room to those in it and walks them on.
+    /// Matches the building to those in it and walks them on.
     /// </summary>
     /// <param name="occupants">Who is in the building.</param>
     /// <param name="seconds">Seconds of walking.</param>
@@ -33,7 +33,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     private readonly float company = 1.1f;
     private readonly float table = 1.5f;
     private readonly Dictionary<int, RoomActor> actors = [];
-    private RoomPlan? room;
+    private BuildingPlan? building;
     private bool fresh;
     private int walker = -1;
 
@@ -41,9 +41,9 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     public IReadOnlyCollection<RoomActor> Actors => actors.Values;
 
     /// <inheritdoc />
-    public void Open(RoomPlan room, int walkingIn = -1)
+    public void Open(BuildingPlan building, int walkingIn = -1)
     {
-        this.room = room;
+        this.building = building;
         walker = walkingIn;
         fresh = true;
         actors.Clear();
@@ -52,7 +52,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     /// <inheritdoc />
     public void Update(IReadOnlyList<Person> occupants, double seconds)
     {
-        if (room is null)
+        if (building is null)
         {
             return;
         }
@@ -61,7 +61,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         foreach (RoomActor actor in actors.Values.Where(actor => !actor.Leaving && !present.Contains(actor.Person)).ToList())
         {
             actor.Spot = null;
-            if (!Walk(room, actor, room.Doorstep))
+            if (!Walk(building, actor, 0, building.Doorstep))
             {
                 actors.Remove(actor.Person);
             }
@@ -69,13 +69,13 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 
         foreach (Person person in occupants)
         {
-            Settle(room, person);
+            Settle(building, person);
         }
 
         // Whoever has come to somebody goes and stands before them.
         foreach (Person person in occupants)
         {
-            Meet(room, person);
+            Meet(building, person);
         }
 
         fresh = false;
@@ -91,7 +91,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         foreach (RoomActor actor in actors.Values.Where(actor => actor.Partner is not null && !actor.Walking))
         {
             // Those sat at a table keep to it rather than twisting round on their seats.
-            if (actors.TryGetValue(actor.Partner!.Value, out RoomActor? other) && !other.Walking && !(actor.Spot?.Use == SpotUse.Seat && other.Spot?.Use == SpotUse.Seat))
+            if (actors.TryGetValue(actor.Partner!.Value, out RoomActor? other) && !other.Walking && other.Floor == actor.Floor && !(actor.Spot?.Use == SpotUse.Seat && other.Spot?.Use == SpotUse.Seat))
             {
                 actor.Facing = Toward(actor.Position, other.Position);
                 other.Facing = Toward(other.Position, actor.Position);
@@ -139,7 +139,13 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 
     private int? Beside(RoomActor actor)
         => actors.Values
-            .FirstOrDefault(other => other != actor && !other.Walking && other.Spot is Spot theirs && Sits(theirs) && other.Position.DistanceTo(actor.Position) <= company)?.Person;
+            .FirstOrDefault(other => other != actor && !other.Walking && other.Spot is Spot theirs && Sits(theirs) && Near(other, actor, company))?.Person;
+
+    // Close by, and with no wall between.
+    private bool Near(RoomActor first, RoomActor second, float reach)
+        => first.Floor == second.Floor
+            && first.Position.DistanceTo(second.Position) <= reach
+            && building!.Floors[first.Floor].RoomAt(first.Position) == building.Floors[second.Floor].RoomAt(second.Position);
 
     private Pose Idle(Person person, Spot spot, int? companion)
         => person.Activity switch
@@ -170,15 +176,15 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             _ => Pose.None,
         };
 
-    // The one whose business it is crosses the room; the other stays put, but gets out of bed for it.
-    private void Meet(RoomPlan room, Person person)
+    // The one whose business it is goes over; the other stays put, but gets out of bed for it.
+    private void Meet(BuildingPlan building, Person person)
     {
         RoomActor actor = actors[person.Id];
         if (person.Doing is null && person.Partner is not null && actor.Spot?.Use == SpotUse.Bed)
         {
             actor.Spot = null;
-            actor.Spot = Choose(room, person);
-            Go(room, actor);
+            actor.Spot = Choose(building, person);
+            Go(building, actor);
         }
 
         int? partner = person.Doing is not null && person.Partner is int id && actors.ContainsKey(id) ? id : null;
@@ -191,31 +197,32 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         actor.Spot = null;
         if (partner is int met && actors[met].Spot is Spot theirs)
         {
-            if (person.Doing == DutyKind.Befriend && Table(room, actor, actors[met]))
+            if (person.Doing == DutyKind.Befriend && Table(building, actor, actors[met]))
             {
                 return;
             }
 
-            actor.Spot = Before(room, theirs, person.Id);
+            actor.Spot = Before(building, theirs, person.Id);
         }
         else
         {
-            actor.Spot = Choose(room, person);
+            actor.Spot = Choose(building, person);
         }
 
-        Go(room, actor);
+        Go(building, actor);
     }
 
     // The two take seats together where there are any free, a table before a counter or a sofa. Whoever was
     // sought keeps their seat if there is one free beside it.
-    private bool Table(RoomPlan room, RoomActor visitor, RoomActor host)
+    private bool Table(BuildingPlan building, RoomActor visitor, RoomActor host)
     {
-        HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor != visitor && actor != host && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
-        List<Spot> seats = [.. room.Spots.Where(spot => spot.Use == SpotUse.Seat && !taken.Contains(spot.Position))];
+        HashSet<(int, Vector2)> taken = Taken(visitor.Person, host.Person);
+        FloorPlan floor = building.Floors[host.Spot!.Floor];
+        List<Spot> seats = [.. floor.Spots.Where(spot => spot.Use == SpotUse.Seat && !taken.Contains((spot.Floor, spot.Position)))];
         (Spot Theirs, Spot Mine)[] pairs =
         [
             .. seats
-                .SelectMany(theirs => seats.Where(mine => mine != theirs && mine.Position.DistanceTo(theirs.Position) <= table).Select(mine => (theirs, mine)))
+                .SelectMany(theirs => seats.Where(mine => mine != theirs && mine.Position.DistanceTo(theirs.Position) <= table && floor.RoomAt(mine.Position) == floor.RoomAt(theirs.Position)).Select(mine => (theirs, mine)))
                 .OrderByDescending(pair => pair.theirs.AtTable && pair.mine.AtTable)
                 .ThenByDescending(pair => pair.theirs == host.Spot)
                 .ThenBy(pair => pair.theirs.Position.DistanceSquaredTo(host.Position))
@@ -230,49 +237,60 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         if (host.Spot != pairs[0].Theirs)
         {
             host.Spot = pairs[0].Theirs;
-            Go(room, host);
+            Go(building, host);
         }
 
         visitor.Spot = pairs[0].Mine;
-        Go(room, visitor);
+        Go(building, visitor);
         return true;
     }
 
-    private Spot Before(RoomPlan room, Spot theirs, int person)
+    private HashSet<(int, Vector2)> Taken(params int[] but)
+        => [.. actors.Values.Where(actor => !but.Contains(actor.Person) && actor.Spot is not null).Select(actor => (actor.Spot!.Floor, actor.Spot.Position))];
+
+    private Spot Before(BuildingPlan building, Spot theirs, int person)
     {
-        HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor.Person != person && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
+        HashSet<(int Floor, Vector2 Position)> taken = Taken(person);
+        FloorPlan floor = building.Floors[theirs.Floor];
         Vector2 position = new[] { Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast }
             .Select(way => theirs.Position + way.Step)
-            .FirstOrDefault(spot => spot.X > 0 && spot.Y > 0 && room.Free(new Vector2I((int)spot.X, (int)spot.Y)) && taken.All(other => other.DistanceTo(spot) >= 0.6f),
-                theirs.Position + new Vector2(0, 0.8f));
-        return new Spot { Use = SpotUse.Stand, Position = position, Facing = Toward(position, theirs.Position) };
+            .FirstOrDefault(
+                spot => spot.X > 0 && spot.Y > 0 && floor.Free(new Vector2I((int)spot.X, (int)spot.Y)) && floor.RoomAt(spot) == floor.RoomAt(theirs.Position)
+                    && taken.All(other => other.Floor != theirs.Floor || other.Position.DistanceTo(spot) >= 0.6f),
+                theirs.Position + new Vector2(0, 0.4f));
+        return new Spot { Floor = theirs.Floor, Use = SpotUse.Stand, Position = position, Facing = Toward(position, theirs.Position) };
     }
 
     private Facing Toward(Vector2 from, Vector2 to)
         => (to - from).ToFacing();
 
-    private void Go(RoomPlan room, RoomActor actor)
+    private void Go(BuildingPlan building, RoomActor actor)
     {
-        if (!Walk(room, actor, actor.Spot!.Position))
+        if (!Walk(building, actor, actor.Spot!.Floor, actor.Spot.Position))
         {
-            actor.Path.Clear();
-            actor.Position = actor.Spot.Position;
-            actor.Facing = actor.Spot.Facing;
+            Put(actor, actor.Spot);
         }
     }
 
-    private void Settle(RoomPlan room, Person person)
+    private void Put(RoomActor actor, Spot spot)
+    {
+        actor.Path.Clear();
+        actor.Floor = spot.Floor;
+        actor.Position = spot.Position;
+        actor.Facing = spot.Facing;
+    }
+
+    private void Settle(BuildingPlan building, Person person)
     {
         if (!actors.TryGetValue(person.Id, out RoomActor? actor))
         {
             bool settled = fresh && person.Id != walker;
-            actor = new() { Person = person.Id, Position = room.Doorstep, Facing = Facing.NorthEast, Activity = person.Activity };
+            actor = new() { Person = person.Id, Position = building.Doorstep, Facing = Facing.NorthEast, Activity = person.Activity };
             actors[person.Id] = actor;
-            actor.Spot = Choose(room, person);
-            if (settled || !Walk(room, actor, actor.Spot.Position))
+            actor.Spot = Choose(building, person);
+            if (settled || !Walk(building, actor, actor.Spot.Floor, actor.Spot.Position))
             {
-                actor.Position = actor.Spot.Position;
-                actor.Facing = actor.Spot.Facing;
+                Put(actor, actor.Spot);
             }
         }
         else if (actor.Leaving || actor.Activity != person.Activity)
@@ -280,22 +298,40 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             actor.Activity = person.Activity;
             actor.Partner = null;
             actor.Spot = null;
-            actor.Spot = Choose(room, person);
-            Go(room, actor);
+            actor.Spot = Choose(building, person);
+            Go(building, actor);
         }
     }
 
-    private bool Walk(RoomPlan room, RoomActor actor, Vector2 to)
+    private bool Walk(BuildingPlan building, RoomActor actor, int floor, Vector2 to)
     {
-        if (routes.Find(room, actor.Position, to) is not IReadOnlyList<Vector2> way)
+        List<(int Floor, Vector2 At)> way = [];
+        int level = actor.Floor;
+        Vector2 from = actor.Position;
+        while (level != floor)
+        {
+            int rise = Math.Sign(floor - level);
+            if (routes.Find(building.Floors[level], from, rise > 0 ? building.FootOfStairs : building.HeadOfStairs) is not IReadOnlyList<Vector2> toStairs)
+            {
+                return false;
+            }
+
+            way.AddRange(toStairs.Select(point => (level, point)));
+            level += rise;
+            from = rise > 0 ? building.HeadOfStairs : building.FootOfStairs;
+            way.Add((level, from));
+        }
+
+        if (routes.Find(building.Floors[level], from, to) is not IReadOnlyList<Vector2> rest)
         {
             return false;
         }
 
+        way.AddRange(rest.Select(point => (level, point)));
         actor.Path.Clear();
-        foreach (Vector2 point in way)
+        foreach ((int Floor, Vector2 At) step in way)
         {
-            actor.Path.Enqueue(point);
+            actor.Path.Enqueue(step);
         }
 
         return true;
@@ -303,10 +339,11 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
 
     private void Advance(RoomActor actor, float distance)
     {
-        while (distance > 0 && actor.Path.TryPeek(out Vector2 next))
+        while (distance > 0 && actor.Path.TryPeek(out (int Floor, Vector2 At) next))
         {
-            Vector2 left = next - actor.Position;
-            float length = left.Length();
+            Vector2 left = next.At - actor.Position;
+            // The stairs are taken at once.
+            float length = next.Floor == actor.Floor ? left.Length() : 0;
             if (length > 0.001f)
             {
                 actor.Facing = Math.Abs(left.X) > Math.Abs(left.Y)
@@ -315,10 +352,12 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             }
 
             float step = Math.Min(distance, length);
-            actor.Position = step >= length ? next : actor.Position + (left / length * step);
+            bool arrived = step >= length;
+            actor.Floor = next.Floor;
+            actor.Position = arrived ? next.At : actor.Position + (left / length * step);
             actor.Walked = (actor.Walked + step) % 64f;
             distance -= step;
-            if (step >= length)
+            if (arrived)
             {
                 actor.Path.Dequeue();
                 if (!actor.Walking && actor.Spot is Spot spot)
@@ -329,43 +368,80 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         }
     }
 
-    private Spot Choose(RoomPlan room, Person person)
+    // Somebody's own room comes first for whatever they want; then any room open to all.
+    private Spot Choose(BuildingPlan building, Person person)
     {
-        HashSet<Vector2> taken = [.. actors.Values.Where(actor => actor.Person != person.Id && actor.Spot is not null).Select(actor => actor.Spot!.Position)];
+        HashSet<(int, Vector2)> taken = Taken(person.Id);
         // Nobody lies down while they are being spoken to.
         Activity activity = person.Partner is not null && person.Activity is Activity.Sleeping or Activity.Recovering ? Activity.AtHome : person.Activity;
+        bool faithful = building.Seat && (person.IsFollower || person.IsProphet);
+        // The faithful at their rites crowd into the cult's room, wherever else they may live in the house.
+        bool gathered = faithful && activity is Activity.Gathering or Activity.Mission;
+        RoomAddress? mine = gathered ? building.Heart
+            : building.Lodgings.TryGetValue(person.Id, out RoomAddress home) ? home
+            : faithful && activity is not (Activity.Sleeping or Activity.Recovering) ? building.Heart
+            : null;
+        List<Spot> spots = [.. building.Floors.SelectMany(floor => floor.Spots).Where(spot => !taken.Contains((spot.Floor, spot.Position)))];
+        if (mine is RoomAddress own)
+        {
+            if (Pick(spots.Where(spot => Address(building, spot) == own), activity, person.Id) is Spot found)
+            {
+                return found;
+            }
+
+            if (gathered && Spare(building, person.Id, taken, own) is Spot beside)
+            {
+                return beside;
+            }
+        }
+
+        // Others' beds are left to them.
+        return Pick(spots.Where(spot => !building.At(Address(building, spot)).Private && !(spot.Use == SpotUse.Bed && building.Lodgings.ContainsValue(Address(building, spot)))), activity, person.Id)
+            ?? Spare(building, person.Id, taken, null)
+            ?? new Spot { Use = SpotUse.Stand, Position = building.DoorCell + new Vector2(0.5f, 0.5f) };
+    }
+
+    private Spot? Pick(IEnumerable<Spot> spots, Activity activity, int person)
+    {
+        List<Spot> among = [.. spots];
         foreach (SpotUse use in Wants(activity))
         {
-            List<Spot> open = [.. room.Spots.Where(spot => spot.Use == use && !taken.Contains(spot.Position))];
+            List<Spot> open = [.. among.Where(spot => spot.Use == use)];
             if (open.Count > 0)
             {
                 // Workers and sleepers fill their places in order; others spread themselves about.
-                return open[use is SpotUse.Work or SpotUse.Bed ? 0 : person.Id * 7 % open.Count];
+                return open[use is SpotUse.Work or SpotUse.Bed ? 0 : person * 7 % open.Count];
             }
         }
 
-        return new Spot { Use = SpotUse.Stand, Position = Spare(room, person.Id, taken), Facing = person.Id % 2 == 0 ? Facing.SouthWest : Facing.SouthEast };
+        return null;
     }
 
-    // Anywhere on the floor that can be walked to, which the inside of the lockup cannot.
-    private Vector2 Spare(RoomPlan room, int person, HashSet<Vector2> taken)
+    private RoomAddress Address(BuildingPlan building, Spot spot)
+        => new(spot.Floor, building.Floors[spot.Floor].RoomAt(spot.Position));
+
+    // Anywhere on the floor of the room, or of any room open to all, that can be walked to, which the inside of
+    // the lockup cannot.
+    private Spot? Spare(BuildingPlan building, int person, HashSet<(int, Vector2)> taken, RoomAddress? within)
     {
-        List<Vector2> floor = [.. Enumerable.Range(0, room.Width * (room.Depth - 1))
-            .Select(index => new Vector2I(index % room.Width, index / room.Width))
-            .Where(room.Free)
-            .Select(cell => new Vector2(cell.X + 0.5f, cell.Y + 0.5f))
-            .Where(position => !taken.Contains(position))];
+        List<(int Floor, Vector2 Position)> floor = [.. building.Floors
+            .SelectMany((storey, level) => Enumerable.Range(0, storey.Width * storey.Depth)
+                .Select(index => new Vector2I(index % storey.Width, index / storey.Width))
+                .Where(cell => storey.Free(cell) && !(level == 0 && cell == building.DoorCell))
+                .Where(cell => within is RoomAddress only ? only == new RoomAddress(level, storey.RoomAt(cell)) : !storey.Rooms[storey.RoomAt(cell)].Private)
+                .Select(cell => (level, new Vector2(cell.X + 0.5f, cell.Y + 0.5f))))
+            .Where(place => !taken.Contains(place))];
         // Begun at a different place for each, so that they spread about.
         int first = person * 37;
-        foreach (Vector2 position in Enumerable.Range(0, floor.Count).Select(step => floor[(first + step) % floor.Count]))
+        foreach ((int level, Vector2 position) in Enumerable.Range(0, floor.Count).Select(step => floor[(first + step) % floor.Count]))
         {
-            if (routes.Find(room, room.Doorstep, position) is not null)
+            if (routes.Find(building.Floors[level], level == 0 ? building.Doorstep : building.HeadOfStairs, position) is not null)
             {
-                return position;
+                return new Spot { Floor = level, Use = SpotUse.Stand, Position = position, Facing = person % 2 == 0 ? Facing.SouthWest : Facing.SouthEast };
             }
         }
 
-        return new Vector2(room.Door + 0.5f, room.Depth - 0.5f);
+        return null;
     }
 
     private IReadOnlyList<SpotUse> Wants(Activity activity)

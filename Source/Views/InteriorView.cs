@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Draws the inside of the building being looked into: its floor, back walls, furniture and the people in it.
-/// The room's back corner is the origin.
+/// Draws one floor of the building being looked into: its rooms, walls, furniture and the people on it. The
+/// floor's back corner is the origin.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed class InteriorView
@@ -14,9 +14,11 @@ internal sealed class InteriorView
     private readonly ISignals signals;
     private readonly Func<Person, Color> standing;
     private readonly IInteriors interiors;
-    private readonly IInteriorPlanner planner;
     private readonly IRoomStage stage;
+    private readonly IViewpoint viewpoint;
     private readonly int seatHeight = 3;
+    private readonly int partition = 9;
+    private readonly int bars = 20;
     private readonly Node2D root = new() { Name = "Interior", Visible = false };
     private readonly Node2D floor = new();
     private readonly Node2D underfoot = new();
@@ -30,8 +32,9 @@ internal sealed class InteriorView
     private readonly Sprite2D pickRing;
     private readonly List<ColorRect> dots = [];
     private readonly Polygon2D arrow = new() { Polygon = [new(-4, -5), new(4, -5), Vector2.Zero], Color = new Color(1f, 0.82f, 0.35f), Visible = false };
-    private RoomPlan? room;
+    private BuildingPlan? building;
     private int site = -1;
+    private int level = -1;
     private double time;
 
     /// <summary>
@@ -44,10 +47,10 @@ internal sealed class InteriorView
     /// <param name="signals">Sights asked for.</param>
     /// <param name="standing">The colour of the mark over somebody the cult is working on.</param>
     /// <param name="interiors">Who is in which building.</param>
-    /// <param name="planner">How rooms are laid out.</param>
-    /// <param name="stage">Where the people of the room are.</param>
+    /// <param name="stage">Where the people of the building are.</param>
+    /// <param name="viewpoint">Which floor is looked at.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IInteriorPlanner planner, IRoomStage stage, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -56,8 +59,8 @@ internal sealed class InteriorView
         this.signals = signals;
         this.standing = standing;
         this.interiors = interiors;
-        this.planner = planner;
         this.stage = stage;
+        this.viewpoint = viewpoint;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -72,10 +75,10 @@ internal sealed class InteriorView
     /// <summary>Gets or sets who is under the pointer, or -1.</summary>
     public int HoveredPerson { get; set; } = -1;
 
-    /// <summary>Gets the pixels the room takes up, walls and doorstep included.</summary>
+    /// <summary>Gets the pixels a floor takes up, walls and doorstep included.</summary>
     public Rect2 Extent { get; private set; }
 
-    /// <summary>Gets or sets whether the room is shown.</summary>
+    /// <summary>Gets or sets whether the inside is shown.</summary>
     public bool Visible
     {
         get => root.Visible;
@@ -83,34 +86,89 @@ internal sealed class InteriorView
     }
 
     /// <summary>
-    /// Lays out the room of a building and begins showing it.
+    /// Lays out a building and begins showing it.
     /// </summary>
-    /// <param name="building">The building.</param>
+    /// <param name="shown">The building.</param>
     /// <param name="walkingIn">Somebody who is only now coming through the door, or -1.</param>
-    public void Open(int building, int walkingIn)
+    public void Open(int shown, int walkingIn)
     {
-        site = building;
-        room = planner.Plan(session.Town.Sites[building].Type, session.State.Cult.SanctumLevel);
-        stage.Open(room, walkingIn);
-        foreach (Node child in floor.GetChildren().Concat(things.GetChildren()))
-        {
-            child.QueueFree();
-        }
-
+        site = shown;
+        building = interiors.Plan(shown);
+        stage.Open(building, walkingIn);
         foreach (Burst burst in bursts)
         {
             burst.Sprite.QueueFree();
         }
 
         bursts.Clear();
+        HoveredPerson = -1;
+        Lay(building, Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1));
+        Vector2 corner = new(-building.Depth * 16, -42);
+        Extent = new Rect2(corner, new Vector2((building.Width + building.Depth) * 16, ((building.Width + building.Depth) * 8) + 52));
+    }
+
+    // Takes down whatever floor is up and puts up another.
+    private void Lay(BuildingPlan building, int storey)
+    {
+        level = storey;
+        foreach (Node child in floor.GetChildren().Concat(things.GetChildren()))
+        {
+            child.QueueFree();
+        }
+
         sprites.Clear();
         feet.Clear();
         pieces.Clear();
-        HoveredPerson = -1;
-        Shell(room);
-        Furnish(room);
-        Vector2 corner = new(-room.Depth * 16, -42);
-        Extent = new Rect2(corner, new Vector2((room.Width + room.Depth) * 16, ((room.Width + room.Depth) * 8) + 52));
+        FloorPlan plan = building.Floors[storey];
+        Shell(building, plan);
+        Furnish(plan);
+        Partitions(plan);
+    }
+
+    /// <summary>
+    /// Gets the point to look at to see one room.
+    /// </summary>
+    /// <param name="address">The room.</param>
+    /// <returns>The point, in pixels.</returns>
+    public Vector2 Middle(RoomAddress address)
+        => building is null ? Vector2.Zero : Screen(building.At(address).Middle) - new Vector2(0, 10);
+
+    /// <summary>
+    /// Gets where somebody's feet are drawn.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The point in pixels, or null if they are not on the floor shown.</returns>
+    public Vector2? Feet(int person)
+        => feet.TryGetValue(person, out Vector2 at) ? at : null;
+
+    /// <summary>
+    /// Tells which way the stairs drawn under a point lead.
+    /// </summary>
+    /// <param name="point">The point, in pixels.</param>
+    /// <returns>One for up, minus one for down, or zero where there are none.</returns>
+    public int Stairs(Vector2 point)
+    {
+        if (building is null)
+        {
+            return 0;
+        }
+
+        foreach (Furnishing piece in building.Floors[level].Furnishings.Where(piece => piece.Kind is FurnitureKind.StairsUp or FurnitureKind.StairsDown))
+        {
+            bool up = piece.Kind == FurnitureKind.StairsUp;
+            // A flight going up stands well above its footprint; a well hardly at all.
+            for (int raised = 0; raised <= (up ? 28 : 8); raised += 4)
+            {
+                Vector2 below = point + new Vector2(0, raised);
+                Vector2I cell = new((int)MathF.Floor(((below.X / 16) + (below.Y / 8)) / 2), (int)MathF.Floor(((below.Y / 8) - (below.X / 16)) / 2));
+                if (piece.Covers(cell))
+                {
+                    return up ? 1 : -1;
+                }
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>
@@ -120,22 +178,33 @@ internal sealed class InteriorView
         => signals.Bubbled -= Balloon;
 
     /// <summary>
-    /// Moves the figures to match those inside.
+    /// Moves the figures to match those inside, and shows the floor looked at.
     /// </summary>
     /// <param name="delta">Real seconds that passed.</param>
     /// <param name="walking">Seconds of walking, none while time is stopped.</param>
     public void Update(double delta, double walking)
     {
-        if (room is null)
+        if (building is null)
         {
             return;
         }
 
         time += delta;
         stage.Update([.. interiors.Occupants(site)], walking);
+        if (stage.Actors.FirstOrDefault(actor => actor.Person == viewpoint.Following) is RoomActor followed)
+        {
+            viewpoint.Keep(followed.Floor);
+        }
+
+        int looked = Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1);
+        if (looked != level)
+        {
+            Lay(building, looked);
+        }
+
         feet.Clear();
         HashSet<int> present = [];
-        foreach (RoomActor actor in stage.Actors)
+        foreach (RoomActor actor in stage.Actors.Where(actor => actor.Floor == level))
         {
             present.Add(actor.Person);
             Draw(session.State.People[actor.Person], actor);
@@ -176,56 +245,125 @@ internal sealed class InteriorView
     private Vector2 Screen(Vector2 cells)
         => new((cells.X - cells.Y) * 16, (cells.X + cells.Y) * 8);
 
-    private void Shell(RoomPlan room)
+    private void Shell(BuildingPlan building, FloorPlan plan)
     {
         // The floor has a little thickness along its open edges.
-        Vector2 left = Screen(new(0, room.Depth));
-        Vector2 bottom = Screen(new(room.Width, room.Depth));
-        Vector2 right = Screen(new(room.Width, 0));
+        Vector2 left = Screen(new(0, plan.Depth));
+        Vector2 bottom = Screen(new(plan.Width, plan.Depth));
+        Vector2 right = Screen(new(plan.Width, 0));
         Vector2 down = new(0, 5);
         floor.AddChild(new Polygon2D { Polygon = [left, bottom, bottom + down, left + down], Color = new Color(0.27f, 0.2f, 0.18f) });
         floor.AddChild(new Polygon2D { Polygon = [bottom, right, right + down, bottom + down], Color = new Color(0.19f, 0.14f, 0.14f) });
-        for (int y = 0; y < room.Depth; y++)
+        for (int y = 0; y < plan.Depth; y++)
         {
-            for (int x = 0; x < room.Width; x++)
+            for (int x = 0; x < plan.Width; x++)
             {
                 int variant = ((x * 7) + (y * 13) + (x * y)) % 4;
-                Sheet(floor, TextureKeys.Floors, new Rect2(variant * 32, (int)room.Floor * 16, 32, 16), Screen(new(x, y)) - new Vector2(16, 0));
+                Sheet(floor, TextureKeys.Floors, new Rect2(variant * 32, (int)Of(x, y).Floor * 16, 32, 16), Screen(new(x, y)) - new Vector2(16, 0));
             }
         }
 
-        for (int x = 0; x < room.Width; x++)
+        for (int x = 0; x < plan.Width; x++)
         {
-            Sheet(floor, TextureKeys.Walls, new Rect2(Look(x) * 16, (int)room.Walls * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
+            WallStyle style = Of(x, 0).Walls;
+            Sheet(floor, TextureKeys.Walls, new Rect2(Look(x, style) * 16, (int)style * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
         }
 
-        for (int y = 0; y < room.Depth; y++)
+        for (int y = 0; y < plan.Depth; y++)
         {
-            Sheet(floor, TextureKeys.Walls, new Rect2((3 + Look(y)) * 16, (int)room.Walls * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
+            WallStyle style = Of(0, y).Walls;
+            Sheet(floor, TextureKeys.Walls, new Rect2((3 + Look(y, style)) * 16, (int)style * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
         }
 
-        if (session.Town.Sites[site].Kind == SiteKind.Headquarters)
+        // The cult's colours hang on the wall of its own room.
+        if (building.Seat && building.Heart.Floor == level)
         {
-            foreach (float x in new[] { 3.5f, 8.5f })
+            Rect2I own = building.At(building.Heart).Area;
+            foreach (float x in new[] { own.Position.X + 0.5f, own.End.X - 0.9f }.Distinct())
             {
-                floor.AddChild(new Sprite2D { Texture = livery.Banner(), Centered = false, Position = (Screen(new(x, 0)) - new Vector2(10, 34)).Round() });
+                floor.AddChild(new Sprite2D { Texture = livery.Banner(), Centered = false, Position = (Screen(new(x, own.Position.Y)) - new Vector2(10, 34)).Round() });
             }
         }
+
+        Room Of(int x, int y)
+            => plan.Rooms[plan.RoomAt(new Vector2I(x, y))];
 
         // Windows and pictures take turns along each wall.
-        int Look(int cell)
-            => (cell % 4) switch { 1 => 1, 3 => room.Walls is WallStyle.Concrete or WallStyle.Brick ? 0 : 2, _ => 0 };
+        int Look(int cell, WallStyle style)
+            => (cell % 4) switch { 1 => 1, 3 => style is WallStyle.Concrete or WallStyle.Brick ? 0 : 2, _ => 0 };
     }
 
-    private void Furnish(RoomPlan room)
+    // Low walls part the rooms, so that every one can be seen into.
+    private void Partitions(FloorPlan plan)
     {
-        if (room.Circle is Vector2I circle)
+        for (int y = 0; y < plan.Depth; y++)
+        {
+            for (int x = 0; x < plan.Width; x++)
+            {
+                Vector2I cell = new(x, y);
+                // The face turned to the room in front is the one seen.
+                if (x + 1 < plan.Width && !plan.Joined(cell, cell + Vector2I.Right))
+                {
+                    Partition(plan, cell, cell + Vector2I.Right, Screen(new(x + 1, y)), Screen(new(x + 1, y + 1)), 0.72f);
+                }
+
+                if (y + 1 < plan.Depth && !plan.Joined(cell, cell + Vector2I.Down))
+                {
+                    Partition(plan, cell, cell + Vector2I.Down, Screen(new(x, y + 1)), Screen(new(x + 1, y + 1)), 0.9f);
+                }
+            }
+        }
+    }
+
+    private void Partition(FloorPlan plan, Vector2I behind, Vector2I before, Vector2 from, Vector2 to, float shade)
+    {
+        Vector2 middle = (from + to) / 2;
+        // Sorted with the furniture and the people by where it stands.
+        Node2D wall = new() { Position = middle };
+        things.AddChild(wall);
+        (Vector2 a, Vector2 b) = (from - middle, to - middle);
+        if (plan.Rooms[plan.RoomAt(behind)].Use == RoomUse.Cells || plan.Rooms[plan.RoomAt(before)].Use == RoomUse.Cells)
+        {
+            Color iron = new(0.6f, 0.62f, 0.68f);
+            foreach (float along in new[] { 0.17f, 0.5f, 0.83f })
+            {
+                Vector2 foot = a.Lerp(b, along).Round();
+                wall.AddChild(new Line2D { Points = [foot, foot - new Vector2(0, bars)], Width = 1, DefaultColor = iron });
+            }
+
+            wall.AddChild(new Line2D { Points = [a - new Vector2(0, bars), b - new Vector2(0, bars)], Width = 2, DefaultColor = iron });
+            return;
+        }
+
+        Color paint = Paint(plan.Rooms[plan.RoomAt(before)].Walls);
+        Vector2 up = new(0, -partition);
+        wall.AddChild(new Polygon2D { Polygon = [a, b, b + up, a + up], Color = new Color(paint.R * shade, paint.G * shade, paint.B * shade) });
+        wall.AddChild(new Line2D { Points = [a + up, b + up], Width = 2, DefaultColor = paint.Lightened(0.25f) });
+    }
+
+    private Color Paint(WallStyle style)
+        => style switch
+        {
+            WallStyle.Cream => new(0.8f, 0.7f, 0.55f),
+            WallStyle.Striped => new(0.52f, 0.6f, 0.47f),
+            WallStyle.Blue => new(0.45f, 0.58f, 0.7f),
+            WallStyle.Brick => new(0.6f, 0.32f, 0.26f),
+            WallStyle.Panelled => new(0.5f, 0.34f, 0.23f),
+            WallStyle.Tiled => new(0.72f, 0.77f, 0.76f),
+            WallStyle.Concrete => new(0.52f, 0.52f, 0.52f),
+            WallStyle.Stone => new(0.48f, 0.47f, 0.52f),
+            _ => new(0.36f, 0.12f, 0.17f),
+        };
+
+    private void Furnish(FloorPlan plan)
+    {
+        if (plan.Circle is Vector2I circle)
         {
             Texture2D drawn = livery.Prop(PropKind.RitualCircle);
             floor.AddChild(new Sprite2D { Texture = drawn, Centered = false, Position = Screen(new(circle.X + 4, circle.Y + 4)) - new Vector2(drawn.GetWidth() / 2, drawn.GetHeight()) });
         }
 
-        foreach (Furnishing piece in room.Furnishings)
+        foreach (Furnishing piece in plan.Furnishings)
         {
             int index = (int)piece.Kind;
             Vector2I size = piece.Size;

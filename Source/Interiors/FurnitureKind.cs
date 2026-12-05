@@ -142,6 +142,12 @@ internal enum FurnitureKind
 
     /// <summary>A low stool drawn up to a desk.</summary>
     DeskStool,
+
+    /// <summary>A flight of stairs climbing away.</summary>
+    StairsUp,
+
+    /// <summary>The well of a flight of stairs going down.</summary>
+    StairsDown,
 }
 
 /// <summary>
@@ -157,6 +163,7 @@ internal static class FurnitureKindExtensions
         public Vector2I Size => kind switch
         {
             FurnitureKind.Pew => new(3, 1),
+            FurnitureKind.StairsUp or FurnitureKind.StairsDown => new(1, 2),
             FurnitureKind.Bed or FurnitureKind.HospitalBed => new(1, 2),
             FurnitureKind.PoolTable or FurnitureKind.CarLift or FurnitureKind.Press or FurnitureKind.Machine or FurnitureKind.Rug or FurnitureKind.DanceFloor => new(2, 2),
             FurnitureKind.Counter or FurnitureKind.LongTable or FurnitureKind.Booth or FurnitureKind.Sofa or FurnitureKind.Desk or FurnitureKind.Bookshelf or FurnitureKind.Goods or FurnitureKind.Lockers => new(2, 1),

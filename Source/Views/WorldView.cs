@@ -129,11 +129,7 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IInteriors Interiors { get; init; }
 
-    /// <summary>Gets how rooms are laid out.</summary>
-    [Inject]
-    public required IInteriorPlanner Rooms { get; init; }
-
-    /// <summary>Gets where the people of a room are.</summary>
+    /// <summary>Gets where the people of a building are.</summary>
     [Inject]
     public required IRoomStage Stage { get; init; }
 
@@ -183,7 +179,7 @@ internal sealed partial class WorldView : TextureRect
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities));
         town.AddChild(overlay);
-        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Rooms, Stage, world);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, world);
         // A layer of its own keeps the weather still as the camera moves.
         air = new CanvasLayer();
         world.AddChild(air);
@@ -201,6 +197,7 @@ internal sealed partial class WorldView : TextureRect
         focus = Projection.ToScreen(Session.State.Prophet.Position);
         Viewpoint.Reset();
         Attention.Looked += Look;
+        Attention.Homed += GoHome;
         Battlefield.Began += Watch;
         Layout();
         Roadway.Update(0);
@@ -210,6 +207,7 @@ internal sealed partial class WorldView : TextureRect
     public override void _ExitTree()
     {
         Attention.Looked -= Look;
+        Attention.Homed -= GoHome;
         Battlefield.Began -= Watch;
         room.Close();
     }
@@ -359,6 +357,13 @@ internal sealed partial class WorldView : TextureRect
             Signals.Play(Cue.Click);
             Attention.PickPerson(person);
         }
+        else if (room.Stairs(point) is int way and not 0)
+        {
+            if (Viewpoint.Climb(way))
+            {
+                Signals.Play(Cue.Click);
+            }
+        }
         else if (Attention.Page != PageKind.Plan)
         {
             Attention.Close();
@@ -398,6 +403,12 @@ internal sealed partial class WorldView : TextureRect
         // Lamps are lit once it is dark out.
         tint.Color = Colors.White.Lerp(new Color(0.8f, 0.7f, 0.66f), Light.Darkness(Session.State.Clock));
         room.Update(delta, Simulation.Held ? 0 : delta * Math.Min(Clock.Speed, 3));
+        // Zoomed in closer than shows the whole floor, the view goes along with whoever is followed.
+        if (Viewpoint.Following >= 0 && roomZoom > FittingRoom() && room.Feet(Viewpoint.Following) is Vector2 feet)
+        {
+            roomPan = roomPan.Lerp(feet - room.Extent.GetCenter(), Math.Min(1f, (float)delta * 8f));
+        }
+
         // The room stands a little to the left while a page covers the right.
         Vector2 aside = Attention.Page == PageKind.None ? Vector2.Zero : new Vector2(80, 0) * Stretch() / roomZoom;
         camera.Position = (room.Extent.GetCenter() + roomPan + aside).Round();
@@ -428,7 +439,17 @@ internal sealed partial class WorldView : TextureRect
         if (shown >= 0)
         {
             room.HoveredPerson = pointer is Vector2 within ? room.Pick(ToWorld(within)) : -1;
-            return room.HoveredPerson >= 0 ? Describe(Session.State.People[room.HoveredPerson]) : string.Empty;
+            if (room.HoveredPerson >= 0)
+            {
+                return Describe(Session.State.People[room.HoveredPerson]);
+            }
+
+            return (pointer is Vector2 over ? room.Stairs(ToWorld(over)) : 0) switch
+            {
+                > 0 => "Stairs up (click)",
+                < 0 => "Stairs down (click)",
+                _ => string.Empty,
+            };
         }
 
         (overlay.HoveredPerson, overlay.HoveredSite) = pointer is Vector2 at ? Under(ToWorld(at)) : (-1, -1);
@@ -578,7 +599,10 @@ internal sealed partial class WorldView : TextureRect
         }
 
         Vector2 window = GetWindow().Size;
-        return Math.Max(1, (int)Math.Min(window.X * 0.62f / room.Extent.Size.X, window.Y * 0.7f / room.Extent.Size.Y));
+        int clear = (int)Math.Min(window.X * 0.62f / room.Extent.Size.X, window.Y * 0.7f / room.Extent.Size.Y);
+        // The largest buildings take more of the window rather than leave people too small to make out.
+        int crowded = (int)Math.Min(window.X * 0.78f / room.Extent.Size.X, window.Y * 0.82f / room.Extent.Size.Y);
+        return Math.Max(1, Math.Max(clear, Math.Min(2, crowded)));
     }
 
     private int Fitting(Vector2I window)
@@ -687,6 +711,25 @@ internal sealed partial class WorldView : TextureRect
 
         roomPan = Vector2.Zero;
         focus = Projection.ToScreen(person >= 0 ? Session.State.People[person].Position : position);
+    }
+
+    // Home is looked into at the cult's own room; out of doors it is only looked at.
+    private void GoHome()
+    {
+        if (!Viewpoint.Home())
+        {
+            Look(-1, Session.Town.Base(Session.State.Cult.SanctumLevel).Entrance.Center);
+            return;
+        }
+
+        if (Viewpoint.Inside != shown)
+        {
+            Switch();
+        }
+
+        roomZoom = FittingRoom() + 1;
+        roomPan = room.Middle(Interiors.Plan(Viewpoint.Inside).Heart) - room.Extent.GetCenter();
+        Layout();
     }
 
     private void Watch(Skirmish skirmish)
