@@ -15,6 +15,13 @@ internal interface IMeetings
     bool Gather(Person worker, Person subject);
 
     /// <summary>
+    /// Tells whether anywhere is serving what an approach needs at this hour.
+    /// </summary>
+    /// <param name="approach">How trust is to be won.</param>
+    /// <returns>Whether somewhere is.</returns>
+    bool Serves(Approach approach);
+
+    /// <summary>
     /// Lets whoever has not been asked for since the last call get back to their day.
     /// </summary>
     void Release();
@@ -126,6 +133,10 @@ internal sealed class Meetings : IMeetings
     }
 
     /// <inheritdoc />
+    public bool Serves(Approach approach)
+        => Fitting(approach).Count > 0;
+
+    /// <inheritdoc />
     public void Release()
     {
         foreach (int id in held.Except(asked).ToList())
@@ -147,18 +158,7 @@ internal sealed class Meetings : IMeetings
     // The place already chosen while it still serves; otherwise the nearest that does.
     private Site? Venue(Person worker, Person subject)
     {
-        bool treat = worker.Approach is Approach.Coffee or Approach.Meal;
-        List<Site> open = Open(worker.Approach switch
-        {
-            Approach.Coffee => coffee,
-            Approach.Meal => meals,
-            _ => gathering,
-        });
-        if (open.Count == 0 && treat)
-        {
-            open = Open(afterHours);
-        }
-
+        List<Site> open = Fitting(worker.Approach);
         if (open.FirstOrDefault(site => site.Id == worker.Labor.Site) is Site chosen)
         {
             return chosen;
@@ -172,6 +172,17 @@ internal sealed class Meetings : IMeetings
         return open
             .OrderBy(site => subject.At == site.Id && !subject.IsMoving ? 0 : subject.Position.DistanceTo(site.Type.Outdoor ? spots.Grounds(site) : site.Entrance.Center))
             .FirstOrDefault();
+    }
+
+    private List<Site> Fitting(Approach approach)
+    {
+        List<Site> open = Open(approach switch
+        {
+            Approach.Coffee => coffee,
+            Approach.Meal => meals,
+            _ => gathering,
+        });
+        return open.Count == 0 && approach is Approach.Coffee or Approach.Meal ? Open(afterHours) : open;
     }
 
     private List<Site> Open(SiteKind[] kinds)

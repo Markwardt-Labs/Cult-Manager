@@ -35,6 +35,9 @@ internal sealed class CultState
     /// <summary>Gets or sets the stage reached, 1 to 20.</summary>
     public int Stage { get; set; } = 1;
 
+    /// <summary>Gets or sets who is lined up to be won over, in the order they are to be seen to.</summary>
+    public List<int> Listed { get; set; } = [];
+
     /// <summary>Gets or sets the deeds done.</summary>
     public Dictionary<Counter, int> Counters { get; set; } = [];
 

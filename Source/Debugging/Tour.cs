@@ -322,6 +322,22 @@ internal sealed partial class Tour : Node
         await Shot("09c-rite");
         await Page(PageKind.Prospects, "09d-prospects-rite");
         Duties.Stop(prophet2);
+        // Prospects are lined up and worked down with no further orders.
+        await Press("Add the likeliest");
+        Expect(Session.State.Cult.Listed.Count > 0, "the likeliest can be listed");
+        await Press("Work down it yourself");
+        Expect(prophet2 is { Rounds: true, Doing: not null }, "the prophet works down the list");
+        await Wait(0.6);
+        await Shot("09e-list");
+        Attention.Close();
+        Attention.PickPerson(Session.State.Cult.Listed[0]);
+        await Wait(0.6);
+        await Shot("09f-listed-person");
+        await Press("Leave your list");
+        Expect(!prophet2.Rounds, "the list can be left off");
+        await Press("Take off your list");
+        Session.State.Cult.Listed.Clear();
+        Duties.Stop(prophet2);
         Attention.Close();
     }
 

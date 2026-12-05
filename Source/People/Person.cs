@@ -128,6 +128,12 @@ internal sealed class Person
     /// <summary>Gets or sets the place they were told to do their duty at, or -1 to choose for themselves.</summary>
     public int Post { get; set; } = -1;
 
+    /// <summary>Gets or sets whether they are working down the list of people to win over.</summary>
+    public bool Rounds { get; set; }
+
+    /// <summary>Gets or sets what fills their time between visits while they are on their rounds.</summary>
+    public DutyKind? Fallback { get; set; }
+
     /// <summary>Gets or sets how far they have got with their duty.</summary>
     public Labor Labor { get; set; } = new();
 

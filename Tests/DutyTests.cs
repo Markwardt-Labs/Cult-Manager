@@ -459,11 +459,16 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         Person follower = Follower();
         duties.Assign(follower, DutyKind.Beg);
         rig.Run(90);
+        Person prophet = rig.State.Prophet;
+        rig.Get<ICourtship>().Add(Stranger());
+        (prophet.Rounds, prophet.Fallback) = (true, DutyKind.Dig);
 
         await rig.Get<ISaveStore>().Write(rig.State);
         GameState read = (await rig.Get<ISaveStore>().Read())!;
 
         read.People[follower.Id].Doing.ShouldBe(DutyKind.Beg);
+        (read.Prophet.Rounds, read.Prophet.Fallback).ShouldBe((true, DutyKind.Dig));
+        read.Cult.Listed.ShouldBe(rig.Cult.Listed);
         read.People[follower.Id].Labor.Worked.ShouldBe(follower.Labor.Worked);
         File.Delete(rig.Get<SaveOptions>().Path);
     }

@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
 {
     private int doubted = -1;
     private int chosen = -1;
@@ -41,7 +41,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             ? $"{duties.Words(person)}{duties.Waiting(person)}{duties.Offered.Count}"
             : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
-        return $"{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
+        string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
+        return $"{rounds}|{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }
 
     /// <inheritdoc />
@@ -144,6 +145,37 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         Winning(into, person);
+        if (unlocks.Has(Feature.Faithful))
+        {
+            Listing(into, person);
+        }
+    }
+
+    private void Listing(VBoxContainer into, Person person)
+    {
+        int place = courtship.Listed.ToList().IndexOf(person);
+        if (place >= 0)
+        {
+            into.Action($"Take off your list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
+        }
+        else
+        {
+            into.Action("Add to your list", () => courtship.Add(person), courtship.Refusal(person), "The list is worked down one after another, from talk to joining: see Prospects.");
+        }
+    }
+
+    // Offered to whoever is fit to win people over, once there is a list or they are on their rounds.
+    private void Rounds(VBoxContainer card, Person person)
+    {
+        if (courtship.Words(person) is string words)
+        {
+            card.Text(words, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            card.Action(person.IsProphet ? "Leave your list" : "Take them off the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
+        }
+        else if (courtship.Listed.Count > 0 && rules.Trusted(person))
+        {
+            card.Action($"Work down your list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
+        }
     }
 
     private void Winning(VBoxContainer into, Person person)
@@ -304,6 +336,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             int subject = person.Subject;
             card.Action("Find them", () => attention.PickPerson(subject));
         }
+
+        Rounds(card, person);
 
         GridContainer choices = new() { Columns = 2 };
         card.AddChild(choices);

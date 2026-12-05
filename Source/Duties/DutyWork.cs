@@ -293,8 +293,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         Person subject = session.State.People[person.Subject];
         if (subject.IsFollower)
         {
-            duties.Stop(person);
-            signals.Complete();
+            Done(person);
         }
         else if (subject.Gone)
         {
@@ -545,8 +544,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             if (subject.IsFollower)
             {
                 subject.Attending = false;
-                duties.Stop(person);
-                signals.Complete();
+                Done(person);
                 return;
             }
 
@@ -568,8 +566,17 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             journal.Write(words, tone, subject.Id);
         }
 
-        duties.Stop(person);
-        signals.Complete();
+        Done(person);
+    }
+
+    // Whoever is working down the list goes on by themselves, so there is nothing to call the player back for.
+    private void Done(Person person)
+    {
+        duties.Conclude(person);
+        if (!person.Rounds)
+        {
+            signals.Complete();
+        }
     }
 
     // Splits time that passed into steps small enough that nothing overshoots.

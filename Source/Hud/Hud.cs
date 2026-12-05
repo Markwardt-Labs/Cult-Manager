@@ -212,6 +212,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IDuties Duties { get; init; }
 
+    /// <summary>Gets the list of people to win over.</summary>
+    [Inject]
+    public required ICourtship Courtship { get; init; }
+
     /// <summary>Gets the kinds of duty.</summary>
     [Inject]
     public required IDutyCatalog DutyKinds { get; init; }
@@ -898,7 +902,9 @@ internal sealed partial class Hud : CanvasLayer
         Person? stranger = seeking ? Guide.Stranger() : null;
         string? words = Duties.Words(prophet);
         string? waiting = Duties.Waiting(prophet);
-        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}";
+        int listed = Unlocks.Has(Feature.Faithful) ? Courtship.Listed.Count : 0;
+        string? rounds = Courtship.Words(prophet);
+        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}";
         if (signature == actionSignature)
         {
             return;
@@ -920,6 +926,16 @@ internal sealed partial class Hud : CanvasLayer
             {
                 actionList.Action("Stop", () => Duties.Stop(prophet));
             }
+        }
+
+        if (rounds is not null)
+        {
+            actionList.Text(rounds, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            actionList.Action("Leave your list", () => Courtship.End(prophet), tooltip: "Whatever is under way is finished first.");
+        }
+        else if (listed > 0)
+        {
+            actionList.Action($"Work your list ({listed})", () => Courtship.Begin(prophet), Courtship.RoundsRefusal(prophet), "One after another, from talk to joining. See Prospects.");
         }
 
         if (seeking)
@@ -1072,9 +1088,10 @@ internal sealed partial class Hud : CanvasLayer
         hover.Visible = text.Length > 0;
         hoverText.Text = text;
         hover.ResetSize();
-        // Turned to the other side of the pointer rather than run off the screen.
+        // Turned to the other side of the pointer rather than run off the screen or under the side panel.
         Vector2 at = pointer + new Vector2(14, 14);
-        hover.Position = new Vector2(at.X + hover.Size.X > root.Size.X ? pointer.X - hover.Size.X - 8 : at.X, at.Y + hover.Size.Y > root.Size.Y ? pointer.Y - hover.Size.Y - 8 : at.Y);
+        float edge = side.Visible ? side.GetGlobalRect().Position.X : root.Size.X;
+        hover.Position = new Vector2(at.X + hover.Size.X > edge ? pointer.X - hover.Size.X - 8 : at.X, at.Y + hover.Size.Y > root.Size.Y ? pointer.Y - hover.Size.Y - 8 : at.Y);
     }
 
     // The hovered control alone is not enough: it is not found again until the pointer moves, so a
@@ -1319,6 +1336,7 @@ internal sealed partial class Hud : CanvasLayer
         if (Unlocks.Has(Feature.Faithful))
         {
             lines.Add("A follower who shares a roof or a workplace with someone vouches for you there: their trust and your rites go further.");
+            lines.Add("Put people on your list from their page or Prospects, then work down it: each is taken from talk to joining by itself.");
         }
 
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");

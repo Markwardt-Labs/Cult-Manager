@@ -40,6 +40,7 @@ internal sealed class Simulation : ISimulation
     private readonly ITownLife life;
     private readonly IMissionBoard board;
     private readonly IDutyWork work;
+    private readonly ICourtship courtship;
     private readonly IEncounters encounters;
     private readonly IBattlefield battlefield;
     private readonly IProgression progression;
@@ -67,13 +68,15 @@ internal sealed class Simulation : ISimulation
     /// <param name="signals">Word of trouble.</param>
     /// <param name="preferences">What the player wants done about trouble.</param>
     /// <param name="encounters">Meetings face to face.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters)
+    /// <param name="courtship">Those working down the list.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship)
     {
         this.session = session;
         this.clock = clock;
         this.life = life;
         this.board = board;
         this.work = work;
+        this.courtship = courtship;
         this.encounters = encounters;
         this.battlefield = battlefield;
         this.progression = progression;
@@ -138,6 +141,7 @@ internal sealed class Simulation : ISimulation
         double minutes = clock.Advance(step);
         life.Update(minutes);
         board.Update(minutes);
+        courtship.Update();
         work.Update(minutes);
         encounters.Update(minutes);
         battlefield.Update(step * clock.Speed);

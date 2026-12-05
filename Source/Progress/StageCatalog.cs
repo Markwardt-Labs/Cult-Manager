@@ -64,7 +64,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [Feature.Home, Feature.Followers, Feature.Duties], Home("Rent a motel room", 1) with { Lead = home }),
             Make(6, 1, "Many Hands",
                 "They bring what they earn and lay it at your feet.",
-                "Followers hand over part of their wages each night. Keep them busy and win more: a motel room holds three. The map (N) shows where everyone has got to.",
+                "Followers hand over part of their wages each night. Keep them busy and win more: a motel room holds three. Put the likely ones on your list (Prospects) and work down it, and you see to them one after another. The map (N) shows where everyone has got to.",
                 [Feature.Journal, Feature.Map], Followers(3) with { Lead = prospects }),
             Make(7, 1, "Spreading the Word",
                 "One conversation at a time will take for ever. Paper is patient.",

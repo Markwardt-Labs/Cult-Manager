@@ -548,11 +548,8 @@ internal sealed partial class WorldView : TextureRect
             return;
         }
 
-        // Walking off is leaving off.
-        if (prophet.Doing is not null)
-        {
-            Duties.Stop(prophet);
-        }
+        // Walking off is leaving off, the list too.
+        Duties.Stop(prophet);
 
         int site = scenery.Pick(point);
         if (site >= 0 && !Session.Town.Sites[site].Type.Outdoor)

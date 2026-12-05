@@ -71,6 +71,8 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 - At one place: Duties here on a building's panel, which is how to beg in a crowd or choose whose trash to search.
 - On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
 
+Instead of ordering each step, put people on your list (their page, List on Prospects, or Add the likeliest) and choose Work down it yourself there, or Work your list at the bottom left. Each is taken from talk to joining, passing over whoever cannot be seen just now. Between visits you go on with what you were doing, or beg. Giving any other order leaves the list; Leave your list finishes what is under way.
+
 Only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a greyed button says how many.
 
 The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need.

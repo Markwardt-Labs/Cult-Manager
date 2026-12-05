@@ -61,10 +61,26 @@ internal interface IDuties
     string? Assign(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk, int post = -1);
 
     /// <summary>
-    /// Takes somebody's duty away.
+    /// Moves somebody on their rounds to their next work, without a sound and without ending the rounds.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <param name="kind">The duty.</param>
+    /// <param name="subject">Who it is about, or -1.</param>
+    /// <param name="approach">How their trust is to be won, where it is that.</param>
+    /// <returns>Why not, or null if they have it.</returns>
+    string? Continue(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk);
+
+    /// <summary>
+    /// Takes somebody's duty away at the player's word, which also ends any rounds.
     /// </summary>
     /// <param name="worker">Who.</param>
     void Stop(Person worker);
+
+    /// <summary>
+    /// Ends work that has run its course, leaving any rounds to go on.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    void Conclude(Person worker);
 
     /// <summary>
     /// Picks who would best take a duty: somebody with nothing to do before somebody busy.
@@ -153,7 +169,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
                 && person.Confidence >= recruiting.Trust && RiteRefusal(person) is null)];
 
     /// <inheritdoc />
-    public int Idle => session.State.Followers.Count(person => person.Doing is null);
+    public int Idle => session.State.Followers.Count(Idling);
 
     /// <inheritdoc />
     public Person? Worker(int subject)
@@ -229,17 +245,44 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return null;
         }
 
+        // An order given by hand takes them off their rounds.
         Stop(worker);
-        worker.Doing = kind;
-        worker.Subject = subject;
-        worker.Approach = approach;
-        worker.Post = post;
+        Take(worker, kind, subject, approach, post);
         signals.Play(Cue.Click);
         return null;
     }
 
     /// <inheritdoc />
+    public string? Continue(Person worker, DutyKind kind, int subject = -1, Approach approach = Approach.Talk)
+    {
+        if (Refusal(worker, kind, subject, approach) is string refusal)
+        {
+            return refusal;
+        }
+
+        if (!catalog.Get(kind).ForPerson)
+        {
+            subject = -1;
+        }
+
+        if (worker.Doing != kind || worker.Subject != subject || worker.Approach != approach)
+        {
+            Conclude(worker);
+            Take(worker, kind, subject, approach, -1);
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
     public void Stop(Person worker)
+    {
+        worker.Rounds = false;
+        Conclude(worker);
+    }
+
+    /// <inheritdoc />
+    public void Conclude(Person worker)
     {
         if (worker.Doing is null)
         {
@@ -288,12 +331,12 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     public string? Add(DutyKind kind)
     {
         Person? free = session.State.Followers
-            .Where(person => person.Doing is null && Refusal(person, kind) is null)
+            .Where(person => Idling(person) && Refusal(person, kind) is null)
             .OrderByDescending(flock.Free)
             .ThenByDescending(person => person.Level(catalog.Get(kind).Skill))
             .FirstOrDefault();
         return free is not null ? Assign(free, kind)
-            : session.State.Followers.FirstOrDefault(person => person.Doing is null) is Person idle ? Refusal(idle, kind)
+            : session.State.Followers.FirstOrDefault(Idling) is Person idle ? Refusal(idle, kind)
             : "No follower is idle.";
     }
 
@@ -302,7 +345,8 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     {
         Person? least = session.State.Followers
             .Where(person => person.Doing == kind)
-            .OrderBy(flock.Free)
+            .OrderBy(person => person.Rounds)
+            .ThenBy(flock.Free)
             .ThenBy(person => person.Level(catalog.Get(kind).Skill))
             .FirstOrDefault();
         if (least is not null)
@@ -314,7 +358,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     /// <inheritdoc />
     public void AssignRest(DutyKind kind)
     {
-        foreach (Person person in session.State.Followers.Where(person => person.Doing is null).ToList())
+        foreach (Person person in session.State.Followers.Where(Idling).ToList())
         {
             Assign(person, kind);
         }
@@ -447,6 +491,18 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             journal.Write($"The day's duties brought {string.Join(", ", brought)}.", Tone.Good);
             session.State.DutyTake = new();
         }
+    }
+
+    // Somebody on their rounds with nobody to see is not at a loose end.
+    private bool Idling(Person person)
+        => person.Doing is null && !person.Rounds;
+
+    private void Take(Person worker, DutyKind kind, int subject, Approach approach, int post)
+    {
+        worker.Doing = kind;
+        worker.Subject = subject;
+        worker.Approach = approach;
+        worker.Post = post;
     }
 
     private string? TrustRefusal(Person target, Approach approach)

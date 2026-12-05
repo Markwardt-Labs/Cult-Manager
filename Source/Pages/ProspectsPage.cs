@@ -7,38 +7,51 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, ICircles circles, INeeds needs, ITimetable timetable, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int shown = 25;
+    private readonly int likeliest = 5;
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Prospects;
 
     /// <inheritdoc />
     public string Signature()
-        => $"{Known().Count()}|{string.Join(',', Known().Take(shown).Select(person => $"{person.Id}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{(duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty)}:{Voucher(person)}:{needs.Read(person)?.Short}"))}";
+    {
+        string list = $"{string.Join(',', courtship.Listed.Select(person => $"{person.Id}{courtship.Standing(person)}"))}|{string.Join(',', Recruiters().Select(person => $"{person.Id}{courtship.Words(person)}{courtship.RoundsRefusal(person)}"))}|{courtship.Likeliest(likeliest).Count}|{unlocks.Has(Feature.Faithful)}";
+        return $"{Known().Count()}|{list}|{string.Join(',', Shown().Select(person => $"{person.Id}:{person.Known}:{(int)person.Confidence}:{(int)person.Brainwash}:{Next(person)}:{(duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty)}:{Voucher(person)}:{needs.Read(person)?.Short}:{timetable.Occupied(person, session.State.Minutes)}"))}";
+    }
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
-        List<Person> known = [.. Known()];
-        into.Heading($"Prospects: {known.Count}");
+        int known = Known().Count();
+        into.Heading($"Prospects: {known}");
         into.Text("People you have met who have not joined. The open ones are easiest.", "Faint");
-        if (known.Count == 0)
+        if (known == 0)
         {
             into.Text("Nobody yet. Click somebody in town and Talk to them.", "Faint");
         }
 
-        foreach (Person person in known.Take(shown))
+        // The list only means something once it can take somebody all the way.
+        bool listing = unlocks.Has(Feature.Faithful);
+        if (listing)
+        {
+            List(into);
+        }
+
+        List<Person> listed = [.. courtship.Listed];
+        foreach (Person person in Shown())
         {
             VBoxContainer card = into.Card();
             HBoxContainer row = card.Row(8);
             row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(24, 40)));
             VBoxContainer words = row.Column(0);
-            words.Text(person.Name);
+            int place = listed.IndexOf(person);
+            words.Text(place < 0 ? person.Name : $"{place + 1}. {person.Name}");
             string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
-            words.Text($"{person.Title}. {person.Mind}.{lack}", "Faint");
+            words.Text(person.Known ? $"{person.Title}. {person.Mind}.{lack}" : $"{person.Title}. A stranger.", "Faint");
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
             words.Text(recruiting.Reluctance(person) is null ? $"Trust {(int)person.Confidence}%{wash}" : "Out of your reach for now", "Faint");
 
@@ -48,6 +61,12 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             }
 
             Person? worker = duties.Worker(person.Id);
+            // Who is listed is told where they stand; the rest only when they cannot be had.
+            if (worker is null && (place >= 0 ? courtship.Standing(person) : timetable.Occupied(person, session.State.Minutes)) is string standing)
+            {
+                card.Text(standing, "Faint");
+            }
+
             if (worker is not null)
             {
                 string waiting = duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
@@ -64,14 +83,77 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             {
                 actions.Action("Stop", () => duties.Stop(worker));
             }
-            else if (Next(person) is (DutyKind kind, Approach approach, Person by))
+            // The list decides what the listed get next; ordering by hand is left to their own page.
+            else if (place < 0 && Next(person) is (DutyKind kind, Approach approach, Person by))
             {
                 string name = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
                 string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
                 string leaving = by.Doing is null ? string.Empty : $", leaving off what {(by.IsProphet ? "you are" : "they are")} at";
                 actions.Action(name, () => duties.Assign(by, kind, person.Id, approach), tooltip: $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
             }
+
+            if (place >= 0)
+            {
+                actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off your list.");
+            }
+            else if (listing)
+            {
+                actions.Action("List", () => courtship.Add(person), tooltip: "Put them at the end of your list.");
+            }
         }
+    }
+
+    private void List(VBoxContainer into)
+    {
+        VBoxContainer card = into.Card();
+        IReadOnlyList<Person> listed = courtship.Listed;
+        card.Text("Your list", "Heading");
+        card.Text(listed.Count == 0
+            ? "Line people up and they are seen to one after another: talk, treats and rites, passing over whoever is asleep or at work."
+            : $"{listed.Count} lined up, each to be taken all the way to joining.", "Faint");
+        foreach (Person recruiter in Recruiters())
+        {
+            string first = recruiter.Name.Split(' ')[0];
+            if (courtship.Words(recruiter) is string words)
+            {
+                card.Text(recruiter.IsProphet ? words : $"{recruiter.Name}: {words}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+                card.Action(recruiter.IsProphet ? "Leave your list" : $"Take {first} off it", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
+            }
+            else if (listed.Count > 0)
+            {
+                card.Action(recruiter.IsProphet ? "Work down it yourself" : $"Send {first} down it", () => courtship.Begin(recruiter), courtship.RoundsRefusal(recruiter), "Between visits they go on with what they were doing, or beg.").ClipText = true;
+            }
+        }
+
+        HBoxContainer row = card.Row();
+        IReadOnlyList<Person> likely = courtship.Likeliest(likeliest);
+        row.Action("Add the likeliest", () =>
+        {
+            foreach (Person person in likely)
+            {
+                courtship.Add(person);
+            }
+        }, likely.Count == 0 ? "Nobody else you know would listen yet." : null, $"The {likeliest} furthest along and easiest of those you know.");
+        if (listed.Count > 0)
+        {
+            row.Action("Clear", () =>
+            {
+                foreach (Person person in courtship.Listed)
+                {
+                    courtship.Remove(person);
+                }
+            }, tooltip: "Empty the list.");
+        }
+    }
+
+    private IEnumerable<Person> Recruiters()
+        => session.State.People.Where(person => (person.IsProphet || person.IsFollower) && rules.Trusted(person));
+
+    // The listed come first and in their order, strangers among them too.
+    private IEnumerable<Person> Shown()
+    {
+        IReadOnlyList<Person> listed = courtship.Listed;
+        return [.. listed, .. Known().Where(person => !listed.Contains(person)).Take(Math.Max(0, shown - listed.Count))];
     }
 
     private IEnumerable<Person> Known()

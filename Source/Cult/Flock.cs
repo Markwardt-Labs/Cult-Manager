@@ -121,6 +121,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         person.Rewarded = (Rank)Math.Max((int)person.Rewarded, (int)person.Rank);
         person.Rank = Rank.Follower;
         person.Doing = null;
+        person.Rounds = false;
         person.Subject = -1;
         person.Labor = new();
         if (person.Look is 19 or 20)
