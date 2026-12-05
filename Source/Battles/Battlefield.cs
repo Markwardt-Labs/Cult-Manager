@@ -246,6 +246,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
             power *= 1.33;
         }
 
+        power *= session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Gym) ? 1.15 : 1;
         power *= cult.Patron == Patron.HollowKing ? 1.2 : 1;
         health *= cult.Patron == Patron.DrownedMother ? 1.2 : 1;
         int look = person.IsProphet ? person.Look : cult.Relics.Contains(Relic.BlackCodex) ? 19 : person.Look;

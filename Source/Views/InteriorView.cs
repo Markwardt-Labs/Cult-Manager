@@ -352,6 +352,7 @@ internal sealed class InteriorView
             WallStyle.Tiled => new(0.72f, 0.77f, 0.76f),
             WallStyle.Concrete => new(0.52f, 0.52f, 0.52f),
             WallStyle.Stone => new(0.48f, 0.47f, 0.52f),
+            WallStyle.Canvas => new(0.55f, 0.47f, 0.33f),
             _ => new(0.36f, 0.12f, 0.17f),
         };
 

@@ -153,7 +153,7 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Use = use,
             Floor = floor,
             Walls = walls,
-            Private = use is RoomUse.Unit or RoomUse.Flat or RoomUse.Bedroom or RoomUse.Shrine,
+            Private = use is RoomUse.Unit or RoomUse.Flat or RoomUse.Bedroom or RoomUse.Shrine or RoomUse.Camp,
             Beds = draft.Beds,
         };
     }
@@ -186,6 +186,13 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             SiteKind.House3 => (FloorStyle.Boards, WallStyle.Blue),
             SiteKind.House4 => (FloorStyle.BlueCarpet, WallStyle.Cream),
             SiteKind.Apartments => (FloorStyle.Boards, WallStyle.Cream),
+            SiteKind.Tent => (FloorStyle.Boards, WallStyle.Canvas),
+            SiteKind.Trailer => (FloorStyle.Boards, WallStyle.Panelled),
+            SiteKind.Mansion => (FloorStyle.Marble, WallStyle.Panelled),
+            SiteKind.Cafe => (FloorStyle.Boards, WallStyle.Striped),
+            SiteKind.BurgerBar => (FloorStyle.Checker, WallStyle.Tiled),
+            SiteKind.Cinema => (FloorStyle.RedCarpet, WallStyle.Dark),
+            SiteKind.Gym => (FloorStyle.Concrete, WallStyle.Blue),
             SiteKind.Motel => (FloorStyle.RedCarpet, WallStyle.Striped),
             SiteKind.Diner => (FloorStyle.Checker, WallStyle.Tiled),
             SiteKind.Supermarket or SiteKind.Convenience => (FloorStyle.Tiles, WallStyle.Cream),

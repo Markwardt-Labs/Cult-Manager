@@ -25,12 +25,20 @@ internal interface ICrowds
     /// <param name="site">The place.</param>
     /// <returns>Those inside, and those out of doors close by.</returns>
     IEnumerable<Person> Near(int site);
+
+    /// <summary>
+    /// Gets the townsfolk with time to themselves who are close enough to a place to come by it, indoors or out.
+    /// </summary>
+    /// <param name="site">The place.</param>
+    /// <returns>Them.</returns>
+    IEnumerable<Person> Passing(int site);
 }
 
 /// <inheritdoc />
-internal sealed class Crowds(IGameSession session) : ICrowds
+internal sealed class Crowds(IGameSession session, ITimetable timetable) : ICrowds
 {
     private readonly float earshot = 8f;
+    private readonly float errand = 40f;
 
     /// <inheritdoc />
     public bool Visible(Person person)
@@ -53,7 +61,19 @@ internal sealed class Crowds(IGameSession session) : ICrowds
     {
         Site place = session.Town.Sites[site];
         float reach = earshot + (place.Type.Outdoor ? Math.Max(place.Type.Width, place.Type.Depth) / 2f : 0f);
-        Vector2 middle = place.Type.Outdoor ? place.Center : place.Entrance.Center;
+        Vector2 middle = Middle(place);
         return session.State.People.Where(person => (!person.Gone && person.At == site && person.JailedUntil <= session.State.Minutes) || (Visible(person) && person.Position.DistanceTo(middle) <= reach));
     }
+
+    /// <inheritdoc />
+    public IEnumerable<Person> Passing(int site)
+    {
+        Vector2 middle = Middle(session.Town.Sites[site]);
+        double now = session.State.Minutes;
+        return session.State.People.Where(person => !person.Gone && !person.IsFollower && !person.IsProphet && person.Mission == 0 && !person.Attending
+            && person.JailedUntil <= now && person.HurtUntil <= now && person.Position.DistanceTo(middle) <= errand && timetable.At(person, now).Block == TimeBlock.Free);
+    }
+
+    private Vector2 Middle(Site place)
+        => place.Type.Outdoor ? place.Center : place.Entrance.Center;
 }

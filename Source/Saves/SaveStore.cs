@@ -53,7 +53,6 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
         }
     }
 
-
     /// <inheritdoc />
     public async Task<GameState?> Read(CancellationToken cancellation = default)
     {
@@ -64,53 +63,13 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
 
         try
         {
-            JsonNode? saved = JsonNode.Parse(await File.ReadAllTextAsync(options.Path, cancellation));
-            if (saved is JsonObject game && game["Version"]?.GetValue<int>() == 2)
-            {
-                Upgrade(game);
-            }
-
-            GameState? state = saved.Deserialize<GameState>(format);
-            return state is { Version: 3, People.Count: > 0 } ? state : null;
+            GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(options.Path, cancellation), format);
+            // A town of another shape cannot be carried over, so only games saved in this one open.
+            return state is { Version: 4, People.Count: > 0 } ? state : null;
         }
         catch (Exception exception) when (exception is JsonException or IOException or NotSupportedException or InvalidOperationException or FormatException)
         {
             return null;
         }
     }
-
-    // Games saved before duties ran continuously had errands among their missions, which no longer exist.
-    private void Upgrade(JsonObject game)
-    {
-        game["Version"] = 3;
-        HashSet<int> dropped = [];
-        if (game["Missions"] is JsonArray missions)
-        {
-            foreach (JsonNode? mission in missions.Where(mission => !Known(mission?["Kind"]?.ToString())).ToList())
-            {
-                dropped.Add(mission?["Id"]?.GetValue<int>() ?? 0);
-                missions.Remove(mission);
-            }
-        }
-
-        if (game["Outings"] is JsonObject outings)
-        {
-            foreach (string kind in outings.Select(outing => outing.Key).Where(kind => !Known(kind)).ToList())
-            {
-                outings.Remove(kind);
-            }
-        }
-
-        foreach (JsonNode? person in game["People"] as JsonArray ?? [])
-        {
-            if (person is JsonObject one && dropped.Contains(one["Mission"]?.GetValue<int>() ?? 0))
-            {
-                one["Mission"] = 0;
-                one["Goal"] = -1;
-            }
-        }
-    }
-
-    private bool Known(string? kind)
-        => Enum.TryParse(kind, out MissionKind parsed) && Enum.IsDefined(parsed);
 }

@@ -20,13 +20,13 @@ One service holds which building and floor are looked into and who is followed, 
 
 ## Buildings, floors and rooms
 
-A building is as large inside as the lot it stands on, a cell for a cell, with as many floors as its picture shows: four of flats, two for the motel, the college and the like, one for most shops. The cult's own house is instead sized to what stands on its lot at that rung. The largest floors are drawn closer to the edges of the window so that people stay large enough to make out.
+A building is as large inside as the lot it stands on, a cell for a cell, with as many floors as its picture shows: four of flats, two for the motel, the college, a manor and the like, one for most shops. The cult's own house is instead sized to what stands on its lot at that rung. The largest floors are drawn closer to the edges of the window so that people stay large enough to make out.
 
 Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished from what it is for, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
 
 ## Whose room
 
-Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
+Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
 
 ## Places and walking
 

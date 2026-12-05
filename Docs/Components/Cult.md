@@ -12,7 +12,7 @@ A need is not stored: it follows from the town's seed and who the person is, so 
 
 ## Circles
 
-A circle is not stored: it is whoever shares a person's home or workplace, which the town already knows. Followers in it, jail aside, make trust and rites go further, so whom to win first is a choice about who comes after. The bonus stops at two, or a crowded workplace would make its last members effortless. A new follower also names a couple of strangers close to them, so each join opens the next lead.
+A circle is not stored: it is whoever shares a person's home (the whole camp, for those in tents) or workplace, which the town already knows. Followers in it, jail aside, make trust and rites go further, so whom to win first is a choice about who comes after. The bonus stops at two, or a crowded workplace would make its last members effortless. A new follower also names a couple of strangers close to them, so each join opens the next lead.
 
 ## Standing
 

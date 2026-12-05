@@ -23,6 +23,18 @@ internal sealed class Person
     /// <summary>Gets or sets the place they work, or -1.</summary>
     public int Work { get; set; } = -1;
 
+    /// <summary>Gets or sets the minute of the day they get up.</summary>
+    public int Rises { get; set; } = 7 * 60;
+
+    /// <summary>Gets or sets the minute of the day their shift begins.</summary>
+    public int ShiftStart { get; set; }
+
+    /// <summary>Gets or sets how long their shift lasts in minutes, or 0 without a job.</summary>
+    public int ShiftMinutes { get; set; }
+
+    /// <summary>Gets or sets the days they do not work, a bit for each <see cref="Weekday"/>.</summary>
+    public int DaysOff { get; set; }
+
     /// <summary>Gets or sets how readily they are swayed; about 1 is ordinary.</summary>
     public double Susceptibility { get; set; } = 1;
 

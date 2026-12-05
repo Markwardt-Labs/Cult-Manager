@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable) : IPersonPage
 {
     private int doubted = -1;
     private int chosen = -1;
@@ -41,7 +41,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             ? $"{duties.Words(person)}{duties.Waiting(person)}{duties.Offered.Count}"
             : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
-        return $"{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
+        return $"{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }
 
     /// <inheritdoc />
@@ -64,6 +64,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (person.Gone)
         {
             return;
+        }
+
+        if (!person.IsProphet && (person.Known || person.IsFollower))
+        {
+            Days(into, person);
         }
 
         if (person.IsProphet)
@@ -92,6 +97,18 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         into.Action("Follow with camera", () => attention.Watch(person.Id));
+    }
+
+    // When and where their days are spoken for, which is when they cannot be asked anywhere.
+    private void Days(VBoxContainer into, Person person)
+    {
+        VBoxContainer card = into.Card();
+        string place = person.Work >= 0 ? $"{headquarters.NameOf(session.Town.Sites[person.Work])}. " : string.Empty;
+        card.Text($"{place}{timetable.Hours(person)}", "Faint");
+        if (!person.IsFollower && timetable.Occupied(person, session.State.Minutes) is string busy)
+        {
+            card.Text(busy, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
     }
 
     private void Prospect(VBoxContainer into, Person person)

@@ -20,7 +20,15 @@ internal interface IPathFinder
 internal sealed class PathFinder : IPathFinder
 {
     private readonly Dictionary<(TownMap Map, GridCell From, GridCell To), IReadOnlyList<GridCell>> known = [];
-    private readonly int limit = 4000;
+    private readonly int limit = 12000;
+    private readonly (int X, int Y)[] steps = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+    private readonly PriorityQueue<int, float> open = new();
+    private TownMap? surveyed;
+    private float[] efforts = [];
+    private int[] reached = [];
+    private float[] costs = [];
+    private int[] previous = [];
+    private int search;
 
     /// <inheritdoc />
     public IReadOnlyList<GridCell> Find(TownMap map, GridCell from, GridCell to)
@@ -47,59 +55,95 @@ internal sealed class PathFinder : IPathFinder
 
     private IReadOnlyList<GridCell> Search(TownMap map, GridCell from, GridCell to)
     {
-        PriorityQueue<GridCell, float> open = new();
-        Dictionary<GridCell, (GridCell Previous, float Cost)> seen = new() { [from] = (from, 0f) };
-        open.Enqueue(from, 0f);
-        Span<(int X, int Y)> steps = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
-        while (open.TryDequeue(out GridCell current, out _))
+        if (!map.Has(from) || !map.Has(to))
         {
-            if (current == to)
+            return [to];
+        }
+
+        Survey(map);
+        int width = map.Width;
+        int height = map.Height;
+        int start = (from.Y * width) + from.X;
+        int goal = (to.Y * width) + to.X;
+        // What the last search wrote is told apart by its number, so nothing need be cleared.
+        search++;
+        (reached[start], costs[start], previous[start]) = (search, 0f, start);
+        open.Clear();
+        open.Enqueue(start, 0f);
+        while (open.TryDequeue(out int here, out _))
+        {
+            if (here == goal)
             {
                 break;
             }
 
-            float cost = seen[current].Cost;
+            int column = here % width;
+            int row = here / width;
+            float cost = costs[here];
             foreach ((int x, int y) in steps)
             {
-                GridCell next = current.Offset(x, y);
-                if (!map.Has(next) || (next != to && !map.Walkable(next)))
+                int nextColumn = column + x;
+                int nextRow = row + y;
+                if ((uint)nextColumn >= (uint)width || (uint)nextRow >= (uint)height)
                 {
                     continue;
                 }
 
+                int there = (nextRow * width) + nextColumn;
                 // A diagonal step may not cut the corner of anything solid.
-                if (x != 0 && y != 0 && (!map.Walkable(current.Offset(x, 0)) || !map.Walkable(current.Offset(0, y))))
+                if ((there != goal && efforts[there] <= 0f) || (x != 0 && y != 0 && (efforts[here + x] <= 0f || efforts[here + (y * width)] <= 0f)))
                 {
                     continue;
                 }
 
-                float total = cost + (Effort(map.GroundAt(next)) * (x != 0 && y != 0 ? 1.414f : 1f));
-                if (seen.TryGetValue(next, out (GridCell Previous, float Cost) old) && old.Cost <= total)
+                // The goal may be somewhere solid, which costs no more than grass to step into.
+                float effort = efforts[there] > 0f ? efforts[there] : Effort(map.GroundAt(to));
+                float total = cost + (effort * (x != 0 && y != 0 ? 1.414f : 1f));
+                if (reached[there] == search && costs[there] <= total)
                 {
                     continue;
                 }
 
-                seen[next] = (current, total);
-                int dx = Math.Abs(next.X - to.X);
-                int dy = Math.Abs(next.Y - to.Y);
-                open.Enqueue(next, total + Math.Max(dx, dy) + (0.414f * Math.Min(dx, dy)));
+                (reached[there], costs[there], previous[there]) = (search, total, here);
+                int dx = Math.Abs(nextColumn - to.X);
+                int dy = Math.Abs(nextRow - to.Y);
+                open.Enqueue(there, total + Math.Max(dx, dy) + (0.414f * Math.Min(dx, dy)));
             }
         }
 
-        if (!seen.ContainsKey(to))
+        if (reached[goal] != search)
         {
             // Nowhere to go but straight: better a walker through a wall than one stuck for ever.
             return [to];
         }
 
         List<GridCell> path = [];
-        for (GridCell step = to; step != from; step = seen[step].Previous)
+        for (int step = goal; step != start; step = previous[step])
         {
-            path.Add(step);
+            path.Add(new(step % width, step / width));
         }
 
         path.Reverse();
         return path;
+    }
+
+    // A town never changes once planned, so what each cell costs to walk is worked out once, 0 being solid.
+    private void Survey(TownMap map)
+    {
+        if (surveyed == map)
+        {
+            return;
+        }
+
+        surveyed = map;
+        int cells = map.Width * map.Height;
+        efforts = new float[cells];
+        (reached, costs, previous) = (new int[cells], new float[cells], new int[cells]);
+        for (int index = 0; index < cells; index++)
+        {
+            GridCell cell = new(index % map.Width, index / map.Width);
+            efforts[index] = map.Walkable(cell) ? Effort(map.GroundAt(cell)) : 0f;
+        }
     }
 
     private float Effort(Ground ground)

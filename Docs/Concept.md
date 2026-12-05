@@ -1,6 +1,6 @@
 # Concept
 
-The player manages a secret cult that worships dark gods in a modern small town. The town runs on its own: everyone has a home, a role and a daily routine, and everyone is an adult. The prophet starts with nothing on a park bench and grows into the power that runs the town.
+The player manages a secret cult that worships dark gods in a modern small town. The town runs on its own: everyone has a home that suits their means, a role, working hours at a real business and a day of sleep, home, work and time of their own, and everyone is an adult. The prophet starts with nothing on a park bench and grows into the power that runs the town.
 
 ## Identity
 
@@ -53,6 +53,8 @@ Homes cost money (the later ones supplies too) and rent. Rooms and a controlled 
 
 ## The town's people
 
+Some two hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. They can only be asked anywhere when up and off work, so catching somebody is part of winning them.
+
 The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers want a prophet with a roof; business owners, police, officials and above all the mayor and the police chief need a far grander home and far more effort. Winning whoever heads a business or office hands it to the cult: daily income and an ability of its own, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
 
 ## Dark magic
@@ -78,7 +80,7 @@ The prophet and followers are assigned an activity and keep at it, gaining a lit
 
 ## Weather and the week
 
-The town's week and weather move its people about, so the best place and time for work changes: markets draw crowds, rain drives them indoors, nights out fill the bars.
+The town's hours, week and weather move its people about, so the best place and time for work changes: evenings fill the streets and the small hours empty them, markets draw crowds, rain drives people indoors, nights out fill the bars.
 
 ## Happenings
 

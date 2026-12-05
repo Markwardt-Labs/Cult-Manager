@@ -28,8 +28,8 @@ internal sealed class MissionCatalog : IMissionCatalog
     /// </summary>
     public MissionCatalog()
     {
-        SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Apartments, SiteKind.Motel];
-        SiteKind[] businesses = [SiteKind.Laundromat, SiteKind.Diner, SiteKind.Convenience, SiteKind.PrintShop, SiteKind.Hardware, SiteKind.GasStation, SiteKind.PawnShop, SiteKind.AutoShop, SiteKind.Motel, SiteKind.Bar, SiteKind.Nightclub];
+        SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Apartments, SiteKind.Motel, SiteKind.Trailer, SiteKind.Mansion];
+        SiteKind[] businesses = [SiteKind.Laundromat, SiteKind.Diner, SiteKind.Convenience, SiteKind.PrintShop, SiteKind.Hardware, SiteKind.GasStation, SiteKind.PawnShop, SiteKind.AutoShop, SiteKind.Motel, SiteKind.Bar, SiteKind.Nightclub, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym];
         All =
         [
             new() { Kind = MissionKind.Meeting, Group = MissionGroup.Recruiting, Name = "Hold a Meeting", Stage = 8, AtHome = true, MaxTeam = 4, Duration = 120, Supplies = 2, Leader = Leader.Trusted, Timing = Timing.Evening, Certain = true, Description = "Those you know who trust you most come and trust you more: eight, and two more for each helper." },

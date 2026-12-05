@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal interface IGuide
 {
     /// <summary>
-    /// Gets the nearest stranger out of doors who would hear the prophet out.
+    /// Gets the nearest stranger out of doors, with time to talk, who would hear the prophet out.
     /// </summary>
     /// <returns>Them, or null while there is nobody.</returns>
     Person? Stranger();
@@ -19,7 +19,7 @@ internal interface IGuide
 }
 
 /// <inheritdoc />
-internal sealed class Guide(IGameSession session, IAttention attention, IMissionBoard board, ICrowds crowds, IRecruiting recruiting) : IGuide
+internal sealed class Guide(IGameSession session, IAttention attention, IMissionBoard board, ICrowds crowds, IRecruiting recruiting, ITimetable timetable) : IGuide
 {
     /// <inheritdoc />
     public Person? Stranger()
@@ -27,6 +27,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
         Vector2 from = session.State.Prophet.Position;
         return session.State.People
             .Where(person => !person.IsProphet && !person.IsFollower && !person.Known && person.Mission == 0 && crowds.Visible(person) && recruiting.Reluctance(person) is null
+                && timetable.Occupied(person, session.State.Minutes) is null
                 && !session.State.People.Any(other => other.Subject == person.Id))
             .MinBy(person => person.Position.DistanceSquaredTo(from));
     }
@@ -61,6 +62,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
         => session.State.People
             .Where(person => !person.IsFollower && !person.Gone && wanted(person))
             .OrderByDescending(person => recruiting.Reluctance(person) is null)
+            .ThenByDescending(person => timetable.Occupied(person, session.State.Minutes) is null)
             .ThenByDescending(person => person.Confidence)
             .ThenByDescending(person => person.Known)
             .FirstOrDefault();

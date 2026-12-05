@@ -25,4 +25,7 @@ internal enum SpotUse
 
     /// <summary>Takes a place in the ritual circle.</summary>
     Circle,
+
+    /// <summary>Trains.</summary>
+    Exercise,
 }

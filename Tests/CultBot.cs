@@ -231,6 +231,8 @@ internal sealed class CultBot(GameRig rig)
         [
             .. State.People
                 .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Known && recruiting.Reluctance(person) is null && (room || vigil || Wanted(person) > 0))
+                // Nobody waits about for somebody in their bed or at their work.
+                .Where(person => person.Attending || rig.Get<ITimetable>().Occupied(person, State.Minutes) is null)
                 .OrderByDescending(Wanted)
                 .ThenByDescending(person => person.Brainwash)
                 .ThenByDescending(person => person.Confidence + (person.Susceptibility * 40) - (person.Tier * 10))
@@ -266,6 +268,8 @@ internal sealed class CultBot(GameRig rig)
             .Where(person => !person.IsFollower && !person.IsProphet && !person.Known && !person.Gone && recruiting.Reluctance(person) is null)
             .Where(person => Wanted(person) > 0 || prospects.Count(other => other.Susceptibility >= 0.9) < 3)
             .OrderByDescending(Wanted)
+            // Nobody is sought out in their bed or at their work.
+            .ThenByDescending(person => rig.Get<ITimetable>().Occupied(person, State.Minutes) is null)
             .ThenByDescending(person => rig.Get<ICrowds>().Visible(person))
             .ThenBy(person => person.Position.DistanceSquaredTo(State.Prophet.Position))
             .FirstOrDefault();

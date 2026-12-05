@@ -13,7 +13,8 @@ internal sealed class CircleTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         circles = rig.Get<ICircles>();
         rig.Cult.SanctumLevel = 6;
-        target = rig.State.People.Skip(1).First(person => circles.Of(person).Count(other => other.Home == person.Home) >= 2);
+        // Somebody ordinary, so that what is said to them makes a difference that can be counted.
+        target = rig.State.People.Skip(1).First(person => person.Role == Role.Retiree && person.Wealth <= 2 && circles.Of(person).Count(other => other.Home == person.Home) >= 2);
         housemate = circles.Of(target)[0];
     }
 
@@ -23,6 +24,10 @@ internal sealed class CircleTests(Node testScene) : TestClass(testScene)
         IReadOnlyList<Person> circle = circles.Of(target);
 
         circle.ShouldAllBe(other => other.Home == target.Home || other.Work == target.Work);
+        // A tent sleeps one, so the camp stands in for a household.
+        Person camper = rig.State.People.First(person => rig.Session.Town.Sites[person.Home].Kind == SiteKind.Tent);
+        circles.Of(camper).ShouldNotBeEmpty();
+        circles.Tie(camper, circles.Of(camper)[0]).ShouldBe("camps beside them");
         circle.ShouldNotContain(target);
         circle.ShouldNotContain(rig.State.Prophet);
         circles.Of(rig.State.Prophet).ShouldBeEmpty();

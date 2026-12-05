@@ -401,6 +401,41 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             case RoomUse.Sanctuary:
                 Sanctuary(nook);
                 break;
+            case RoomUse.Camp:
+                Bed(nook, 0, 0);
+                Put(nook, FurnitureKind.Boxes, width - 1, 0);
+                Stand(nook, width - 0.5f, depth - 1.5f, Facing.NorthWest);
+                break;
+            case RoomUse.Screen:
+                Put(nook, FurnitureKind.Screen, (width - 3) / 2, 0);
+                Put(nook, FurnitureKind.Speaker, 0, 0);
+                Put(nook, FurnitureKind.Speaker, width - 1, 0);
+                // An aisle down the middle, between the two halves of each row.
+                foreach (int y in Every(2, depth - 1, 2))
+                {
+                    Pew(nook, 0, y);
+                    Pew(nook, width - 3, y);
+                }
+
+                break;
+            case RoomUse.Weights:
+                foreach (int x in Every(0, width - 1, 3))
+                {
+                    if (Put(nook, FurnitureKind.WeightBench, x, 1))
+                    {
+                        Exercise(nook, x + 0.5f, 2.5f, Facing.NorthEast, Pose.Hammer);
+                        Exercise(nook, x + 1.5f, 2.5f, Facing.NorthEast, Pose.Cheer);
+                    }
+                }
+
+                foreach (int x in Every(1, width - 2, 3))
+                {
+                    Put(nook, FurnitureKind.Rug, x, depth - 2);
+                    Exercise(nook, x + 1f, depth - 1f, Facing.SouthWest, Pose.Dance);
+                }
+
+                Work(nook, width - 0.5f, 0.5f, Facing.SouthWest, Pose.Talk);
+                break;
             case RoomUse.Classroom:
                 Work(nook, (width / 2) + 0.5f, 0.5f, Facing.SouthWest, Pose.Talk);
                 Left(width, x => Put(nook, FurnitureKind.Bookshelf, x, 0));
@@ -677,6 +712,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
 
     private bool Stand(Nook nook, float x, float y, Facing facing, Pose pose = Pose.None)
         => Place(nook, [], [At(nook, SpotUse.Stand, x, y, facing, pose)]);
+
+    private bool Exercise(Nook nook, float x, float y, Facing facing, Pose pose)
+        => Place(nook, [], [At(nook, SpotUse.Exercise, x, y, facing, pose)]);
 
     private bool Work(Nook nook, float x, float y, Facing facing, Pose pose = Pose.Work)
         => Place(nook, [], [At(nook, SpotUse.Work, x, y, facing, pose)]);

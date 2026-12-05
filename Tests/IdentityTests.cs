@@ -102,7 +102,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public async Task TheIdentityIsSavedAndAnOlderSaveHasThePlainOne()
+    public async Task TheIdentityIsSavedAndASaveWithoutOneHasThePlainOne()
     {
         GameRig rig = new();
         ISaveStore saves = rig.Get<ISaveStore>();
@@ -113,9 +113,9 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
         await saves.Write(rig.State);
         (await saves.Read()).ShouldNotBeNull().Identity.ShouldBe(chosen);
 
-        System.Text.Json.Nodes.JsonObject older = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject();
-        older.Remove(nameof(GameState.Identity)).ShouldBeTrue();
-        await File.WriteAllTextAsync(path, older.ToJsonString());
+        System.Text.Json.Nodes.JsonObject bare = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))!.AsObject();
+        bare.Remove(nameof(GameState.Identity)).ShouldBeTrue();
+        await File.WriteAllTextAsync(path, bare.ToJsonString());
         (await saves.Read()).ShouldNotBeNull().Identity.ShouldBe(new CultIdentity());
         File.Delete(path);
     }

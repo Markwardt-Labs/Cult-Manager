@@ -1,16 +1,11 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Brings townspeople face to face with somebody at work: to give, buy, take, listen or answer the door. None of
-/// it is saved.
+/// Turns townspeople with time to themselves aside to somebody at work: to give, buy, take, listen or answer the
+/// door. None of it is saved.
 /// </summary>
 internal interface IEncounters
 {
-    /// <summary>
-    /// Gets the strangers passing through who have stopped for somebody. They are no townsfolk.
-    /// </summary>
-    IReadOnlyList<Person> Passersby { get; }
-
     /// <summary>
     /// Gets the visits under way.
     /// </summary>
@@ -30,8 +25,6 @@ internal sealed class Encounters : IEncounters
     private readonly double between = 15;
     private readonly double patience = 90;
     private readonly int crowd = 5;
-    private readonly int[] strangers = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 15];
-    private readonly List<Person> passersby = [];
     private readonly List<Visit> visits = [];
     private readonly Dictionary<int, double> rested = [];
     private readonly Dictionary<int, double> next = [];
@@ -43,8 +36,6 @@ internal sealed class Encounters : IEncounters
     private readonly IRecruiting recruiting;
     private readonly IUnlocks unlocks;
     private readonly ISignals signals;
-    private readonly IGameClock clock;
-    private int stranger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Encounters"/> class.
@@ -57,8 +48,7 @@ internal sealed class Encounters : IEncounters
     /// <param name="recruiting">How people take to the cult.</param>
     /// <param name="unlocks">What the player has learned.</param>
     /// <param name="signals">Sights and sounds.</param>
-    /// <param name="clock">Time.</param>
-    public Encounters(IGameSession session, ITownLife life, ICrowds crowds, IDutyCatalog catalog, IFormations formations, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IGameClock clock)
+    public Encounters(IGameSession session, ITownLife life, ICrowds crowds, IDutyCatalog catalog, IFormations formations, IRecruiting recruiting, IUnlocks unlocks, ISignals signals)
     {
         this.session = session;
         this.life = life;
@@ -68,12 +58,8 @@ internal sealed class Encounters : IEncounters
         this.recruiting = recruiting;
         this.unlocks = unlocks;
         this.signals = signals;
-        this.clock = clock;
         session.Started += Forget;
     }
-
-    /// <inheritdoc />
-    public IReadOnlyList<Person> Passersby => passersby;
 
     /// <inheritdoc />
     public IReadOnlyList<Visit> Visits => visits;
@@ -95,21 +81,10 @@ internal sealed class Encounters : IEncounters
         {
             Invite(host);
         }
-
-        float seconds = (float)(minutes / clock.Rate);
-        foreach (Person passerby in passersby.ToList())
-        {
-            life.Step(passerby, seconds);
-            if (!passerby.IsMoving && visits.All(visit => visit.Visitor != passerby))
-            {
-                passersby.Remove(passerby);
-            }
-        }
     }
 
     private void Forget()
     {
-        passersby.Clear();
         visits.Clear();
         rested.Clear();
         next.Clear();
@@ -151,26 +126,20 @@ internal sealed class Encounters : IEncounters
             return;
         }
 
-        Place spot = Spot(host, kind);
-        Person? visitor = Nearby(host);
-        if (visitor is null)
+        if (Passerby(host) is not Person visitor)
         {
-            // With the streets empty, whoever is owed something is passing through.
-            if (owed && Stranger(spot.Position) is Person passing)
-            {
-                visitor = passing;
-            }
-            else
-            {
-                return;
-            }
-        }
-        else
-        {
-            visitor.Engaged = true;
-            life.Send(visitor, spot.Position, visitor.Activity);
+            return;
         }
 
+        Place spot = Spot(host, kind);
+        // Somebody indoors steps out of the door to come.
+        if (!crowds.Visible(visitor))
+        {
+            visitor.Position = session.Town.Sites[visitor.At].Entrance.Center;
+        }
+
+        visitor.Engaged = true;
+        life.Send(visitor, spot.Position, visitor.Activity);
         visits.Add(new Visit { Host = host, Visitor = visitor, Kind = kind, Spot = spot, Duty = host.Doing.Value });
     }
 
@@ -192,48 +161,19 @@ internal sealed class Encounters : IEncounters
         return new Place(spot, (host.Position - spot).ToFacing());
     }
 
-    private Person? Nearby(Person host)
+    // Of those with time to themselves hereabouts, one already in view, or else the nearest.
+    private Person? Passerby(Person host)
     {
         HashSet<int> sought = [.. session.State.People.Select(person => person.Subject)];
-        return session.State.People
-            .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && !person.Engaged && !sought.Contains(person.Id) && Available(person)
-                && !person.Attending && rested.GetValueOrDefault(person.Id) <= session.State.Minutes && crowds.Visible(person) && person.Position.DistanceTo(host.Position) <= draw)
-            .MinBy(person => person.Position.DistanceSquaredTo(host.Position));
+        return crowds.Passing(host.At)
+            .Where(person => !person.Engaged && !sought.Contains(person.Id) && rested.GetValueOrDefault(person.Id) <= session.State.Minutes)
+            .OrderByDescending(person => crowds.Visible(person) && person.Position.DistanceTo(host.Position) <= draw)
+            .ThenBy(person => person.Position.DistanceSquaredTo(host.Position))
+            .FirstOrDefault();
     }
 
     private bool Available(Person person)
         => !person.Gone && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes;
-
-    // A point a little way off along the street, for a stranger to come from or go to.
-    private Vector2? Offstage(Vector2 near)
-        => new[] { 9, -9, 6, -6, 3, -3 }
-            .SelectMany(distance => new[] { near + new Vector2(distance, 0), near + new Vector2(0, distance) })
-            .Where(point => session.Town.Walkable(GridCell.At(point)))
-            .Select(point => (Vector2?)point)
-            .FirstOrDefault();
-
-    // Somebody from out of town, coming along the street.
-    private Person? Stranger(Vector2 to)
-    {
-        if (Offstage(to) is not Vector2 start)
-        {
-            return null;
-        }
-
-        stranger++;
-        Person passing = new()
-        {
-            // Below zero, so as never to be taken for one of the town.
-            Id = -1 - stranger,
-            Name = "Passerby",
-            Role = Role.Drifter,
-            Look = strangers[stranger * 5 % strangers.Length],
-            Position = start,
-        };
-        passersby.Add(passing);
-        life.Send(passing, to, Activity.Relaxing);
-        return passing;
-    }
 
     // Whoever is home comes to the door.
     private void Knock(Person host)
@@ -254,7 +194,6 @@ internal sealed class Encounters : IEncounters
     private void Advance(Visit visit, double minutes)
     {
         (Person host, Person visitor) = (visit.Host, visit.Visitor);
-        bool passing = visitor.Id < 0;
         // Whoever somebody has since set out to win over has an appointment to keep.
         if (!Hosting(host) || host.Doing != visit.Duty || !Available(visitor) || visitor.IsFollower || session.State.People.Any(worker => worker.Subject == visitor.Id))
         {
@@ -271,7 +210,7 @@ internal sealed class Encounters : IEncounters
                 visit.Minutes = 0;
                 Greet(visit);
             }
-            else if (visit.Minutes > patience || (!passing && visitor.Path.Count == 0))
+            else if (visit.Minutes > patience || visitor.Path.Count == 0)
             {
                 Part(visit, false);
                 return;
@@ -363,13 +302,6 @@ internal sealed class Encounters : IEncounters
                     signals.Show(host, Bubble.Heart);
                 }
             }
-        }
-
-        if (visitor.Id < 0)
-        {
-            // On along the street and out of sight.
-            life.Send(visitor, Offstage(visitor.Position) ?? visitor.Position, Activity.Relaxing);
-            return;
         }
 
         rested[visitor.Id] = session.State.Minutes + (between * 4);

@@ -63,7 +63,8 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
 
         idlers.Select(person => routine.Next(person, town, morning, 0, Sky.Clear)).ShouldContain(step => town.Sites[step.Site].Type.Outdoor);
         idlers.Select(person => routine.Next(person, town, morning, 0, Sky.Rain)).ShouldNotContain(step => town.Sites[step.Site].Type.Outdoor);
-        rig.State.People.Where(person => person.Role == Role.Officer)
+        ITimetable timetable = rig.Get<ITimetable>();
+        rig.State.People.Where(person => person.Role == Role.Officer && timetable.At(person, morning).Block == TimeBlock.Work)
             .ShouldAllBe(person => routine.Next(person, town, morning, 0, Sky.Rain) == routine.Next(person, town, morning, 0, Sky.Clear));
     }
 

@@ -4,7 +4,7 @@ namespace Markwardt.CultManager;
 /// Draws everybody who is out of doors, strangers passing through included.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, IEncounters encounters, Node entities, ILivery livery)
+internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
@@ -41,15 +41,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     {
         time += seconds;
         HashSet<int> fighting = [.. battlefield.Current?.Fighters.Select(fighter => fighter.Person) ?? []];
-        foreach (int gone in sprites.Keys.Where(id => id < 0 && encounters.Passersby.All(passing => passing.Id != id)).ToList())
-        {
-            sprites[gone].QueueFree();
-            sprites.Remove(gone);
-            asides.Remove(gone);
-            strides.Remove(gone);
-        }
-
-        foreach (Person person in session.State.People.Concat(encounters.Passersby))
+        foreach (Person person in session.State.People)
         {
             bool visible = crowds.Visible(person) && !fighting.Contains(person.Id);
             if (!sprites.TryGetValue(person.Id, out Sprite2D? sprite))

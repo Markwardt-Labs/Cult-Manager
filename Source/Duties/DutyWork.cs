@@ -13,7 +13,7 @@ internal interface IDutyWork
 }
 
 /// <inheritdoc />
-internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors) : IDutyWork
+internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable) : IDutyWork
 {
     private readonly double step = 5;
     private readonly double meeting = 20;
@@ -22,6 +22,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly double lead = 30;
     private readonly int trainingHours = 8;
     private readonly string nobody = "Nobody is about just now.";
+    private readonly string shut = "It is shut at this hour.";
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -106,9 +107,10 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             person.Facing = post.Facing;
         }
 
-        if (duty.Crowded && Listeners(duty, site) == 0)
+        bool closed = duty.WhenOpen && !Open(site);
+        if (closed || (duty.Crowded && Listeners(duty, site) == 0) || (duty.Passers && !crowds.Passing(site.Id).Any()))
         {
-            person.Labor.Idle = nobody;
+            person.Labor.Idle = closed ? shut : nobody;
             // Look again now and then for somewhere busier.
             if (dice.Chance(minutes / 60))
             {
@@ -158,12 +160,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         Site? current = places.FirstOrDefault(site => site.Id == person.Labor.Site);
-        if (current is not null)
+        if (current is not null && (!duty.WhenOpen || Open(current)))
         {
             return current;
         }
 
-        IEnumerable<Site> nearest = places.OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
+        IEnumerable<Site> nearest = places.Where(site => !duty.WhenOpen || Open(site)).OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
         // Bins are worth going through where there is still somebody to learn about.
         if (duty.Kind == DutyKind.Dig)
         {
@@ -172,7 +174,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         if (!duty.Crowded)
         {
-            return nearest.FirstOrDefault();
+            return duty.Passers ? nearest.OrderByDescending(site => crowds.Passing(site.Id).Any()).FirstOrDefault() : nearest.FirstOrDefault();
         }
 
         // Paper, sermons and light fingers go where the people are.
@@ -209,8 +211,11 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         return $"{subject.Name} seems {openness}.{lack}{held}";
     }
 
+    private bool Open(Site site)
+        => site.Type.OpenAt(session.State.Clock / 60);
+
     private int Listeners(DutyDefinition duty, Site site)
-        => (duty.Indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet);
+        => (duty.Indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet && person.Activity != Activity.Sleeping);
 
     private void Reach(Person person, DutyDefinition duty, Site site, double hours)
     {
@@ -221,7 +226,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 preaching.Preach(preaching.Audience(site.Id, 7), 10 * charm * hours);
                 break;
             case DutyKind.DoorKnocking:
-                preaching.Preach(crowds.Inside(site.Id), 17 * charm * hours, null, 60);
+                preaching.Preach(crowds.Inside(site.Id).Where(resident => resident.Activity != Activity.Sleeping), 17 * charm * hours, null, 60);
                 break;
             case DutyKind.Sermon:
                 {
@@ -473,11 +478,17 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
-        if (!subject.Attending && subject.Mission != 0)
+        if (!subject.Attending)
         {
-            return;
+            // Nobody is fetched from their bed or their work.
+            person.Labor.Idle = timetable.Occupied(subject, session.State.Minutes);
+            if (subject.Mission != 0 || person.Labor.Idle is not null)
+            {
+                return;
+            }
         }
 
+        person.Labor.Idle = null;
         subject.Attending = true;
         int home = session.Town.Base(session.State.Cult.SanctumLevel).Id;
         if (subject.Goal != home)

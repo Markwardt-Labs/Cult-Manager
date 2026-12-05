@@ -80,9 +80,10 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 {
     private readonly int enoughPamphlets = 60;
     private readonly double arrests = 0.04;
-    private readonly double quiet = 0.8;
+    // How many with time on their hands make for an ordinary hour, and how far a crowd can better it.
+    private readonly double usual = 20;
     private readonly double thronged = 1.8;
-    private readonly double throng = 12;
+    private readonly double nocturne = 1.5;
 
     /// <inheritdoc />
     public IReadOnlyList<Site> Places(DutyKind kind)
@@ -115,6 +116,11 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     {
         DutyDefinition duty = catalog.Get(kind);
         double share = Prowess(worker, duty.Skill);
+        if (kind == DutyKind.Reagents && session.State.IsNight)
+        {
+            share *= nocturne;
+        }
+
         double money = share;
         if (site >= 0)
         {
@@ -123,15 +129,10 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
                 money *= almanac.Generosity(site);
             }
 
-            // Only those who can be seen pass a beggar by.
-            if (kind == DutyKind.Beg)
+            // In quarters, so that what is forecast does not shift with every soul that comes and goes.
+            if (duty.Passers)
             {
-                money *= Math.Min(thronged, quiet + (crowds.Near(site).Count(person => crowds.Visible(person) && !person.IsFollower && !person.IsProphet) / throng));
-            }
-
-            if (kind == DutyKind.Pickpocket)
-            {
-                money *= Math.Min(1.5, 0.5 + (crowds.Near(site).Count(person => !person.IsFollower && !person.IsProphet) / 10.0));
+                money *= Math.Min(thronged, Math.Ceiling(crowds.Passing(site).Count() / usual * 4) / 4);
             }
         }
 
@@ -162,6 +163,11 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         if (!catalog.Get(kind).ForPerson && Places(kind).Count == 0)
         {
             return "There is nowhere to do it.";
+        }
+
+        if (catalog.Get(kind).WhenOpen && !Places(kind).Any(site => site.Type.OpenAt(session.State.Clock / 60)))
+        {
+            return "Everywhere is shut at this hour.";
         }
 
         foreach (Goods good in Uses(kind, worker.Approach).Keys.Where(good => worker.Labor.Prepaid.GetValueOrDefault(good) < 0.001))
@@ -212,10 +218,10 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     /// <inheritdoc />
     public string Rate(DutyKind kind, Person? worker = null)
     {
-        // What begging brings depends on where and when, so it is told as a range.
-        List<string> parts = [.. Yields(kind, worker).Select(yield => kind == DutyKind.Beg ? $"{Amount(yield.Key, yield.Value * quiet)} to {Amount(yield.Key, yield.Value * thronged)}" : Amount(yield.Key, yield.Value))];
+        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
         List<string> costs = [.. Uses(kind).Select(use => Amount(use.Key, use.Value))];
-        string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour." : string.Empty;
+        string crowd = catalog.Get(kind).Passers ? ", more when many are about and less when few are" : string.Empty;
+        string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour{crowd}." : string.Empty;
         string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;
         string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
         return string.Join(' ', new[] { brings, uses, notice }.Where(words => words.Length > 0));

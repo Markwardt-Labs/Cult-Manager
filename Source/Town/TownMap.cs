@@ -10,6 +10,7 @@ internal sealed class TownMap
     private readonly int[] siteAt;
     private readonly List<Site> sites = [];
     private readonly List<Prop> props = [];
+    private readonly Dictionary<SiteKind, Site> firsts = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TownMap"/> class, all grass.
@@ -76,7 +77,7 @@ internal sealed class TownMap
     /// <param name="kind">The kind.</param>
     /// <returns>The place.</returns>
     public Site First(SiteKind kind)
-        => sites.First(site => site.Kind == kind);
+        => firsts[kind];
 
     /// <summary>
     /// Gets every place of a kind.
@@ -116,6 +117,7 @@ internal sealed class TownMap
     {
         Site site = new() { Id = sites.Count, Type = type, Origin = origin, Name = name };
         sites.Add(site);
+        firsts.TryAdd(site.Kind, site);
         for (int y = 0; y < type.Depth; y++)
         {
             for (int x = 0; x < type.Width; x++)

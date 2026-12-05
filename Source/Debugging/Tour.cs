@@ -883,6 +883,13 @@ internal sealed partial class Tour : Node
             (SiteKind.Supermarket, Activity.Working, Activity.Shopping, 11),
             (SiteKind.House2, Activity.AtHome, Activity.Relaxing, 19),
             (SiteKind.TownHall, Activity.Working, Activity.Waiting, 11),
+            (SiteKind.Cafe, Activity.Working, Activity.Drinking, 10),
+            (SiteKind.BurgerBar, Activity.Working, Activity.Eating, 13),
+            (SiteKind.Cinema, Activity.Working, Activity.Relaxing, 20),
+            (SiteKind.Gym, Activity.Working, Activity.Relaxing, 17),
+            (SiteKind.Mansion, Activity.AtHome, Activity.AtHome, 19),
+            (SiteKind.Trailer, Activity.AtHome, Activity.AtHome, 19),
+            (SiteKind.Tent, Activity.AtHome, Activity.AtHome, 19),
         })
         {
             Site site = Session.Town.First(kind);
@@ -903,6 +910,15 @@ internal sealed partial class Tour : Node
             {
                 person.At = -1;
             }
+        }
+
+        Session.State.Minutes = (Session.State.Day * 1440) + (12 * 60);
+        foreach ((string name, Vector2 spot) in new (string, Vector2)[] { ("mansions", new(186, 48)), ("trailers", new(57, 172)), ("tents", new(18, 173)), ("south-businesses", new(112, 168)), ("east-streets", new(184, 112)) })
+        {
+            Attention.Watch(spot);
+            await Wait(1.2);
+            await Dismiss();
+            await Shot($"G4-{name}");
         }
 
         foreach (Person person in Session.State.People)
@@ -1391,10 +1407,13 @@ internal sealed partial class Tour : Node
     private async Task PressNamed(string name)
         => await Press(button => button.Name == name, name);
 
+    private Button? Showing(Func<Button, bool> wanted)
+        => GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion() && wanted(button) && button.IsVisibleInTree());
+
     private async Task Press(Func<Button, bool> wanted, string what)
     {
         await Wait(0.3);
-        Button? button = GetTree().Root.FindChildren("*", nameof(Button), true, false).OfType<Button>().FirstOrDefault(button => wanted(button) && button.IsVisibleInTree());
+        Button? button = Showing(wanted);
         Expect(button is { Disabled: false }, $"\"{what}\" can be pressed");
         if (button is null)
         {
@@ -1408,6 +1427,8 @@ internal sealed partial class Tour : Node
             {
                 scroll.EnsureControlVisible(button);
                 await Wait(0.2);
+                // A panel may have been laid out again meanwhile.
+                button = Showing(wanted) ?? button;
                 break;
             }
         }

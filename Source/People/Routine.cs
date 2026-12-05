@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Decides where somebody's daily life takes them. It is repeatable: the same person at the same time
-/// of the same day always answers the same.
+/// Decides where somebody's daily life takes them within the stretch of the day they are in. It is repeatable:
+/// the same person at the same time of the same day always answers the same.
 /// </summary>
 internal interface IRoutine
 {
@@ -19,158 +19,128 @@ internal interface IRoutine
 }
 
 /// <inheritdoc />
-internal sealed class Routine : IRoutine
+internal sealed class Routine(ITimetable timetable) : IRoutine
 {
-    private readonly SiteKind[] errands = [SiteKind.Supermarket, SiteKind.Supermarket, SiteKind.Convenience, SiteKind.Hardware, SiteKind.PostOffice, SiteKind.Bank, SiteKind.Laundromat, SiteKind.GasStation, SiteKind.Library];
-    private readonly SiteKind[] leisure = [SiteKind.Park, SiteKind.TownSquare, SiteKind.TownSquare, SiteKind.Diner, SiteKind.Park, SiteKind.Library];
-    private readonly SiteKind[] shelters = [SiteKind.Diner, SiteKind.Library, SiteKind.Supermarket, SiteKind.PostOffice, SiteKind.Laundromat];
-    private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner];
+    private readonly SiteKind[] lunches = [SiteKind.Diner, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.TownSquare];
+    private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner, SiteKind.Cinema, SiteKind.BurgerBar, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Tent];
+    // How long somebody stays with one pastime before thinking of another.
+    private readonly double spell = 120;
 
     /// <inheritdoc />
     public ScheduleStep Next(Person person, TownMap town, double minutes, int gathering, Sky sky)
     {
-        // Everyone keeps slightly different hours, so the town does not move all at once.
-        int jitter = (int)(Hash(person.Id, 0, 7) % 61) - 30;
-        double shifted = minutes - jitter;
-        int day = (int)Math.Floor(shifted / 1440);
-        int clock = (int)(shifted - (day * 1440));
-        double hour = clock / 60.0;
-        ScheduleStep home = new(person.Home, hour is >= 22 or < 6 ? Activity.Sleeping : Activity.AtHome);
-        if (person.IsFollower && hour is >= 19 and < 21.5 && Hash(person.Id, day, 3) % 3 == 0)
+        int day = (int)Math.Floor(minutes / 1440);
+        double hour = (minutes - (day * 1440)) / 60;
+        Stretch stretch = timetable.At(person, minutes);
+        if (person.IsFollower && stretch.Block is TimeBlock.Free or TimeBlock.Home && hour is >= 19 and < 21.5 && Hash(person.Id, day, 3) % 3 == 0)
         {
             return new ScheduleStep(gathering, Activity.Gathering);
         }
 
-        ScheduleStep step = person.Role switch
+        return stretch.Block switch
         {
-            Role.Officer => Police(person, town, day, hour, home),
-            Role.Bartender => hour is >= 16 or < 2 ? Work(person) : hour is >= 13 and < 15 ? Pick(town, errands, person.Id, day, 1, Activity.Shopping) : home,
-            Role.Drifter => Drift(person, town, day, clock, home),
-            Role.Retiree => Retire(person, town, day, hour, home),
-            Role.Student => hour switch
-            {
-                >= 8.5 and < 14 when day % 7 < 5 => new ScheduleStep(person.Work, Activity.Studying),
-                >= 10 and < 14 => Pick(town, leisure, person.Id, day, clock / 120, Activity.Relaxing),
-                >= 14 and < 18 => Pick(town, leisure, person.Id, day, clock / 120, Activity.Relaxing),
-                >= 19 and < 23 when Hash(person.Id, day, 4) % 3 == 0 => new ScheduleStep(town.First(SiteKind.Nightclub).Id, Activity.Drinking),
-                _ => home,
-            },
-            Role.Priest => hour is >= 7 and < 20 ? (hour is >= 12 and < 13 ? new ScheduleStep(town.First(SiteKind.Cemetery).Id, Activity.Praying) : Work(person)) : home,
-            _ => Employed(person, town, day, hour, home),
+            TimeBlock.Sleep => new ScheduleStep(person.Home, Activity.Sleeping),
+            TimeBlock.Home => new ScheduleStep(person.Home, Activity.AtHome),
+            TimeBlock.Work => Job(person, town, stretch, day, hour),
+            _ => Leisure(person, town, minutes, day, hour, sky),
         };
+    }
 
-        if (sky != Sky.Rain && day % 7 == 5 && hour is >= 9 and < 15 && AtLeisure(step) && Hash(person.Id, day, 12) % 2 == 0)
+    private ScheduleStep Job(Person person, TownMap town, Stretch stretch, int day, double hour)
+    {
+        if (person.Work < 0)
+        {
+            return new ScheduleStep(person.Home, Activity.AtHome);
+        }
+
+        // Three officers in four walk the town while the rest hold the desk.
+        if (person.Role == Role.Officer && person.Id % 4 != 0)
+        {
+            return new ScheduleStep(town.First(rounds[Hash(person.Id, day, (int)(hour * 2)) % (uint)rounds.Length]).Id, Activity.Patrolling);
+        }
+
+        if (person.Role == Role.Student)
+        {
+            return new ScheduleStep(person.Work, Activity.Studying);
+        }
+
+        // Half way through a shift, some step out for a bite.
+        if (stretch.Into is >= 240 and < 285 && Hash(person.Id, day, 1) % 3 == 0)
+        {
+            List<Site> open = [.. lunches.Select(town.First).Where(site => site.Type.OpenAt((int)hour))];
+            Site spot = open[(int)(Hash(person.Id, day, 2) % (uint)open.Count)];
+            return new ScheduleStep(spot.Id, Activity.Eating);
+        }
+
+        if (person.Role == Role.Priest && hour is >= 12 and < 13)
+        {
+            return new ScheduleStep(town.First(SiteKind.Cemetery).Id, Activity.Praying);
+        }
+
+        return new ScheduleStep(person.Work, Activity.Working);
+    }
+
+    private ScheduleStep Leisure(Person person, TownMap town, double minutes, int day, double hour, Sky sky)
+    {
+        // The Saturday market draws half of whoever is free.
+        if (sky != Sky.Rain && day % 7 == 5 && hour is >= 9 and < 15 && Hash(person.Id, day, 12) % 2 == 0)
         {
             return new ScheduleStep(town.First(SiteKind.TownSquare).Id, Activity.Shopping);
         }
 
-        // Nobody idles out of doors in the rain, though patrols and the cult's own meetings carry on.
-        if (sky == Sky.Rain && AtLeisure(step) && town.Sites[step.Site].Type.Outdoor)
+        List<(ScheduleStep Step, int Weight)> choices = [.. Pastimes(person, day, (int)hour)
+            .Where(pastime => pastime.Weight > 0)
+            .Select(pastime => (Site: town.First(pastime.Kind), pastime.Activity, pastime.Weight))
+            // Nobody idles out of doors in the rain, and nobody goes where the door is locked.
+            .Where(pastime => pastime.Site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !pastime.Site.Type.Outdoor))
+            .Select(pastime => (new ScheduleStep(pastime.Site.Id, pastime.Activity), pastime.Weight))];
+        choices.Add((new ScheduleStep(person.Home, Activity.AtHome), hour is >= 23 or < 7 ? 6 : 8));
+
+        // Each changes their mind at their own moments, so the town does not move all at once.
+        int turn = (int)((minutes + (Hash(person.Id, 0, 15) % 120)) / spell);
+        int roll = (int)(Hash(person.Id, turn, 16) % (uint)choices.Sum(choice => choice.Weight));
+        foreach ((ScheduleStep step, int weight) in choices)
         {
-            uint shelter = Hash(person.Id, day, 13) % (uint)(shelters.Length + 1);
-            return shelter < shelters.Length ? new ScheduleStep(town.First(shelters[shelter]).Id, Activity.Relaxing) : new ScheduleStep(person.Home, Activity.AtHome);
-        }
-
-        return step;
-    }
-
-    // Time that is their own, to spend elsewhere if something draws or drives them.
-    private bool AtLeisure(ScheduleStep step)
-        => step.Activity is Activity.Relaxing or Activity.Shopping or Activity.Eating or Activity.Praying;
-
-    private ScheduleStep Employed(Person person, TownMap town, int day, double hour, ScheduleStep home)
-    {
-        bool sunday = day % 7 == 6;
-        // Half the town has Saturday to itself, which is what fills the market.
-        bool dayOff = sunday || (day + person.Id) % 7 == 5 || (day % 7 == 5 && Hash(person.Id, 0, 14) % 2 == 0);
-        if (sunday && hour is >= 9 and < 11 && Hash(person.Id, 0, 11) % 3 == 0)
-        {
-            return new ScheduleStep(town.First(SiteKind.Church).Id, Activity.Praying);
-        }
-
-        double start = person.Role is Role.Worker or Role.Host or Role.Cook ? 7 : 8.5;
-        if (!dayOff && person.Work >= 0 && hour >= start && hour < start + 9)
-        {
-            if (hour is >= 12 and < 13 && Hash(person.Id, day, 1) % 2 == 0)
+            roll -= weight;
+            if (roll < 0)
             {
-                return Hash(person.Id, day, 2) % 2 == 0
-                    ? new ScheduleStep(town.First(SiteKind.Diner).Id, Activity.Eating)
-                    : new ScheduleStep(town.First(SiteKind.TownSquare).Id, Activity.Eating);
+                return step;
             }
-
-            return Work(person);
         }
 
-        if (dayOff && hour is >= 10 and < 17)
-        {
-            return Pick(town, (int)hour % 4 < 2 ? leisure : errands, person.Id, day, (int)hour / 2, Activity.Relaxing);
-        }
-
-        if (hour is >= 17 and < 19)
-        {
-            return Hash(person.Id, day, 5) % 3 == 0 ? home : Pick(town, errands, person.Id, day, 6, Activity.Shopping);
-        }
-
-        if (hour is >= 19 and < 23)
-        {
-            // Friday and Saturday nights fill the bar and the club.
-            bool revel = day % 7 is 4 or 5;
-            return (Hash(person.Id, day, 8) % 6) switch
-            {
-                0 => new ScheduleStep(town.First(SiteKind.Bar).Id, Activity.Drinking),
-                2 when revel => new ScheduleStep(town.First(SiteKind.Bar).Id, Activity.Drinking),
-                3 when revel => new ScheduleStep(town.First(SiteKind.Nightclub).Id, Activity.Drinking),
-                1 when hour < 21 => Pick(town, leisure, person.Id, day, 9, Activity.Relaxing),
-                _ => home,
-            };
-        }
-
-        return home;
+        return choices[^1].Step;
     }
 
-    private ScheduleStep Police(Person person, TownMap town, int day, double hour, ScheduleStep home)
+    // What somebody might do with an hour of their own, and how much they are inclined to.
+    private IEnumerable<(SiteKind Kind, Activity Activity, int Weight)> Pastimes(Person person, int day, int hour)
     {
-        // Three watches of eight hours; the first officers of each patrol while the others hold the desk.
-        int watch = person.Id % 3;
-        double start = 6 + (watch * 8);
-        double into = (hour - start + 24) % 24;
-        if (into >= 8)
-        {
-            return home;
-        }
-
-        if (person.Id % 9 < 6)
-        {
-            return Pick(town, rounds, person.Id, day, (int)(hour * 2), Activity.Patrolling);
-        }
-
-        return Work(person);
+        bool night = hour is >= 22 or < 6;
+        bool meal = hour is >= 7 and < 10 or >= 12 and < 14 or >= 18 and < 20;
+        bool revel = day % 7 is 4 or 5;
+        bool young = person.Role == Role.Student;
+        bool old = person.Role == Role.Retiree;
+        bool rough = person.Role == Role.Drifter;
+        yield return (SiteKind.Park, Activity.Relaxing, night ? 2 : rough ? 9 : 4);
+        yield return (SiteKind.TownSquare, Activity.Relaxing, night ? 2 : rough ? 8 : 5);
+        yield return (SiteKind.Diner, Activity.Eating, meal ? 5 : 2);
+        yield return (SiteKind.Cafe, Activity.Drinking, hour < 11 ? 5 : 2);
+        yield return (SiteKind.BurgerBar, Activity.Eating, night ? 5 : meal ? 3 : 1);
+        yield return (SiteKind.Bar, Activity.Drinking, hour is >= 6 and < 17 ? 0 : (revel ? 6 : 3) + (rough ? 3 : 0));
+        yield return (SiteKind.Nightclub, Activity.Drinking, old ? 0 : (young ? 6 : 2) + (revel ? 3 : 0));
+        yield return (SiteKind.Cinema, Activity.Relaxing, rough ? 0 : 3);
+        yield return (SiteKind.Gym, Activity.Relaxing, old || rough ? 0 : person.Role is Role.Officer or Role.Firefighter || young ? 4 : 2);
+        yield return (SiteKind.Library, Activity.Relaxing, young || person.Role == Role.Teacher ? 4 : 2);
+        yield return (SiteKind.Supermarket, Activity.Shopping, 4);
+        yield return (SiteKind.Convenience, Activity.Shopping, night ? 4 : 2);
+        yield return (SiteKind.GasStation, Activity.Shopping, night ? 2 : 1);
+        yield return (SiteKind.Hardware, Activity.Shopping, young || rough ? 0 : 1);
+        yield return (SiteKind.Bank, Activity.Shopping, young || rough ? 0 : 1);
+        yield return (SiteKind.PostOffice, Activity.Shopping, 1);
+        yield return (SiteKind.Laundromat, Activity.Shopping, person.Wealth <= 2 ? 2 : 0);
+        yield return (SiteKind.PawnShop, Activity.Shopping, person.Wealth <= 2 ? 1 : 0);
+        yield return (SiteKind.Church, Activity.Praying, day % 7 == 6 && hour < 12 ? 5 : old ? 3 : 1);
+        yield return (SiteKind.Cemetery, Activity.Praying, night ? 0 : old ? 2 : 0);
     }
-
-    private ScheduleStep Drift(Person person, TownMap town, int day, int clock, ScheduleStep home)
-        => (clock / 60.0) switch
-        {
-            >= 9 and < 19 => Pick(town, leisure, person.Id, day, clock / 150, Activity.Relaxing),
-            >= 19 or < 1 => new ScheduleStep(town.First(SiteKind.Bar).Id, Activity.Drinking),
-            _ => home,
-        };
-
-    private ScheduleStep Retire(Person person, TownMap town, int day, double hour, ScheduleStep home)
-        => hour switch
-        {
-            >= 8 and < 10 => new ScheduleStep(town.First(SiteKind.Diner).Id, Activity.Eating),
-            >= 10 and < 12 => Pick(town, leisure, person.Id, day, 1, Activity.Relaxing),
-            >= 13 and < 15 => Pick(town, errands, person.Id, day, 2, Activity.Shopping),
-            >= 15 and < 17 => Hash(person.Id, day, 3) % 2 == 0 ? new ScheduleStep(town.First(SiteKind.Church).Id, Activity.Praying) : new ScheduleStep(town.First(SiteKind.Cemetery).Id, Activity.Praying),
-            >= 17 and < 19 => Pick(town, leisure, person.Id, day, 4, Activity.Relaxing),
-            _ => home,
-        };
-
-    private ScheduleStep Work(Person person)
-        => new(person.Work >= 0 ? person.Work : person.Home, Activity.Working);
-
-    private ScheduleStep Pick(TownMap town, SiteKind[] kinds, int person, int day, int slot, Activity activity)
-        => new(town.First(kinds[Hash(person, day, slot + 20) % (uint)kinds.Length]).Id, activity);
 
     private uint Hash(int a, int b, int c)
     {

@@ -110,7 +110,8 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         Silence();
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (cult.Campaign == Campaign.None && cult.Billboards.Count == 0)
+        double slides = holdings.Controls(SiteKind.Cinema) ? 0.8 : 0;
+        if (cult.Campaign == Campaign.None && cult.Billboards.Count == 0 && slides <= 0)
         {
             return;
         }
@@ -124,7 +125,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         };
         air *= state.Voices >= 2 ? 1.4 : 1;
         air *= cult.Upgrades.Contains(Upgrade.BroadcastBooth) ? 1.33 : 1;
-        double daily = air + (cult.Billboards.Count * 0.8);
+        double daily = air + (cult.Billboards.Count * 0.8) + slides;
         foreach (Person person in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
         {
             person.Opinion = Math.Min(100, person.Opinion + (daily / 24 * Math.Max(0.35, person.Susceptibility)));
@@ -149,7 +150,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None && !cult.CampaignOwed ? 0 : campaignCost),
             SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
             Cooling = cooling,
-            SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0),
+            SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),
         };
     }
 

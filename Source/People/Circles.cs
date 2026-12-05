@@ -72,7 +72,7 @@ internal sealed class Circles(IGameSession session, IJournal journal) : ICircles
 
     /// <inheritdoc />
     public string Tie(Person person, Person other)
-        => other.Home == person.Home ? "shares their roof" : "works with them";
+        => other.Home == person.Home ? "shares their roof" : Camped(person, other) ? "camps beside them" : "works with them";
 
     /// <inheritdoc />
     public void Introduce(Person joiner)
@@ -92,5 +92,9 @@ internal sealed class Circles(IGameSession session, IJournal journal) : ICircles
     }
 
     private bool Close(Person person, Person other)
-        => other.Id != person.Id && !other.IsProphet && !other.Gone && (other.Home == person.Home || (person.Work >= 0 && other.Work == person.Work));
+        => other.Id != person.Id && !other.IsProphet && !other.Gone && (other.Home == person.Home || Camped(person, other) || (person.Work >= 0 && other.Work == person.Work));
+
+    // A tent sleeps one, so it is the camp that is the household.
+    private bool Camped(Person person, Person other)
+        => session.Town.Sites[person.Home].Kind == SiteKind.Tent && session.Town.Sites[other.Home].Kind == SiteKind.Tent;
 }

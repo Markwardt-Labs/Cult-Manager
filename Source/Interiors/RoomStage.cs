@@ -453,6 +453,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             Activity.Shopping => [SpotUse.Browse, SpotUse.Stand],
             Activity.Jailed => [SpotUse.Cell],
             Activity.Gathering or Activity.Mission => [SpotUse.Circle, SpotUse.Stand],
-            _ => [SpotUse.Seat, SpotUse.Stand],
+            // Only a gym has anywhere to train, and whoever idles there does.
+            _ => [SpotUse.Exercise, SpotUse.Seat, SpotUse.Stand],
         };
 }

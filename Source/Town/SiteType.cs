@@ -46,4 +46,12 @@ internal sealed record SiteType
 
     /// <summary>Gets a short description.</summary>
     public required string Blurb { get; init; }
+
+    /// <summary>
+    /// Tells whether the doors are open in an hour; hours that end before they begin run past midnight.
+    /// </summary>
+    /// <param name="hour">The hour of the day.</param>
+    /// <returns>Whether they are.</returns>
+    public bool OpenAt(int hour)
+        => OpenHour < CloseHour ? hour >= OpenHour && hour < CloseHour : hour >= OpenHour || hour < CloseHour;
 }

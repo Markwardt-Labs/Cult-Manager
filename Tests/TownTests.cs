@@ -68,6 +68,6 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
         people.Select(person => person.Id).ShouldBe(Enumerable.Range(0, people.Count));
         people.Select(person => person.Name).ShouldBeUnique();
         people.ShouldAllBe(person => person.Home >= 0);
-        people.Count(person => person.Role == Role.Officer).ShouldBe(9);
+        people.Count(person => person.Role == Role.Officer).ShouldBe(12);
     }
 }

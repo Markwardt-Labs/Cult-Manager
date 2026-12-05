@@ -109,4 +109,25 @@ internal enum SiteKind
 
     /// <summary>A roadside billboard.</summary>
     Billboard,
+
+    /// <summary>A tent in the homeless camp.</summary>
+    Tent,
+
+    /// <summary>A home in the trailer park.</summary>
+    Trailer,
+
+    /// <summary>A wealthy family's mansion.</summary>
+    Mansion,
+
+    /// <summary>The coffee shop.</summary>
+    Cafe,
+
+    /// <summary>The burger bar that never closes.</summary>
+    BurgerBar,
+
+    /// <summary>The movie theater.</summary>
+    Cinema,
+
+    /// <summary>The gym.</summary>
+    Gym,
 }

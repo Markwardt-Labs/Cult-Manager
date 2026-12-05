@@ -75,6 +75,10 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         [SiteKind.TownHall] = "The mayor can make charges go away.",
         [SiteKind.RadioStation] = "A voice on the air for your campaigns.",
         [SiteKind.Newspaper] = "A voice in print for your campaigns.",
+        [SiteKind.Cafe] = "A table that is yours: small talk builds more trust.",
+        [SiteKind.BurgerBar] = "4 supplies a day.",
+        [SiteKind.Cinema] = "Slides before the picture: the town warms to you a little every day.",
+        [SiteKind.Gym] = "Hard training: your fighters hit harder.",
     };
 
     /// <inheritdoc />

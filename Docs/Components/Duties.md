@@ -17,10 +17,19 @@ Rites bring the prospect to wherever the cult lives and keep them there. They ar
 
 No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
 
-- Begging pays by who can be seen passing, so a thronged square beats odd jobs and an empty doorstep falls short of them. Odd jobs pay the same wherever and whenever.
+- Begging pays by how many nearby have time to stop, so a thronged square beats odd jobs, an empty doorstep falls short of them and the small hours bring next to nothing. Odd jobs pay the same wherever and whenever.
 - Searching the trash pays least in coin. It learns who lives or works at a place, one every half hour, whether or not they are about, and goes to bins that still have somebody to tell of. A building's panel chooses whose. It also turns up a few supplies.
 - Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty. Baking turns supplies into money.
 - Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once but only the prophet or an Acolyte can give it.
+
+## Time of day
+
+The hour changes what work is worth, so that when is as much of a choice as where.
+
+- Begging, bake sales and pickpocketing pay by the number free nearby, up to a limit, and stop when there is nobody.
+- Pamphlets, sermons and the bar reach whoever is there and awake; knocking finds whoever is home and up.
+- Shoplifting and printing at the print shop need the place open; a press at home runs at any hour.
+- Reagents come easier after dark.
 
 ## Gradual results
 
@@ -42,7 +51,3 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 ## Reporting
 
 Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one journal line at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
-
-## Older saves
-
-A version 2 save is upgraded on load: errands under way are dropped, their people freed, and nobody starts with a duty.

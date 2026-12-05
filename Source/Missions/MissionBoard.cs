@@ -152,6 +152,7 @@ internal sealed class MissionBoard : IMissionBoard
     private readonly ISignals signals;
     private readonly IDice dice;
     private readonly IRecruiting recruiting;
+    private readonly ITimetable timetable;
     private readonly IHoldings holdings;
     private readonly IDarkArts arts;
     private readonly IMissionStaging staging;
@@ -175,7 +176,8 @@ internal sealed class MissionBoard : IMissionBoard
     /// <param name="arts">The dark magic.</param>
     /// <param name="staging">How teams arrange themselves.</param>
     /// <param name="marches">Teams on the move.</param>
-    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches)
+    /// <param name="timetable">When people are free to come.</param>
+    public MissionBoard(IGameSession session, IMissionCatalog catalog, IMissionOdds odds, IMissionOutcomes outcomes, ITownLife life, IFlock flock, ICrowds crowds, IBattlefield battlefield, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IMissionStaging staging, IMarches marches, ITimetable timetable)
     {
         this.session = session;
         this.catalog = catalog;
@@ -192,6 +194,7 @@ internal sealed class MissionBoard : IMissionBoard
         this.arts = arts;
         this.staging = staging;
         this.marches = marches;
+        this.timetable = timetable;
         battlefield.Ended += Fought;
     }
 
@@ -811,7 +814,8 @@ internal sealed class MissionBoard : IMissionBoard
     {
         GameState state = session.State;
         IEnumerable<Person> open = state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Mission == 0
-            && person.Activity is not (Activity.Sleeping or Activity.Jailed or Activity.Recovering) && !person.Attending && recruiting.Reluctance(person) is null);
+            && person.Activity is not (Activity.Sleeping or Activity.Jailed or Activity.Recovering) && !person.Attending && recruiting.Reluctance(person) is null
+            && timetable.Occupied(person, state.Minutes) is null);
         return kind switch
         {
             MissionKind.Vigil => open.Where(person => person.Confidence >= recruiting.Trust && person.NextRitual <= state.Minutes),

@@ -23,9 +23,10 @@ internal interface IMeetings
 /// <inheritdoc />
 internal sealed class Meetings : IMeetings
 {
-    private readonly SiteKind[] serving = [SiteKind.Diner];
+    private readonly SiteKind[] coffee = [SiteKind.Diner, SiteKind.Cafe];
+    private readonly SiteKind[] meals = [SiteKind.Diner, SiteKind.BurgerBar];
     private readonly SiteKind[] afterHours = [SiteKind.Bar];
-    private readonly SiteKind[] gathering = [SiteKind.Diner, SiteKind.Library, SiteKind.Bar, SiteKind.Park, SiteKind.TownSquare];
+    private readonly SiteKind[] gathering = [SiteKind.Diner, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Library, SiteKind.Bar, SiteKind.Park, SiteKind.TownSquare];
     // Off the middle of the square, where the preaching is done.
     private readonly Vector2 aside = new(-5, 1);
     private readonly Facing[] ways = [Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast];
@@ -38,6 +39,7 @@ internal sealed class Meetings : IMeetings
     private readonly ISpots spots;
     private readonly IFormations formations;
     private readonly IWeather weather;
+    private readonly ITimetable timetable;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Meetings"/> class.
@@ -47,13 +49,15 @@ internal sealed class Meetings : IMeetings
     /// <param name="spots">Where people stand.</param>
     /// <param name="formations">Room to stand.</param>
     /// <param name="weather">The sky, which drives talk indoors.</param>
-    public Meetings(IGameSession session, ITownLife life, ISpots spots, IFormations formations, IWeather weather)
+    /// <param name="timetable">When people are free to be asked.</param>
+    public Meetings(IGameSession session, ITownLife life, ISpots spots, IFormations formations, IWeather weather, ITimetable timetable)
     {
         this.session = session;
         this.life = life;
         this.spots = spots;
         this.formations = formations;
         this.weather = weather;
+        this.timetable = timetable;
         session.Started += () =>
         {
             held.Clear();
@@ -67,6 +71,12 @@ internal sealed class Meetings : IMeetings
         if (subject.Mission != 0)
         {
             worker.Labor.Idle = occupied;
+            return false;
+        }
+
+        if (timetable.Occupied(subject, session.State.Minutes) is string busy)
+        {
+            worker.Labor.Idle = busy;
             return false;
         }
 
@@ -138,7 +148,12 @@ internal sealed class Meetings : IMeetings
     private Site? Venue(Person worker, Person subject)
     {
         bool treat = worker.Approach is Approach.Coffee or Approach.Meal;
-        List<Site> open = Open(treat ? serving : gathering);
+        List<Site> open = Open(worker.Approach switch
+        {
+            Approach.Coffee => coffee,
+            Approach.Meal => meals,
+            _ => gathering,
+        });
         if (open.Count == 0 && treat)
         {
             open = Open(afterHours);
@@ -162,12 +177,8 @@ internal sealed class Meetings : IMeetings
     private List<Site> Open(SiteKind[] kinds)
     {
         int hour = (int)(session.State.Minutes % 1440 / 60);
-        return [.. session.Town.Sites.Where(site => kinds.Contains(site.Kind) && Serves(site.Type, hour))];
+        return [.. session.Town.Sites.Where(site => kinds.Contains(site.Kind) && site.Type.OpenAt(hour))];
     }
-
-    // Hours that end before they begin run past midnight.
-    private bool Serves(SiteType type, int hour)
-        => type.OpenHour < type.CloseHour ? hour >= type.OpenHour && hour < type.CloseHour : hour >= type.OpenHour || hour < type.CloseHour;
 
     private bool Attend(Person person, Site venue, Activity activity)
     {

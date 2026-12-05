@@ -36,7 +36,7 @@ internal sealed class Preaching(ICrowds crowds, IRecruiting recruiting, ISignals
 {
     /// <inheritdoc />
     public List<Person> Audience(int site, int most)
-        => [.. crowds.Near(site).Where(person => !person.IsFollower && !person.IsProphet).OrderByDescending(person => person.Susceptibility).Take(most)];
+        => [.. crowds.Near(site).Where(person => !person.IsFollower && !person.IsProphet && person.Activity != Activity.Sleeping).OrderByDescending(person => person.Susceptibility).Take(most)];
 
     /// <inheritdoc />
     public int Preach(IEnumerable<Person> people, double amount, Bubble? bubble = null, double? limit = null)

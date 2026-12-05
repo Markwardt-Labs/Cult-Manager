@@ -22,8 +22,8 @@ internal interface ITownPlanner
 /// <inheritdoc />
 internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 {
-    private readonly int width = 160;
-    private readonly int height = 150;
+    private readonly int width = 212;
+    private readonly int height = 196;
 
     private readonly (SiteKind Kind, int X, int Y)[] layout =
     [
@@ -47,13 +47,37 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.House3, 43, 136), (SiteKind.House2, 52, 135), (SiteKind.House1, 61, 135),
         (SiteKind.Park, 90, 123),
         (SiteKind.Factory, 135, 126),
-        (SiteKind.Billboard, 1, 65), (SiteKind.Billboard, 154, 65), (SiteKind.Billboard, 154, 108), (SiteKind.Billboard, 1, 108),
+        (SiteKind.Billboard, 1, 65), (SiteKind.Billboard, 206, 65), (SiteKind.Billboard, 206, 108), (SiteKind.Billboard, 1, 108),
+
+        // Hillcrest, where the money lives.
+        (SiteKind.Mansion, 173, 12), (SiteKind.Mansion, 190, 12), (SiteKind.Mansion, 173, 43), (SiteKind.Mansion, 190, 43), (SiteKind.Mansion, 173, 56), (SiteKind.Mansion, 190, 56),
+
+        // The newer streets east and south of the old town.
+        (SiteKind.Cafe, 173, 83), (SiteKind.House1, 185, 83), (SiteKind.House3, 196, 84), (SiteKind.House2, 173, 100), (SiteKind.House4, 184, 101), (SiteKind.House3, 196, 101),
+        (SiteKind.House1, 173, 124), (SiteKind.House2, 184, 124), (SiteKind.House4, 194, 124), (SiteKind.House3, 173, 138), (SiteKind.House1, 184, 138), (SiteKind.House2, 195, 138),
+        (SiteKind.House4, 173, 161), (SiteKind.House1, 185, 161), (SiteKind.House2, 196, 161), (SiteKind.House2, 173, 178), (SiteKind.House3, 184, 178), (SiteKind.House1, 195, 178),
+        (SiteKind.Cinema, 92, 161), (SiteKind.BurgerBar, 108, 162), (SiteKind.House1, 91, 178), (SiteKind.House3, 101, 178), (SiteKind.House2, 111, 178),
+        (SiteKind.Gym, 135, 161), (SiteKind.Apartments, 137, 176),
+
+        // The trailer park.
+        (SiteKind.Trailer, 42, 162), (SiteKind.Trailer, 50, 162), (SiteKind.Trailer, 58, 162), (SiteKind.Trailer, 66, 162),
+        (SiteKind.Trailer, 42, 171), (SiteKind.Trailer, 50, 171), (SiteKind.Trailer, 58, 171), (SiteKind.Trailer, 66, 171),
+        (SiteKind.Trailer, 42, 180), (SiteKind.Trailer, 50, 180), (SiteKind.Trailer, 58, 180), (SiteKind.Trailer, 66, 180),
+
+        // The tent camp.
+        (SiteKind.Tent, 9, 163), (SiteKind.Tent, 15, 163), (SiteKind.Tent, 21, 163), (SiteKind.Tent, 26, 164),
+        (SiteKind.Tent, 10, 170), (SiteKind.Tent, 16, 169), (SiteKind.Tent, 22, 170),
+        (SiteKind.Tent, 8, 177), (SiteKind.Tent, 14, 176), (SiteKind.Tent, 20, 177), (SiteKind.Tent, 26, 176),
+        (SiteKind.Tent, 11, 183), (SiteKind.Tent, 18, 184), (SiteKind.Tent, 24, 183),
     ];
 
     private readonly string[] families =
     [
         "Hale", "Briggs", "Moreno", "Kowalski", "Park", "Whitfield", "Dunn", "Okafor", "Lindqvist", "Mercer", "Santos", "Pruitt",
         "Vance", "Abbott", "Nguyen", "Carver", "Holloway", "Brandt", "Yates", "Rossi", "Fenwick", "Ames", "Sutter", "Greer",
+        "Ashby", "Bell", "Castillo", "Dorsey", "Ellis", "Flores", "Grant", "Hughes", "Ibarra", "Jensen", "Kline", "Lowe",
+        "Maddox", "Novak", "Ortiz", "Pace", "Quintero", "Ramsey", "Shaw", "Tate", "Ulrich", "Valdez", "Webb", "Zimmer",
+        "Beaumont", "Carlisle", "Devereux", "Fairchild", "Harrington", "Kingsley", "Lancaster", "Montgomery",
     ];
 
     /// <inheritdoc />
@@ -61,6 +85,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     [
         new(true, 28, 6), new(true, 68, 8), new(true, 112, 6),
         new(false, 30, 6), new(false, 76, 8), new(false, 122, 6),
+        new(true, 148, 6), new(false, 160, 6),
     ];
 
     /// <inheritdoc />
@@ -76,7 +101,9 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             SiteType type = sites.Get(kind);
             string name = kind switch
             {
-                SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4 => $"{families[house++ % families.Length]} {type.Name}",
+                SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4 or SiteKind.Mansion => $"{families[house++ % families.Length]} {type.Name}",
+                SiteKind.Trailer or SiteKind.Tent => $"{type.Name} {map.AllOf(kind).Count() + 1}",
+                SiteKind.Apartments when map.AllOf(kind).Any() => "Cedar Flats",
                 _ => type.Name,
             };
             map.Add(type, new GridCell(x, y), name);
@@ -93,7 +120,12 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     private void PaveYards(TownMap map)
     {
         // Lots behind the houses are mown; the far margins stay wild.
-        map.Pave(7, 6, 147, 138, Ground.Lawn);
+        map.Pave(7, 6, width - 13, height - 12, Ground.Lawn);
+        // Bare earth at the tent camp and the trailer park, concrete about the new businesses.
+        map.Pave(7, 159, 23, 31, Ground.Dirt);
+        map.Pave(40, 159, 36, 29, Ground.Dirt);
+        map.Pave(88, 159, 34, 14, Ground.Concrete);
+        map.Pave(132, 159, 28, 12, Ground.Concrete);
         PaveParking(map, 40, 49, 36, 10, [1, 6]);
         PaveParking(map, 55, 94, 21, 7, [1, 5]);
         map.Pave(8, 80, 22, 11, Ground.Concrete);
@@ -274,7 +306,27 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     Put(PropKind.Bush, x + w, y + d - 1);
                     Put(PropKind.TrashCan, x + w, y + 1);
                     break;
-                case SiteKind.Supermarket or SiteKind.Diner or SiteKind.Factory or SiteKind.Apartments:
+                case SiteKind.Mansion:
+                    Put(PropKind.Mailbox, x + site.Type.Door + 3, y + d + 1);
+                    Put(PropKind.TreeOak, x - 1, y + random.Next(d - 1));
+                    Put(PropKind.TreeBirch, x + w, y + random.Next(d - 3));
+                    foreach (int along in new[] { 0, 2, w - 3, w - 1 })
+                    {
+                        Put(PropKind.Bush, x + along, y + d);
+                    }
+
+                    Put(PropKind.Flowers, x + 1, y + d);
+                    Put(PropKind.Flowers, x + w - 2, y + d);
+                    Put(PropKind.TrashCan, x + w, y + d - 2);
+                    break;
+                case SiteKind.Trailer:
+                    Put(random.Next(2) == 0 ? PropKind.Barrel : PropKind.Rock, x - 1, y + 1);
+                    Put(PropKind.TrashCan, x + w, y + 1);
+                    break;
+                case SiteKind.Tent:
+                    Put(random.Next(3) switch { 0 => PropKind.Barrel, 1 => PropKind.Crates, _ => PropKind.TrashCan }, x + w, y + 1);
+                    break;
+                case SiteKind.Supermarket or SiteKind.Diner or SiteKind.Factory or SiteKind.Apartments or SiteKind.BurgerBar or SiteKind.Cafe or SiteKind.Cinema or SiteKind.Gym:
                     Put(PropKind.Dumpster, x + w, y + 1);
                     Put(PropKind.TrashCan, x + w, y + d - 1);
                     break;

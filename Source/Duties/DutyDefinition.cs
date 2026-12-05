@@ -50,6 +50,12 @@ internal sealed record DutyDefinition
     /// <summary>Gets whether home will also do, once it has what is needed.</summary>
     public bool AtHome { get; init; }
 
+    /// <summary>Gets whether its money follows how many have time to stop, so that it fails with nobody about.</summary>
+    public bool Passers { get; init; }
+
+    /// <summary>Gets whether it can only be done while the place is open.</summary>
+    public bool WhenOpen { get; init; }
+
     /// <summary>Gets whether it goes wherever most outsiders are.</summary>
     public bool Crowded { get; init; }
 

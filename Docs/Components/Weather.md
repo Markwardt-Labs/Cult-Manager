@@ -1,6 +1,6 @@
 # Weather and the week
 
-`Weather`, `Almanac` and `Routine`: what the sky and the day of the week change.
+`Weather`, `Almanac`, `Timetable` and `Routine`: what the sky and the day of the week change.
 
 ## Derived, not saved
 
@@ -8,10 +8,10 @@ The sky is worked out from the town's seed and the six-hour spell the clock is i
 
 ## What rain changes
 
-Nobody spends their own time out of doors: idlers move to a diner, library or shop, or go home. Patrols, work and the cult's own business carry on, so open places become poor for crowds while indoor ones fill. Those still passing give a third less to begging and bake sales, theft gets a bonus (as it does in fog) and drivers use headlights.
+Nobody spends their own time out of doors: idlers move indoors somewhere, or go home. Patrols, work and the cult's own business carry on, so open places become poor for crowds while indoor ones fill. Those still passing give a third less to begging and bake sales, theft gets a bonus (as it does in fog) and drivers use headlights.
 
 ## The week
 
-The first day is a Monday. Students have weekends off, half of workers have Saturday off and some go to church on Sunday. Friday and Saturday nights fill the bar and the club. On a dry Saturday from 9 to 15 many people with time to spare go to the market in the town square, where begging and bake sales bring half as much again.
+The first day is a Monday. Offices and the college close for the weekend, while others take their days off in turn, and some go to church on Sunday. Friday and Saturday nights fill the bar and the club. On a dry Saturday from 9 to 15 many people with time to spare go to the market in the town square, where begging and bake sales bring half as much again.
 
 Takings are judged by the weather and market as the work goes on. The words about today mention only what has been learned.

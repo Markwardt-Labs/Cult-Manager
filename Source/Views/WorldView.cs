@@ -97,10 +97,6 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required ITownLife Life { get; init; }
 
-    /// <summary>Gets who has come up to whom.</summary>
-    [Inject]
-    public required IEncounters Encounters { get; init; }
-
     /// <summary>Gets the followers.</summary>
     [Inject]
     public required IFlock Flock { get; init; }
@@ -175,7 +171,7 @@ internal sealed partial class WorldView : TextureRect
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
-        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, Encounters, entities, Livery);
+        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities));
         town.AddChild(overlay);

@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal sealed class GameState
 {
     /// <summary>Gets or sets the version of the save format.</summary>
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;
 
     /// <summary>Gets or sets the seed the town was built from.</summary>
     public int Seed { get; set; }

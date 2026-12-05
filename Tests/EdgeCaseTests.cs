@@ -38,7 +38,8 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = Settled(8);
         rig.Cult.SanctumLevel = 4;
-        foreach (Person person in rig.State.People.Where(person => !person.IsProphet).Take(30))
+        // More than enough, since some will be at work or asleep.
+        foreach (Person person in rig.State.People.Where(person => !person.IsProphet).Take(60))
         {
             person.Known = true;
             person.Confidence = 20;

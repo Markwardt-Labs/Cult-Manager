@@ -31,4 +31,7 @@ internal enum WallStyle
 
     /// <summary>Black stone hung with the cult's red.</summary>
     Dark,
+
+    /// <summary>The side of a tent.</summary>
+    Canvas,
 }

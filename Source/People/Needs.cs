@@ -51,12 +51,13 @@ internal interface INeeds
 }
 
 /// <inheritdoc />
-internal sealed class Needs(IGameSession session, IDutyCatalog duties, IMissionCatalog missions, IRecruiting recruiting) : INeeds
+internal sealed class Needs(IGameSession session, IDutyCatalog duties, IMissionCatalog missions, IRecruiting recruiting, IHoldings holdings) : INeeds
 {
     private readonly double worth = 1.5;
     // A coffee is so small a gift that half again would still leave an ordinary meal the better choice.
     private readonly double cheer = 2.5;
     private readonly int confidant = 15;
+    private readonly int regular = 10;
 
     /// <inheritdoc />
     public Need Of(Person person)
@@ -93,7 +94,7 @@ internal sealed class Needs(IGameSession session, IDutyCatalog duties, IMissionC
 
     /// <inheritdoc />
     public int Chatter(Person person)
-        => recruiting.SmallTalk + (Of(person) == Need.Company ? confidant : 0);
+        => recruiting.SmallTalk + (Of(person) == Need.Company ? confidant : 0) + (holdings.Controls(SiteKind.Cafe) ? regular : 0);
 
     /// <inheritdoc />
     public Lack? Read(Person person)

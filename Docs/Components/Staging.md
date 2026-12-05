@@ -30,13 +30,14 @@ Views only turn a pose into columns of the character sheet, two to a loop, stand
 
 Winning somebody over is not done wherever they happen to be: both leave what they were at and go to a place fit for it, and the work starts once both are there, face to face. The one met stays out of their routine until the work stops or cannot go on.
 
-- Talk and presents are had at a diner, library, bar, the park or the town square: the nearest open one, indoors when it rains.
-- Coffee and meals are had at the diner, or at the bar once it has closed. When neither is open the work waits.
+- Nobody is fetched from their bed or their work: the work waits, saying until when.
+- Talk and presents are had at a diner, cafe, burger bar, library, bar, the park or the town square: the nearest open one, indoors when it rains.
+- Coffee is had at a diner or cafe and meals at a diner or burger bar, either at the bar once those have closed. When nothing is open the work waits.
 - A place once chosen is kept while it stays open.
 - Out of doors the two stand face to face; indoors being in the same building is enough, and the room places them.
 
 ## People who come up
 
-Begging, bake sales, pamphlets, sermons, pickpocketing and door knocking draw townspeople who walk up, take their part and leave, or in the last case come to their door.
+Begging, bake sales, pamphlets, sermons, pickpocketing and door knocking draw townspeople who walk up, take their part and leave, or in the last case come to their door. All but the last are people with time of their own, the nearest in view first, otherwise somebody from further off or out of a building nearby.
 
-Money from work done by hand is earned at the usual rate but held back until somebody hands it over, so no gain appears from nowhere and the long-run income is unchanged. With the streets empty, a stranger from outside the town walks past to pay; they are not one of the town and are not saved. Work out of sight pays straight away.
+Money from work done by hand is held back until somebody hands it over, so no gain appears from nowhere. It waits for as long as nobody is free to come. Work out of sight pays straight away.

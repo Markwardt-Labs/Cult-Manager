@@ -29,6 +29,8 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         int paid = 0;
         int money = rig.Cult.Money;
 
+        // By noon there are plenty with time to stop.
+        rig.State.Minutes = 12 * 60;
         Tick(900, () =>
         {
             if (rig.Cult.Money > money)
@@ -56,6 +58,8 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     {
         Person prophet = rig.State.Prophet;
         Site square = rig.Session.Town.First(SiteKind.TownSquare);
+        // Long enough for the town to be up and about.
+        rig.Run(60);
         prophet.Position = rig.Get<ISpots>().Grounds(square);
         prophet.At = square.Id;
         prophet.Goal = square.Id;
@@ -126,8 +130,10 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     public void CoffeeIsTakenWhereItIsServedAtThatHour()
     {
         Person prophet = rig.State.Prophet;
-        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
+        // Somebody who lives by night, so is up at every hour tried here.
+        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter && person.Rises >= 16 * 60);
         drifter.Known = true;
+        rig.State.Minutes = (20 * 60) + 30;
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBeNull();
         IDutyWork work = rig.Get<IDutyWork>();
 

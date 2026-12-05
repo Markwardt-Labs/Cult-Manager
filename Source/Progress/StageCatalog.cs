@@ -32,7 +32,7 @@ internal sealed class StageCatalog : IStageCatalog
     private readonly Lead duties = new() { Page = PageKind.Duties, Hint = "Click to see the duties." };
     private readonly Lead town = new() { Page = PageKind.Town, Hint = "Click to see your hold on the town." };
     private readonly Lead dark = new() { Page = PageKind.Spells, Hint = "Click to open the dark arts." };
-    private readonly Lead owners = new() { Heads = [SiteKind.Laundromat, SiteKind.Diner, SiteKind.Convenience, SiteKind.PrintShop, SiteKind.Hardware, SiteKind.GasStation, SiteKind.PawnShop, SiteKind.AutoShop, SiteKind.Motel, SiteKind.Bar, SiteKind.Nightclub], Page = PageKind.Town, Hint = "Click to find an owner to win over." };
+    private readonly Lead owners = new() { Heads = [SiteKind.Laundromat, SiteKind.Diner, SiteKind.Convenience, SiteKind.PrintShop, SiteKind.Hardware, SiteKind.GasStation, SiteKind.PawnShop, SiteKind.AutoShop, SiteKind.Motel, SiteKind.Bar, SiteKind.Nightclub, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym], Page = PageKind.Town, Hint = "Click to find an owner to win over." };
     private readonly Lead voices = new() { Heads = [SiteKind.RadioStation, SiteKind.Newspaper], Page = PageKind.Town, Hint = "Click to find who runs the radio or the paper." };
 
     /// <summary>
@@ -44,11 +44,11 @@ internal sealed class StageCatalog : IStageCatalog
         [
             Make(1, 1, "Rock Bottom",
                 "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, and you own the clothes you stand in.",
-                "Press \"Beg\" at the bottom left. You keep at it, earning as you go, until you stop or take up something else. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along. Click anybody or anything in town to learn about it.",
+                "Press \"Beg\" at the bottom left. You keep at it, earning as you go, until you stop or take up something else. It pays while people are out and about, and very little in the small hours. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along. Click anybody or anything in town to learn about it.",
                 [Feature.Speed], Did("Hours spent begging", Counter.Begs, 2), new Objective("Have $8", 8, state => state.Cult.Money)),
             Make(2, 1, "Faces in the Crowd",
                 "You cannot do this alone. Somewhere in this town is somebody lonely enough to listen.",
-                "Click a person, then Talk. You stay with them until you learn how open they are. Look for the ones who are searching or open-minded. Someone with no roof is only taken seriously by drifters and retirees.",
+                "Click a person, then Talk. You stay with them until you learn how open they are. Look for the ones who are searching or open-minded. Everybody has hours of work and sleep: catch them in their own time. Someone with no roof is only taken seriously by drifters and retirees.",
                 [Feature.Prospects], new Objective("Find someone vulnerable", 1, state => state.People.Count(person => person.IsFollower || (person.Known && person.Susceptibility >= 1))) with { Lead = new() { Stranger = true, Page = PageKind.Prospects, Hint = "Click to find somebody to talk to." } }),
             Make(3, 1, "Small Kindnesses",
                 "A coffee. A hot meal. Nobody has done as much for them in months.",

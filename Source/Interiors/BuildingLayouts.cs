@@ -36,6 +36,29 @@ internal sealed class BuildingLayouts : IBuildingLayouts
             SiteKind.House4 => Plan(
                 type,
                 [Hub(RoomUse.Living, 3, 3, 5, 3), Off(RoomUse.Bedroom, 3, 0, 2, 3, beds: 1), Off(RoomUse.Bedroom, 5, 0, 3, 3, beds: 2), Off(RoomUse.Kitchen, 0, 3, 3, 3), Off(RoomUse.Workshop, 0, 0, 3, 3, via: 3)]),
+            SiteKind.Tent => Plan(
+                type,
+                [Hub(RoomUse.Camp, 0, 0, 3, 3) with { Beds = 1 }]),
+            SiteKind.Trailer => Plan(
+                type,
+                [Hub(RoomUse.Living, 0, 0, 4, 4), Off(RoomUse.Bedroom, 4, 0, 2, 4, beds: 2)]),
+            SiteKind.Mansion => Plan(
+                type,
+                [Hub(RoomUse.Lobby, 4, 0, 4, 9), Off(RoomUse.Living, 0, 0, 4, 5), Off(RoomUse.Stacks, 0, 5, 4, 4), Off(RoomUse.Kitchen, 8, 0, 4, 4), Off(RoomUse.Reading, 8, 4, 4, 5)],
+                [Hub(RoomUse.Lobby, 4, 0, 4, 9), Off(RoomUse.Bedroom, 0, 0, 4, 4, beds: 1), Off(RoomUse.Bedroom, 0, 4, 4, 5, beds: 1), Off(RoomUse.Bedroom, 8, 0, 4, 4, beds: 1), Off(RoomUse.Bedroom, 8, 4, 4, 5, beds: 1)]) with
+            { Stairs = new(5, 0) },
+            SiteKind.Cafe => Plan(
+                type,
+                [Hub(RoomUse.Dining, 0, 2, 8, 5), Off(RoomUse.Kitchen, 0, 0, 5, 2), Off(RoomUse.Store, 5, 0, 3, 2)]),
+            SiteKind.BurgerBar => Plan(
+                type,
+                [Hub(RoomUse.Dining, 0, 2, 9, 5), Off(RoomUse.Kitchen, 0, 0, 6, 2), Off(RoomUse.Store, 6, 0, 3, 2)]),
+            SiteKind.Cinema => Plan(
+                type,
+                [Hub(RoomUse.Counters, 0, 6, 12, 3), Off(RoomUse.Screen, 0, 0, 8, 6), Off(RoomUse.Office, 8, 0, 4, 6)]),
+            SiteKind.Gym => Plan(
+                type,
+                [Hub(RoomUse.Counters, 0, 5, 10, 3), Off(RoomUse.Weights, 0, 0, 7, 5, open: true), Off(RoomUse.Lockers, 7, 0, 3, 5)]),
             SiteKind.Apartments => Apartments(type),
             SiteKind.Motel => Motel(type),
             SiteKind.Diner => Plan(

@@ -32,7 +32,11 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many pass, so a busy park or square is worth walking to; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+
+## People's days
+
+Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Work on them waits until they are free, so work on somebody else meanwhile.
 
 ## What people lack
 
@@ -48,7 +52,7 @@ A line at the bottom of the screen or in the journal that ends in » can be clic
 
 ## Circles
 
-Once somebody follows you, a person's page lists their circle: those who share their roof or workplace. Each follower among them makes trust and rites go 20% further, up to two. Click a name to go to them. A new follower also tells you about up to two strangers close to them.
+Once somebody follows you, a person's page lists their circle: those who share their roof (or the tent camp) or workplace. Each follower among them makes trust and rites go 20% further, up to two. Click a name to go to them. A new follower also tells you about up to two strangers close to them.
 
 ## Loyalty
 
@@ -60,7 +64,7 @@ The journal keeps a tally of what the cult has done, repeated on the last screen
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, library, bar, park or square for talk and presents, the diner (or the bar late at night) for coffee and meals.
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, cafe, burger bar, library, bar, park or square for talk and presents, a diner or cafe for coffee and a diner or burger bar for meals (the bar when those are shut).
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
@@ -118,4 +122,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version: one from the version before is upgraded, losing errands under way and standing duties, and any other is not loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded.

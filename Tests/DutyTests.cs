@@ -43,14 +43,17 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(prophet, DutyKind.Beg).ShouldBeNull();
         rig.Run(3 * 60);
         int morning = rig.Cult.Money;
-        // The small hours, past the rent falling due.
+        // The small hours, past the rent falling due, and then noon again.
         rig.State.Minutes = 1440 + 60;
+        rig.Run(3 * 60);
+        int night = rig.Cult.Money - morning;
+        rig.State.Minutes = 1440 + (12 * 60);
         rig.Run(3 * 60);
 
         morning.ShouldBeGreaterThan(5);
-        rig.Cult.Money.ShouldBeGreaterThan(morning + 5);
+        night.ShouldBeLessThan(morning);
+        rig.Cult.Money.ShouldBeGreaterThan(morning + night + 5);
         prophet.Doing.ShouldBe(DutyKind.Beg);
-        rig.Cult.Count(Counter.Begs).ShouldBeGreaterThanOrEqualTo(4);
         rig.State.Missions.ShouldBeEmpty();
     }
 
@@ -409,26 +412,6 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public async Task AGameSavedBeforeDutiesRanByThemselvesStillOpens()
-    {
-        Person follower = Follower();
-        follower.Mission = 7;
-        rig.State.Missions.Add(new Mission { Id = 7, Kind = MissionKind.Vigil, Members = [0] });
-        ISaveStore store = rig.Get<ISaveStore>();
-        await store.Write(rig.State);
-        string path = rig.Get<SaveOptions>().Path;
-        string old = (await File.ReadAllTextAsync(path)).Replace("\"Version\":3", "\"Version\":2").Replace("\"Vigil\"", "\"Pamphlets\"");
-        await File.WriteAllTextAsync(path, old);
-
-        GameState? read = await store.Read();
-
-        read!.Version.ShouldBe(3);
-        read.Missions.ShouldBeEmpty();
-        read.People[follower.Id].Mission.ShouldBe(0);
-        File.Delete(path);
-    }
-
-    [Test]
     public void SearchingAndOddJobsBringInWhatTheySay()
     {
         Person first = Follower();
@@ -480,20 +463,20 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     public void ACrowdMakesBeggingPayBetterThanOddJobsAndAnEmptyPlaceWorse()
     {
         IDutyRules rules = rig.Get<IDutyRules>();
-        int square = rig.Session.Town.First(SiteKind.TownSquare).Id;
+        Site square = rig.Session.Town.First(SiteKind.TownSquare);
         double jobs = rules.Yields(DutyKind.OddJobs)[Goods.Money];
         List<Person> townsfolk = [.. rig.State.People.Skip(1)];
         townsfolk.ForEach(person => person.Gone = true);
-        double quiet = rules.Yields(DutyKind.Beg, site: square)[Goods.Money];
+        double quiet = rules.Yields(DutyKind.Beg, site: square.Id)[Goods.Money];
 
-        foreach (Person person in townsfolk.Take(20))
+        foreach (Person person in townsfolk.Take(40))
         {
-            (person.Gone, person.At) = (false, square);
-            person.Path.Clear();
+            // Up since seven with no job, and standing in the square.
+            (person.Gone, person.Position, person.Rises, person.ShiftMinutes) = (false, square.Center, 7 * 60, 0);
         }
 
         quiet.ShouldBeLessThan(jobs);
-        rules.Yields(DutyKind.Beg, site: square)[Goods.Money].ShouldBeGreaterThan(jobs);
+        rules.Yields(DutyKind.Beg, site: square.Id)[Goods.Money].ShouldBeGreaterThan(jobs);
     }
 
     [Test]

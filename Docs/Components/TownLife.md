@@ -1,10 +1,24 @@
 # Town life
 
-`Routine`, `TownLife`, `PathFinder`, `Crowds` and `Roadway`: everyone's day, walking it and who can be seen where.
+`PopulationBuilder`, `Timetable`, `Routine`, `TownLife`, `PathFinder`, `Crowds` and `Roadway`: who lives here, everyone's day, walking it and who can be seen where.
 
-## Routines
+## Neighborhoods
 
-A routine is a function of the person, their role and the time, so nothing about a schedule is saved. People on a duty or mission, sitting through rites, jailed or hurt are taken out of it.
+Homes follow means. The wealthy live in the manors of Hillcrest, in the northeast; the middle in houses and apartments; the poorer mostly in the trailer park and apartments; drifters in the tent camp in the southwest and the motel. There are more beds than people, and no home holds more than it sleeps.
+
+## Shifts
+
+Everybody with a job has a shift at a real place in town: when it starts, how long it lasts and which days are off. Offices, the college and the mail keep weekday hours. Shops have openers and closers; places that never shut, the plant, the warehouse and the clinic's nurses work three shifts round the clock. Those with no job only have an hour of rising, a few drifters in the evening.
+
+## Four kinds of time
+
+Each day is divided into sleep, time at home, work and time of one's own, hung from when somebody gets up: sixteen hours awake and eight asleep, with free time before a late shift or after any, and the whole day on a day off. Hours vary by some minutes from day to day. Shifts are staggered so that somebody is on their own time at every hour of the week, a handful in the small hours and most of the town of an evening.
+
+Within free time people change their mind every couple of hours, choosing among places then open that suit the hour, the day and who they are, or staying in. All of it is a function of the person and the time, so only their hours are saved. People on a duty or mission, sitting through rites, jailed or hurt are taken out of their day.
+
+## Drawing on free time
+
+Nobody is invented to make an activity work. Whatever needs people takes townsfolk who have time of their own and are close enough to come by, indoors or out, and turns them aside from their day for a while. How many there are is what makes the same work go well at one hour and badly at another.
 
 ## Routes
 
