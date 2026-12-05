@@ -11,6 +11,7 @@ internal sealed partial class IdentityPanel : Control
     private readonly ILivery livery;
     private readonly IThemeBuilder themes;
     private readonly IIdentityCatalog identities;
+    private readonly IReadOnlyList<ProphetOutfit> outfits;
     private readonly CultIdentity before;
     private readonly Action<CultIdentity> confirmed;
     private readonly Action closed;
@@ -26,20 +27,22 @@ internal sealed partial class IdentityPanel : Control
     /// <param name="livery">The pictures in the cult's colours.</param>
     /// <param name="themes">The theme.</param>
     /// <param name="identities">The choices.</param>
+    /// <param name="outfits">The outfits earned so far, the only ones shown.</param>
     /// <param name="initial">What is chosen to begin with.</param>
     /// <param name="title">The heading.</param>
     /// <param name="confirm">The words of the confirming button.</param>
     /// <param name="confirmed">What takes the choice.</param>
     /// <param name="closed">What happens once the screen has gone, confirmed or not.</param>
-    public IdentityPanel(ILivery livery, IThemeBuilder themes, IIdentityCatalog identities, CultIdentity initial, string title, string confirm, Action<CultIdentity> confirmed, Action closed)
+    public IdentityPanel(ILivery livery, IThemeBuilder themes, IIdentityCatalog identities, IReadOnlyList<ProphetOutfit> outfits, CultIdentity initial, string title, string confirm, Action<CultIdentity> confirmed, Action closed)
     {
         this.livery = livery;
         this.themes = themes;
         this.identities = identities;
+        this.outfits = outfits;
         this.confirmed = confirmed;
         this.closed = closed;
         before = livery.Identity;
-        draft = initial;
+        draft = initial with { Outfit = initial.Outfit ?? outfits[^1] };
         this.title = title;
         confirmation = confirm;
         Name = nameof(IdentityPanel);
@@ -151,6 +154,8 @@ internal sealed partial class IdentityPanel : Control
     {
         into.Text("Name", "Faint");
         prophetName = Field(into, draft.Prophet, text => draft = draft with { Prophet = text });
+        into.Text("Outfit", "Faint");
+        Wardrobe(into);
         into.Text("Body", "Faint");
         HBoxContainer bodies = into.Row();
         foreach (ProphetBody body in Enum.GetValues<ProphetBody>())
@@ -178,24 +183,33 @@ internal sealed partial class IdentityPanel : Control
 
     private void BuildPreview(VBoxContainer into)
     {
-        HBoxContainer looks = into.Row(0);
-        looks.Alignment = BoxContainer.AlignmentMode.Center;
-        string[] names = ["At first", "Preaching", "At the height"];
-        for (int i = 0; i < names.Length; i++)
-        {
-            int dress = i;
-            VBoxContainer figure = new() { CustomMinimumSize = new Vector2(94, 0) };
-            looks.AddChild(figure);
-            AtlasTexture likeness = livery.Likeness(draft.Look(dress));
-            figure.AddChild(UiExtensions.Picture(likeness, new Vector2(72, 120)));
-            figure.Text(names[i], "Faint").HorizontalAlignment = HorizontalAlignment.Center;
-            refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(dress), Facing.SouthEast));
-        }
-
+        AtlasTexture likeness = livery.Likeness(draft.Look(draft.Outfit!.Value));
+        into.AddChild(UiExtensions.Picture(likeness, new Vector2(72, 120)));
+        refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(draft.Outfit!.Value), Facing.SouthEast));
         into.AddChild(UiExtensions.Picture(livery.Banner(), new Vector2(105, 160)));
         // The lot is wide and mostly ground, so the house in the middle of it is shown closer.
         AtlasTexture home = new() { Atlas = livery.Sanctum(5), Region = new Rect2(64, 30, 320, 200) };
         into.AddChild(UiExtensions.Picture(home, new Vector2(280, 130), "The compound you may one day raise"));
+    }
+
+    // Only what has been earned is shown, each as it would look on them.
+    private void Wardrobe(VBoxContainer into)
+    {
+        HBoxContainer row = into.Row(3);
+        foreach (ProphetOutfit outfit in outfits)
+        {
+            ProphetOutfit choice = outfit;
+            AtlasTexture likeness = livery.Likeness(draft.Look(choice));
+            Button button = Choice(row, string.Empty, () => draft with { Outfit = choice }, () => draft.Outfit == choice);
+            button.Icon = likeness;
+            button.ExpandIcon = true;
+            button.IconAlignment = HorizontalAlignment.Center;
+            button.TextureFilter = TextureFilterEnum.Nearest;
+            button.CustomMinimumSize = new Vector2(46, 56);
+            button.TooltipText = choice.ToString();
+            button.Name = $"Outfit{choice}";
+            refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(choice), Facing.SouthEast));
+        }
     }
 
     private LineEdit Field(VBoxContainer into, string text, Action<string> changed)
@@ -251,7 +265,7 @@ internal sealed partial class IdentityPanel : Control
 
     private void Invent()
     {
-        CultIdentity invented = identities.Invent();
+        CultIdentity invented = identities.Invent() with { Outfit = draft.Outfit };
         cultName.Text = invented.Name;
         prophetName.Text = invented.Prophet;
         Change(invented);

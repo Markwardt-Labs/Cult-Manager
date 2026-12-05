@@ -115,7 +115,7 @@ internal sealed partial class MainMenu : Control
     private void Found()
     {
         IdentityPanel panel = null!;
-        panel = new IdentityPanel(Livery, Themes, Identities, new CultIdentity(), "Found Your Cult", "Begin", identity => Begin(identity, panel.Wariness ?? Wariness.Ordinary), () => { }) { Wariness = Wariness.Ordinary };
+        panel = new IdentityPanel(Livery, Themes, Identities, Identities.Outfits(new CultState()), new CultIdentity(), "Found Your Cult", "Begin", identity => Begin(identity, panel.Wariness ?? Wariness.Ordinary), () => { }) { Wariness = Wariness.Ordinary };
         AddChild(panel);
     }
 

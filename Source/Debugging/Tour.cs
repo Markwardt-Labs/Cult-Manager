@@ -204,12 +204,13 @@ internal sealed partial class Tour : Node
         await PressNamed("RobeColorMidnight");
         await PressNamed("HairColorWhite");
         await PressNamed("SkinToneBrown");
+        await PressNamed("OutfitPreacher");
         await Shot("31b-restyle");
         await Press("Done");
         Expect(Find<IdentityPanel>(GetTree().Root) is null, "the identity screen closes");
         Expect(Find<Dialogs>(GetTree().Root) is { Open: true }, "the pause menu comes back after it");
         await Tap(Key.Escape);
-        Expect(Session.State.Identity is { Name: "Daughters of the Deep", Symbol: CultSymbol.Trident, Body: ProphetBody.Woman }, "the cult can be changed during play");
+        Expect(Session.State.Identity is { Name: "Daughters of the Deep", Symbol: CultSymbol.Trident, Body: ProphetBody.Woman, Outfit: ProphetOutfit.Preacher }, "the cult can be changed during play");
         await Wait(0.8);
         await Shot("31c-temple-restyled");
         Attention.Watch(Session.Town.First(SiteKind.Billboard).Center);

@@ -81,7 +81,7 @@ internal sealed class DarkArtsTests(Node testScene) : TestClass(testScene)
         rig.Cult.SanctumLevel = 4;
 
         arts.Offer([followers[0].Id]);
-        arts.Dress();
+        arts.Grow();
 
         prophet.Level(Skill.Charm).ShouldBe(3 + 2 + 2 + 1);
         prophet.Level(Skill.Occult).ShouldBe(1 + 2);

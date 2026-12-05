@@ -11,6 +11,16 @@ internal interface IIdentityCatalog
     int NameLength { get; }
 
     /// <summary>
+    /// Gets the reputation level the preacher's robe is earned at.
+    /// </summary>
+    int PreachingLevel { get; }
+
+    /// <summary>
+    /// Gets the depth of the dark arts the vestments are earned at.
+    /// </summary>
+    int VestmentDepth { get; }
+
+    /// <summary>
     /// Gets the names of the four styles of hair, in order.
     /// </summary>
     /// <param name="body">Whose.</param>
@@ -53,6 +63,13 @@ internal interface IIdentityCatalog
     Color Of(HairColor hair);
 
     /// <summary>
+    /// Gets the outfits a cult has earned for its prophet, the best last.
+    /// </summary>
+    /// <param name="cult">The cult.</param>
+    /// <returns>The outfits.</returns>
+    IReadOnlyList<ProphetOutfit> Outfits(CultState cult);
+
+    /// <summary>
     /// Makes an identity fit for use: names trimmed, shortened and never empty, choices that exist.
     /// </summary>
     /// <param name="identity">What was asked for.</param>
@@ -77,6 +94,12 @@ internal sealed class IdentityCatalog(IDice dice) : IIdentityCatalog
 
     /// <inheritdoc />
     public int NameLength => 24;
+
+    /// <inheritdoc />
+    public int PreachingLevel => 5;
+
+    /// <inheritdoc />
+    public int VestmentDepth => 1;
 
     /// <inheritdoc />
     public IReadOnlyList<string> Styles(ProphetBody body)
@@ -148,6 +171,23 @@ internal sealed class IdentityCatalog(IDice dice) : IIdentityCatalog
         };
 
     /// <inheritdoc />
+    public IReadOnlyList<ProphetOutfit> Outfits(CultState cult)
+    {
+        List<ProphetOutfit> earned = [ProphetOutfit.Rags];
+        if (cult.ReputationLevel >= PreachingLevel)
+        {
+            earned.Add(ProphetOutfit.Preacher);
+        }
+
+        if (cult.DarkLevel >= VestmentDepth)
+        {
+            earned.Add(ProphetOutfit.Vestments);
+        }
+
+        return earned;
+    }
+
+    /// <inheritdoc />
     public CultIdentity Settle(CultIdentity identity)
     {
         CultIdentity plain = new();
@@ -163,6 +203,7 @@ internal sealed class IdentityCatalog(IDice dice) : IIdentityCatalog
             Style = Math.Clamp(identity.Style, 0, 3),
             Skin = Enum.IsDefined(identity.Skin) ? identity.Skin : plain.Skin,
             Hair = Enum.IsDefined(identity.Hair) ? identity.Hair : plain.Hair,
+            Outfit = identity.Outfit is ProphetOutfit outfit && Enum.IsDefined(outfit) ? outfit : null,
         };
     }
 

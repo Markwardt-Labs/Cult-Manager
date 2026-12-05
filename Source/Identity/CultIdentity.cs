@@ -37,24 +37,22 @@ internal sealed record CultIdentity
     public HairColor Hair { get; init; } = HairColor.Chestnut;
 
     /// <summary>
-    /// Gets the prophet's row of the people sheet for a stage of dress.
+    /// Gets what the player dressed the prophet in, or null where no choice has been made yet.
     /// </summary>
-    /// <param name="dress">0 for the vagrant, 1 for the robed preacher, 2 for the high priest.</param>
+    public ProphetOutfit? Outfit { get; init; }
+
+    /// <summary>
+    /// Gets the prophet's row of the people sheet in an outfit.
+    /// </summary>
+    /// <param name="outfit">The outfit.</param>
     /// <returns>The appearance.</returns>
-    public int Look(int dress)
+    public int Look(ProphetOutfit outfit)
     {
         // The first appearance sits among the townsfolk's rows; the other seven follow them all.
         int variant = ((int)Body * 4) + Math.Clamp(Style, 0, 3);
+        int dress = (int)outfit;
         return variant == 0 ? 16 + dress : 23 + ((variant - 1) * 3) + dress;
     }
-
-    /// <summary>
-    /// Gets the prophet's appearance as far as the cult has come.
-    /// </summary>
-    /// <param name="cult">The cult.</param>
-    /// <returns>The appearance.</returns>
-    public int Look(CultState cult)
-        => Look(cult.DarkLevel >= 1 ? 2 : cult.ReputationLevel >= 5 ? 1 : 0);
 
     /// <summary>
     /// Puts the cult's and the prophet's names into a text written with <c>{cult}</c> and <c>{prophet}</c>.

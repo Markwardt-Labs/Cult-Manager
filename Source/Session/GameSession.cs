@@ -83,7 +83,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     {
         town = planner.Plan(state.Seed);
         this.state = state;
-        state.Identity = identities.Settle(state.Identity ?? new());
+        state.Identity = Dressed(identities.Settle(state.Identity ?? new()));
         // Routes are not saved: anyone on the way sets out again from where they stand.
         foreach (Person person in state.People.Where(person => person.At < 0))
         {
@@ -101,13 +101,20 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     /// <inheritdoc />
     public void Adopt(CultIdentity identity)
     {
-        CultIdentity settled = identities.Settle(identity);
+        CultIdentity settled = Dressed(identities.Settle(identity));
         State.Identity = settled;
         State.Prophet.Name = settled.Prophet;
-        State.Prophet.Look = settled.Look(State.Cult);
+        State.Prophet.Look = settled.Look(settled.Outfit!.Value);
         foreach (Fighter fighter in State.Skirmishes.SelectMany(skirmish => skirmish.Fighters).Where(fighter => fighter.Person == State.Prophet.Id))
         {
             fighter.Look = State.Prophet.Look;
         }
+    }
+
+    // No choice, or one not yet earned, gives the best there is: what a game saved without a choice wore.
+    private CultIdentity Dressed(CultIdentity identity)
+    {
+        IReadOnlyList<ProphetOutfit> earned = identities.Outfits(State.Cult);
+        return identity.Outfit is ProphetOutfit chosen && earned.Contains(chosen) ? identity : identity with { Outfit = earned[^1] };
     }
 }

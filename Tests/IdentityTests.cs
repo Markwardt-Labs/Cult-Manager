@@ -8,41 +8,57 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     public void ANewGameTakesTheNamesAndFaceThePlayerChose()
     {
         GameRig rig = new();
-        CultIdentity chosen = new() { Name = "The Ninth Tide", Prophet = "Mother Ruth", Body = ProphetBody.Woman, Style = 1 };
+        CultIdentity chosen = new() { Name = "The Ninth Tide", Prophet = "Mother Ruth", Body = ProphetBody.Woman, Style = 1, Outfit = ProphetOutfit.Rags };
 
         rig.Session.New(7, chosen);
 
         rig.State.Identity.ShouldBe(chosen);
         rig.State.Prophet.Name.ShouldBe("Mother Ruth");
-        rig.State.Prophet.Look.ShouldBe(chosen.Look(0));
+        rig.State.Prophet.Look.ShouldBe(chosen.Look(ProphetOutfit.Rags));
     }
 
     [Test]
-    public void TheProphetKeepsTheirFaceAsTheyDressTheParts()
+    public void OutfitsAreEarnedAsTheCultClimbs()
+    {
+        CultState cult = new();
+        identities.Outfits(cult).ShouldBe([ProphetOutfit.Rags]);
+
+        cult.ReputationLevel = 5;
+        identities.Outfits(cult).ShouldBe([ProphetOutfit.Rags, ProphetOutfit.Preacher]);
+
+        cult.DarkLevel = 1;
+        identities.Outfits(cult).ShouldBe([ProphetOutfit.Rags, ProphetOutfit.Preacher, ProphetOutfit.Vestments]);
+    }
+
+    [Test]
+    public void TheProphetWearsWhatWasChosenOnceItIsEarned()
     {
         GameRig rig = new();
-        CultIdentity woman = new() { Body = ProphetBody.Woman };
+        CultIdentity woman = new() { Body = ProphetBody.Woman, Style = 3, Outfit = ProphetOutfit.Preacher };
         rig.Session.Adopt(woman);
+        rig.State.Prophet.Look.ShouldBe(woman.Look(ProphetOutfit.Rags));
 
-        rig.Cult.ReputationLevel = 5;
-        rig.Get<IDarkArts>().Dress();
-        rig.State.Prophet.Look.ShouldBe(woman.Look(1));
+        rig.Cult.ReputationLevel = 7;
+        rig.Get<IDarkArts>().Grow();
+        rig.State.Prophet.Look.ShouldBe(woman.Look(ProphetOutfit.Rags));
 
-        rig.Cult.DarkLevel = 1;
-        rig.Get<IDarkArts>().Dress();
-        rig.State.Prophet.Look.ShouldBe(woman.Look(2));
+        rig.Session.Adopt(woman);
+        rig.State.Prophet.Look.ShouldBe(woman.Look(ProphetOutfit.Preacher));
+
+        rig.Session.Adopt(woman with { Outfit = ProphetOutfit.Rags });
+        rig.State.Prophet.Look.ShouldBe(woman.Look(ProphetOutfit.Rags));
     }
 
     [Test]
-    public void ChangingTheCultPartWayKeepsTheStageOfDress()
+    public void AGameSavedWithoutAChoiceKeepsTheBestEarned()
     {
         GameRig rig = new();
         rig.Cult.ReputationLevel = 7;
-        CultIdentity woman = new() { Body = ProphetBody.Woman, Style = 3 };
+        rig.State.Identity = new();
 
-        rig.Session.Adopt(woman);
+        rig.Session.Restore(rig.State);
 
-        rig.State.Prophet.Look.ShouldBe(woman.Look(1));
+        rig.State.Identity.Outfit.ShouldBe(ProphetOutfit.Preacher);
     }
 
     [Test]
@@ -56,18 +72,18 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
 
         rig.Session.Adopt(woman);
 
-        prophet.Look.ShouldBe(woman.Look(0));
+        prophet.Look.ShouldBe(woman.Look(ProphetOutfit.Rags));
         other.Look.ShouldBe(11);
     }
 
     [Test]
     public void EveryAppearanceHasItsOwnRowOnThePeopleSheet()
     {
-        List<int> rows = [.. Enum.GetValues<ProphetBody>().SelectMany(body => Enumerable.Range(0, 4).SelectMany(style => Enumerable.Range(0, 3).Select(dress => new CultIdentity { Body = body, Style = style }.Look(dress))))];
+        List<int> rows = [.. Enum.GetValues<ProphetBody>().SelectMany(body => Enumerable.Range(0, 4).SelectMany(style => Enum.GetValues<ProphetOutfit>().Select(outfit => new CultIdentity { Body = body, Style = style }.Look(outfit))))];
 
         rows.Distinct().Count().ShouldBe(24);
         rows.Max().ShouldBeLessThan(Size("res://Assets/Characters/People.png").Y / 80);
-        new CultIdentity().Look(0).ShouldBe(16);
+        new CultIdentity().Look(ProphetOutfit.Rags).ShouldBe(16);
     }
 
     [Test]
@@ -107,7 +123,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         ISaveStore saves = rig.Get<ISaveStore>();
         string path = rig.Get<SaveOptions>().Path;
-        CultIdentity chosen = new() { Name = "Daughters of Ash", Symbol = CultSymbol.Flame, Cloth = ClothColor.Teal, Hair = HairColor.White };
+        CultIdentity chosen = new() { Name = "Daughters of Ash", Symbol = CultSymbol.Flame, Cloth = ClothColor.Teal, Hair = HairColor.White, Outfit = ProphetOutfit.Rags };
         rig.Session.Adopt(chosen);
 
         await saves.Write(rig.State);

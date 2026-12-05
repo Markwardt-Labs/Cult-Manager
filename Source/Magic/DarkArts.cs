@@ -71,9 +71,9 @@ internal interface IDarkArts
     bool Promote(Person person);
 
     /// <summary>
-    /// Gives the prophet the look and skills their home and their depth have earned them.
+    /// Gives the prophet the skills their reputation and their depth have earned them.
     /// </summary>
-    void Dress();
+    void Grow();
 }
 
 /// <inheritdoc />
@@ -182,7 +182,7 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
         cult.Essence += 25 * depth.Level;
         bool covered = state.Followers.Any(person => person.Role == Role.Officer);
         cult.Heat = Math.Min(100, cult.Heat + (victims.Count * (covered ? 4 : 8) * state.Wariness.Notice));
-        Dress();
+        Grow();
         news.Post($"{depth.Name}: {depth.Boon}", Tone.Omen);
         signals.Show(EffectKind.Summon, state.Prophet.Position);
         signals.Play(Cue.Spell);
@@ -261,12 +261,10 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
     }
 
     /// <inheritdoc />
-    public void Dress()
+    public void Grow()
     {
         CultState cult = session.State.Cult;
         Person prophet = session.State.Prophet;
-        // The prophet dresses the part as they climb.
-        prophet.Look = session.State.Identity.Look(cult);
         // Only what is newly earned is added, so what they have learned by doing is kept.
         int renown = (cult.ReputationLevel / 4) - cult.GrownRenown;
         int depth = cult.DarkLevel - cult.GrownDepth;

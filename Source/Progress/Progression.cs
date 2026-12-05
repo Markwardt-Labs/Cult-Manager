@@ -60,7 +60,7 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
         state.Cult.ReputationLevel++;
         state.Cult.Reputation = 0;
         // The prophet grows into their name.
-        arts.Dress();
+        arts.Grow();
         ReputationStep step = Current;
         news.Post($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);

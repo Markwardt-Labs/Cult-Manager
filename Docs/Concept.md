@@ -4,7 +4,7 @@ The player manages a secret cult that worships dark gods in a modern small town.
 
 ## Identity
 
-The player names the cult and its prophet, a man or a woman, and chooses its symbol and colors. They show on the prophet, the followers' robes, the cult's homes and billboards and the interface, and change nothing about how the game plays.
+The player names the cult and its prophet, a man or a woman, chooses its symbol and colors and dresses the prophet from the outfits the cult has earned. They show on the prophet, the followers' robes, the cult's homes and billboards and the interface, and change nothing about how the game plays.
 
 ## How wary the town is
 

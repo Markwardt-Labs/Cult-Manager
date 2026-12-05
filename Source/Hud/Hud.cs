@@ -791,7 +791,8 @@ internal sealed partial class Hud : CanvasLayer
         {
             depthSeen = cult.DarkLevel;
             DarkDepth depth = Arts.Depths[depthSeen - 1];
-            dialogs.Ask($"Depth {depth.Level}: {depth.Name}", depth.Boon);
+            string outfit = depth.Level == Identities.VestmentDepth ? $"\n\nNew outfit: {ProphetOutfit.Vestments}" : string.Empty;
+            dialogs.Ask($"Depth {depth.Level}: {depth.Name}", $"{depth.Boon}{outfit}");
         }
 
         if (!patronAsked && cult.Relics.Contains(Relic.BlackCodex) && cult.Patron == Patron.None)
@@ -1506,6 +1507,11 @@ internal sealed partial class Hud : CanvasLayer
             news.Add($"Missions: {string.Join(", ", missions)}");
         }
 
+        if (step.Level == Identities.PreachingLevel)
+        {
+            news.Add($"Outfit: {ProphetOutfit.Preacher}");
+        }
+
         string learned = news.Count > 0 ? "\n\n" + string.Join('\n', news) : string.Empty;
         dialogs.Ask($"Reputation level {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
     }
@@ -1677,7 +1683,7 @@ internal sealed partial class Hud : CanvasLayer
 
         CloseMap();
         Simulation.Hold();
-        editor = new IdentityPanel(Livery, Themes, Identities, Session.State.Identity, "Your Cult", "Done", Adopt, () =>
+        editor = new IdentityPanel(Livery, Themes, Identities, Identities.Outfits(Session.State.Cult), Session.State.Identity, "Your Cult", "Done", Adopt, () =>
         {
             editor = null;
             Simulation.Release();

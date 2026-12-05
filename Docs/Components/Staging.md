@@ -14,7 +14,7 @@ Views only turn a pose into columns of the character sheet, two to a loop, stand
 
 ## What they wear
 
-People dress for what they are doing: the clothes of their trade while working (lunch included), their own in time of their own, something comfortable at home, pyjamas in bed or laid up there, gym kit at the gym, and the cells' jumpsuit when held. Once the cult has the Black Codex its members wear robes on missions, at gatherings and holding rites, and an armband afterwards. The prophet's dress marks how far the cult has come and does not change.
+People dress for what they are doing: the clothes of their trade while working (lunch included), their own in time of their own, something comfortable at home, pyjamas in bed or laid up there, gym kit at the gym, and the cells' jumpsuit when held. Once the cult has the Black Codex its members wear robes on missions, at gatherings and holding rites, and an armband afterwards. The prophet stays in the outfit the player chose.
 
 - Face, hair and build stay the same in every outfit, so a person can still be told by sight.
 - Home clothes, pyjamas and gym kit are put on only once indoors, so nobody walks the town in them. Working clothes are worn on the way to work.
