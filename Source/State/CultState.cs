@@ -20,8 +20,11 @@ internal sealed class CultState
     /// <summary>Gets or sets police attention, 0 to 100.</summary>
     public double Heat { get; set; }
 
-    /// <summary>Gets or sets the sanctum level, 1 to 4.</summary>
+    /// <summary>Gets or sets the sanctum level, 0 for the park bench to 6 for the Black Temple.</summary>
     public int SanctumLevel { get; set; }
+
+    /// <summary>Gets or sets the good works paid for.</summary>
+    public HashSet<PublicWork> Works { get; set; } = [];
 
     /// <summary>Gets or sets the rooms fitted.</summary>
     public HashSet<Upgrade> Upgrades { get; set; } = [];
@@ -32,7 +35,7 @@ internal sealed class CultState
     /// <summary>Gets or sets the god sworn to.</summary>
     public Patron Patron { get; set; }
 
-    /// <summary>Gets or sets the stage reached, 1 to 20.</summary>
+    /// <summary>Gets or sets the stage reached, 1 to 26.</summary>
     public int Stage { get; set; } = 1;
 
     /// <summary>Gets or sets who is lined up to be won over, in the order they are to be seen to.</summary>

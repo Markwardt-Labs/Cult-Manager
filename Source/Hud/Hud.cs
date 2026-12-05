@@ -15,6 +15,7 @@ internal sealed partial class Hud : CanvasLayer
     private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
     // Roughly the room one mission takes in the corner, and what frames the list of them.
+    private readonly ulong settling = 500;
     private readonly float missionHeight = 78;
     private readonly float missionFrame = 90;
     private readonly Dictionary<PageKind, Button> tabs = [];
@@ -63,6 +64,7 @@ internal sealed partial class Hud : CanvasLayer
     private string sideSignature = string.Empty;
     private string stageSignature = string.Empty;
     private string missionSignature = string.Empty;
+    private ulong recalledAt;
     private string battleSignature = string.Empty;
     private PageKind shown;
     private double now;
@@ -354,6 +356,7 @@ internal sealed partial class Hud : CanvasLayer
         Drift();
         Hover();
         Doorway();
+        Caption();
     }
 
     /// <inheritdoc />
@@ -576,7 +579,8 @@ internal sealed partial class Hud : CanvasLayer
 
     private void BuildNotices()
     {
-        toastList = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        // Lines too many or too long for the room spill upward, never over the panel buttons or off the screen.
+        toastList = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End, GrowVertical = Control.GrowDirection.Begin };
         root.AddChild(toastList);
         toastList.AnchorLeft = 0.5f;
         toastList.AnchorRight = 0.5f;
@@ -912,7 +916,7 @@ internal sealed partial class Hud : CanvasLayer
                 }, tooltip: $"{where}. Click to watch.");
                 name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 name.ClipText = true;
-                row.Action("x", () => Board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, Missions.Get(current.Kind).Price(Board.Cost(current.Kind)).Length > 0 ? "Call them back. What was paid is not returned." : "Call them back");
+                row.Action("x", () => CallOff(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, Missions.Get(current.Kind).Price(Board.Cost(current.Kind)).Length > 0 ? "Call them back. What was paid is not returned." : "Call them back");
                 Label status = card.Text(string.Empty, "Faint");
                 ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5) };
                 card.AddChild(bar);
@@ -1150,7 +1154,6 @@ internal sealed partial class Hud : CanvasLayer
         if (leave.Text != words)
         {
             leave.Text = words;
-            leave.ResetSize();
         }
 
         leave.OffsetTop = battlePanel.Visible ? battlePanel.OffsetTop + battlePanel.Size.Y + 6 : battlePanel.OffsetTop;
@@ -1164,13 +1167,30 @@ internal sealed partial class Hud : CanvasLayer
         if (storey.Text != level)
         {
             storey.Text = level;
-            storeys.ResetSize();
         }
 
         lower.Disabled = Viewpoint.Floor == 0;
         higher.Disabled = Viewpoint.Floor == Viewpoint.Floors - 1;
         storeys.OffsetTop = leave.OffsetBottom + 4;
         storeys.OffsetBottom = storeys.OffsetTop + storeys.GetCombinedMinimumSize().Y;
+    }
+
+    // The list moves up under the pointer, where the second press of a double click would call off another.
+    private void CallOff(Mission mission)
+    {
+        if (Time.GetTicksMsec() - recalledAt >= settling)
+        {
+            recalledAt = Time.GetTicksMsec();
+            Board.Recall(mission);
+        }
+    }
+
+    // Below whatever else stands at the top, so that it is not written across a fight or the ways out.
+    private void Caption()
+    {
+        Control? above = storeys.Visible ? storeys : leave.Visible ? leave : battlePanel.Visible ? battlePanel : null;
+        aimText.OffsetTop = Math.Max(160, above is null ? 0 : above.GetRect().End.Y + 6);
+        aimText.OffsetBottom = aimText.OffsetTop + 30;
     }
 
     private void Hover()

@@ -70,6 +70,15 @@ internal sealed class CultBot(GameRig rig)
             Cult.Campaign = Cult.Money > 800 ? Campaign.Hope : Campaign.None;
         }
 
+        // Money with nothing else to do goes on good works.
+        if (Cult.Stage >= 22 && Cult.Money > 12000)
+        {
+            foreach (PublicWorkDefinition work in rig.Get<IPublicWorks>().All)
+            {
+                rig.Get<IPublicWorks>().Fund(work.Kind);
+            }
+        }
+
         Darkness();
         Direct();
         Recruit();

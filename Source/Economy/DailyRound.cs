@@ -145,7 +145,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         List<Person> followers = [.. state.Followers];
         double cooling = 10 + (cult.Upgrades.Contains(Upgrade.Safehouse) ? 6 : 0) + (cult.Patron == Patron.ManyEyed ? 4 : 0)
             + (followers.Count(person => person.Role == Role.Officer) * 3) + (holdings.Controls(SiteKind.PoliceStation) ? 8 : 0)
-            + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0)
+            + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0) + (cult.Works.Contains(PublicWork.PensionFund) ? 6 : 0)
             + (10 * Math.Min(24, cult.CalmingHours + (cult.Campaign == Campaign.Order ? toCome : 0)) / 24.0);
         int tithes = followers.Where(person => person.JailedUntil <= at).Sum(person => person.Work >= 0 ? person.Wealth * 6 : 4);
         return new Accounts
@@ -155,7 +155,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
             Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
             Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None && !cult.CampaignOwed ? 0 : campaignCost),
-            SuppliesUsed = unlocks.Has(Feature.Supplies) ? followers.Count / 5 : 0,
+            SuppliesUsed = unlocks.Has(Feature.Supplies) && !cult.Works.Contains(PublicWork.SoupKitchen) ? followers.Count / 5 : 0,
             Cooling = cooling,
             SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),
             PamphletsGained = (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0),

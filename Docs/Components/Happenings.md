@@ -16,4 +16,4 @@ The journal cannot be read while one waits, so what an answer turns on is put in
 
 ## Choosing who
 
-Each happening finds its own subject and says when it cannot happen, such as a wavering follower when nobody wavers. Heads of places and ranked followers are never the subject of one that could lose them, since the campaign needs them.
+Each happening finds its own subject and says when it cannot happen, such as one about doubt when nobody doubts. Heads of places and ranked followers are never the subject of one that could lose them, since the campaign needs them.

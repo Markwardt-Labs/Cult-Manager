@@ -11,6 +11,8 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     private Action? escape;
     private Action? only;
     private readonly int longWords = 700;
+    private readonly ulong settling = 500;
+    private ulong raised;
 
     /// <summary>Gets whether a dialog is showing.</summary>
     public bool Open => open;
@@ -20,6 +22,16 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // The second press of a double click on what stood here before must not answer what has only just appeared.
+        if (open && @event is InputEventMouseButton { Pressed: true, DoubleClick: true } && Time.GetTicksMsec() - raised < settling)
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     /// <inheritdoc />
@@ -67,6 +79,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
         }
 
         open = true;
+        raised = Time.GetTicksMsec();
         simulation.Hold();
         ColorRect shade = new() { Color = new Color(0.02f, 0.01f, 0.04f, 0.62f), MouseFilter = MouseFilterEnum.Stop };
         AddChild(shade);

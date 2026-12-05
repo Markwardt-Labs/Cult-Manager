@@ -10,6 +10,8 @@ internal sealed partial class PreferencesPanel : Control
     private readonly IPreferenceStore preferences;
     private readonly ISignals signals;
     private readonly Action closed;
+    private readonly ulong settling = 500;
+    private ulong raised;
     private CheckButton full = null!;
 
     /// <summary>
@@ -29,6 +31,7 @@ internal sealed partial class PreferencesPanel : Control
     /// <inheritdoc />
     public override void _Ready()
     {
+        raised = Time.GetTicksMsec();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
         ColorRect shade = new() { Color = new Color(0.02f, 0.01f, 0.04f, 0.7f), MouseFilter = MouseFilterEnum.Ignore };
@@ -71,6 +74,16 @@ internal sealed partial class PreferencesPanel : Control
     /// <inheritdoc />
     public override void _Process(double delta)
         => full.SetPressedNoSignal(preferences.Current.Fullscreen);
+
+    /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // The second press of a double click that opened this must not flip whatever lies under it.
+        if (@event is InputEventMouseButton { Pressed: true, DoubleClick: true } && Time.GetTicksMsec() - raised < settling)
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
 
     /// <inheritdoc />
     public override void _UnhandledKeyInput(InputEvent @event)

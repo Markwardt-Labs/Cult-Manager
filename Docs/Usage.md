@@ -20,7 +20,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Enter | Close a message that asks nothing |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
-Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking.
+Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
 
 ## Inside buildings
 
@@ -81,7 +81,7 @@ The duties panel also shows what everything under way brings each hour, who is b
 
 ## Accounts
 
-Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way. The town panel (T) says when a raid could next come and lists the places still to be won, best paying first.
+Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way. The town panel (T) says when a raid could next come, offers good works once the town's opinion matters and lists the places still to be won, best paying first.
 
 ## Planning
 
@@ -126,7 +126,7 @@ Whatever is opened from the pause menu returns to it, so time starts again only 
 | Red | Ready for a rite |
 | Purple | Follower |
 
-A pennant in the cult's color marks where the cult lives.
+A pennant in the cult's color marks where the cult lives, and a square flag what it has paid for. Marks stay bright after dark.
 
 ## Saving
 

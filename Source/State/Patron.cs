@@ -8,7 +8,7 @@ internal enum Patron
     /// <summary>None chosen yet.</summary>
     None,
 
-    /// <summary>The Drowned Mother: healing and devotion.</summary>
+    /// <summary>The Drowned Mother: devotion.</summary>
     DrownedMother,
 
     /// <summary>The Hollow King: strength in battle.</summary>

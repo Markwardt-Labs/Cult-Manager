@@ -55,7 +55,7 @@ Winning somebody takes several steps, and for most of the campaign only the prop
 
 A duty is not dropped when its holder cannot get on with it: nobody to preach to, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards. Work on somebody who is laid up waits for them too.
 
-Work on a person ends by itself once it can go no further: they join, trust completely, will not be moved by talk alone, hold back, or there is no room for them. Arrest, walking the prophet somewhere and leaving the cult end a duty too. Somebody working down the list goes on to the next instead of stopping.
+Work on a person ends by itself once it can go no further: they join, trust completely, will not be moved by talk alone, hold back, or there is no room for them. Arrest for the duty's own crime, walking the prophet somewhere and leaving the cult end a duty too. Somebody working down the list goes on to the next instead of stopping.
 
 ## Limits
 

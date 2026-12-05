@@ -90,6 +90,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IDayLight Light { get; init; }
 
+    /// <summary>Gets what the cult has paid for.</summary>
+    [Inject]
+    public required IPublicWorks PublicWorks { get; init; }
+
     /// <summary>Gets the spells.</summary>
     [Inject]
     public required ISorcery Sorcery { get; init; }
@@ -174,7 +178,7 @@ internal sealed partial class WorldView : TextureRect
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
-        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery);
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery, PublicWorks);
         town.AddChild(overlay);
         room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, world);
         // A layer of its own keeps the weather still as the camera moves.
@@ -249,6 +253,8 @@ internal sealed partial class WorldView : TextureRect
         Color light = weather.Shade(daylight);
         tint.Color = light;
         scenery.Update(Light.Darkness(state.Clock), light);
+        // Marks are there to find people by, so the night does not dim them.
+        overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
         actors.Update(delta);
         // Drivers put their headlights on in rain and fog as well as after dark.
         traffic.Update(delta, light, Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f));
@@ -263,7 +269,10 @@ internal sealed partial class WorldView : TextureRect
             keepSeen.Add(actors.Feet(state.People[Attention.Person]));
         }
 
-        scenery.Reveal(keepSeen);
+        // Nor may anything stand in the way of the building picked, or the one whoever is picked is inside.
+        Person? picked = Attention.Person >= 0 ? state.People[Attention.Person] : null;
+        int seen = picked is null ? Attention.Site : picked.At >= 0 && !Crowds.Visible(picked) ? picked.At : -1;
+        scenery.Reveal(keepSeen, seen);
         overlay.Pointer = ToWorld(GetViewport().GetMousePosition());
     }
 

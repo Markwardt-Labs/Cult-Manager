@@ -122,6 +122,18 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void LeavingTheTransmitterSilentTakesTheCampaignOffTheAir()
+    {
+        GameRig rig = Settled();
+        IHappenings happenings = rig.Get<IHappenings>();
+        happenings.Raise(HappeningKind.Transmitter);
+
+        happenings.Choose(2);
+
+        rig.Cult.Campaign.ShouldBe(Campaign.None);
+    }
+
+    [Test]
     public void ThingsGoOnHappeningOnceTheTownIsWon()
     {
         GameRig rig = Settled();

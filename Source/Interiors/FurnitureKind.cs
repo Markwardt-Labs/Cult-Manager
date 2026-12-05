@@ -41,7 +41,7 @@ internal enum FurnitureKind
     /// <summary>An office desk.</summary>
     Desk,
 
-    /// <summary>A pupil's desk.</summary>
+    /// <summary>A student's desk.</summary>
     SchoolDesk,
 
     /// <summary>A bookshelf.</summary>

@@ -22,6 +22,7 @@ internal sealed partial class OverlayView : Node2D
     private readonly IIdentityCatalog identities;
     private readonly GroundMarksView marks;
     private readonly ISorcery sorcery;
+    private readonly IPublicWorks publicWorks;
     private double time;
 
     /// <summary>
@@ -40,10 +41,12 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="identities">The cult's colours.</param>
     /// <param name="marks">The highlights on the ground.</param>
     /// <param name="sorcery">How far the spells reach.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks, ISorcery sorcery)
+    /// <param name="publicWorks">What the cult has paid for.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks, ISorcery sorcery, IPublicWorks publicWorks)
     {
         this.marks = marks;
         this.sorcery = sorcery;
+        this.publicWorks = publicWorks;
         this.livery = livery;
         this.identities = identities;
         this.shelf = shelf;
@@ -126,11 +129,27 @@ internal sealed partial class OverlayView : Node2D
             }
         }
 
+        // A square flag marks what the cult has paid for.
+        foreach (PublicWorkDefinition work in publicWorks.All.Where(work => state.Cult.Works.Contains(work.Kind)))
+        {
+            Vector2 pole = (projection.ToScreen(session.Town.First(work.At).Entrance.Center) - new Vector2(0, 30)).Round();
+            DrawRect(new Rect2(pole - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
+            DrawRect(new Rect2(pole + new Vector2(0, -14), new Vector2(7, 6)), identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+        }
+
         // A pennant marks where the cult lives.
         Site home = session.Town.Base(state.Cult.SanctumLevel);
         Vector2 foot = (projection.ToScreen(home.Entrance.Center) - new Vector2(0, 30)).Round();
         DrawRect(new Rect2(foot - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
         DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+
+        // Whoever is picked and out of sight indoors is still shown to be somewhere.
+        if (Sheltering() is Site shelter)
+        {
+            Vector2 door = (projection.ToScreen(shelter.Entrance.Center) - new Vector2(0, 34 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0))).Round();
+            DrawColoredPolygon([door + new Vector2(-5, -6), door + new Vector2(5, -6), door + new Vector2(0, 1)], new Color(0.08f, 0.05f, 0.08f));
+            DrawColoredPolygon([door + new Vector2(-3, -5), door + new Vector2(3, -5), door + new Vector2(0, -1)], Colors.White);
+        }
 
         // A small mark over everybody the cult is working on, so they can be found in a crowd.
         // Fighters wear a health bar instead.
@@ -204,6 +223,10 @@ internal sealed partial class OverlayView : Node2D
         {
             marks.Stand(actors.Feet(state.People[attention.Person]), Colors.White);
         }
+        else if (Sheltering() is Site shelter && shelter.Id != attention.Site)
+        {
+            marks.Outline(shelter, new Color(1f, 1f, 1f, 0.8f));
+        }
 
         if (attention.Site >= 0)
         {
@@ -211,6 +234,17 @@ internal sealed partial class OverlayView : Node2D
         }
 
         marks.End();
+    }
+
+    private Site? Sheltering()
+    {
+        if (attention.Person < 0)
+        {
+            return null;
+        }
+
+        Person picked = session.State.People[attention.Person];
+        return picked.Gone || picked.At < 0 || picked.IsMoving || crowds.Visible(picked) ? null : session.Town.Sites[picked.At];
     }
 
     private void Balloon(Person person, Bubble bubble)

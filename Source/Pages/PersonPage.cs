@@ -9,7 +9,9 @@ internal interface IPersonPage : ISidePage;
 [ExcludeFromCodeCoverage]
 internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, ICircles circles, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
 {
+    private readonly ulong settling = 500;
     private int doubted = -1;
+    private ulong doubtedAt;
     private int chosen = -1;
     private int chosenFor = -1;
     private GameState? asked;
@@ -313,7 +315,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
     {
         if (doubted != person.Id)
         {
-            into.Action("Cast out", () => doubted = person.Id, tooltip: "Frees a place under your roof.");
+            into.Action("Cast out", () => (doubted, doubtedAt) = (person.Id, Time.GetTicksMsec()), tooltip: "Frees a place under your roof.");
             return;
         }
 
@@ -323,6 +325,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         card.Action("Keep them", () => doubted = -1);
         card.Action("Yes, cast them out", () =>
         {
+            // The page scrolls to the question, which can bring this under the second press of a double click.
+            if (Time.GetTicksMsec() - doubtedAt < settling)
+            {
+                return;
+            }
+
             doubted = -1;
             flock.Lose(person, $"{person.Name} was cast out.");
         });

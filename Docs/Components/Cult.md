@@ -1,6 +1,6 @@
 # The cult
 
-`Recruiting`, `Needs`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
+`Recruiting`, `Needs`, `Circles`, `Flock`, `Headquarters`, `Holdings`, `PublicWorks`, `DarkArts` and `DailyRound`: winning people, housing them and what they bring.
 
 ## Winning somebody
 
@@ -21,6 +21,10 @@ People fall into tiers by role and by whether they head a business. A tier sets 
 ## Holdings
 
 Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, and jail does not. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.
+
+## Good works
+
+By the last act money outruns what there is to buy. Three works take much of it, once each, from the same stage the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
 
 ## Depths and ranks
 

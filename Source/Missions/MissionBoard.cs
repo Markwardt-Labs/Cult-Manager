@@ -580,7 +580,7 @@ internal sealed class MissionBoard : IMissionBoard
         return team.Count < definition.MinTeam ? $"Needs at least {definition.MinTeam}."
             : team.Count > definition.MaxTeam ? $"No more than {definition.MaxTeam}."
             : definition.Leader == Leader.Prophet && !team.Contains(0) ? "The prophet must lead this."
-            : definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) ? "You or an Acolyte must lead this."
+            : definition.Leader == Leader.Trusted && !team.Any(id => Trusted(state.People[id])) ? state.Followers.Any(person => person.Rank >= Rank.Acolyte) ? "You or an Acolyte must lead this." : "You must lead this."
             : team.All(id => flock.Free(state.People[id])) ? null : "Somebody in the team is busy.";
     }
 

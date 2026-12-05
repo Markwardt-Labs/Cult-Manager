@@ -15,6 +15,9 @@ internal sealed class SceneryView
     private readonly Dictionary<int, StandingThing> billboards = [];
     private readonly HashSet<StandingThing> faded = [];
     private readonly List<Sprite2D> glows = [];
+    private readonly Dictionary<int, StandingThing> buildings = [];
+    private readonly List<StandingThing> hiding = [];
+    private int hidden = -1;
     private StandingThing sanctum = null!;
     private int sanctumLevel;
 
@@ -39,6 +42,7 @@ internal sealed class SceneryView
         {
             Texture2D picture = site.Kind == SiteKind.Headquarters ? livery.Sanctum(session.State.Cult.SanctumLevel) : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind));
             StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
+            buildings[site.Id] = thing;
             if (site.Kind == SiteKind.Headquarters)
             {
                 sanctum = thing;
@@ -97,6 +101,7 @@ internal sealed class SceneryView
         {
             sanctumLevel = session.State.Cult.SanctumLevel;
             Redress(sanctum, livery.Sanctum(sanctumLevel));
+            hidden = -1;
         }
 
         foreach (int site in session.State.Cult.Billboards.Where(billboards.ContainsKey).ToList())
@@ -118,12 +123,24 @@ internal sealed class SceneryView
     }
 
     /// <summary>
-    /// Sees through whatever stands in front of the given points.
+    /// Sees through whatever stands in front of the given points and building.
     /// </summary>
     /// <param name="feet">World pixels of walkers that must stay visible.</param>
-    public void Reveal(IReadOnlyList<Vector2> feet)
+    /// <param name="site">The place whose building must stay visible, or -1.</param>
+    public void Reveal(IReadOnlyList<Vector2> feet, int site = -1)
     {
-        HashSet<StandingThing> now = [];
+        // Buildings do not move, so what stands in the way is only worked out when another is asked about.
+        if (site != hidden)
+        {
+            hidden = site;
+            hiding.Clear();
+            if (buildings.TryGetValue(site, out StandingThing? wanted))
+            {
+                hiding.AddRange(Before(wanted));
+            }
+        }
+
+        HashSet<StandingThing> now = [.. hiding];
         foreach (Vector2 point in feet)
         {
             Vector2 chest = point - new Vector2(0, 10);
@@ -151,6 +168,25 @@ internal sealed class SceneryView
     /// <returns>The place identifier, or -1.</returns>
     public int Pick(Vector2 point)
         => things.Where(thing => thing.Site >= 0 && thing.Covers(point)).OrderByDescending(thing => thing.Front).Select(thing => thing.Site).FirstOrDefault(-1);
+
+    // Whatever takes a fifth or more of a building out of sight.
+    private IEnumerable<StandingThing> Before(StandingThing wanted)
+    {
+        List<Vector2> seen = [];
+        for (float y = wanted.Bounds.Position.Y; y < wanted.Bounds.End.Y; y += 4)
+        {
+            for (float x = wanted.Bounds.Position.X; x < wanted.Bounds.End.X; x += 4)
+            {
+                Vector2 point = new(x, y);
+                if (wanted.Covers(point))
+                {
+                    seen.Add(point);
+                }
+            }
+        }
+
+        return things.Where(thing => thing.Site >= 0 && thing.Front > wanted.Front && thing.Bounds.Intersects(wanted.Bounds) && seen.Count(thing.Covers) * 5 >= seen.Count);
+    }
 
     private StandingThing Stand(int site, Texture2D texture, GridCell origin, int width, int depth)
     {

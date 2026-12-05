@@ -251,7 +251,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         return mission.Leader switch
         {
             Leader.Prophet when !attention.Team.Contains(0) => "The prophet must lead this.",
-            Leader.Trusted when !attention.Team.Any(id => id == 0 || session.State.People[id].Rank >= Rank.Acolyte) => "You or an Acolyte must lead this.",
+            Leader.Trusted when !attention.Team.Any(id => id == 0 || session.State.People[id].Rank >= Rank.Acolyte) => session.State.Followers.Any(person => person.Rank >= Rank.Acolyte) ? "You or an Acolyte must lead this." : "You must lead this.",
             _ => null,
         };
     }

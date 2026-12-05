@@ -30,6 +30,20 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AMayorElectedDropsChargesAsOneConvertedDoes()
+    {
+        GameRig rig = new();
+        IHoldings holdings = rig.Get<IHoldings>();
+        rig.Cult.Heat = 60;
+        holdings.Use(PowerKind.DropCharges).ShouldBeFalse();
+
+        rig.Cult.ElectionWon = true;
+
+        holdings.Use(PowerKind.DropCharges).ShouldBeTrue();
+        rig.Cult.Heat.ShouldBe(20);
+    }
+
+    [Test]
     public void ThePoliceChiefFreesTheJailed()
     {
         GameRig rig = new();

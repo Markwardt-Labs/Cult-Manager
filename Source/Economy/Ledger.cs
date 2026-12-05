@@ -79,7 +79,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
         {
             Accounts accounts = daily.Forecast();
             int stock = session.State.Cult.Supplies;
-            List<string> lines = ["Supplies", accounts.SuppliesUsed == 0 ? "Too few followers to need feeding." : $"The faithful eat {accounts.SuppliesUsed} a night."];
+            List<string> lines = ["Supplies", session.State.Cult.Works.Contains(PublicWork.SoupKitchen) ? "The soup kitchen feeds the faithful." : accounts.SuppliesUsed == 0 ? "Too few followers to need feeding." : $"The faithful eat {accounts.SuppliesUsed} a night."];
             if (accounts.SuppliesGained > 0)
             {
                 lines.Add($"{accounts.SuppliesGained} arrive each night.");
@@ -99,7 +99,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
 
     /// <inheritdoc />
     public string Heat
-        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and a quarter of your money is seized." : "A raid seizes a quarter of your money and arrests two.");
+        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your money is seized." : "A raid seizes a quarter of your money and arrests two.");
 
     /// <inheritdoc />
     public string Mending
@@ -108,7 +108,8 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
         {
             int stage = session.State.Cult.Stage;
             string gatherings = stage >= 10 ? ", as do meetings and vigils" : stage >= 8 ? ", as do meetings" : string.Empty;
-            return $"Errands you order that go well raise it{gatherings}.";
+            // There is nothing to order until missions open.
+            return stage >= 8 ? $"Errands you order that go well raise it{gatherings}." : "A day fed and out of trouble raises it.";
         }
     }
 

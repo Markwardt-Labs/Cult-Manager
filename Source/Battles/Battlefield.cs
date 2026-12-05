@@ -317,6 +317,12 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
             person.Position = fighter.Position;
             person.At = -1;
             person.Goal = -1;
+            // Whoever left the cult while it was being fought is not punished as one of its own.
+            if (!person.IsFollower && !person.IsProphet)
+            {
+                continue;
+            }
+
             if (!won)
             {
                 if (person.IsProphet)

@@ -147,7 +147,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     /// <inheritdoc />
     public void Hurt(Person person, double hours)
     {
-        person.HurtUntil = session.State.Minutes + (hours * 60);
+        // The clinic's new wing looks after the cult's own first.
+        bool tended = (person.IsFollower || person.IsProphet) && session.State.Cult.Works.Contains(PublicWork.ClinicWing);
+        person.HurtUntil = session.State.Minutes + (hours * (tended ? 30 : 60));
         person.Goal = -1;
     }
 

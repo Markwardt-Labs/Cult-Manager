@@ -7,7 +7,7 @@ internal interface ITownPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IPoliceWork police) : ITownPage
+internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IPoliceWork police, IPublicWorks works) : ITownPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Town;
@@ -17,7 +17,8 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     {
         CultState cult = session.State.Cult;
         string favours = string.Join(',', holdings.Favours().Select(power => holdings.Refusal(power) ?? "ok"));
-        return $"{cult.Stage}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}|{police.NextRaid}|{string.Join(',', Jailed().Select(person => person.Status(session.State.Minutes)))}|{string.Join(',', Unclaimed().Select(entry => $"{entry.Site.Id}{entry.Head.Known}"))}";
+        string funding = string.Join(',', works.All.Select(work => works.Refusal(work.Kind) ?? "ok"));
+        return $"{funding}|{cult.Stage}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}|{police.NextRaid}|{string.Join(',', Jailed().Select(person => person.Status(session.State.Minutes)))}|{string.Join(',', Unclaimed().Select(entry => $"{entry.Site.Id}{entry.Head.Known}"))}";
     }
 
     /// <inheritdoc />
@@ -36,6 +37,11 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
 
         Businesses(into);
         Favours(into);
+        if (unlocks.Has(Feature.Support))
+        {
+            Works(into);
+        }
+
         Unwon(into);
 
         if (cult.Blackmailed.Count > 0)
@@ -99,13 +105,36 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
             foreach ((Campaign campaign, string words) in new[]
             {
                 (Campaign.Hope, "Hope: wins hearts fastest"),
-                (Campaign.Fear, "Fear: slower, weakens police"),
+                (Campaign.Fear, "Fear: slower, police hit softer in fights"),
                 (Campaign.Order, "Order: slower, calms the police"),
                 (Campaign.None, "Silence"),
             })
             {
                 air.Action(cult.Campaign == campaign ? $"> {words}" : words, () => cult.Campaign = campaign);
             }
+        }
+    }
+
+    private void Works(VBoxContainer into)
+    {
+        VBoxContainer card = into.Card();
+        card.AddThemeConstantOverride("separation", 10);
+        card.Heading("Good works");
+        card.Text($"Paid for once. Everyone outside the cult thinks {works.Goodwill} better of you for each.", "Faint");
+        foreach (PublicWorkDefinition work in works.All)
+        {
+            VBoxContainer entry = card.Column(0);
+            if (session.State.Cult.Works.Contains(work.Kind))
+            {
+                Show(entry, session.Town.First(work.At), $"{work.Name}: done");
+            }
+            else
+            {
+                string cost = work.Supplies > 0 ? $"{work.Money.Dollars}, {work.Supplies} supplies" : work.Money.Dollars;
+                entry.Action($"{work.Name} ({cost})", () => works.Fund(work.Kind), works.Refusal(work.Kind), work.Brings);
+            }
+
+            entry.Text(work.Brings, "Faint");
         }
     }
 

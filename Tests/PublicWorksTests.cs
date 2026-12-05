@@ -1,0 +1,67 @@
+namespace Markwardt.CultManager;
+
+internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
+{
+    private GameRig rig = null!;
+    private IPublicWorks works = null!;
+
+    [Setup]
+    public void Setup()
+    {
+        rig = new GameRig();
+        works = rig.Get<IPublicWorks>();
+        rig.Cult.Stage = 22;
+        rig.Cult.Money = 20000;
+        rig.Cult.Supplies = 100;
+    }
+
+    [Test]
+    public void AGoodWorkIsPaidForOnceAndWarmsTheTown()
+    {
+        Person stranger = rig.State.People.First(person => !person.IsProphet && !person.IsFollower);
+        double thought = stranger.Opinion;
+
+        works.Fund(PublicWork.SoupKitchen).ShouldBeTrue();
+
+        rig.Cult.Money.ShouldBe(16000);
+        rig.Cult.Supplies.ShouldBe(80);
+        stranger.Opinion.ShouldBe(Math.Min(100, thought + works.Goodwill));
+        works.Fund(PublicWork.SoupKitchen).ShouldBeFalse();
+        rig.Cult.Money.ShouldBe(16000);
+    }
+
+    [Test]
+    public void NoneIsOfferedBeforeTheTownMattersOrToThoseWhoCannotPay()
+    {
+        rig.Cult.Stage = 21;
+        works.Refusal(PublicWork.ClinicWing).ShouldNotBeNull();
+
+        rig.Cult.Stage = 22;
+        rig.Cult.Money = 5999;
+        works.Refusal(PublicWork.ClinicWing).ShouldBe("You need $6,000.");
+    }
+
+    [Test]
+    public void EachLastsInItsOwnWay()
+    {
+        foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter).Take(5).ToList())
+        {
+            rig.Get<IFlock>().Join(person);
+        }
+
+        Person follower = rig.State.Followers.First();
+        IDailyRound daily = rig.Get<IDailyRound>();
+        Accounts before = daily.Forecast();
+        before.SuppliesUsed.ShouldBeGreaterThan(0);
+
+        foreach (PublicWorkDefinition work in works.All)
+        {
+            works.Fund(work.Kind).ShouldBeTrue();
+        }
+
+        daily.Forecast().SuppliesUsed.ShouldBe(0);
+        daily.Forecast().Cooling.ShouldBe(before.Cooling + 6);
+        rig.Get<IFlock>().Hurt(follower, 12);
+        follower.HurtUntil.ShouldBe(rig.State.Minutes + (6 * 60));
+    }
+}

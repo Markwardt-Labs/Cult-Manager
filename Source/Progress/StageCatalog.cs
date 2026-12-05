@@ -142,7 +142,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [], new Objective("Win the election", 1, state => state.Cult.ElectionWon ? 1 : 0) with { Lead = Planning(MissionKind.Election) }),
             Make(25, 4, "Hearts and Minds",
                 "The mayor is yours. Now the town must want you.",
-                "Keep your campaign on air from the Town panel, hold rallies and raise billboards from Missions (M), and build the Black Temple.",
+                "Keep your campaign on air from the Town panel, pay for good works there, hold rallies and raise billboards from Missions (M), and build the Black Temple.",
                 [], new Objective("Town support", 60, state => (int)state.Support) with { Lead = town, Unit = "%" }, Home("Raise the Black Temple", 6) with { Lead = home }),
             Make(26, 4, "The Town Is Ours",
                 "The stars stand where the book said they would. Beyond the valley the city lights are waiting.",

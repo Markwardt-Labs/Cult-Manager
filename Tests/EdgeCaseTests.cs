@@ -233,6 +233,24 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         rig.Get<IBattlefield>().Current.ShouldNotBeNull().Elapsed.ShouldBeLessThan(0.1);
     }
 
+    [Test]
+    public void SomebodyWhoLeavesMidFightIsNotPunishedForIt()
+    {
+        GameRig rig = Settled(26);
+        Person deserter = Follower(rig);
+        rig.Get<IBattlefield>().Start(0, rig.Get<IHeadquarters>().Base.Id, [deserter.Id], 6, 0);
+        rig.Get<IFlock>().Lose(deserter, "Gone.");
+
+        for (int turn = 0; turn < 600 && rig.Get<IBattlefield>().Current is not null; turn++)
+        {
+            rig.Run(2);
+        }
+
+        rig.Get<IBattlefield>().Current.ShouldBeNull();
+        deserter.JailedUntil.ShouldBe(0);
+        deserter.HurtUntil.ShouldBe(0);
+    }
+
     private GameRig Settled(int stage)
     {
         GameRig rig = new();

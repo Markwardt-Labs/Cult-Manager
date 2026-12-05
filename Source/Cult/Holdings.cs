@@ -59,7 +59,7 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         [SiteKind.GasStation] = "Fuel: your people travel much faster.",
         [SiteKind.Bar] = "Loose tongues: learn of 2 people each night.",
         [SiteKind.Laundromat] = "Clean money: police attention cools 6 more a day.",
-        [SiteKind.PawnShop] = "No questions: theft pays half as much again.",
+        [SiteKind.PawnShop] = "No questions: burglary and petty theft pay half as much again.",
         [SiteKind.Hardware] = "Homes and rooms cost a fifth less.",
         [SiteKind.Bank] = "Interest of 5% a day, up to $500.",
         [SiteKind.PrintShop] = "20 pamphlets a day.",
@@ -170,7 +170,8 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         => power switch
         {
             PowerKind.ReleasePrisoners => session.State.Followers.Any(person => person.Role == Role.Officer),
-            PowerKind.DropCharges => Controls(SiteKind.TownHall),
+            // A mayor won at the ballot answers to the cult as well as one won by hand.
+            PowerKind.DropCharges => Controls(SiteKind.TownHall) || session.State.Cult.ElectionWon,
             _ => Controls(SiteKind.Clinic),
         };
 

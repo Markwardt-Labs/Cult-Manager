@@ -1045,7 +1045,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.BudgetVote, Stage = 22, Title = "The Budget Vote",
-                Story = "The council cannot pay to mend the school roof, and somebody has noticed that {cult} has money.",
+                Story = "The council cannot pay to mend the college roof, and somebody has noticed that {cult} has money.",
                 Choices =
                 [
                     new()
@@ -1065,7 +1065,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Sway(4);
                             Devote(-3);
-                            return ("The roof holds. Your people ache, and the parents remember.", Tone.Good);
+                            return ("The roof holds. Your people ache, and the students remember.", Tone.Good);
                         },
                     },
                     new()
@@ -1074,7 +1074,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Sway(-2);
-                            return ("Buckets in the classrooms, and talk about where the money is.", Tone.Plain);
+                            return ("Buckets in the lecture rooms, and talk about where the money is.", Tone.Plain);
                         },
                     },
                 ],
@@ -1110,8 +1110,9 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Leave it silent",
                         Outcome = _ =>
                         {
+                            Cult.Campaign = Campaign.None;
                             Sway(-4);
-                            return ("People find they can think about other things.", Tone.Bad);
+                            return ("The campaign is off the air, and people find they can think about other things.", Tone.Bad);
                         },
                     },
                 ],
@@ -1162,7 +1163,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.RisingWater, Stage = 25, Title = "The Water Rises",
-                Story = "There has been no rain for a month, and the reservoir is over the lake road.",
+                Story = "No rain could account for it, but the reservoir is over the lake road.",
                 Choices =
                 [
                     new()

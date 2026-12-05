@@ -65,7 +65,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Resources
 
-- **Money** pays for treats, duties, missions, homes and upkeep.
+- **Money** pays for treats, duties, missions, homes, upkeep and, late on, good works that last.
 - **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
 - **Essence** pays for spells and promotions.
