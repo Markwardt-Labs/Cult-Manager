@@ -15,6 +15,7 @@ internal sealed partial class GameServices : ServiceManager
     private ISimulation? simulation;
     private readonly ulong patience = 30_000;
     private bool saving;
+    private bool away;
     private ulong? failed;
 
     /// <summary>
@@ -106,7 +107,7 @@ internal sealed partial class GameServices : ServiceManager
 #endif
         // Closing the window is held back long enough to save the game.
         GetTree().AutoAcceptQuit = false;
-        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>(), Provider.GetRequiredService<IGameSession>(), Provider.GetRequiredService<IWeather>()));
+        AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>(), Provider.GetRequiredService<IGameSession>(), Provider.GetRequiredService<IWeather>(), Provider.GetRequiredService<IViewpoint>()));
         ApplyPreferences(Provider.GetRequiredService<IPreferenceStore>());
         simulation = Provider.GetRequiredService<ISimulation>();
         // The game is saved every two game hours, and as each new day dawns.
@@ -142,9 +143,24 @@ internal sealed partial class GameServices : ServiceManager
     public override void _Notification(int what)
     {
         base._Notification(what);
-        if (what == NotificationWMCloseRequest && simulation is not null)
+        if (simulation is null)
+        {
+            return;
+        }
+
+        if (what == NotificationWMCloseRequest)
         {
             Close();
+        }
+        else if (what == NotificationApplicationFocusOut && !away && Provider.GetRequiredService<IPreferenceStore>().Current.PauseAway)
+        {
+            away = true;
+            simulation.Hold();
+        }
+        else if (what == NotificationApplicationFocusIn && away)
+        {
+            away = false;
+            simulation.Release();
         }
     }
 
@@ -186,6 +202,8 @@ internal sealed partial class GameServices : ServiceManager
             }
         }
 
+        // The settings screen writes as it closes, which closing the window passes by.
+        await Provider.GetRequiredService<IPreferenceStore>().Save();
         GetTree().Quit();
     }
 

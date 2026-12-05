@@ -62,6 +62,9 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton done = new() { Text = "Slow time when an order is done", ButtonPressed = preferences.Current.SlowOnDone, FocusMode = FocusModeEnum.None, TooltipText = "A mission finishing, or a duty that can go no further." };
         done.Toggled += on => preferences.Change(preferences.Current with { SlowOnDone = on });
         column.AddChild(done);
+        CheckButton away = new() { Text = "Pause while in another window", ButtonPressed = preferences.Current.PauseAway, FocusMode = FocusModeEnum.None };
+        away.Toggled += on => preferences.Change(preferences.Current with { PauseAway = on });
+        column.AddChild(away);
         column.Action("Done", Leave);
     }
 

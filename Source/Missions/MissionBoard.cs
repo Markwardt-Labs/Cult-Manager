@@ -235,6 +235,11 @@ internal sealed class MissionBoard : IMissionBoard
             return "Not yet learned.";
         }
 
+        if (kind == MissionKind.FinalRite && state.Finished)
+        {
+            return "The town is already yours.";
+        }
+
         if (cult.Money < Cost(kind))
         {
             return $"Needs ${Cost(kind)}.";
@@ -297,7 +302,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.Meeting when cult.LastMeetingDay == state.Evening => "You have held a meeting this evening.",
             MissionKind.Vigil when cult.LastVigilDay == state.Evening => "You have kept a vigil this evening.",
             MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you completely is rested and able to come.",
-            MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know can come. Meet more people.",
+            MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know who still needs persuading is free to come just now.",
             MissionKind.Election when cult.ElectionWon => "Your mayor already sits.",
             MissionKind.Blackmail when state.OfficialsHeld >= state.People.Count(person => person.Role is Role.Mayor or Role.Councillor) => "Every official is yours.",
             _ => state.Missions.Any(mission => mission.Kind == kind && Single(kind)) ? "Already under way." : null,

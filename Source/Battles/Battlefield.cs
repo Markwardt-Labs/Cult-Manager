@@ -96,7 +96,17 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
 
     /// <inheritdoc />
     public Vector2 Line(int site, int index)
-        => session.Town.Sites[site].Entrance.Center + new Vector2(((index % 7) - 3) * 1.1f, 6f + (index / 7));
+    {
+        TownMap town = session.Town;
+        Vector2 spot = town.Sites[site].Entrance.Center + new Vector2(((index % 7) - 3) * 1.1f, 6f + (index / 7));
+        // A place in the line that falls inside a neighbour's walls steps down out of them, or nobody could get there.
+        for (int step = 0; step < 8 && !town.Walkable(GridCell.At(spot)); step++)
+        {
+            spot += Vector2.Down;
+        }
+
+        return spot;
+    }
 
     /// <inheritdoc />
     public void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot)

@@ -144,6 +144,12 @@ internal sealed class Simulation : ISimulation
         courtship.Update();
         work.Update(minutes);
         encounters.Update(minutes);
+        // One that has only just broken out is watched at its own pace from the first.
+        if (battlefield.Current is not null)
+        {
+            clock.Speed = 1;
+        }
+
         battlefield.Update(step * clock.Speed);
         progression.Check();
         roadway.Update(step * Math.Min(clock.Speed, 3));

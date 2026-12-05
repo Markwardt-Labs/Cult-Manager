@@ -120,6 +120,24 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void BakingLeavesTheFaithfulTheirSupper()
+    {
+        Person baker = Follower();
+        List<Person> others = [.. rig.State.People.Where(person => !person.IsProphet && !person.IsFollower).Take(9)];
+        others.ForEach(person => person.IsFollower = true);
+        int eaten = rig.Get<IDailyRound>().Forecast().SuppliesUsed;
+        rig.Cult.Supplies = eaten;
+
+        duties.Assign(baker, DutyKind.BakeSale);
+
+        eaten.ShouldBe(2);
+        duties.Waiting(baker).ShouldBe("The supplies are being kept for supper.");
+
+        rig.Cult.Supplies = eaten + 1;
+        duties.Waiting(baker).ShouldNotBe("The supplies are being kept for supper.");
+    }
+
+    [Test]
     public void PaperIsHandedOutUntilThereIsNone()
     {
         Person follower = Follower();

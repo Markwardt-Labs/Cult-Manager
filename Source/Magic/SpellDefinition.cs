@@ -28,4 +28,7 @@ internal sealed record SpellDefinition
 
     /// <summary>Gets whether, outside a fight, it must be aimed at a spot in the world.</summary>
     public bool Aimed { get; init; }
+
+    /// <summary>Gets how far from the spot aimed at it reaches, in cells.</summary>
+    public float Reach { get; init; }
 }

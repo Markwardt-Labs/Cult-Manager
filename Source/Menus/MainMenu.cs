@@ -9,6 +9,7 @@ internal sealed partial class MainMenu : Control
     private VBoxContainer column = null!;
     private Dialogs dialogs = null!;
     private Label notice = null!;
+    private Button resume = null!;
     private Label saved = null!;
 
     /// <summary>Gets the assets.</summary>
@@ -68,7 +69,7 @@ internal sealed partial class MainMenu : Control
         AddChild(panel);
         column = panel.Column(10);
         column.Action("New game", New);
-        column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
+        resume = column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
         saved = column.Text(string.Empty, "Faint");
         saved.HorizontalAlignment = HorizontalAlignment.Center;
         saved.Visible = false;
@@ -85,8 +86,11 @@ internal sealed partial class MainMenu : Control
     {
         if (Saves.Exists)
         {
-            saved.Text = (await Saves.Read())?.Summary ?? "A saved game that cannot be read";
+            GameState? state = await Saves.Read();
+            saved.Text = state?.Summary ?? "A saved game that cannot be read";
             saved.Visible = true;
+            resume.Disabled = state is null;
+            resume.TooltipText = state is null ? "The saved game is damaged or from another version." : string.Empty;
         }
     }
 

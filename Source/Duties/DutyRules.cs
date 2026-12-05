@@ -206,6 +206,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
                 // Something that runs by itself must never spend what the cult would miss.
                 Goods.Money when cult.Money - 1 < daily.Forecast().Upkeep => "The money is being kept for the rent.",
                 Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
+                Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
                 Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
                 Goods.Essence when cult.Essence < 1 => "There is no essence left.",
                 _ => null,
@@ -217,6 +218,13 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         }
 
         return null;
+    }
+
+    // What tonight's meal takes from the stores, over what arrives before it.
+    private int Shortfall()
+    {
+        Accounts accounts = daily.Forecast();
+        return accounts.SuppliesUsed - accounts.SuppliesGained;
     }
 
     /// <inheritdoc />

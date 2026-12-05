@@ -205,6 +205,8 @@ internal sealed partial class Tour : Node
         await Shot("31b-restyle");
         await Press("Done");
         Expect(Find<IdentityPanel>(GetTree().Root) is null, "the identity screen closes");
+        Expect(Find<Dialogs>(GetTree().Root) is { Open: true }, "the pause menu comes back after it");
+        await Tap(Key.Escape);
         Expect(Session.State.Identity is { Name: "Daughters of the Deep", Symbol: CultSymbol.Trident, Body: ProphetBody.Woman }, "the cult can be changed during play");
         await Wait(0.8);
         await Shot("31c-temple-restyled");
@@ -1006,6 +1008,8 @@ internal sealed partial class Tour : Node
         await Wait(0.6);
         await Shot("13d2-shelter");
         await Press("Draw the curtains");
+        // Answering one books the next, and a chance one could take a follower the tour still needs.
+        Session.State.NextHappening = 1e12;
     }
 
     // Followers are given duties from the panel, one is relieved from their own page, and all are called off.
@@ -1316,7 +1320,7 @@ internal sealed partial class Tour : Node
         await Shot("33b-settings");
         await Press("Done");
         Expect(Find<PreferencesPanel>(GetTree().Root) is null, "the settings close");
-        await Tap(Key.Escape);
+        Expect(Find<Dialogs>(GetTree().Root) is { Open: true }, "the pause menu comes back after them");
         await Wait(0.6);
         int stage = Session.State.Cult.Stage;
         await Press("Save and return to main menu");

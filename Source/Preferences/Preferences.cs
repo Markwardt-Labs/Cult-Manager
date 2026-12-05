@@ -19,4 +19,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether fast forward drops back to normal speed when something ordered is done.</summary>
     public bool SlowOnDone { get; init; }
+
+    /// <summary>Gets whether the game stands still while its window is not the one in use.</summary>
+    public bool PauseAway { get; init; }
 }

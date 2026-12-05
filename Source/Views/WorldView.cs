@@ -174,7 +174,7 @@ internal sealed partial class WorldView : TextureRect
         Surround(entities, margin);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
-        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities));
+        overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery);
         town.AddChild(overlay);
         room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, world);
         // A layer of its own keeps the weather still as the camera moves.
@@ -198,6 +198,11 @@ internal sealed partial class WorldView : TextureRect
         Battlefield.Began += Watch;
         Layout();
         Roadway.Update(0);
+        // A game saved in the middle of a fight opens looking at it.
+        if (Battlefield.Current is Skirmish fight)
+        {
+            Watch(fight);
+        }
     }
 
     /// <inheritdoc />
@@ -542,23 +547,49 @@ internal sealed partial class WorldView : TextureRect
             return;
         }
 
-        if (!Flock.Free(prophet))
+        if (!Able(prophet))
         {
-            Signals.Play(Cue.Failure);
-            string why = prophet.JailedUntil > Session.State.Minutes ? "You are in jail."
-                : prophet.HurtUntil > Session.State.Minutes ? "You are laid up."
-                : prophet.Mission != 0 ? "You are away on a mission."
-                : "You are in a fight.";
-            Signals.Say(why);
             return;
         }
 
-        int site = scenery.Pick(point);
+        Walk(prophet, cell, scenery.Pick(point));
+    }
+
+    /// <summary>
+    /// Sends the prophet to a spot picked on the town map.
+    /// </summary>
+    /// <param name="grid">The grid position.</param>
+    /// <returns>Whether they set off.</returns>
+    public bool Walk(Vector2 grid)
+    {
+        GridCell cell = GridCell.At(grid);
+        Person prophet = Session.State.Prophet;
+        return Session.Town.Has(cell) && Able(prophet) && Walk(prophet, cell, Session.Town.SiteAt(cell)?.Id ?? -1);
+    }
+
+    // Tells why not, if the prophet cannot be ordered anywhere.
+    private bool Able(Person prophet)
+    {
+        if (Flock.Free(prophet))
+        {
+            return true;
+        }
+
+        Signals.Play(Cue.Failure);
+        Signals.Say(prophet.JailedUntil > Session.State.Minutes ? "You are in jail."
+            : prophet.HurtUntil > Session.State.Minutes ? "You are laid up."
+            : prophet.Mission != 0 ? "You are away on a mission."
+            : "You are in a fight.");
+        return false;
+    }
+
+    private bool Walk(Person prophet, GridCell cell, int site)
+    {
         bool inside = site >= 0 && !Session.Town.Sites[site].Type.Outdoor;
         // A click where nobody can go is no order, and leaves them at what they were doing.
         if (!inside && !Session.Town.Walkable(cell))
         {
-            return;
+            return false;
         }
 
         // Walking off is leaving off, the list too.
@@ -571,12 +602,18 @@ internal sealed partial class WorldView : TextureRect
         {
             Life.Send(prophet, cell.Center, Activity.Waiting);
         }
+
+        return true;
     }
 
     private bool Covered()
         => GetViewport().GuiGetHoveredControl() is { MouseFilter: not MouseFilterEnum.Ignore };
 
-    private void Zoom(int step)
+    /// <summary>
+    /// Brings the view a step closer or takes it a step further off.
+    /// </summary>
+    /// <param name="step">1 for closer, -1 for further.</param>
+    public void Zoom(int step)
     {
         if (shown >= 0)
         {

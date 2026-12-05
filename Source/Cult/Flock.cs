@@ -140,6 +140,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         journal.Write($"{person.Name} has been arrested.", Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Arrests);
         signals.Float(person, "Arrested", Tone.Bad);
+        signals.Play(Cue.Failure);
         signals.Alarm();
     }
 

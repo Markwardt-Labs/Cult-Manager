@@ -4,7 +4,7 @@ namespace Markwardt.CultManager;
 /// Plays the sounds the rules ask for, and the music. It lives for the whole run.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPreferenceStore preferences, IGameSession session, IWeather weather) : Node
+internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPreferenceStore preferences, IGameSession session, IWeather weather, IViewpoint viewpoint) : Node
 {
     private readonly List<AudioStreamPlayer> voices = [];
 
@@ -15,6 +15,7 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
     private AudioStreamPlayer music = null!;
     private AudioStreamPlayer rain = null!;
     private double downpour;
+    private double shelter = 1;
     private int next;
 
     /// <inheritdoc />
@@ -55,12 +56,13 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
         }
     }
 
-    // The rain is heard only over the town, rising and falling with it.
+    // The rain is heard only in the game, rising and falling with it, and muffled from indoors.
     private void Shower(double delta)
     {
         bool falling = session.Active && GetTree().CurrentScene is GameView && weather.Now == Sky.Rain;
         downpour = Mathf.MoveToward(downpour, falling ? 1 : 0, delta / 3);
-        double loudness = downpour * preferences.Current.Effects;
+        shelter = Mathf.MoveToward(shelter, viewpoint.Inside >= 0 ? 0.35 : 1, delta * 1.5);
+        double loudness = downpour * shelter * preferences.Current.Effects;
         if (loudness <= 0)
         {
             rain.Stop();
@@ -85,8 +87,16 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
             return;
         }
 
+        // A free voice is taken, so that a siren is not cut short by the blows that follow it. With none free
+        // another blow is not missed, and anything else takes the voices in turn.
+        AudioStreamPlayer? free = voices.FirstOrDefault(candidate => !candidate.Playing);
+        if (free is null && cue == Cue.Hit)
+        {
+            return;
+        }
+
         last[cue] = now;
-        AudioStreamPlayer voice = voices[next++ % voices.Count];
+        AudioStreamPlayer voice = free ?? voices[next++ % voices.Count];
         voice.Stream = shelf.Get<AudioStream>(OtherKeys.Sound(cue));
         voice.VolumeDb = effectsDb + (float)Mathf.LinearToDb(loudness);
         voice.Play();

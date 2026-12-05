@@ -57,6 +57,29 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void ATownAlreadyTakenIsNotTakenAgain()
+    {
+        rig.Cult.Stage = 26;
+        rig.Cult.DarkLevel = 4;
+
+        board.Refusal(MissionKind.FinalRite).ShouldNotBe("The town is already yours.");
+
+        rig.State.Finished = true;
+        board.Refusal(MissionKind.FinalRite).ShouldBe("The town is already yours.");
+    }
+
+    [Test]
+    public void BadNewsOfAnArrestIsHeard()
+    {
+        List<Cue> heard = [];
+        rig.Get<ISignals>().Cued += heard.Add;
+
+        rig.Get<IFlock>().Jail(Follower(), 1);
+
+        heard.ShouldContain(Cue.Failure);
+    }
+
+    [Test]
     public void SendingAgainTakesAnotherAcolyteBeforeTheProphet()
     {
         Person first = Follower();

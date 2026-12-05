@@ -7,11 +7,12 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Input | Action |
 | --- | --- |
 | WASD / arrows, middle drag | Pan |
-| Mouse wheel | Zoom |
+| Mouse wheel, + and - | Zoom |
 | Left click | Inspect a person or building; pick a mission target |
 | Double click | Look inside a building |
-| Right click | Walk the prophet there, ending their duty |
+| Right click, in the street or on the town map | Walk the prophet there, ending their duty |
 | C | Find the prophet |
+| Home | Find the cult's home |
 | N | Town map |
 | F11 | Full screen |
 | P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
@@ -76,7 +77,7 @@ Instead of ordering each step, put people on your list (their page, List on Pros
 
 Only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a greyed button says how many.
 
-The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need.
+The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does.
 
 ## Accounts
 
@@ -104,7 +105,7 @@ A number on the Prospects button counts those ready for a rite. Settings can dro
 
 ## Town map
 
-The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to look at that spot.
+The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to look at that spot, or right-click to walk there.
 
 ## Happenings
 
@@ -112,7 +113,9 @@ Now and then something happens and asks for an answer. Time stands still until o
 
 ## Settings
 
-Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. They are kept apart from the saved game.
+Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use. They are kept apart from the saved game.
+
+Whatever is opened from the pause menu returns to it, so time starts again only on Resume or Esc.
 
 ## Marks over heads
 
@@ -127,4 +130,4 @@ A pennant in the cult's color marks where the cult lives.
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is greyed out for one that cannot be read. A game saved during a fight opens looking at it.

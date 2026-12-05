@@ -171,6 +171,68 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         sorcery.Refusal(SpellKind.Veil).ShouldBeNull();
     }
 
+    [Test]
+    public void EveryPlaceInAFightingLineCanBeReached()
+    {
+        GameRig rig = Settled(26);
+        TownMap town = rig.Session.Town;
+        IBattlefield battlefield = rig.Get<IBattlefield>();
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        // The gas station stands close against a house.
+        IEnumerable<Site> grounds = board.Targets(MissionKind.Ambush).Concat(board.Targets(MissionKind.StormPrecinct)).Append(rig.Get<IHeadquarters>().Base);
+
+        foreach (Site site in grounds)
+        {
+            Enumerable.Range(0, 14).ShouldAllBe(index => town.Walkable(GridCell.At(battlefield.Line(site.Id, index))), site.Name);
+        }
+    }
+
+    [Test]
+    public void AFollowerWhoseWalkWasLostDoesNotStandInTheStreet()
+    {
+        GameRig rig = Settled(9);
+        Person follower = Follower(rig);
+        rig.Get<IDuties>().Assign(follower, DutyKind.Print);
+        rig.Cult.Pamphlets = 60;
+        follower.Path.Clear();
+        (follower.At, follower.Goal) = (-1, -1);
+
+        rig.Run(1);
+
+        follower.Goal.ShouldBe(follower.Home);
+    }
+
+    [Test]
+    public void AWalkBrokenOffIsNotRemembered()
+    {
+        GameRig rig = Settled(9);
+        Person prophet = rig.State.Prophet;
+        rig.Get<ITownLife>().Send(prophet, rig.Session.Town.First(SiteKind.Cemetery).Id, Activity.Waiting);
+        prophet.Bound.ShouldNotBeNull();
+
+        prophet.Path.Clear();
+        rig.Run(1);
+
+        prophet.Bound.ShouldBeNull();
+    }
+
+    [Test]
+    public void ARaidBreakingOutInAFastForwardIsWatchedFromItsFirstMoment()
+    {
+        GameRig rig = Settled(20);
+        Follower(rig);
+        rig.Cult.Relics.Add(Relic.BlackCodex);
+        rig.Cult.Heat = 90;
+        rig.State.NextHappening = 1e12;
+        rig.State.Minutes = (3 * 1440) + (21 * 60) - 0.1;
+        IGameClock clock = rig.Get<IGameClock>();
+        clock.Speed = clock.Fastest;
+
+        rig.Get<ISimulation>().Tick(1.0 / 60);
+
+        rig.Get<IBattlefield>().Current.ShouldNotBeNull().Elapsed.ShouldBeLessThan(0.1);
+    }
+
     private GameRig Settled(int stage)
     {
         GameRig rig = new();

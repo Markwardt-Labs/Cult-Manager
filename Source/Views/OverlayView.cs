@@ -21,6 +21,7 @@ internal sealed partial class OverlayView : Node2D
     private readonly ILivery livery;
     private readonly IIdentityCatalog identities;
     private readonly GroundMarksView marks;
+    private readonly ISorcery sorcery;
     private double time;
 
     /// <summary>
@@ -38,9 +39,11 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="livery">The pictures in the cult's colours.</param>
     /// <param name="identities">The cult's colours.</param>
     /// <param name="marks">The highlights on the ground.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks)
+    /// <param name="sorcery">How far the spells reach.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks, ISorcery sorcery)
     {
         this.marks = marks;
+        this.sorcery = sorcery;
         this.livery = livery;
         this.identities = identities;
         this.shelf = shelf;
@@ -155,9 +158,11 @@ internal sealed partial class OverlayView : Node2D
             DrawRect(new Rect2(at, new Vector2(MathF.Ceiling(8 * (float)(fighter.Health / fighter.MaxHealth)), 2)), fighter.Police ? new Color(0.35f, 0.6f, 1f) : new Color(0.9f, 0.25f, 0.3f));
         }
 
-        if (attention.Aiming is not null)
+        if (attention.Aiming is SpellKind spell)
         {
-            Vector2[] ring = [.. Enumerable.Range(0, 33).Select(i => Pointer + new Vector2(MathF.Cos(i / 32f * MathF.Tau) * 90f, MathF.Sin(i / 32f * MathF.Tau) * 45f))];
+            // A circle on the ground, as wide as the spell reaches.
+            float reach = sorcery.All.First(definition => definition.Kind == spell).Reach;
+            Vector2[] ring = [.. Enumerable.Range(0, 33).Select(i => Pointer + projection.ToScreen(Vector2.FromAngle(i / 32f * MathF.Tau) * reach))];
             DrawPolyline(ring, new Color(0.75f, 0.45f, 1f), 1f);
         }
     }

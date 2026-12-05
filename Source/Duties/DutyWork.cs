@@ -80,11 +80,22 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
     }
 
+    // A follower whose walk was lost, as by a load, and who has nothing to go on to does not stand in the street.
+    private void Withdraw(Person worker)
+    {
+        if (!worker.IsProphet && worker.At < 0 && !worker.IsMoving && !worker.Led)
+        {
+            worker.Outside = false;
+            life.Send(worker, worker.Home, Activity.Waiting);
+        }
+    }
+
     private void Toil(Person person, double minutes)
     {
         DutyDefinition duty = catalog.Get(person.Doing!.Value);
         if (rules.Obstacle(person) is not null || Pick(person, duty) is not Site site)
         {
+            Withdraw(person);
             return;
         }
 
@@ -342,8 +353,20 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         // Nobody is asked out to what cannot be paid for.
-        if (rules.Obstacle(person) is not null || !meetings.Gather(person, subject))
+        if (rules.Obstacle(person) is not null)
         {
+            Withdraw(person);
+            return;
+        }
+
+        if (!meetings.Gather(person, subject))
+        {
+            // With a reason given there is nothing to walk to; without one they are on their way.
+            if (person.Labor.Idle is not null)
+            {
+                Withdraw(person);
+            }
+
             return;
         }
 

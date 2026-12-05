@@ -59,7 +59,7 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Limits
 
-- Nothing that runs by itself spends the money tonight's bills need.
+- Nothing that runs by itself spends the money tonight's bills need, or the supplies the faithful will eat tonight.
 - Printing stops at a full stock.
 - Crime draws police attention for every hour it goes on and risks an arrest all the while, with the same factors that make burglary easier or harder. The risk is spread over the hour so that stopping and restarting cannot dodge it.
 - Duties train skills far more slowly than missions and do not change loyalty, or doing nothing would be the best way to train and please the cult.

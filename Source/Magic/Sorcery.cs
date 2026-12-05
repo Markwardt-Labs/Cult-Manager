@@ -29,15 +29,12 @@ internal interface ISorcery
 /// <inheritdoc />
 internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IFlock flock, ICrowds crowds, IJournal journal, ISignals signals, IRecruiting recruiting) : ISorcery
 {
-    private readonly float whisperReach = 10f;
-    private readonly float aimReach = 3f;
-
     /// <inheritdoc />
     public IReadOnlyList<SpellDefinition> All { get; } =
     [
-        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose is laid bare to you and drawn toward you.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true },
+        new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose is laid bare to you and drawn toward you.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true, Reach = 10 },
         new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
-        new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true },
+        new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true, Reach = 3 },
         new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 1.6 },
         new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Level = 3, Cost = 15, Cooldown = 3, CombatOnly = true },
         new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Level = 4, Cost = 25, Cooldown = 4, CombatOnly = true },
@@ -107,12 +104,15 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         return true;
     }
 
+    private float Reach(SpellKind kind)
+        => All.First(spell => spell.Kind == kind).Reach;
+
     private bool Whisper(Vector2 aim)
     {
         List<Person> heard =
         [
             .. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone
-                && (crowds.Visible(person) ? person.Position : session.Town.Sites[Math.Max(0, person.At)].Entrance.Center).DistanceTo(aim) <= whisperReach),
+                && (crowds.Visible(person) ? person.Position : session.Town.Sites[Math.Max(0, person.At)].Entrance.Center).DistanceTo(aim) <= Reach(SpellKind.Whisper)),
         ];
         if (heard.Count == 0)
         {
@@ -155,7 +155,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         }
 
         Person? victim = session.State.People
-            .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && crowds.Visible(person) && person.HurtUntil <= session.State.Minutes && person.Position.DistanceTo(aim) <= aimReach)
+            .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && crowds.Visible(person) && person.HurtUntil <= session.State.Minutes && person.Position.DistanceTo(aim) <= Reach(SpellKind.Hex))
             .MinBy(person => person.Position.DistanceSquaredTo(aim));
         if (victim is null)
         {

@@ -69,6 +69,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         {
             cult.Campaign = Campaign.None;
             journal.Write("The bills could not be paid.", Tone.Bad);
+            signals.Play(Cue.Failure);
             signals.Alarm();
         }
 
@@ -88,6 +89,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         if (hungry)
         {
             journal.Write("There is not enough to feed the faithful.", Tone.Bad);
+            signals.Play(Cue.Failure);
             signals.Alarm();
         }
 
@@ -97,6 +99,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             if (person.Loyalty < Breaking)
             {
                 flock.Lose(person, $"{person.Name} has lost faith and left.");
+                signals.Play(Cue.Failure);
                 signals.Alarm();
             }
         }

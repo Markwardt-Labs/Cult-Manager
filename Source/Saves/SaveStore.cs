@@ -67,7 +67,7 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
             // A town of another shape cannot be carried over, so only games saved in this one open.
             return state is { Version: 4, People.Count: > 0 } ? state : null;
         }
-        catch (Exception exception) when (exception is JsonException or IOException or NotSupportedException or InvalidOperationException or FormatException)
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or FormatException)
         {
             return null;
         }

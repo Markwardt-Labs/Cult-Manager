@@ -227,6 +227,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IDutyCatalog DutyKinds { get; init; }
 
+    /// <summary>Gets the sizes and rooms of the home.</summary>
+    [Inject]
+    public required ISanctumCatalog SanctumKinds { get; init; }
+
     /// <summary>Gets the missions page.</summary>
     [Inject]
     public required IMissionsPage MissionsPage { get; init; }
@@ -378,6 +382,16 @@ internal sealed partial class Hud : CanvasLayer
             case Key.C:
                 Attention.Watch(0);
                 break;
+            case Key.Home:
+                CloseMap();
+                Attention.WatchHome();
+                break;
+            case Key.Equal or Key.KpAdd when map is null:
+                GetNode<WorldView>(World).Zoom(1);
+                break;
+            case Key.Minus or Key.KpSubtract when map is null:
+                GetNode<WorldView>(World).Zoom(-1);
+                break;
             case Key.Space when timed:
                 // Time goes on as fast as it was going when it was stopped.
                 Clock.Speed = Clock.Speed == 0 ? resumed : 0;
@@ -438,7 +452,7 @@ internal sealed partial class Hud : CanvasLayer
         // A fixed width, so that a long name cannot push the rest of the bar off the screen.
         cultButton = new Button { FocusMode = Control.FocusModeEnum.None, Icon = Livery.Symbol(Session.State.Identity.Symbol), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(200, 30), TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         cultButton.AddThemeConstantOverride("icon_max_width", 24);
-        cultButton.Pressed += Customize;
+        cultButton.Pressed += () => Customize();
         row.AddChild(cultButton);
         (Icon Icon, string Tip)[] shownStats =
         [
@@ -631,6 +645,13 @@ internal sealed partial class Hud : CanvasLayer
         {
             Attention.Watch(spot);
             CloseMap();
+        }, spot =>
+        {
+            if (GetNode<WorldView>(World).Walk(spot))
+            {
+                Signals.Play(Cue.Click);
+                Signals.Say("On the way.");
+            }
         }, CloseMap);
         root.AddChild(map);
         // Whatever must be answered still comes up over the map.
@@ -799,7 +820,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         Stage stage = Progression.Current;
-        string signature = $"{stage.Number}|{stageHidden}|{string.Join(',', stage.Objectives.Select(objective => objective.Value(state)))}";
+        string signature = $"{stage.Number}|{state.Finished}|{stageHidden}|{string.Join(',', stage.Objectives.Select(objective => objective.Value(state)))}";
         if (signature == stageSignature)
         {
             return;
@@ -807,6 +828,13 @@ internal sealed partial class Hud : CanvasLayer
 
         stageSignature = signature;
         stagePanel.Clear();
+        if (state.Finished)
+        {
+            stagePanel.Heading("The Town Is Yours");
+            stagePanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
+            return;
+        }
+
         HBoxContainer header = stagePanel.Row();
         header.Text($"Act {stage.Act}: {Stages.Acts[stage.Act - 1]}", "Faint");
         header.Action(stageHidden ? "+" : "-", () => stageHidden = !stageHidden, tooltip: "Show or hide objectives");
@@ -1272,6 +1300,24 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         List<string> news = [.. stage.Reveals.Select(News).Where(words => words.Length > 0)];
+        string[] duties = [.. DutyKinds.All.Where(duty => duty.Stage == stage.Number && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
+        if (duties.Length > 0 && !stage.Reveals.Contains(Feature.Duties))
+        {
+            news.Add($"New duties: {string.Join(", ", duties)}.");
+        }
+
+        string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.Stage == stage.Number && stage.Number > 3).Select(approach => approach.Name)];
+        if (approaches.Length > 0)
+        {
+            news.Add($"New ways to win trust: {string.Join(", ", approaches)}.");
+        }
+
+        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.Stage == stage.Number).Select(room => room.Name)];
+        if (rooms.Length > 0)
+        {
+            news.Add($"New rooms to fit at home: {string.Join(", ", rooms)}.");
+        }
+
         string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
@@ -1350,7 +1396,8 @@ internal sealed partial class Hud : CanvasLayer
         List<string> lines =
         [
             "Look: WASD or arrows to pan, mouse wheel to zoom, middle-drag to move.",
-            "Click a person or building to learn about them and act on them. Right-click to walk. C finds yourself.",
+            "Click a person or building to learn about them and act on them. Right-click, in the street or on the town map, to walk.",
+            "C finds yourself, Home your home, and + and - bring the view closer or take it further off.",
             "Double click a building to look inside; Esc comes back out. Whoever you follow, you go in and out with.",
         ];
         if (Unlocks.Has(Feature.Speed))
@@ -1388,12 +1435,20 @@ internal sealed partial class Hud : CanvasLayer
     }
 
     private void Pause()
-        => dialogs.Ask("Paused", "The town holds its breath.",
+        => Pause("The town holds its breath.");
+
+    // Whatever is opened from the pause menu comes back to it, so that time never starts again unasked.
+    private void Pause(string words)
+        => dialogs.Ask("Paused", words,
             new Choice("Resume", () => { }, Escape: true),
-            new Choice("Save game", async () => await Save()),
-            new Choice("How to play", HowTo),
-            new Choice("Name and looks of the cult", Customize),
-            new Choice("Settings", Configure),
+            new Choice("Save game", async () => Pause(await Save() ? "The game is saved." : "The game could not be saved.")),
+            new Choice("How to play", () =>
+            {
+                HowTo();
+                Pause();
+            }),
+            new Choice("Name and looks of the cult", () => Customize(Pause)),
+            new Choice("Settings", () => Configure(Pause)),
             new Choice("Save and return to main menu", async () =>
             {
                 // Waited for, so the menu finds the save it offers to continue; stays here if it failed.
@@ -1410,7 +1465,7 @@ internal sealed partial class Hud : CanvasLayer
                 }
             }));
 
-    private void Configure()
+    private void Configure(Action closed)
     {
         CloseMap();
         Simulation.Hold();
@@ -1418,12 +1473,13 @@ internal sealed partial class Hud : CanvasLayer
         {
             settings = null;
             Simulation.Release();
+            closed();
         });
         root.AddChild(settings);
     }
 
     // Time stands still while the cult is being changed.
-    private void Customize()
+    private void Customize(Action? closed = null)
     {
         if (editor is not null || settings is not null || dialogs.Open)
         {
@@ -1436,6 +1492,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             editor = null;
             Simulation.Release();
+            closed?.Invoke();
         });
         root.AddChild(editor);
     }

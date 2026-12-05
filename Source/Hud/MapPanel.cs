@@ -1,7 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The whole town at a glance: where the cult's people are and what they are about. A click goes there.
+/// The whole town at a glance: where the cult's people are and what they are about. A click looks there and a right-click
+/// walks there.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class MapPanel : Control
@@ -14,6 +15,7 @@ internal sealed partial class MapPanel : Control
     private readonly IUnlocks unlocks;
     private readonly Func<Vector2[]> view;
     private readonly Action<Vector2> picked;
+    private readonly Action<Vector2> sent;
     private readonly Action closed;
     private readonly float scale = 3f;
     private Control canvas = null!;
@@ -33,8 +35,9 @@ internal sealed partial class MapPanel : Control
     /// <param name="unlocks">What is in view.</param>
     /// <param name="view">Gets the corners of what the camera shows, in grid positions, going round.</param>
     /// <param name="picked">What a click on a grid position does.</param>
+    /// <param name="sent">What a right-click on one does.</param>
     /// <param name="closed">What closing does.</param>
-    public MapPanel(IGameSession session, IMapProjection projection, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, Func<Vector2[]> view, Action<Vector2> picked, Action closed)
+    public MapPanel(IGameSession session, IMapProjection projection, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, Func<Vector2[]> view, Action<Vector2> picked, Action<Vector2> sent, Action closed)
     {
         this.session = session;
         this.projection = projection;
@@ -44,6 +47,7 @@ internal sealed partial class MapPanel : Control
         this.unlocks = unlocks;
         this.view = view;
         this.picked = picked;
+        this.sent = sent;
         this.closed = closed;
     }
 
@@ -91,7 +95,7 @@ internal sealed partial class MapPanel : Control
         }
 
         Key(legend, Palette.Bad, "Errands and fights");
-        named = column.Text("Click anywhere to look there.", "Faint");
+        named = column.Text("Click to look there, right-click to walk there.", "Faint");
     }
 
     /// <inheritdoc />
@@ -124,13 +128,13 @@ internal sealed partial class MapPanel : Control
         {
             case InputEventMouseMotion motion:
                 Vector2 under = projection.ToGrid(town, motion.Position / scale);
-                named.Text = town.SiteAt(GridCell.At(under)) is Site site ? headquarters.NameOf(site) : "Click anywhere to look there.";
+                named.Text = town.SiteAt(GridCell.At(under)) is Site site ? headquarters.NameOf(site) : "Click to look there, right-click to walk there.";
                 break;
-            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click:
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click:
                 Vector2 grid = projection.ToGrid(town, click.Position / scale);
                 if (town.Has(GridCell.At(grid)))
                 {
-                    picked(grid);
+                    (click.ButtonIndex == MouseButton.Left ? picked : sent)(grid);
                 }
 
                 break;

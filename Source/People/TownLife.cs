@@ -117,6 +117,12 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 }
             }
 
+            // A walk broken off, as a raid breaks one off, is not taken up again after a load.
+            if (!person.IsMoving)
+            {
+                person.Bound = null;
+            }
+
             if (person.Mission == 0)
             {
                 if (person.HurtUntil > state.Minutes)
