@@ -74,6 +74,12 @@ internal sealed class CultState
     /// <summary>Gets or sets the day the collection plate last went round.</summary>
     public int LastCollectionDay { get; set; }
 
+    /// <summary>Gets or sets the day from which the bank's vault is worth robbing again.</summary>
+    public int VaultDay { get; set; }
+
+    /// <summary>Gets or sets the day before which the police are too bruised to raid.</summary>
+    public int RaidsHeldTo { get; set; }
+
     /// <summary>Gets or sets the game minute each spell is ready again, by spell name.</summary>
     public Dictionary<string, double> SpellReady { get; set; } = [];
 

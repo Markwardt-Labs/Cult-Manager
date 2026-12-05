@@ -462,7 +462,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public double Notice()
-        => session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null)
+        => session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null)
             .Sum(person => catalog.Get(person.Doing!.Value).Heat);
 
     /// <inheritdoc />
@@ -477,7 +477,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         List<string> brought = [];
         if (take.Money > 0)
         {
-            brought.Add($"${take.Money}");
+            brought.Add(take.Money.Dollars);
         }
 
         if (take.Supplies > 0)

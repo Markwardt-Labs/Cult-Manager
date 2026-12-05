@@ -45,6 +45,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             for (int choice = 0; choice < choices; choice++)
             {
                 GameRig rig = Settled();
+                rig.Cult.Money = 5000;
                 IHappenings happenings = rig.Get<IHappenings>();
                 happenings.Raise(kind).ShouldBeTrue(kind.ToString());
                 happenings.Story.ShouldNotContain("{");
@@ -121,6 +122,19 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void ThingsGoOnHappeningOnceTheTownIsWon()
+    {
+        GameRig rig = Settled();
+        rig.Cult.Stage = 26;
+        rig.State.Finished = true;
+        rig.State.NextHappening = 1;
+
+        rig.Get<IHappenings>().Hour(12);
+
+        rig.State.Happening.ShouldNotBeNull();
+    }
+
+    [Test]
     public void NothingIsAskedAboutWhatTheCultDoesNotHave()
     {
         GameRig rig = new();
@@ -176,12 +190,13 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     private GameRig Settled()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 22;
-        rig.Cult.SanctumLevel = 4;
+        rig.Cult.Stage = 26;
+        rig.Cult.SanctumLevel = 5;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 20;
         rig.Cult.Heat = 40;
         rig.Cult.Patron = Patron.HollowKing;
+        rig.Cult.Campaign = Campaign.Hope;
         rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4))
         {

@@ -209,7 +209,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
         }
 
         (int money, int essence) = Cost(rank);
-        return state.Cult.Money < money || state.Cult.Essence < essence ? $"Needs ${money} and {essence} essence." : null;
+        return state.Cult.Money < money || state.Cult.Essence < essence ? $"Needs {money.Dollars} and {essence} essence." : null;
     }
 
     /// <inheritdoc />

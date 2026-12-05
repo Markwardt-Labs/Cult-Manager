@@ -10,6 +10,7 @@ internal interface IDutiesPage : ISidePage;
 internal sealed class DutiesPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IDailyRound daily, IUnlocks unlocks) : IDutiesPage
 {
     private readonly int named = 6;
+    private readonly List<Action> live = [];
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Duties;
@@ -17,37 +18,52 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     /// <inheritdoc />
     public string Signature()
     {
-        string general = string.Join(';', duties.Offered.Select(kind => $"{kind}{duties.Refusal(session.State.Prophet, kind)}{rules.Rate(kind)}{string.Join(',', duties.Doing(kind).Select(person => $"{person.Id}{duties.Waiting(person)}"))}"));
-        string winning = string.Join(';', Winning().Select(person => $"{person.Id}{duties.Words(person)}{duties.Waiting(person)}{Progress(person)}"));
-        return $"{general}|{winning}|{duties.Idle}|{session.State.Followers.Count(rules.Trusted)}|{unlocks.Has(Feature.Ranks)}|{session.State.Followers.Count()}|{Totals()}|{Notice()}|{string.Join(',', duties.Ready.Select(person => person.Id))}";
+        // Only what adds, removes or reorders anything: what merely reads differently is updated in place.
+        Person prophet = session.State.Prophet;
+        string general = string.Join(';', duties.Offered.Select(kind =>
+        {
+            IReadOnlyList<Person> workers = duties.Doing(kind);
+            return $"{kind}{Open(kind, workers)}{Unbacked(kind)}{prophet.Doing == kind}{Rallying(kind)}{string.Join(',', workers.Select(person => person.Id))}";
+        }));
+        string winning = string.Join(';', Winning().Select(person => $"{person.Id}.{person.Subject}{person.Doing}"));
+        string ready = string.Join(',', duties.Ready.Take(named).Select(person => $"{person.Id}{duties.Best(DutyKind.Rite, person.Id) is null}"));
+        return $"{general}|{winning}|{ready}|{duties.Idle}|{session.State.Followers.Count()}|{Busy()}|{unlocks.Has(Feature.Ranks)}|{unlocks.Has(Feature.Prospects)}";
+    }
+
+    /// <inheritdoc />
+    public void Update()
+    {
+        foreach (Action change in live)
+        {
+            change();
+        }
     }
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
+        live.Clear();
         into.Heading("Duties");
         into.Text("Whoever has a duty keeps at it, day and night, until you say otherwise.", "Faint");
         int followers = session.State.Followers.Count();
         into.Text(followers == 0 ? "You have no followers yet. You can still take up a duty yourself."
             : duties.Idle == 0 ? "Every follower has a duty."
+            : followers == 1 ? "Your one follower is idle."
             : $"{duties.Idle} of {followers} followers {(duties.Idle == 1 ? "is" : "are")} idle.", "Faint");
 
-        if (Totals() is { Length: > 0 } totals)
-        {
-            into.Text($"All told, each hour: {totals}.", "Faint").AddThemeColorOverride("font_color", Palette.Good);
-        }
-
-        if (Notice() is { Length: > 0 } notice)
-        {
-            into.Text(notice, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
-        }
+        Label totals = into.Text(string.Empty, "Faint");
+        totals.AddThemeColorOverride("font_color", Palette.Good);
+        Keep(() => Say(totals, Totals() is { Length: > 0 } amounts ? $"All told, each hour: {amounts}." : string.Empty));
+        Label notice = into.Text(string.Empty, "Faint");
+        notice.AddThemeColorOverride("font_color", Palette.Bad);
+        Keep(() => Say(notice, Notice()));
 
         foreach (DutyKind kind in duties.Offered)
         {
             General(into.Card(), kind);
         }
 
-        if (session.State.Followers.Any(person => person.Doing is not null))
+        if (Busy())
         {
             into.Action("Stop all followers", duties.StopAll);
         }
@@ -63,19 +79,16 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         Person prophet = session.State.Prophet;
         card.Text(duty.Name, "Heading");
         card.Text(duty.Description, "Faint");
-        if (rules.Rate(kind) is { Length: > 0 } rate)
-        {
-            card.Text(rate, "Faint");
-        }
+        Label rate = card.Text(string.Empty, "Faint");
+        Keep(() => Say(rate, rules.Rate(kind)));
 
-        // What no follower may do yet has nothing to count them with.
-        bool open = duty.Leader != Leader.Trusted || followers > 0 || session.State.Followers.Any(rules.Trusted);
+        bool open = Open(kind, workers);
         if (!open)
         {
             card.Text(unlocks.Has(Feature.Ranks) ? "Only you or an Acolyte can do this." : "Only you can do this, until followers can be raised.", "Faint");
         }
 
-        if (duty.Followers > 0 && rules.Unfit(prophet, kind) is string unbacked)
+        if (Unbacked(kind) is string unbacked)
         {
             card.Text(unbacked, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         }
@@ -86,8 +99,9 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             Button fewer = row.Action("-", () => duties.Remove(kind), followers == 0 ? "No follower is doing this." : null, "Take one follower off it.");
             fewer.CustomMinimumSize = new Vector2(30, 0);
             row.Tag($"{followers}").CustomMinimumSize = new Vector2(24, 0);
-            Button more = row.Action("+", () => duties.Add(kind), Refusal(kind), "Give it to an idle follower.");
+            Button more = row.Action("+", () => duties.Add(kind));
             more.CustomMinimumSize = new Vector2(30, 0);
+            Keep(() => Gate(more, Refusal(kind), "Give it to an idle follower."));
         }
 
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -97,15 +111,21 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         }
         else
         {
-            row.Action("Do it yourself", () => duties.Assign(prophet, kind), duties.Refusal(prophet, kind));
+            Button mine = row.Action("Do it yourself", () => duties.Assign(prophet, kind));
+            Keep(() => Gate(mine, duties.Refusal(prophet, kind)));
         }
 
         foreach (Person person in workers.Take(named))
         {
             int id = person.Id;
-            string waiting = duties.Waiting(person) is string reason ? $": {reason}" : string.Empty;
-            Button button = card.Action($"{(person.IsProphet ? "You" : person.Name)}{waiting}", () => Show(id), tooltip: $"{(person.IsProphet ? "You" : person.Name)}{waiting}");
+            Button button = card.Action(string.Empty, () => Show(id));
             button.ClipText = true;
+            Person worker = person;
+            Keep(() =>
+            {
+                string waiting = duties.Waiting(worker) is string reason ? $": {reason}" : string.Empty;
+                button.Text = button.TooltipText = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}";
+            });
         }
 
         if (workers.Count > named)
@@ -113,10 +133,44 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             card.Text($"And {workers.Count - named} more.", "Faint");
         }
 
-        if (duties.Idle > 1 && duty.Leader != Leader.Trusted && Refusal(kind) is null)
+        if (Rallying(kind))
         {
             card.Action($"All idle followers ({duties.Idle})", () => duties.AssignRest(kind));
         }
+    }
+
+    // What no follower may do yet has nothing to count them with.
+    private bool Open(DutyKind kind, IReadOnlyList<Person> workers)
+        => catalog.Get(kind).Leader != Leader.Trusted || workers.Any(person => !person.IsProphet) || session.State.Followers.Any(rules.Trusted);
+
+    // What stands in the prophet's way for want of followers behind them.
+    private string? Unbacked(DutyKind kind)
+        => catalog.Get(kind).Followers > 0 ? rules.Unfit(session.State.Prophet, kind) : null;
+
+    // Whether every idle follower can be sent to it at once.
+    private bool Rallying(DutyKind kind)
+        => duties.Idle > 1 && catalog.Get(kind).Leader != Leader.Trusted && Refusal(kind) is null;
+
+    private bool Busy()
+        => session.State.Followers.Any(person => person.Doing is not null);
+
+    private void Keep(Action change)
+    {
+        change();
+        live.Add(change);
+    }
+
+    // A line with nothing to say takes no room.
+    private void Say(Label label, string words)
+    {
+        label.Text = words;
+        label.Visible = words.Length > 0;
+    }
+
+    private void Gate(Button button, string? refusal, string tooltip = "")
+    {
+        button.Disabled = refusal is not null;
+        button.TooltipText = refusal ?? tooltip;
     }
 
     // Why no idle follower can be given it.
@@ -145,13 +199,18 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         foreach (Person person in winning)
         {
             VBoxContainer card = into.Card();
-            card.Text($"{(person.IsProphet ? "You" : person.Name)}: {duties.Words(person)}");
-            if (duties.Waiting(person) is string waiting)
+            Person worker = person;
+            Label doing = card.Text(string.Empty);
+            Label waiting = card.Text(string.Empty, "Faint");
+            waiting.AddThemeColorOverride("font_color", Palette.Gold);
+            ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 6) };
+            card.AddChild(bar);
+            Keep(() =>
             {
-                card.Text(waiting, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            }
-
-            card.AddChild(new ProgressBar { Value = Progress(person), ShowPercentage = false, CustomMinimumSize = new Vector2(0, 6) });
+                doing.Text = $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}";
+                Say(waiting, duties.Waiting(worker) ?? string.Empty);
+                bar.Value = Progress(worker);
+            });
             HBoxContainer row = card.Row();
             int subject = person.Subject;
             row.Action("Find them", () => Show(subject));
@@ -200,7 +259,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     {
         double notice = duties.Notice();
         return unlocks.Has(Feature.Heat) && notice > 0
-            ? $"Police attention +{(notice * 24).ToString("0", CultureInfo.InvariantCulture)} a day if kept up; it cools by {daily.Forecast().Cooling:0} each midnight."
+            ? $"Police attention +{(notice * 24).ToString("0", CultureInfo.InvariantCulture)} a day at this rate; it cools by {daily.Forecast().Cooling:0} each midnight."
             : string.Empty;
     }
 }

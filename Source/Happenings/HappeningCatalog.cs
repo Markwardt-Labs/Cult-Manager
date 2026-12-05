@@ -26,6 +26,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     private readonly IRecruiting recruiting;
     private readonly IUnlocks unlocks;
     private readonly IDice dice;
+    private readonly int compound = 5;
     private readonly Dictionary<HappeningKind, Happening> byKind;
 
     /// <summary>
@@ -256,7 +257,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             int taken = 20 + (session.State.Prophet.Level(Skill.Charm) * 10) + dice.Range(0, 30);
                             Cult.Money += taken;
-                            return ($"The hat comes back with ${taken}.", Tone.Good);
+                            return ($"The hat comes back with {taken.Dollars}.", Tone.Good);
                         },
                     },
                     new()
@@ -635,7 +636,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             int taken = dice.Range(30, 60);
                             Cult.Money += taken;
                             Sway(-2);
-                            return ($"${taken} in small coins, and some hard looks.", Tone.Plain);
+                            return ($"{taken.Dollars} in small coins, and some hard looks.", Tone.Plain);
                         },
                     },
                     new()
@@ -960,6 +961,271 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             Sway(-3);
                             return ("It is still the funniest thing on the highway.", Tone.Bad);
                         },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.GateCrowd, Stage = 20, Title = "At the Gate",
+                Story = "A dozen strangers stand outside the compound. Some want in. Some only want to look.",
+                Subject = () => Cult.SanctumLevel >= compound ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed them all", Supplies = 15,
+                        Outcome = _ =>
+                        {
+                            Meet(3, 20);
+                            Sway(2);
+                            return ("They eat, and several ask when they may come back.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Preach through the bars (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Encourage(6);
+                                Devote(4);
+                                return ("The ones inside weep, and some outside do too.", Tone.Omen);
+                            }
+
+                            Heat(8);
+                            return ("Somebody throws a bottle, and a neighbor calls it in.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Lock the gate",
+                        Outcome = _ =>
+                        {
+                            Sway(-2);
+                            return ("They stay an hour, then take their questions home.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.HurtSergeant, Stage = 21, Title = "The Sergeant",
+                Story = "A sergeant who met your people on a back road is still in the county hospital. The whole precinct is taking it personally.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pay the hospital, quietly", Money = 600,
+                        Outcome = _ =>
+                        {
+                            Heat(-20);
+                            Sway(2);
+                            return ("Word gets round who paid. Some of the blue anger goes out of them.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send the faithful to sing under the window",
+                        Outcome = _ =>
+                        {
+                            Devote(5);
+                            Heat(10);
+                            return ("The sergeant begs a nurse to shut the window. Your people have never felt braver.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Admit nothing",
+                        Outcome = _ => ("There is nothing to say that would not be written down.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.BudgetVote, Stage = 22, Title = "The Budget Vote",
+                Story = "The council cannot pay to mend the school roof, and somebody has noticed that {cult} has money.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pay for the roof", Money = 1500,
+                        Outcome = _ =>
+                        {
+                            Sway(8);
+                            Heat(-8);
+                            return ("Your name goes up on a brass plate beside the door.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send the faithful to mend it", Supplies = 12,
+                        Outcome = _ =>
+                        {
+                            Sway(4);
+                            Devote(-3);
+                            return ("The roof holds. Your people ache, and the parents remember.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let it leak",
+                        Outcome = _ =>
+                        {
+                            Sway(-2);
+                            return ("Buckets in the classrooms, and talk about where the money is.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Transmitter, Stage = 23, Title = "Dead Air",
+                Story = "The transmitter on the hill has burned out in the night. The smell is not entirely electrical.",
+                Subject = () => Cult.Campaign != Campaign.None ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Buy new parts", Money = 700,
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            return ("By evening the town hears you again, louder than before.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Broadcast through the faithful",
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 5;
+                            Devote(-6);
+                            return ("They hum all night with their eyes open. 5 essence gathers in the wires.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it silent",
+                        Outcome = _ =>
+                        {
+                            Sway(-4);
+                            return ("People find they can think about other things.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.CityPress, Stage = 24, Title = "Somebody from the City",
+                Story = "A writer from a city paper has taken a room at the motel and is asking who really runs this town.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Give them the tour (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(6);
+                                return ("\"A town that has found itself.\" It is framed in the diner by noon.", Tone.Good);
+                            }
+
+                            Sway(-4);
+                            Heat(15);
+                            return ("The piece runs with a photograph of the cellar door.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Pay for a kinder story", Money = 1200,
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            return ("The story is about the apple harvest.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let nobody speak to them",
+                        Outcome = _ =>
+                        {
+                            Heat(6);
+                            return ("A whole town saying nothing is a story too.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.RisingWater, Stage = 25, Title = "The Water Rises",
+                Story = "There has been no rain for a month, and the reservoir is over the lake road.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Hold a service at the edge",
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 12;
+                            Heat(8);
+                            return ("Something under the surface keeps time with the singing. 12 essence.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Hand out sandbags", Supplies = 10,
+                        Outcome = _ =>
+                        {
+                            Sway(5);
+                            return ("The houses stay dry, and the town knows whom to thank.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Watch it come",
+                        Outcome = _ =>
+                        {
+                            Devote(3);
+                            Sway(-2);
+                            return ("The faithful say it is early. The neighbors ask what for.", Tone.Omen);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LetterFromAway, Stage = 26, Title = "A Letter from Down the Valley",
+                Story = "People in the next town have heard about the lights. They ask whether somebody could come.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Send somebody down to preach", Money = 500,
+                        Outcome = _ =>
+                        {
+                            Cult.Money += dice.Range(400, 1100);
+                            Devote(3);
+                            return ("Back they come with a full bag and a longer list.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Invite them here instead",
+                        Outcome = _ =>
+                        {
+                            Devote(4);
+                            Heat(6);
+                            return ("Two buses. The faithful find them places to sleep and are proud to.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Put it with the others",
+                        Outcome = _ => ("The drawer is getting full.", Tone.Plain),
                     },
                 ],
             },

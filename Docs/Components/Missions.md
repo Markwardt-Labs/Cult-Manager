@@ -10,6 +10,8 @@ Once the town is taken the Final Rite cannot be held again.
 
 Meetings and vigils happen wherever the cult currently lives, and bring their guests there. A meeting takes two followers to help and a vigil three, so neither can be held by the prophet alone. A vigil takes six guests, a meeting twelve (two more with a third helper), a rally forty. The collection plate, a meeting and a vigil each happen once an evening, which lasts past midnight, and one called off before it starts does not count: repeated at will they would make loyalty and brainwashing free of time. For the same reason a vigil passes over anyone still resting from a rite.
 
+The bank job is the richest single take, so its vault is days refilling after any try, or it would be the only way anybody made money. A won ambush also keeps the police from raiding for three days, which is what it is still for once enough fights have been won.
+
 Where two orders reach the same end, each costs something different and gives something the other does not: bail is certain and bought with money, a jailbreak spends essence and risks failure but leaves those freed more loyal.
 
 ## Sending again
@@ -24,7 +26,7 @@ Anyone arrested, laid up or gone from the cult drops out of their mission, and a
 
 ## Odds
 
-Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, then clamped to 5-97%. Fights have no odds: the skirmish decides. The chance is rolled when the work ends, so it is shown while a mission is under way and can still be called back.
+Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, then clamped to 5-97%. The election turns mostly on town support, which counts against the cult below half; officials and a charming team only add to it, or the vote would be settled before anyone was asked. Fights have no odds: the skirmish decides. The chance is rolled when the work ends, so it is shown while a mission is under way and can still be called back.
 
 ## Fights
 

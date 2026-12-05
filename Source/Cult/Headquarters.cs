@@ -168,7 +168,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         CultState cult = session.State.Cult;
         if (cult.Money < money)
         {
-            return $"Needs ${money}.";
+            return $"Needs {money.Dollars}.";
         }
 
         return cult.Supplies < supplies ? $"Needs {supplies} supplies." : null;

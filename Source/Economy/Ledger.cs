@@ -46,23 +46,23 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
 
             Accounts accounts = daily.Forecast();
-            List<string> lines = ["Money", "At midnight:", $"Tithes  +${accounts.Tithes}"];
+            List<string> lines = ["Money", "At midnight:", $"Tithes  +{accounts.Tithes.Dollars}"];
             if (accounts.Protection > 0)
             {
-                lines.Add($"Protection  +${accounts.Protection}");
+                lines.Add($"Protection  +{accounts.Protection.Dollars}");
             }
 
             if (accounts.Business > 0)
             {
-                lines.Add($"Businesses  +${accounts.Business}");
+                lines.Add($"Businesses  +{accounts.Business.Dollars}");
             }
 
             if (accounts.Upkeep > 0)
             {
-                lines.Add($"Rent and upkeep  -${accounts.Upkeep}");
+                lines.Add($"Rent and upkeep  -{accounts.Upkeep.Dollars}");
             }
 
-            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}${Math.Abs(accounts.Net)}");
+            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}");
             if (session.State.Cult.Money + accounts.Net < 0)
             {
                 lines.Add("The bills cannot be met: loyalty will suffer.");

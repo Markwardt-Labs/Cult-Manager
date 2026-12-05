@@ -136,7 +136,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 card.Text(reluctance, "Faint").AddThemeColorOverride("font_color", Palette.Bad);
             }
 
-            if (needs.Read(person) is Lack lack)
+            // Past complete trust only the rites are left, and treats are not worth pointing to.
+            if (needs.Read(person) is Lack lack && (person.Confidence < recruiting.Trust || needs.Of(person) == Need.Meaning))
             {
                 card.Text($"{lack.Story} {lack.Help}", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
             }
@@ -212,7 +213,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 }
             }, refusal, description + sent);
             // The one approach they need stands out from the rest.
-            if (person.Known && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
+            if (refusal is null && person.Known && (kind == DutyKind.Rite ? needs.Of(person) == Need.Meaning : needs.Meets(person, approach)))
             {
                 button.ThemeTypeVariation = "Chosen";
             }
@@ -253,16 +254,20 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             double price = rules.Price(way.Approach);
             string name = price > 0 ? $"{way.Name} (${price:0} an hour)" : way.Name;
             Person worker = Sent(person, DutyKind.Befriend, way.Approach);
-            yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach));
+            yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach) ?? Unpaid(person, DutyKind.Befriend, way.Approach));
         }
 
         DutyDefinition rite = catalog.Get(DutyKind.Rite);
         if (person.Known && rite.Stage <= session.State.Cult.Stage)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
-            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id));
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
         }
     }
+
+    // What is under way already may wait for its money; nothing else is dropped for what cannot be paid for.
+    private string? Unpaid(Person subject, DutyKind kind, Approach approach)
+        => duties.Worker(subject.Id) is Person worker && worker.Doing == kind && (kind == DutyKind.Rite || worker.Approach == approach) ? null : rules.Short(kind, approach);
 
     // Whoever was picked by hand, else whoever is at it already, else whoever is best placed.
     private Person Sent(Person subject, DutyKind kind, Approach approach)
@@ -284,7 +289,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             (int money, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
-            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.");
+            into.Action($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.");
             if (refusal is not null)
             {
                 into.Text(refusal, "Faint");
@@ -296,6 +301,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (flock.Free(person))
         {
             CastOut(into, person);
+        }
+        else
+        {
+            into.Action("Cast out", () => { }, "Not while they are away, held or laid up.");
         }
     }
 
@@ -311,12 +320,14 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         VBoxContainer card = into.Card();
         string holding = person.Owns >= 0 ? $" {headquarters.NameOf(session.Town.Sites[person.Owns])} goes with them." : string.Empty;
         card.Text($"Cast {person.Name} out?{holding}", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+        card.Action("Keep them", () => doubted = -1);
         card.Action("Yes, cast them out", () =>
         {
             doubted = -1;
             flock.Lose(person, $"{person.Name} was cast out.");
         });
-        card.Action("Keep them", () => doubted = -1);
+        // The question is asked at the foot of a long page, and must not open out of sight.
+        card.AddToGroup(ISidePage.Reveal);
     }
 
     private void Duty(VBoxContainer into, Person person)
@@ -328,13 +339,21 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
         VBoxContainer card = into.Card();
         card.Text(duties.Words(person) is string words ? $"Duty: {words}" : "No duty");
-        card.Text(person.Doing is DutyKind held
+        string about = person.Doing is DutyKind held
             ? duties.Waiting(person) ?? rules.Rate(held, person)
-            : "Whatever you choose is kept up until you say otherwise.", "Faint");
+            : "Whatever you choose is kept up until you say otherwise.";
+        if (about.Length > 0)
+        {
+            card.Text(about, "Faint");
+        }
         if (person.Doing is DutyKind kind && catalog.Get(kind).ForPerson)
         {
             int subject = person.Subject;
-            card.Action("Find them", () => attention.PickPerson(subject));
+            card.Action("Find them", () =>
+            {
+                attention.PickPerson(subject);
+                attention.Watch(subject);
+            });
         }
 
         Rounds(card, person);

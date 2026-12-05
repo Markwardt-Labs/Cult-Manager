@@ -67,6 +67,14 @@ internal interface IDutyRules
     string? Obstacle(Person worker);
 
     /// <summary>
+    /// Tells what could not be paid for if a duty were taken up now.
+    /// </summary>
+    /// <param name="kind">The duty.</param>
+    /// <param name="approach">The way of winning trust, where that is the duty.</param>
+    /// <returns>The reason, or null if there is the means.</returns>
+    string? Short(DutyKind kind, Approach approach = Approach.Talk);
+
+    /// <summary>
     /// Gets the chance that an hour of crime ends in handcuffs.
     /// </summary>
     /// <param name="worker">Who.</param>
@@ -198,26 +206,27 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
             return "Everywhere is shut at this hour.";
         }
 
-        foreach (Goods good in Uses(kind, worker.Approach).Keys.Where(good => worker.Labor.Prepaid.GetValueOrDefault(good) < 0.001))
-        {
-            string? lack = good switch
-            {
-                Goods.Money when cult.Money < 1 => "There is no money for it.",
-                // Something that runs by itself must never spend what the cult would miss.
-                Goods.Money when cult.Money - 1 < daily.Forecast().Upkeep => "The money is being kept for the rent.",
-                Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
-                Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
-                Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
-                Goods.Essence when cult.Essence < 1 => "There is no essence left.",
-                _ => null,
-            };
-            if (lack is not null)
-            {
-                return lack;
-            }
-        }
+        return Uses(kind, worker.Approach).Keys.Where(good => worker.Labor.Prepaid.GetValueOrDefault(good) < 0.001).Select(Lack).FirstOrDefault(lack => lack is not null);
+    }
 
-        return null;
+    /// <inheritdoc />
+    public string? Short(DutyKind kind, Approach approach = Approach.Talk)
+        => Uses(kind, approach).Keys.Select(Lack).FirstOrDefault(lack => lack is not null);
+
+    private string? Lack(Goods good)
+    {
+        CultState cult = session.State.Cult;
+        return good switch
+        {
+            Goods.Money when cult.Money < 1 => "There is no money for it.",
+            // Something that runs by itself must never spend what the cult would miss.
+            Goods.Money when cult.Money - 1 < daily.Forecast().Upkeep => "The money is being kept for the rent.",
+            Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
+            Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
+            Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
+            Goods.Essence when cult.Essence < 1 => "There is no essence left.",
+            _ => null,
+        };
     }
 
     // What tonight's meal takes from the stores, over what arrives before it.
@@ -255,7 +264,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     public string Rate(DutyKind kind, Person? worker = null)
     {
         List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
-        List<string> costs = [.. Uses(kind).Select(use => Amount(use.Key, use.Value))];
+        List<string> costs = [.. Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => Amount(use.Key, use.Value))];
         string crowd = catalog.Get(kind).Passers ? ", more when many are about and less when few are" : string.Empty;
         string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour{crowd}." : string.Empty;
         string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;

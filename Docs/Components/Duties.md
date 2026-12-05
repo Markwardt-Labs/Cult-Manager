@@ -25,7 +25,7 @@ No duty should be a poorer copy of another, so each earns its place by something
 
 - Begging pays by how many nearby have time to stop, so a thronged square beats odd jobs, an empty doorstep falls short of them and the small hours bring next to nothing. Odd jobs pay the same wherever and whenever.
 - Searching the trash pays least in coin. It learns who lives or works at a place, one every half hour, whether or not they are about, and goes to bins that still have somebody to tell of. A building's panel chooses whose. It also turns up a few supplies.
-- Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty. Baking turns supplies into money.
+- Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into money.
 - Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once and asks more followers than knocking does.
 
 ## Time of day

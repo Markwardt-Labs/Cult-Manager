@@ -60,7 +60,7 @@ internal sealed class PoliceWork : IPoliceWork
         {
             GameState state = session.State;
             int evening = state.Clock < raidHour * 60 ? state.Day : state.Day + 1;
-            return state.Cult.SanctumLevel < 1 ? null : Math.Max(evening, state.Cult.LastRaidDay + 2);
+            return state.Cult.SanctumLevel < 1 ? null : Math.Max(evening, Math.Max(state.Cult.LastRaidDay + 2, state.Cult.RaidsHeldTo));
         }
     }
 
@@ -84,7 +84,7 @@ internal sealed class PoliceWork : IPoliceWork
     {
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (hour != raidHour || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || battlefield.Current is not null)
+        if (hour != raidHour || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || state.Day < cult.RaidsHeldTo || battlefield.Current is not null)
         {
             return;
         }
@@ -135,7 +135,7 @@ internal sealed class PoliceWork : IPoliceWork
         int taken = (int)(cult.Money * 0.25);
         cult.Money -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
-        journal.Write($"The police search your home and seize ${taken}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
+        journal.Write($"The police search your home and seize {taken.Dollars}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         signals.Alarm();
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())
         {

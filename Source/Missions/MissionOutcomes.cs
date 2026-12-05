@@ -17,6 +17,8 @@ internal interface IMissionOutcomes
 internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs) : IMissionOutcomes
 {
     private readonly int rescued = 20;
+    private readonly int vaultDays = 3;
+    private readonly int bruisedDays = 3;
 
     /// <inheritdoc />
     public void Apply(Mission mission, bool success)
@@ -146,7 +148,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     cult.Supplies += supplies;
                     cult.Tally(Counter.Burglaries);
                     signals.Play(Cue.Coin);
-                    return $"${money} and {supplies} supplies.";
+                    return $"{money.Dollars} and {supplies} supplies.";
                 }
 
             case MissionKind.Bail:
@@ -180,10 +182,12 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
                 cult.Protected.Add(site.Id);
                 cult.Money += site.Type.Protection;
-                return $"They will pay ${site.Type.Protection} a day.";
+                return $"They will pay {site.Type.Protection.Dollars} a day.";
             case MissionKind.Smuggling:
                 return success ? Earn((int)((dice.Range(450, 750) + (60 * hands)) * (holdings.Controls(SiteKind.Warehouse) ? 1.5 : 1))) : "The shipment is lost.";
             case MissionKind.BankJob:
+                // Opened or not, it is days before there is anything worth coming back for.
+                cult.VaultDay = state.Day + vaultDays;
                 return success ? Earn(dice.Range(2800, 4200)) : "The alarm rings before the vault opens.";
             case MissionKind.StealCodex:
                 if (!success)
@@ -226,7 +230,8 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 }
 
                 cult.Supplies += 6;
-                return Earn(dice.Range(60, 140));
+                cult.RaidsHeldTo = state.Day + bruisedDays;
+                return $"{Earn(dice.Range(60, 140))} The police will not raid before day {cult.RaidsHeldTo}.";
             case MissionKind.StormPrecinct:
                 if (!success)
                 {
@@ -304,7 +309,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
     {
         session.State.Cult.Money += money;
         signals.Play(Cue.Coin);
-        return $"${money}.";
+        return $"{money.Dollars}.";
     }
 
     private List<Person> Release()

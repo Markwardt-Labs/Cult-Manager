@@ -104,10 +104,11 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
         GameState state = session.State;
         List<Factor> factors =
         [
-            new Factor("Base", 10),
-            new Factor("Town support", (int)state.Support),
-            new Factor("Officials in your pocket", state.OfficialsHeld * 12),
-            new Factor("Campaign team", members.Sum(id => state.People[id].Level(Skill.Charm))),
+            new Factor("Base", 30),
+            // Half the town is what it takes to break even: less counts against.
+            new Factor("Town support", ((int)state.Support - 50) * 2),
+            new Factor("Officials in your pocket", state.OfficialsHeld * 6),
+            new Factor("Campaign team", Math.Min(15, members.Sum(id => state.People[id].Level(Skill.Charm)) / 6)),
         ];
         return new Odds { Percent = Math.Clamp(factors.Sum(factor => factor.Percent), 5, 97), Factors = factors };
     }

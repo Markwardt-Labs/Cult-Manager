@@ -89,7 +89,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
                 string name = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
                 string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
                 string leaving = by.Doing is null ? string.Empty : $", leaving off what {(by.IsProphet ? "you are" : "they are")} at";
-                actions.Action(name, () => duties.Assign(by, kind, person.Id, approach), tooltip: $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
+                actions.Action(name, () => duties.Assign(by, kind, person.Id, approach), rules.Short(kind, approach), $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
             }
 
             if (place >= 0)
@@ -184,7 +184,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
 
     // Who would be sent and how, as far as the button shows it.
     private string Offer(Person person)
-        => Next(person) is (DutyKind kind, Approach approach, Person by) ? $"{kind}{approach}{by.Id}{by.Doing is null}" : string.Empty;
+        => Next(person) is (DutyKind kind, Approach approach, Person by) ? $"{kind}{approach}{by.Id}{by.Doing is null}{rules.Short(kind, approach)}" : string.Empty;
 
     // A rite comes first once it can be held; after that what they need, then whatever else will do.
     private (DutyKind Kind, Approach Approach, Person Worker)? Next(Person person)

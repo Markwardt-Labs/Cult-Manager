@@ -86,7 +86,7 @@ The town's hours, week and weather move its people about, so the best place and 
 
 ## Happenings
 
-From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, and nothing touches what the player has not yet been shown.
+From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, goes on after the town is taken, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 

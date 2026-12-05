@@ -21,6 +21,22 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AnElectionTurnsOnTheTownAndIsNeverAGivenForOfficialsAlone()
+    {
+        Person voter = new() { Id = 1, Name = "V", Role = Role.Retiree, Home = 0, Opinion = 30 };
+        Person mayor = new() { Id = 2, Name = "M", Role = Role.Mayor, Home = 0, Opinion = 30 };
+        session.State.People.AddRange([voter, mayor]);
+        session.State.Cult.Blackmailed.Add(mayor.Id);
+        int cold = odds.Estimate(catalog.Get(MissionKind.Election), 0, [0]).Percent;
+
+        voter.Opinion = mayor.Opinion = 70;
+        int warm = odds.Estimate(catalog.Get(MissionKind.Election), 0, [0]).Percent;
+
+        cold.ShouldBeLessThan(10);
+        warm.ShouldBeInRange(60, 85);
+    }
+
+    [Test]
     public void AnEmptyHouseIsEasierToRob()
     {
         int house = session.Town.First(SiteKind.House1).Id;

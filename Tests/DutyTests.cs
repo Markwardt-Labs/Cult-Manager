@@ -167,6 +167,33 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void ThievesWithNothingToStealFromDrawNoAttention()
+    {
+        rig.Cult.Stage = 11;
+        Person follower = Follower();
+        duties.Assign(follower, DutyKind.Pickpocket).ShouldBeNull();
+        follower.Labor.Idle = "Nobody is about just now.";
+
+        duties.Notice().ShouldBe(0);
+    }
+
+    [Test]
+    public void WhatATreatCostsIsToldForTheTreatChosen()
+    {
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Befriend, Stranger().Id).ShouldBeNull();
+        prophet.Approach = Approach.Meal;
+        IDutyRules rules = rig.Get<IDutyRules>();
+
+        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("$7");
+
+        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBeNull();
+        rig.Cult.Money = 0;
+        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBe("There is no money for it.");
+        rules.Short(DutyKind.Befriend).ShouldBeNull();
+    }
+
+    [Test]
     public void FollowersCanBeAddedAndTakenOffOneByOne()
     {
         Person first = Follower();

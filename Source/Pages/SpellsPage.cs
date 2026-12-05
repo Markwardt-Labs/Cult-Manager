@@ -20,7 +20,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     {
         Settle();
         CultState cult = session.State.Cult;
-        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
+        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.Offering)}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
     }
 
     /// <inheritdoc />
@@ -76,8 +76,14 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
                 chosen.Clear();
             }
         }, refusal, "You lead them down yourself, after dark.");
-        // What is demanded is already said above, so only other obstacles are worth a line.
-        if (refusal is not null && !refusal.StartsWith("Choose ", StringComparison.Ordinal))
+        // What is demanded is already said above, so only other obstacles are worth a line. Whatever would stop it
+        // whoever were chosen, such as the hour, is told before the choosing.
+        if (refusal?.StartsWith("Choose ", StringComparison.Ordinal) == true)
+        {
+            refusal = board.Refusal(MissionKind.Offering);
+        }
+
+        if (refusal is not null)
         {
             card.Text(refusal, "Faint");
         }
@@ -89,6 +95,11 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             string rank = person.Rank == Rank.Follower ? string.Empty : person.Rank == Rank.Acolyte ? ", Acolyte" : ", High Priest";
             CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             int id = person.Id;
+            if (chosen.Count >= next.Offerings && !chosen.Contains(id))
+            {
+                (box.Disabled, box.TooltipText) = (true, $"No more than {next.Offerings}.");
+            }
+
             box.Toggled += on =>
             {
                 if (!on)

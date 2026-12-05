@@ -9,6 +9,8 @@ internal interface IFlockPage : ISidePage;
 [ExcludeFromCodeCoverage]
 internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts) : IFlockPage
 {
+    private readonly List<Action> live = [];
+
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
 
@@ -16,12 +18,23 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     public string Signature()
     {
         double change = daily.Spirits().Change;
-        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, duties.Words(person))}{(int)person.Loyalty}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}{Leaving(person, change)}"))}|{duties.Idle}|{change}";
+        // Loyalty and what each is about change by the minute, and are updated in place.
+        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}";
+    }
+
+    /// <inheritdoc />
+    public void Update()
+    {
+        foreach (Action refresh in live)
+        {
+            refresh();
+        }
     }
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
+        live.Clear();
         into.Heading($"The Faithful: {flock.Count} of {flock.Capacity}");
         into.Text("Followers keep their jobs and pay tithes each night, and keep at whatever duty you give them.", "Faint");
         if (flock.Count >= flock.Capacity)
@@ -52,7 +65,9 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             words.Text(person.Name + rank);
             if (!person.IsProphet)
             {
-                Label standing = words.Text($"{person.Title}. Loyalty {(int)person.Loyalty}%{(Leaving(person, change) ? ", leaving tonight" : string.Empty)}", "Faint");
+                Label standing = words.Text(string.Empty, "Faint");
+                Person member = person;
+                Keep(() => standing.Text = $"{member.Title}. Loyalty {(int)member.Loyalty}%{(Leaving(member, change) ? ", leaving tonight" : string.Empty)}");
                 if (person.Loyalty < flock.Shaky)
                 {
                     standing.AddThemeColorOverride("font_color", Palette.Bad);
@@ -64,18 +79,27 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
                 words.Text(string.Join(", ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
             }
 
-            Label doing = words.Text(person.Status(session.State.Minutes, duties.Words(person)), "Faint");
-            if (person.Doing is not null)
+            Label doing = words.Text(string.Empty, "Faint");
+            Person busy = person;
+            Keep(() =>
             {
-                doing.AddThemeColorOverride("font_color", Palette.Gold);
-            }
+                doing.Text = busy.Status(session.State.Minutes, duties.Words(busy));
+                if (busy.Doing is not null)
+                {
+                    doing.AddThemeColorOverride("font_color", Palette.Gold);
+                }
+                else
+                {
+                    doing.RemoveThemeColorOverride("font_color");
+                }
+            });
 
             if (Raising(person) is { Length: > 0 })
             {
                 Person raised = person;
                 (int money, int essence) = arts.Cost(person.Rank + 1);
                 string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
-                string price = $"Costs ${money} and {essence} essence.";
+                string price = $"Costs {money.Dollars} and {essence} essence.";
                 // The price is wanted all the more by whoever cannot yet pay it.
                 words.Action($"Raise to {title}", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? refusal : $"{refusal} {price}", price).ClipText = true;
             }
@@ -98,6 +122,12 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         VBoxContainer card = into.Card();
         card.Text(duties.Idle == 0 ? "Every follower has a duty." : $"Followers with no duty: {duties.Idle}.");
         card.Action("Open duties", () => attention.Toggle(PageKind.Duties));
+    }
+
+    private void Keep(Action refresh)
+    {
+        refresh();
+        live.Add(refresh);
     }
 
     // Whether they will be gone by morning if nothing changes.

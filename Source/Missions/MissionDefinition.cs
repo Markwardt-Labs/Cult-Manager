@@ -95,7 +95,7 @@ internal static class MissionDefinitionExtensions
             List<string> parts = [];
             if (money > 0)
             {
-                parts.Add($"${money}");
+                parts.Add(money.Dollars);
             }
 
             if (mission.Supplies > 0)

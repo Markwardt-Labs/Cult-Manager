@@ -150,6 +150,11 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
             row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(18, 30)));
             CheckBox box = new() { Text = $"{person.Name}  ({mission.Skill} {person.Level(mission.Skill)})", ButtonPressed = attention.Team.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, TooltipText = person.Title };
             int id = person.Id;
+            if (attention.Team.Count >= mission.MaxTeam && !attention.Team.Contains(id))
+            {
+                (box.Disabled, box.TooltipText) = (true, $"No more than {mission.MaxTeam} can go.");
+            }
+
             box.Toggled += on =>
             {
                 if (!on)

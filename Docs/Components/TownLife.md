@@ -14,7 +14,7 @@ Everybody with a job has a shift at a real place in town: when it starts, how lo
 
 Each day is divided into sleep, time at home, work and time of one's own, hung from when somebody gets up: sixteen hours awake and eight asleep, with free time before a late shift or after any, and the whole day on a day off. Hours vary by some minutes from day to day. Shifts are staggered so that somebody is on their own time at every hour of the week, a handful in the small hours and most of the town of an evening.
 
-Within free time people change their mind every couple of hours, choosing among places then open that suit the hour, the day and who they are, or staying in. All of it is a function of the person and the time, so only their hours are saved. People on a duty or mission, sitting through rites, jailed or hurt are taken out of their day.
+Within free time people change their mind every couple of hours, choosing among places then open that suit the hour, the day and who they are, or staying in. All of it is a function of the person and the time, so only their hours are saved. When many plans change at once, as on the hour, people set out over the next few steps, since finding every route in one frame would stall it. People on a duty or mission, sitting through rites, jailed or hurt are taken out of their day.
 
 ## Drawing on free time
 

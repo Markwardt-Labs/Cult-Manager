@@ -102,7 +102,7 @@ internal sealed class StageCatalog : IStageCatalog
             Make(15, 2, "The Syndicate",
                 "{cult} does not beg any more. It directs.",
                 "Win over the owners of three businesses: protection money does not count towards them. Smuggling and the bank are now within reach, and pay well.",
-                [], new Objective("Control businesses", 3, state => state.Controlled.Count()) with { Lead = owners }, new Objective("Have $3000", 3000, state => state.Cult.Money)),
+                [], new Objective("Control businesses", 3, state => state.Controlled.Count()) with { Lead = owners }, new Objective("Have $3,000", 3000, state => state.Cult.Money)),
             Make(16, 2, "Friends in Blue",
                 "One officer with doubts is worth twenty without.",
                 "Win over a police officer. An officer on your side can free jailed followers and find you weapons.",

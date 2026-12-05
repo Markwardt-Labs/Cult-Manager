@@ -82,7 +82,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         cult.Heat = Math.Max(0, cult.Heat - accounts.Cooling);
         if (accounts.Net != 0)
         {
-            journal.Write(accounts.Net > 0 ? $"The day's takings: ${accounts.Net}." : $"The day left the cult ${-accounts.Net} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
+            journal.Write(accounts.Net > 0 ? $"The day's takings: {accounts.Net.Dollars}." : $"The day left the cult {(-accounts.Net).Dollars} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
         }
 
         double devotion = Spirits(hungry, unpaid, cult.Heat).Change;

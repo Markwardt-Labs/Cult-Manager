@@ -61,6 +61,8 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     private readonly int shortest = 10 * 60;
     private readonly int longest = 20 * 60;
     private readonly int remembered = 8;
+    private readonly int recent = 3;
+    private readonly int favour = 3;
 
     /// <inheritdoc />
     public event Action? Arose;
@@ -91,7 +93,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     public void Hour(int hour)
     {
         GameState state = session.State;
-        if (state.Happening is not null || state.Finished || state.Cult.Stage < firstStage)
+        if (state.Happening is not null || state.Cult.Stage < firstStage)
         {
             return;
         }
@@ -121,7 +123,14 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             return;
         }
 
-        (Happening chosen, int concerned) = possible[dice.Range(0, possible.Count - 1)];
+        // What suits how far the cult has come turns up more often than what it has outgrown.
+        List<(Happening Happening, int Subject)> weighted = [.. possible];
+        foreach ((Happening Happening, int Subject) entry in possible.Where(entry => state.Cult.Stage - entry.Happening.Stage <= recent))
+        {
+            weighted.AddRange(Enumerable.Repeat(entry, favour - 1));
+        }
+
+        (Happening chosen, int concerned) = weighted[dice.Range(0, weighted.Count - 1)];
         Begin(chosen, concerned);
     }
 
@@ -148,7 +157,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
 
         HappeningChoice answer = waiting.Choices[choice];
         CultState cult = session.State.Cult;
-        return cult.Money < answer.Money ? $"You need ${answer.Money}."
+        return cult.Money < answer.Money ? $"You need {answer.Money.Dollars}."
             : cult.Supplies < answer.Supplies ? $"You need {answer.Supplies} supplies."
             : null;
     }
@@ -169,7 +178,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             words = words.EndsWith(')') ? $"{words[..^1]}, {odds})" : $"{words} ({odds})";
         }
 
-        string cost = answer.Money > 0 ? $" (${answer.Money})" : answer.Supplies > 0 ? $" ({answer.Supplies} supplies)" : string.Empty;
+        string cost = answer.Money > 0 ? $" ({answer.Money.Dollars})" : answer.Supplies > 0 ? $" ({answer.Supplies} supplies)" : string.Empty;
         return words + cost;
     }
 

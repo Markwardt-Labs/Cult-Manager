@@ -61,7 +61,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             foreach (MissionDefinition mission in missions)
             {
                 int cost = board.Cost(mission.Kind);
-                string text = cost > 0 ? $"{mission.Name} (${cost})" : mission.Name;
+                string text = cost > 0 ? $"{mission.Name} ({cost.Dollars})" : mission.Name;
                 into.Action(text, () => Begin(mission, site), Refusal(mission), mission.Description);
             }
         }
@@ -73,8 +73,11 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         }
 
         List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
-        // Those only walking through are not counted.
         into.Heading($"{(site.Type.Outdoor ? "Stopped here" : "Inside now")}: {inside.Count}");
+        if (site.Type.Outdoor)
+        {
+            into.Text("Those only passing through are not counted.", "Faint");
+        }
         foreach (Person person in inside.Take(occupants))
         {
             HBoxContainer row = into.Row();

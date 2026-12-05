@@ -77,7 +77,7 @@ Instead of ordering each step, put people on your list (their page, List on Pros
 
 Only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a greyed button says how many.
 
-The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does.
+The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is greyed out.
 
 ## Accounts
 

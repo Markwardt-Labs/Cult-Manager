@@ -31,7 +31,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             VBoxContainer card = into.Card();
             card.Heading($"Next: {next.Name}");
             string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
-            card.Text($"Room for {next.Capacity}. ${headquarters.Price(next.Money)}{supplies} to move in, then ${next.Upkeep} a day.", "Faint");
+            card.Text($"Room for {next.Capacity + flock.Capacity - level.Capacity}. {headquarters.Price(next.Money).Dollars}{supplies} to move in, then {next.Upkeep.Dollars} a day.", "Faint");
             string? refusal = headquarters.ExpandRefusal();
             card.Action("Move in", () => headquarters.Expand(), refusal);
             if (refusal is not null)
@@ -65,7 +65,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             card.Text(upgrade.Effect, "Faint");
             if (!cult.Upgrades.Contains(upgrade.Upgrade))
             {
-                card.Text($"${headquarters.Price(upgrade.Money)}, {upgrade.Supplies} supplies", "Faint");
+                card.Text($"{headquarters.Price(upgrade.Money).Dollars}, {upgrade.Supplies} supplies", "Faint");
             }
         }
     }
@@ -73,19 +73,19 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     private void Books(VBoxContainer into)
     {
         Accounts accounts = daily.Forecast();
-        List<string> lines = [$"Tithes +${accounts.Tithes}"];
+        List<string> lines = [$"Tithes +{accounts.Tithes.Dollars}"];
         if (accounts.Protection > 0)
         {
-            lines.Add($"Protection +${accounts.Protection}");
+            lines.Add($"Protection +{accounts.Protection.Dollars}");
         }
 
         if (accounts.Business > 0)
         {
-            lines.Add($"Businesses +${accounts.Business}");
+            lines.Add($"Businesses +{accounts.Business.Dollars}");
         }
 
-        lines.Add($"Rent and upkeep -${accounts.Upkeep}");
-        lines.Add($"In all {(accounts.Net < 0 ? "-" : "+")}${Math.Abs(accounts.Net)}");
+        lines.Add($"Rent and upkeep -{accounts.Upkeep.Dollars}");
+        lines.Add($"In all {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}");
         if (unlocks.Has(Feature.Supplies))
         {
             lines.Add($"Supplies eaten {accounts.SuppliesUsed}");

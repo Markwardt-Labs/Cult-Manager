@@ -61,6 +61,24 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void PlansChangingAllAtOnceAreActedOnOverSeveralSteps()
+    {
+        List<Person> townsfolk = [.. rig.State.People.Where(person => !person.IsProphet && !person.Gone)];
+        townsfolk.ForEach(person => (person.At, person.Goal) = (-1, -1));
+        ITownLife life = rig.Get<ITownLife>();
+
+        life.Update(0.2);
+        int first = townsfolk.Count(person => person.Goal >= 0);
+        for (int step = 0; step < 100; step++)
+        {
+            life.Update(0.2);
+        }
+
+        first.ShouldBeInRange(1, 6);
+        townsfolk.ShouldAllBe(person => person.Goal >= 0);
+    }
+
+    [Test]
     public void BeggingPaysLessWhenFewHaveTimeToStop()
     {
         IDutyRules rules = rig.Get<IDutyRules>();

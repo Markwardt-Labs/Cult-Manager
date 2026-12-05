@@ -9,6 +9,8 @@ internal interface IMissionsPage : ISidePage;
 [ExcludeFromCodeCoverage]
 internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IHeadquarters headquarters, IMissionOdds odds) : IMissionsPage
 {
+    private readonly List<Action> live = [];
+
     /// <inheritdoc />
     public PageKind Kind => PageKind.Missions;
 
@@ -19,6 +21,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
     /// <inheritdoc />
     public void Build(VBoxContainer into)
     {
+        live.Clear();
         into.Heading("Missions");
         into.Text("One-off undertakings. Everyday work is under Duties, and people are won over from their own page.", "Faint");
         UnderWay(into);
@@ -66,6 +69,15 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
         }
     }
 
+    /// <inheritdoc />
+    public void Update()
+    {
+        foreach (Action tell in live)
+        {
+            tell();
+        }
+    }
+
     private void UnderWay(VBoxContainer into)
     {
         if (session.State.Missions.Count == 0)
@@ -79,6 +91,10 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
             Mission current = mission;
             VBoxContainer card = into.Card();
             card.Text($"{catalog.Get(mission.Kind).Name} ({mission.Members.Count}), {headquarters.NameOf(session.Town.Sites[mission.Site])}");
+            Label progress = card.Text(string.Empty, "Faint");
+            Action tell = () => progress.Text = $"{char.ToUpperInvariant(board.Stage(current)[0])}{board.Stage(current)[1..]}";
+            tell();
+            live.Add(tell);
             if (Chance(mission) is { Length: > 0 } chance)
             {
                 card.Text(chance, "Faint");
@@ -92,7 +108,8 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                     attention.Watch(current.Members[0]);
                 }
             });
-            row.Action("Call back", () => board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, "What was paid is not returned.");
+            string paid = catalog.Get(current.Kind).Price(board.Cost(current.Kind)).Length > 0 ? " What was paid is not returned." : string.Empty;
+            row.Action("Call back", () => board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, $"Call them back.{paid}");
         }
     }
 

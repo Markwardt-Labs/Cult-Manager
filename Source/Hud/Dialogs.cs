@@ -10,6 +10,7 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
     private bool open;
     private Action? escape;
     private Action? only;
+    private readonly int longWords = 700;
 
     /// <summary>Gets whether a dialog is showing.</summary>
     public bool Open => open;
@@ -73,11 +74,16 @@ internal sealed partial class Dialogs(ISimulation simulation) : Control
         CenterContainer center = new();
         shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        PanelContainer panel = new() { CustomMinimumSize = new Vector2(540, 0) };
+        PanelContainer panel = new() { CustomMinimumSize = new Vector2(dialog.Body.Length > longWords ? 760 : 540, 0) };
         center.AddChild(panel);
         VBoxContainer column = panel.Column(12);
         column.Heading(dialog.Title).HorizontalAlignment = HorizontalAlignment.Center;
-        column.Text(dialog.Body);
+        // Words too many for the window scroll, so that the buttons under them are never pushed off it.
+        ScrollContainer reading = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        column.AddChild(reading);
+        Label body = reading.Text(dialog.Body);
+        float room = Math.Max(120, Size.Y - 140 - (dialog.Choices.Length * 42));
+        body.MinimumSizeChanged += () => reading.CustomMinimumSize = new Vector2(0, Math.Min(body.GetCombinedMinimumSize().Y, room));
         VBoxContainer buttons = column.Column(6);
         escape = null;
         only = null;

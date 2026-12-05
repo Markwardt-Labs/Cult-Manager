@@ -141,6 +141,13 @@ internal interface IMissionBoard
     /// </summary>
     /// <param name="minutes">Game minutes that passed.</param>
     void Update(double minutes);
+
+    /// <summary>
+    /// Gets how far a mission under way has got.
+    /// </summary>
+    /// <param name="mission">The mission.</param>
+    /// <returns>That it is on the way or fighting, or the time left.</returns>
+    string Stage(Mission mission);
 }
 
 /// <inheritdoc />
@@ -242,7 +249,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (cult.Money < Cost(kind))
         {
-            return $"Needs ${Cost(kind)}.";
+            return $"Needs {Cost(kind).Dollars}.";
         }
 
         if (cult.Supplies < definition.Supplies)
@@ -304,6 +311,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you completely is rested and able to come.",
             MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know who still needs persuading is free to come just now.",
             MissionKind.Election when cult.ElectionWon => "Your mayor already sits.",
+            MissionKind.BankJob when state.Day < cult.VaultDay => $"The vault is not full again until day {cult.VaultDay}.",
             MissionKind.Blackmail when state.OfficialsHeld >= state.People.Count(person => person.Role is Role.Mayor or Role.Councillor) => "Every official is yours.",
             _ => state.Missions.Any(mission => mission.Kind == kind && Single(kind)) ? "Already under way." : null,
         };
@@ -423,6 +431,15 @@ internal sealed class MissionBoard : IMissionBoard
 
         return Launch(kind, site, [volunteer]);
     }
+
+    /// <inheritdoc />
+    public string Stage(Mission mission)
+        => mission.Phase switch
+        {
+            MissionPhase.Gathering => "on the way",
+            MissionPhase.Fighting => "fighting",
+            _ => $"{(catalog.Get(mission.Kind).Duration - mission.Elapsed).Spelled} left",
+        };
 
     /// <inheritdoc />
     public string? SacrificeRefusal(IReadOnlyList<int> victims)
@@ -891,7 +908,7 @@ internal sealed class MissionBoard : IMissionBoard
         => person.IsProphet || person.Rank >= Rank.Acolyte;
 
     private bool Single(MissionKind kind)
-        => kind is MissionKind.Meeting or MissionKind.Vigil or MissionKind.Collection or MissionKind.Election or MissionKind.StealCodex or MissionKind.Offering or MissionKind.FinalRite or MissionKind.Bail or MissionKind.Jailbreak;
+        => kind is MissionKind.BankJob or MissionKind.Meeting or MissionKind.Vigil or MissionKind.Collection or MissionKind.Election or MissionKind.StealCodex or MissionKind.Offering or MissionKind.FinalRite or MissionKind.Bail or MissionKind.Jailbreak;
 
     private void Fought(Skirmish skirmish, bool won)
     {

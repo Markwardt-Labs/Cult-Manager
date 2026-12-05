@@ -14,6 +14,9 @@ internal sealed partial class Hud : CanvasLayer
     private readonly List<(Label Words, Person Over, Vector2 At, int Place, double Born)> floaters = [];
     private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
+    // Roughly the room one mission takes in the corner, and what frames the list of them.
+    private readonly float missionHeight = 78;
+    private readonly float missionFrame = 90;
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
@@ -676,7 +679,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         CultState cult = state.Cult;
-        Stat(Icon.Money, string.Create(CultureInfo.InvariantCulture, $"${cult.Money:N0}"), true);
+        Stat(Icon.Money, cult.Money.Dollars, true);
         Stat(Icon.Followers, $"{Flock.Count}/{Flock.Capacity}", Unlocks.Has(Feature.Faithful));
         Stat(Icon.Supplies, $"{cult.Supplies}", Unlocks.Has(Feature.Supplies));
         Stat(Icon.Pamphlets, $"{cult.Pamphlets}", Unlocks.Has(Feature.Pamphlets));
@@ -830,7 +833,7 @@ internal sealed partial class Hud : CanvasLayer
         stagePanel.Clear();
         if (state.Finished)
         {
-            stagePanel.Heading("The Town Is Yours");
+            stagePanel.Heading("The Town Is Ours");
             stagePanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
             return;
         }
@@ -885,14 +888,16 @@ internal sealed partial class Hud : CanvasLayer
         GameState state = Session.State;
         missionsPanel.Visible = state.Missions.Count > 0;
         List<Mission> ordered = state.Missions;
-        string signature = string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"));
+        // No more than fit between the objectives above and the buttons below.
+        int fit = Math.Clamp((int)((root.Size.Y - ((Control)stagePanel.GetParent()).GetRect().End.Y - ((Control)actionList.GetParent()).Size.Y - missionFrame) / missionHeight), 1, 4);
+        string signature = $"{fit}|{string.Join('|', ordered.Select(mission => $"{mission.Id}{mission.Phase}{mission.Members.Count}"))}";
         if (signature != missionSignature)
         {
             missionSignature = signature;
             missionList.Clear();
             progress.Clear();
             missionList.Heading($"Under way: {state.Missions.Count}");
-            foreach (Mission mission in ordered.TakeLast(4))
+            foreach (Mission mission in ordered.TakeLast(fit))
             {
                 Mission current = mission;
                 VBoxContainer card = missionList.Card();
@@ -914,9 +919,9 @@ internal sealed partial class Hud : CanvasLayer
                 progress[mission.Id] = (status, bar);
             }
 
-            if (ordered.Count > 4)
+            if (ordered.Count > fit)
             {
-                missionList.Action($"And {ordered.Count - 4} more \u00bb", () =>
+                missionList.Action($"And {ordered.Count - fit} more \u00bb", () =>
                 {
                     if (Attention.Page != PageKind.Missions)
                     {
@@ -933,12 +938,7 @@ internal sealed partial class Hud : CanvasLayer
                 MissionDefinition definition = Missions.Get(mission.Kind);
                 int duration = definition.Duration;
                 string where = Headquarters.NameOf(Session.Town.Sites[mission.Site]);
-                string doing = mission.Phase switch
-                {
-                    MissionPhase.Gathering => "on the way",
-                    MissionPhase.Fighting => "fighting",
-                    _ => $"{(duration - mission.Elapsed).Spelled} left",
-                };
+                string doing = Board.Stage(mission);
                 // The roll comes at the end, so a chance that has since turned can still be walked away from.
                 string chance = definition.Fight || definition.Certain ? string.Empty : $", {Odds.Estimate(definition, mission.Site, mission.Members).Percent}% chance";
                 shown.Status.Text = $"{where}: {doing}{chance}";
@@ -1038,6 +1038,13 @@ internal sealed partial class Hud : CanvasLayer
         string signature = $"{page.Kind}:{page.Signature()}";
         if (signature == sideSignature && shown == page.Kind)
         {
+            page.Update();
+            return;
+        }
+
+        // A button held down is left standing, or the click would be lost with it.
+        if (shown == page.Kind && Input.IsMouseButtonPressed(MouseButton.Left))
+        {
             return;
         }
 
@@ -1047,6 +1054,23 @@ internal sealed partial class Hud : CanvasLayer
         sideContent.Clear();
         page.Build(sideContent);
         sideScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, scroll);
+        Reveal();
+    }
+
+    private async void Reveal()
+    {
+        if (!sideContent.FindChildren("*", nameof(Control), true, false).OfType<Control>().Any(part => part.IsInGroup(ISidePage.Reveal)))
+        {
+            return;
+        }
+
+        // Once the new page has been laid out and the scroll put back.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (sideContent.FindChildren("*", nameof(Control), true, false).OfType<Control>().FirstOrDefault(part => part.IsInGroup(ISidePage.Reveal)) is Control wanted)
+        {
+            sideScroll.EnsureControlVisible(wanted);
+        }
     }
 
     private void BattleBox()
@@ -1072,7 +1096,7 @@ internal sealed partial class Hud : CanvasLayer
         battleSignature = signature;
         battleSpells.Clear();
         battleContent.Clear();
-        battleContent.Heading($"{faithful} faithful against {police} police").HorizontalAlignment = HorizontalAlignment.Center;
+        battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}").HorizontalAlignment = HorizontalAlignment.Center;
         if (spells.Count > 0)
         {
             battleContent.Text($"Each spell costs essence. You hold {Session.State.Cult.Essence}.", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
@@ -1400,6 +1424,10 @@ internal sealed partial class Hud : CanvasLayer
             "C finds yourself, Home your home, and + and - bring the view closer or take it further off.",
             "Double click a building to look inside; Esc comes back out. Whoever you follow, you go in and out with.",
         ];
+        if (Unlocks.Has(Feature.Prospects))
+        {
+            lines.Add("The small square over a head: grey is somebody you have met, green one open to you, red one ready for a rite, purple one of the faithful.");
+        }
         if (Unlocks.Has(Feature.Speed))
         {
             lines.Add("Space pauses; 1, 2 and 3 set the speed.");
@@ -1431,7 +1459,7 @@ internal sealed partial class Hud : CanvasLayer
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The objectives at the top left lead you on.");
-        dialogs.Ask("How to Play", string.Join("\n\n", lines));
+        dialogs.Ask("How to Play", string.Join('\n', lines.Select(line => $"\u2022 {line}")));
     }
 
     private void Pause()

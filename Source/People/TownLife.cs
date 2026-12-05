@@ -59,6 +59,9 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     private readonly float walk = 0.9f;
     private readonly float hurry = 1.4f;
     private readonly float arm = 1.3f;
+    // How many may set out on their daily round at once, and how many more for each game minute a step covers.
+    private readonly int setting = 6;
+    private readonly double settingPerMinute = 20;
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -73,6 +76,9 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         float seconds = (float)(minutes / clock.Rate);
         int gathering = town.Base(state.Cult.SanctumLevel).Id;
         Sky sky = weather.Now;
+        // Hours of work, opening and rest turn for many at once, and each new walk needs its way found. The rest
+        // set out in the frames after, which nobody can tell, where all at once would be a stutter.
+        int departures = Math.Max(setting, (int)(minutes * settingPerMinute));
         foreach (Person person in state.People)
         {
             person.Pose = Pose.None;
@@ -135,13 +141,14 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                 else if (!person.IsProphet && person.Doing is null && !person.Attending && !person.Engaged)
                 {
                     ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
-                    if (step.Site != person.Goal)
-                    {
-                        Send(person, step.Site, step.Activity);
-                    }
-                    else
+                    if (step.Site == person.Goal)
                     {
                         person.Activity = step.Activity;
+                    }
+                    else if (departures > 0)
+                    {
+                        departures--;
+                        Send(person, step.Site, step.Activity);
                     }
                 }
                 else if (person.Activity is Activity.Jailed or Activity.Recovering)

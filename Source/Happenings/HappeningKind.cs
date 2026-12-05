@@ -79,4 +79,25 @@ internal enum HappeningKind
 
     /// <summary>A billboard is defaced.</summary>
     PaintedSign,
+
+    /// <summary>Strangers wait outside the compound.</summary>
+    GateCrowd,
+
+    /// <summary>An officer hurt by the faithful is still in hospital.</summary>
+    HurtSergeant,
+
+    /// <summary>The town council wants a word about the budget.</summary>
+    BudgetVote,
+
+    /// <summary>The transmitter burns out.</summary>
+    Transmitter,
+
+    /// <summary>A newspaper from the city sends somebody.</summary>
+    CityPress,
+
+    /// <summary>The water rises over the lake road.</summary>
+    RisingWater,
+
+    /// <summary>The next town writes to ask for a visit.</summary>
+    LetterFromAway,
 }
