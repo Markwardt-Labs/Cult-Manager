@@ -13,7 +13,7 @@ internal interface IGuide
 }
 
 /// <inheritdoc />
-internal sealed class Guide(IGameSession session, IAttention attention, IMissionBoard board, IRecruiting recruiting, ITimetable timetable) : IGuide
+internal sealed class Guide(IGameSession session, IAttention attention, IMissionBoard board, IRecruiting recruiting) : IGuide
 {
     /// <inheritdoc />
     public void Follow(Lead lead)
@@ -45,9 +45,7 @@ internal sealed class Guide(IGameSession session, IAttention attention, IMission
         => session.State.People
             .Where(person => !person.IsFollower && !person.Gone && wanted(person))
             .OrderByDescending(person => recruiting.Reluctance(person) is null)
-            // Somebody already taken to the prophet is not dropped for being asleep or at work.
             .ThenByDescending(person => person.Confidence >= recruiting.Fondness)
-            .ThenByDescending(person => timetable.Occupied(person, session.State.Minutes) is null)
             .ThenByDescending(person => person.Confidence)
             .ThenByDescending(person => person.Known)
             .FirstOrDefault();

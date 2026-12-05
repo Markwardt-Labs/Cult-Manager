@@ -18,7 +18,7 @@ Within free time people change their mind every couple of hours, choosing among 
 
 ## Drawing on free time
 
-Nobody is invented to make an activity work. Whatever needs people takes townsfolk who have time of their own and are close enough to come by, indoors or out, and turns them aside from their day for a while. How many there are is what makes the same work go well at one hour and badly at another.
+Nobody is invented to make an activity work. Whatever needs people takes townsfolk who have time of their own and are close enough to come by, indoors or out, and turns them aside from their day for a while. How many there are matters to jobs; duties only show them.
 
 ## Routes
 

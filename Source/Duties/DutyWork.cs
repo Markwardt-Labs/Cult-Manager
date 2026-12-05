@@ -1,7 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Does the work of every duty, a little at a time.
+/// Does the work of every duty, a little at a time. What an hour uses and brings is fixed from the moment the
+/// duty is taken up; what is seen of it in the town is staged alongside and changes none of it.
 /// </summary>
 internal interface IDutyWork
 {
@@ -41,9 +42,9 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         [CultManager.Approach.Present] = Deed.Present,
         [CultManager.Approach.Lavish] = Deed.Lavish,
     };
-    private readonly string nobody = "Nobody is about just now.";
-    private readonly string shut = "It is shut at this hour.";
     private readonly string laidUp = "They are laid up.";
+    private readonly string jailed = "They are in a cell.";
+    private readonly string occupied = "They are occupied just now.";
 
     /// <inheritdoc />
     public void Update(double minutes)
@@ -113,7 +114,52 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private void Toil(Person person, double minutes)
     {
         DutyDefinition duty = catalog.Get(person.Doing!.Value);
-        if (rules.Obstacle(person) is not null || Pick(person, duty) is not Site site)
+        person.Labor.Idle = null;
+        if (rules.Obstacle(person) is not null)
+        {
+            Withdraw(person);
+            return;
+        }
+
+        Stage(person, duty, minutes);
+        foreach (double hours in Steps(person, minutes))
+        {
+            if (!Pay(person, rules.Uses(duty.Kind), hours))
+            {
+                return;
+            }
+
+            foreach ((Goods good, double amount) in rules.Yields(duty.Kind, person))
+            {
+                Gain(person, good, amount * hours);
+            }
+
+            Reach(person, duty, hours);
+            session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours * session.State.Wariness.Notice));
+            bool hour = Advance(person);
+            Tell(person, hour);
+            // One find to every stretch of work as long as the search takes.
+            if (duty.Uncovers is not null && person.Labor.Worked % rules.Search(duty.Kind, person) < step)
+            {
+                Uncover(person, duty);
+            }
+
+            if (hour)
+            {
+                Hourly(person, duty);
+            }
+
+            if (Caught(person, duty, hours))
+            {
+                return;
+            }
+        }
+    }
+
+    // Only for the eye: they walk to somewhere fit for it and go through the motions.
+    private void Stage(Person person, DutyDefinition duty, double minutes)
+    {
+        if (Pick(person, duty) is not Site site)
         {
             Withdraw(person);
             return;
@@ -140,54 +186,14 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             person.Facing = post.Facing;
         }
 
-        bool closed = duty.WhenOpen && !Open(site);
-        if (closed || (duty.Crowded && Listeners(duty, site) == 0) || (duty.Passers && !crowds.Passing(site.Id).Any()))
+        // Now and then those with nobody about them look for somewhere busier.
+        if (((duty.Crowded && Listeners(duty, site) == 0) || (duty.Passers && !crowds.Passing(site.Id).Any())) && dice.Chance(minutes / 60))
         {
-            person.Labor.Idle = closed ? shut : nobody;
-            // Look again now and then for somewhere busier.
-            if (dice.Chance(minutes / 60))
-            {
-                person.Labor.Site = -1;
-            }
-
-            return;
+            person.Labor.Site = -1;
         }
 
-        person.Labor.Idle = null;
         person.Pose = duty.Pose;
         Chatter(person, minutes);
-        foreach (double hours in Steps(person, minutes))
-        {
-            if (!Pay(person, rules.Uses(duty.Kind), hours))
-            {
-                return;
-            }
-
-            foreach ((Goods good, double amount) in rules.Yields(duty.Kind, person, site.Id))
-            {
-                Gain(person, good, amount * hours);
-            }
-
-            Reach(person, duty, site, hours);
-            session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours * session.State.Wariness.Notice));
-            bool hour = Advance(person);
-            Tell(person, hour);
-            // One find to every stretch of work as long as the search takes.
-            if (duty.Uncovers is not null && person.Labor.Worked % rules.Search(duty.Kind, person) < step)
-            {
-                Uncover(person, duty, site);
-            }
-
-            if (hour)
-            {
-                Hourly(person, duty);
-            }
-
-            if (Caught(person, duty, site, hours))
-            {
-                return;
-            }
-        }
     }
 
     private Site? Pick(Person person, DutyDefinition duty)
@@ -204,13 +210,15 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return post;
         }
 
+        // An open place where there is one; otherwise they wait outside a shut one.
+        bool anyOpen = duty.WhenOpen && places.Any(Open);
         Site? current = places.FirstOrDefault(site => site.Id == person.Labor.Site);
-        if (current is not null && (!duty.WhenOpen || Open(current)) && Telling(duty, current))
+        if (current is not null && (!anyOpen || Open(current)) && Telling(duty, current))
         {
             return current;
         }
 
-        IEnumerable<Site> nearest = places.Where(site => !duty.WhenOpen || Open(site)).OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
+        IEnumerable<Site> nearest = places.Where(site => !anyOpen || Open(site)).OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
         // An investigation goes where the most important stranger it can find out about lives or works.
         if (duty.Uncovers is not null)
         {
@@ -234,36 +242,34 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private bool Telling(DutyDefinition duty, Site site)
         => duty.Uncovers is null || rules.Unfound(duty.Kind, site.Id).Count > 0 || rules.Unfound(duty.Kind).Count == 0;
 
-    // What is learned tells on whoever lives or works there, whether or not they are about, the most important first.
-    private void Uncover(Person person, DutyDefinition duty, Site site)
+    // The most important of those it can reach, from the door they were told to watch while it has anybody left.
+    private void Uncover(Person person, DutyDefinition duty)
     {
         CultState cult = session.State.Cult;
         // The first whisper lets two names be read where there was one.
         int names = cult.DarkLevel >= 1 ? 2 : 1;
-        bool learned = false;
         for (int i = 0; i < names; i++)
         {
-            IReadOnlyList<Person> strangers = rules.Unfound(duty.Kind, site.Id);
+            bool posted = person.Post >= 0 && rules.Unfound(duty.Kind, person.Post).Count > 0;
+            IReadOnlyList<Person> strangers = rules.Unfound(duty.Kind, posted ? person.Post : -1);
             if (strangers.Count == 0)
             {
-                break;
+                return;
             }
 
             int highest = strangers.Max(stranger => stranger.Tier);
             List<Person> best = [.. strangers.Where(stranger => stranger.Tier == highest)];
             Person found = best[dice.Range(0, best.Count - 1)];
             recruiting.Reveal(found);
-            learned = true;
             reputation.Earn(Deed.Discovery, person);
             signals.Float(person, $"Learned of {found.Name}", Tone.Good);
             signals.Play(Cue.Success);
             journal.Write(Impression(found), Tone.Good, found.Id);
-        }
-
-        // Once they have had all a place can tell, they are no longer held to it.
-        if (learned && !Telling(duty, site))
-        {
-            person.Post = -1;
+            // Once they have had all a place can tell, they are no longer held to it.
+            if (posted && rules.Unfound(duty.Kind, person.Post).Count == 0)
+            {
+                person.Post = -1;
+            }
         }
     }
 
@@ -281,35 +287,24 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private int Listeners(DutyDefinition duty, Site site)
         => (duty.Indoors ? crowds.Inside(site.Id) : crowds.Near(site.Id)).Count(person => !person.IsFollower && !person.IsProphet && person.Activity != Activity.Sleeping);
 
-    private void Reach(Person person, DutyDefinition duty, Site site, double hours)
+    private void Reach(Person person, DutyDefinition duty, double hours)
     {
-        double charm = 1 + ((person.Level(Skill.Charm) - 2) * 0.1);
-        // A follower's paper and baking get the cult noticed, but win nobody's trust.
-        double? kept = rules.Trusted(person) ? null : 0;
-        switch (duty.Kind)
+        if (duty.Hearers == 0 && duty.Opinion <= 0)
         {
-            case DutyKind.Pamphlets:
-                preaching.Preach(preaching.Audience(site.Id, 7), 10 * charm * hours, null, kept);
-                break;
-            case DutyKind.DoorKnocking:
-                preaching.Preach(crowds.Inside(site.Id).Where(resident => resident.Activity != Activity.Sleeping), 17 * charm * hours, null, 60);
-                break;
-            case DutyKind.Sermon:
-                {
-                    double pulpit = holdings.Controls(SiteKind.Church) ? 1.5 : 1;
-                    int heard = preaching.Preach(preaching.Audience(site.Id, 30), 6 * charm * pulpit * hours);
-                    Gain(person, Goods.Money, 0.15 * heard * hours);
-                    break;
-                }
+            return;
+        }
 
-            case DutyKind.BakeSale:
-                preaching.Preach(preaching.Audience(site.Id, 6), 3 * charm * hours, null, kept);
-                break;
-            case DutyKind.NightRecruiting:
-                preaching.Preach(crowds.Inside(site.Id), 12 * charm * hours, null, 80);
-                break;
-            default:
-                break;
+        double charm = 1 + ((person.Level(Skill.Charm) - 2) * 0.1);
+        double strength = charm * hours * (duty.Kind == DutyKind.Sermon && holdings.Controls(SiteKind.Church) ? 1.5 : 1);
+        preaching.Sway(session.State.People, duty.Opinion * strength);
+        // A follower's paper and baking get the cult noticed, but win nobody's trust.
+        if (rules.Trusted(person))
+        {
+            double limit = duty.Limit ?? recruiting.SmallTalk;
+            foreach (Person hearer in preaching.Hearers(duty.Hearers, limit))
+            {
+                recruiting.Warm(hearer, duty.Trust * strength, limit);
+            }
         }
     }
 
@@ -346,9 +341,9 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     }
 
     // The law is chanced a step at a time, so that calling a thief off before the hour is up saves them nothing.
-    private bool Caught(Person person, DutyDefinition duty, Site site, double hours)
+    private bool Caught(Person person, DutyDefinition duty, double hours)
     {
-        double risk = rules.Risk(person, site.Id) * hours;
+        double risk = rules.Risk(person) * hours;
         if (risk <= 0 || !dice.Chance(risk))
         {
             return false;
@@ -378,25 +373,30 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         {
             Finish(person, $"{subject.Name} is gone.", Tone.Bad);
         }
-        else if (subject.HurtUntil > session.State.Minutes)
+        else if (Held(subject) is string held)
         {
-            // Nobody is dragged from their sickbed.
-            person.Labor.Idle = laidUp;
+            // Nobody is dragged from their sickbed, their cell or a gathering.
+            person.Labor.Idle = held;
             Dismiss(subject);
             Withdraw(person);
         }
-        else if (subject.JailedUntil <= session.State.Minutes)
+        else if (person.Doing == DutyKind.Rite)
         {
-            if (person.Doing == DutyKind.Rite)
-            {
-                Rite(person, subject, minutes);
-            }
-            else
-            {
-                Befriend(person, subject, minutes);
-            }
+            person.Labor.Idle = null;
+            Rite(person, subject, minutes);
+        }
+        else
+        {
+            person.Labor.Idle = null;
+            Befriend(person, subject, minutes);
         }
     }
+
+    private string? Held(Person subject)
+        => subject.HurtUntil > session.State.Minutes ? laidUp
+            : subject.JailedUntil > session.State.Minutes ? jailed
+            : subject.Mission != 0 ? occupied
+            : null;
 
     private void Befriend(Person person, Person subject, double minutes)
     {
@@ -413,20 +413,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
-        if (!meetings.Gather(person, subject))
-        {
-            // With a reason given there is nothing to walk to; without one they are on their way.
-            if (person.Labor.Idle is not null)
-            {
-                Withdraw(person);
-            }
-
-            return;
-        }
-
-        person.Activity = Activity.Mission;
-        Share(person, subject);
-        Converse(person, subject, minutes);
+        Meet(person, subject, minutes);
         foreach (double hours in Steps(person, minutes))
         {
             if (!Pay(person, rules.Uses(DutyKind.Befriend, person.Approach), hours))
@@ -451,6 +438,23 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             {
                 return;
             }
+        }
+    }
+
+    // Only for the eye: the two are brought together where their day and the hour allow it.
+    private void Meet(Person person, Person subject, double minutes)
+    {
+        if (!meetings.Possible(person, subject))
+        {
+            Withdraw(person);
+            return;
+        }
+
+        if (meetings.Gather(person, subject))
+        {
+            person.Activity = Activity.Mission;
+            Share(person, subject);
+            Converse(person, subject, minutes);
         }
     }
 
@@ -560,18 +564,46 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             return;
         }
 
-        if (!subject.Attending)
+        Sit(person, subject, minutes);
+        foreach (double hours in Steps(person, minutes))
         {
-            // Nobody is fetched from their bed or their work.
-            person.Labor.Idle = timetable.Occupied(subject, session.State.Minutes);
-            if (subject.Mission != 0 || person.Labor.Idle is not null)
+            if (!Pay(person, rules.Uses(DutyKind.Rite), hours))
             {
-                Withdraw(person);
                 return;
             }
+
+            bool hour = Advance(person);
+            double before = subject.Brainwash;
+            recruiting.Wash(subject, rite * needs.Devotion(subject) * hours);
+            // Nobody is asked to a vigil the same day they have sat through rites.
+            subject.NextRitual = session.State.Minutes + 360;
+            if (subject.IsFollower)
+            {
+                subject.Attending = false;
+                Done(person);
+                return;
+            }
+
+            person.Labor.Won += subject.Brainwash - before;
+            Tell(person, hour);
+            if (hour)
+            {
+                reputation.Earn(Deed.Rite, person);
+                Lesson(person, catalog.Get(DutyKind.Rite));
+            }
+        }
+    }
+
+    // Only for the eye: whoever is free to come is brought home and the two go through the rite.
+    private void Sit(Person person, Person subject, double minutes)
+    {
+        // Nobody is fetched from their bed or their work.
+        if (!subject.Attending && timetable.Occupied(subject, session.State.Minutes) is not null)
+        {
+            Withdraw(person);
+            return;
         }
 
-        person.Labor.Idle = null;
         subject.Attending = true;
         int home = session.Town.Base(session.State.Cult.SanctumLevel).Id;
         if (subject.Goal != home)
@@ -610,33 +642,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         subject.Pose = Pose.Pray;
         (person.Seated, subject.Seated) = (false, false);
         Chatter(person, minutes);
-        foreach (double hours in Steps(person, minutes))
-        {
-            if (!Pay(person, rules.Uses(DutyKind.Rite), hours))
-            {
-                return;
-            }
-
-            bool hour = Advance(person);
-            double before = subject.Brainwash;
-            recruiting.Wash(subject, rite * (session.State.IsNight ? 1.25 : 1) * needs.Devotion(subject) * hours);
-            // Nobody is asked to a vigil the same day they have sat through rites.
-            subject.NextRitual = session.State.Minutes + 360;
-            if (subject.IsFollower)
-            {
-                subject.Attending = false;
-                Done(person);
-                return;
-            }
-
-            person.Labor.Won += subject.Brainwash - before;
-            Tell(person, hour);
-            if (hour)
-            {
-                reputation.Earn(Deed.Rite, person);
-                Lesson(person, catalog.Get(DutyKind.Rite));
-            }
-        }
     }
 
     private void Finish(Person person, string? words, Tone tone)
@@ -711,20 +716,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         double held = person.Labor.Gathered.GetValueOrDefault(good) + amount;
         int whole = (int)Math.Floor(held + 0.0001);
         person.Labor.Gathered[good] = held - whole;
-        // Money given in the street comes in only when somebody walks up and hands it over.
-        if (good == Goods.Money && catalog.Get(person.Doing!.Value).ByHand && crowds.Visible(person))
-        {
-            person.Labor.Pledged += Math.Max(0, whole);
-            return;
-        }
-
-        if (good == Goods.Money)
-        {
-            // Out of sight, there is nobody to wait for.
-            whole += person.Labor.Pledged;
-            person.Labor.Pledged = 0;
-        }
-
         if (whole <= 0)
         {
             return;

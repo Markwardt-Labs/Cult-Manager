@@ -1,0 +1,127 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// The supply page: what the cult holds of each thing and what a day adds and takes.
+/// </summary>
+internal interface ISupplyPage : ISidePage;
+
+/// <inheritdoc />
+[ExcludeFromCodeCoverage]
+internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties duties, IUnlocks unlocks) : ISupplyPage
+{
+    private readonly int named = 8;
+
+    /// <inheritdoc />
+    public PageKind Kind => PageKind.Supply;
+
+    /// <inheritdoc />
+    public string Signature()
+        => string.Join(
+            '|',
+            string.Join(';', Shown().Select(commodity => $"{commodity}{Stock(commodity)}")),
+            string.Join(';', supply.Flows().Select(flow => $"{flow.Commodity}{flow.Source}{Amount(flow.Commodity, flow.Daily)}")),
+            string.Join(';', Held()));
+
+    /// <inheritdoc />
+    public void Build(VBoxContainer into)
+    {
+        into.Heading("Supply");
+        into.Text("What a day brings and takes as things stand: duties at their set rates, around the clock, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.", "Faint");
+        IReadOnlyList<Flow> flows = supply.Flows();
+        foreach (Commodity commodity in Shown())
+        {
+            Account(into.Card(), commodity, [.. flows.Where(flow => flow.Commodity == commodity)]);
+        }
+
+        List<string> held = [.. Held()];
+        if (held.Count > 0)
+        {
+            VBoxContainer card = into.Card();
+            card.Text("Held up, so not counted", "Heading");
+            foreach (string line in held.Take(named))
+            {
+                card.Text(line, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            }
+
+            if (held.Count > named)
+            {
+                card.Text($"And {held.Count - named} more.", "Faint");
+            }
+        }
+    }
+
+    private void Account(VBoxContainer card, Commodity commodity, IReadOnlyList<Flow> flows)
+    {
+        card.Text($"{Name(commodity)}: {Stock(commodity)}", "Heading");
+        if (flows.Count == 0)
+        {
+            card.Text("Nothing comes in or goes out.", "Faint");
+            return;
+        }
+
+        double net = flows.Sum(flow => flow.Daily);
+        // Police attention is the one thing that is better falling.
+        bool good = commodity == Commodity.Heat ? net <= 0 : net >= 0;
+        card.Text($"{Amount(commodity, net)} a day").AddThemeColorOverride("font_color", good ? Palette.Good : Palette.Bad);
+        foreach (Flow flow in flows.OrderByDescending(flow => flow.Daily))
+        {
+            card.Text($"{Amount(commodity, flow.Daily)}  {flow.Source}", "Faint");
+        }
+
+        if (commodity != Commodity.Heat && net < 0)
+        {
+            int days = (int)(Held(commodity) / -net);
+            card.Text(days == 0 ? "Runs out within a day." : $"Runs out in about {days} {(days == 1 ? "day" : "days")}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
+        }
+
+        if (commodity == Commodity.Pamphlets && duties.Working.Any(person => person.Doing == DutyKind.Print))
+        {
+            card.Text("Printing stops once there are sixty.", "Faint");
+        }
+    }
+
+    // Only what the player has met.
+    private IEnumerable<Commodity> Shown()
+        => Enum.GetValues<Commodity>().Where(commodity => commodity switch
+        {
+            Commodity.Supplies => unlocks.Has(Feature.Supplies),
+            Commodity.Pamphlets => unlocks.Has(Feature.Pamphlets),
+            Commodity.Essence => unlocks.Has(Feature.DarkArts),
+            Commodity.Heat => unlocks.Has(Feature.Heat),
+            _ => true,
+        });
+
+    private IEnumerable<string> Held()
+        => session.State.People
+            .Where(person => person.Doing is not null)
+            .Select(person => duties.Waiting(person) is string reason ? $"{(person.IsProphet ? "You" : person.Name)}: {duties.Words(person)}. {reason}" : null)
+            .OfType<string>();
+
+    private int Held(Commodity commodity)
+        => commodity switch
+        {
+            Commodity.Money => session.State.Cult.Money,
+            Commodity.Supplies => session.State.Cult.Supplies,
+            Commodity.Pamphlets => session.State.Cult.Pamphlets,
+            Commodity.Essence => session.State.Cult.Essence,
+            _ => (int)session.State.Cult.Heat,
+        };
+
+    private string Stock(Commodity commodity)
+        => commodity == Commodity.Money ? Held(commodity).Dollars : $"{Held(commodity)}";
+
+    private string Name(Commodity commodity)
+        => commodity switch
+        {
+            Commodity.Heat => "Police attention",
+            Commodity.Essence => "Dark essence",
+            _ => $"{commodity}",
+        };
+
+    private string Amount(Commodity commodity, double amount)
+    {
+        string sign = amount < 0 ? "-" : "+";
+        string size = Math.Abs(amount).ToString(commodity == Commodity.Money ? "0" : "0.#", CultureInfo.InvariantCulture);
+        return commodity == Commodity.Money ? $"{sign}${size}" : $"{sign}{size}";
+    }
+}

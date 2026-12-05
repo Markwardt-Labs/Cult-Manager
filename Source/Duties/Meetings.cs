@@ -2,10 +2,19 @@ namespace Markwardt.CultManager;
 
 /// <summary>
 /// Brings somebody being won over and whoever is at work on them together somewhere fit for it: a public place
-/// for talk and presents, somewhere that serves for coffee and meals. None of it is saved but the place.
+/// for talk and presents, somewhere that serves for coffee and meals. It is only what is seen of the work, and
+/// none of it is saved but the place.
 /// </summary>
 internal interface IMeetings
 {
+    /// <summary>
+    /// Tells whether the two can be shown meeting just now: the one sought is free and somewhere fit is open.
+    /// </summary>
+    /// <param name="worker">Who is at work on them.</param>
+    /// <param name="subject">Who is being won over.</param>
+    /// <returns>Whether they can.</returns>
+    bool Possible(Person worker, Person subject);
+
     /// <summary>
     /// Takes both to their meeting place. Asked every time the work goes on, or the one met is let go.
     /// </summary>
@@ -13,13 +22,6 @@ internal interface IMeetings
     /// <param name="subject">Who is being won over, who leaves their routine for it.</param>
     /// <returns>Whether the two are there and face to face.</returns>
     bool Gather(Person worker, Person subject);
-
-    /// <summary>
-    /// Tells whether anywhere is serving what an approach needs at this hour.
-    /// </summary>
-    /// <param name="approach">How trust is to be won.</param>
-    /// <returns>Whether somewhere is.</returns>
-    bool Serves(Approach approach);
 
     /// <summary>
     /// Lets whoever has not been asked for since the last call get back to their day.
@@ -37,8 +39,6 @@ internal sealed class Meetings : IMeetings
     // Off the middle of the square, where the preaching is done.
     private readonly Vector2 aside = new(-5, 1);
     private readonly Facing[] ways = [Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast];
-    private readonly string occupied = "They are occupied just now.";
-    private readonly string shut = "Nowhere is serving at this hour.";
     private readonly HashSet<int> held = [];
     private readonly HashSet<int> asked = [];
     private readonly IGameSession session;
@@ -73,27 +73,17 @@ internal sealed class Meetings : IMeetings
     }
 
     /// <inheritdoc />
+    public bool Possible(Person worker, Person subject)
+        => subject.Mission == 0 && timetable.Occupied(subject, session.State.Minutes) is null && Venue(worker, subject) is not null;
+
+    /// <inheritdoc />
     public bool Gather(Person worker, Person subject)
     {
-        if (subject.Mission != 0)
+        if (!Possible(worker, subject) || Venue(worker, subject) is not Site venue)
         {
-            worker.Labor.Idle = occupied;
             return false;
         }
 
-        if (timetable.Occupied(subject, session.State.Minutes) is string busy)
-        {
-            worker.Labor.Idle = busy;
-            return false;
-        }
-
-        if (Venue(worker, subject) is not Site venue)
-        {
-            worker.Labor.Idle = shut;
-            return false;
-        }
-
-        worker.Labor.Idle = null;
         worker.Labor.Site = venue.Id;
         asked.Add(subject.Id);
         held.Add(subject.Id);
@@ -131,10 +121,6 @@ internal sealed class Meetings : IMeetings
         (worker.Seated, subject.Seated) = (false, false);
         return true;
     }
-
-    /// <inheritdoc />
-    public bool Serves(Approach approach)
-        => Fitting(approach).Count > 0;
 
     /// <inheritdoc />
     public void Release()

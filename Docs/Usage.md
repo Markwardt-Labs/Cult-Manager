@@ -15,7 +15,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Home | Find the cult's home |
 | N | Town map |
 | F11 | Full screen |
-| P, F, U, H, J, M, T, G | Prospects, followers, duties, home, journal, missions, town, dark arts |
+| P, F, U, R, H, J, M, T, G | Prospects, followers, duties, supply, home, journal, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
 | Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
@@ -34,13 +34,13 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
 Up to the fifth level, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
 
 ## People's days
 
-Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Work on them waits until they are free, so work on somebody else meanwhile.
+Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Gatherings invite only those who are free; talk, treats and rites do not wait.
 
 ## What people lack
 
@@ -56,7 +56,7 @@ A line at the bottom of the screen or in the journal that ends in » can be clic
 
 ## Finding people
 
-Only investigations find anybody out. Each is a duty that learns about whoever lives or works where it is done, whether or not they are about, the most important first, and reaches higher than the one before at a higher price.
+Only investigations find anybody out. Each is a duty that learns about people all over town, wherever they are, the most important first (whoever is at a chosen door before the rest), and reaches higher than the one before at a higher price.
 
 | Investigation | Finds, at most | From level | Needs |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ Only investigations find anybody out. Each is a duty that learns about whoever l
 | Pay Informants | Owners and officials | 7 | More money, 4 followers behind it |
 | Tap Phones | The heads of the town | 10 | Much money, 8 followers behind it; it is a crime |
 
-Send yourself or a follower from the duties panel, a building's panel (to choose whose door) or a stranger's page. Left to themselves they go where the most important unfound person lives or works.
+Send yourself or a follower from the duties panel, a building's panel (to choose whose door) or a stranger's page. Left to themselves they are shown where the most important unfound person lives or works.
 
 ## Loyalty
 
@@ -86,18 +86,22 @@ While you are jailed or laid up, the corner above your own buttons says for how 
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Treats and rites that run out of money wait for more, and the news says so. Money from begging, bake sales, sermons and pickpocketing arrives when somebody comes up and hands it over. Winning somebody starts once both have walked to a meeting place: a diner, cafe, burger bar, library, bar, park or square for talk and presents, a diner or cafe for coffee and a diner or burger bar for meals (the bar when those are shut).
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour from the moment it is given, changed only by who does it and what the cult owns. The walking, meetings and passers-by you see are a picture of it: weather, opening hours and the time of day change nothing. Treats and rites that run out of money wait for more, and the news says so.
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
-- At one place: Duties here on a building's panel, which is how to beg in a crowd or choose whom to look into.
+- At one place: Duties here on a building's panel, which is how to choose where it is seen or whom to look into.
 - On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
 
-Instead of ordering each step, put people on your list (their page, List on Prospects, or Add the likeliest) and choose Work down it yourself there, or Work your list at the bottom left. Each is taken from talk to joining, passing over whoever cannot be seen just now. Between visits you go on with what you were doing, or beg. Up and Down on Prospects change the order. Giving any other order, or stopping, leaves the list; Leave your list finishes what is under way, as does taking somebody off it while you are with them.
+Instead of ordering each step, put people on your list (their page, List on Prospects, or Add the likeliest) and choose Work down it yourself there, or Work your list at the bottom left. Each is taken from talk to joining, passing over whoever is in a cell, laid up, on a job or being seen to by another. Between visits you go on with what you were doing, or beg. Up and Down on Prospects change the order. Giving any other order, or stopping, leaves the list; Leave your list finishes what is under way, as does taking somebody off it while you are with them.
 
 Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
 
 The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out.
+
+## Supply
+
+From the third level the supply panel (R) shows what a day brings and takes of money, supplies, pamphlets, dark essence and police attention: each duty under way and what midnight settles, the net, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
 
 ## Accounts
 
@@ -117,7 +121,7 @@ One meeting and one vigil can be held an evening. Calling one back before it sta
 
 ## Weather and the week
 
-The top bar names the weekday and shows the sky; hover over it to see what today changes. A dry Saturday brings a market to the square, rain empties open places and rain or fog helps thieves.
+The top bar names the weekday and shows the sky; hover over it to see what today changes. A dry Saturday brings a market to the square, rain empties open places, and rain or fog helps stealthy crimes on jobs. Duties are not affected.
 
 ## Time savers
 

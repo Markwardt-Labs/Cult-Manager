@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal interface IDutyRules
 {
     /// <summary>
-    /// Gets the places a duty can be done at now.
+    /// Gets the places a duty can be shown being done at now.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <returns>The places.</returns>
@@ -51,13 +51,12 @@ internal interface IDutyRules
     IReadOnlyDictionary<Goods, double> Uses(DutyKind kind, Approach approach = Approach.Talk);
 
     /// <summary>
-    /// Gets what an hour of a duty brings in.
+    /// Gets what an hour of a duty brings in, which only who does it and what the cult owns can change.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="worker">Who does it, or null for anybody.</param>
-    /// <param name="site">Where, or -1 for anywhere.</param>
     /// <returns>The amounts.</returns>
-    IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null, int site = -1);
+    IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null);
 
     /// <summary>
     /// Gets the strangers an investigation could still find out about.
@@ -102,9 +101,8 @@ internal interface IDutyRules
     /// Gets the chance that an hour of crime ends in handcuffs.
     /// </summary>
     /// <param name="worker">Who.</param>
-    /// <param name="site">Where.</param>
     /// <returns>The chance, 0 for lawful work.</returns>
-    double Risk(Person worker, int site);
+    double Risk(Person worker);
 
     /// <summary>
     /// Gets words for what an hour of a duty brings and costs.
@@ -116,14 +114,10 @@ internal interface IDutyRules
 }
 
 /// <inheritdoc />
-internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IAlmanac almanac, ICrowds crowds, IWeather weather, IUnlocks unlocks, IDailyRound daily) : IDutyRules
+internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily) : IDutyRules
 {
     private readonly int enoughPamphlets = 60;
     private readonly double arrests = 0.04;
-    // How many with time on their hands make for an ordinary hour, and how far a crowd can better it.
-    private readonly double usual = 20;
-    private readonly double thronged = 1.8;
-    private readonly double nocturne = 1.5;
 
     /// <inheritdoc />
     public IReadOnlyList<Site> Places(DutyKind kind)
@@ -167,35 +161,11 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         => kind == DutyKind.Befriend && Price(approach) > 0 ? new Dictionary<Goods, double> { [Goods.Money] = Price(approach) } : catalog.Get(kind).Uses;
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null, int site = -1)
+    public IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null)
     {
         DutyDefinition duty = catalog.Get(kind);
         double share = Prowess(worker, duty.Skill);
-        if (kind == DutyKind.Reagents && session.State.IsNight)
-        {
-            share *= nocturne;
-        }
-
-        double money = share;
-        if (site >= 0)
-        {
-            if (kind is DutyKind.Beg or DutyKind.BakeSale)
-            {
-                money *= almanac.Generosity(site);
-            }
-
-            // In quarters, so that what is forecast does not shift with every soul that comes and goes.
-            if (duty.Passers)
-            {
-                money *= Math.Min(thronged, Math.Ceiling(crowds.Passing(site).Count() / usual * 4) / 4);
-            }
-        }
-
-        if (duty.Crime && holdings.Controls(SiteKind.PawnShop))
-        {
-            money *= 1.5;
-        }
-
+        double money = duty.Crime && holdings.Controls(SiteKind.PawnShop) ? share * 1.5 : share;
         return duty.Yields
             .Where(yield => yield.Key != Goods.Supplies || unlocks.Has(Feature.Supplies))
             .ToDictionary(yield => yield.Key, yield => yield.Value * (yield.Key == Goods.Money ? money : share));
@@ -253,11 +223,6 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
             return barren;
         }
 
-        if (catalog.Get(kind).WhenOpen && !Places(kind).Any(site => site.Type.OpenAt(session.State.Clock / 60)))
-        {
-            return "Everywhere is shut at this hour.";
-        }
-
         return Uses(kind, worker.Approach).Keys.Where(good => worker.Labor.Prepaid.GetValueOrDefault(good) < 0.001).Select(Lack).FirstOrDefault(lack => lack is not null);
     }
 
@@ -289,7 +254,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     }
 
     /// <inheritdoc />
-    public double Risk(Person worker, int site)
+    public double Risk(Person worker)
     {
         if (worker.Doing is not DutyKind kind || !catalog.Get(kind).Crime)
         {
@@ -297,18 +262,10 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         }
 
         DutyDefinition duty = catalog.Get(kind);
-        GameState state = session.State;
-        int percent = 55 + ((worker.Level(duty.Skill) - duty.Difficulty) * 10);
-        percent += state.IsNight ? 12 : 0;
-        percent += weather.Now switch
-        {
-            Sky.Fog => 12,
-            Sky.Rain => 8,
-            _ => 0,
-        };
-        percent -= Math.Min(30, crowds.Near(site).Count(person => person.Role == Role.Officer && !person.IsFollower) * 15);
-        percent -= state.Cult.Heat >= 50 ? 10 : 0;
-        percent += state.Cult.Patron == Patron.ManyEyed ? 8 : 0;
+        CultState cult = session.State.Cult;
+        int percent = 60 + ((worker.Level(duty.Skill) - duty.Difficulty) * 10);
+        percent -= cult.Heat >= 50 ? 10 : 0;
+        percent += cult.Patron == Patron.ManyEyed ? 8 : 0;
         return (100 - Math.Clamp(percent, 5, 97)) / 100.0 * arrests;
     }
 
@@ -317,12 +274,20 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     {
         List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
         List<string> costs = [.. Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => Amount(use.Key, use.Value))];
-        string crowd = catalog.Get(kind).Passers ? ", more when many are about and less when few are" : string.Empty;
-        string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour{crowd}." : string.Empty;
+        string brings = parts.Count > 0 ? $"Brings {string.Join(", ", parts)} an hour." : string.Empty;
         string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;
         string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
         string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / 5) * 5:0} minutes." : string.Empty;
-        return string.Join(' ', new[] { finds, brings, uses, notice }.Where(words => words.Length > 0));
+        return string.Join(' ', new[] { finds, brings, uses, Reaching(kind, worker), notice }.Where(words => words.Length > 0));
+    }
+
+    // A follower's paper and baking get the cult noticed, but win nobody's trust.
+    private string Reaching(DutyKind kind, Person? worker)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        return duty.Hearers == 0 ? string.Empty
+            : worker is not null && !Trusted(worker) ? "Gets the cult noticed in town."
+            : $"Warms up to {duty.Hearers} you have found, and gets the cult noticed.";
     }
 
     private string Amount(Goods good, double amount)

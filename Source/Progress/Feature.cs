@@ -41,6 +41,9 @@ internal enum Feature
     /// <summary>The panel of duties followers can be kept at.</summary>
     Duties,
 
+    /// <summary>The supply panel, with what each day brings in and uses up.</summary>
+    SupplyPanel,
+
     /// <summary>Police attention.</summary>
     Heat,
 

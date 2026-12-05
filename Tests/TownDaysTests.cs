@@ -79,20 +79,6 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void BeggingPaysLessWhenFewHaveTimeToStop()
-    {
-        IDutyRules rules = rig.Get<IDutyRules>();
-        int square = rig.Session.Town.First(SiteKind.TownSquare).Id;
-        Settle(17 * 60);
-        double evening = rules.Yields(DutyKind.Beg, null, square)[Goods.Money];
-
-        Settle(1440 + (3 * 60));
-        double night = rules.Yields(DutyKind.Beg, null, square)[Goods.Money];
-
-        evening.ShouldBeGreaterThan(night * 3);
-    }
-
-    [Test]
     public void NobodyIsAskedOutFromTheirBedOrTheirWork()
     {
         Person banker = Townsfolk().First(person => person.Role == Role.Banker);
@@ -102,26 +88,10 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
         rig.State.Minutes = 11 * 60;
         Person prophet = rig.State.Prophet;
 
+        rig.Get<IMeetings>().Possible(prophet, banker).ShouldBeFalse();
         rig.Get<IMeetings>().Gather(prophet, banker).ShouldBeFalse();
 
-        prophet.Labor.Idle.ShouldNotBeNull().ShouldStartWith("They are at work");
         banker.Engaged.ShouldBeFalse();
-    }
-
-    [Test]
-    public void TheShopsMustBeOpenToBeStolenFrom()
-    {
-        IDutyRules rules = rig.Get<IDutyRules>();
-        Person prophet = rig.State.Prophet;
-        rig.State.Cult.ReputationLevel = 12;
-        rig.State.Cult.Money = 100;
-        prophet.Doing = DutyKind.Print;
-
-        rig.State.Minutes = 2 * 60;
-        rules.Obstacle(prophet).ShouldBe("Everywhere is shut at this hour.");
-
-        rig.State.Minutes = 10 * 60;
-        rules.Obstacle(prophet).ShouldBeNull();
     }
 
     private IEnumerable<Person> Townsfolk()

@@ -98,27 +98,21 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void StrangersGiveLessInTheRainAndMoreAtTheMarket()
+    public void TheMarketAndTheRainAreToldOf()
     {
         GameRig rig = new();
         IWeather weather = rig.Get<IWeather>();
         IAlmanac almanac = rig.Get<IAlmanac>();
-        int square = rig.Session.Town.First(SiteKind.TownSquare).Id;
-        int diner = rig.Session.Town.First(SiteKind.Diner).Id;
 
         rig.State.Minutes = 600;
-        almanac.Generosity(square).ShouldBe(1);
         almanac.Market.ShouldBeFalse();
 
         rig.State.Minutes = DrySaturday(weather) + 600;
         almanac.Market.ShouldBeTrue();
-        almanac.Generosity(square).ShouldBe(1.5);
-        almanac.Generosity(diner).ShouldBe(1);
         almanac.Words.ShouldContain("Saturday");
         almanac.Words.ShouldContain("Market in the square until 15:00");
 
         rig.State.Minutes = Next(weather, Sky.Rain) + 5;
-        almanac.Generosity(square).ShouldBe(2.0 / 3);
         almanac.Words.ShouldContain("Rain until");
     }
 

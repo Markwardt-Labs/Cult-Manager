@@ -85,10 +85,8 @@ internal interface ICourtship
 }
 
 /// <inheritdoc />
-internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, ITimetable timetable, IMeetings meetings, IDailyRound daily, IJournal journal, ISignals signals) : ICourtship
+internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IFlock flock, IRecruiting recruiting, INeeds needs, IDailyRound daily, IJournal journal, ISignals signals) : ICourtship
 {
-    // Nobody is sought out who has to leave again almost at once.
-    private readonly double notice = 45;
     private readonly double candles = 2;
     // How many hours of a treat must be spare for it to be given, so that the list never empties the purse.
     private readonly double hours = 3;
@@ -291,11 +289,9 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         Person subject = session.State.People[worker.Subject];
-        bool sitting = kind == DutyKind.Rite && subject.Attending;
         return subject.JailedUntil <= session.State.Minutes && subject.HurtUntil <= session.State.Minutes && subject.Mission == 0
-            && (sitting || timetable.Occupied(subject, session.State.Minutes) is null)
             // A treat is given up for a cheaper one while there is still money left for other things.
-            && (kind == DutyKind.Rite || (meetings.Serves(worker.Approach) && Affordable(worker.Approach, subject)))
+            && (kind == DutyKind.Rite || Affordable(worker.Approach, subject))
             && rules.Obstacle(worker) is null;
     }
 
@@ -354,9 +350,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
         if (kind == DutyKind.Rite)
         {
-            return duties.Refusal(worker, kind, subject.Id)
-                ?? (subject.Attending ? null : Busy(subject))
-                ?? (Spare() < candles ? "There is no money for candles." : null);
+            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles ? "There is no money for candles." : null);
         }
 
         bool reluctant = recruiting.Reluctance(subject) is not null;
@@ -365,14 +359,9 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
             return recruiting.Reluctance(subject);
         }
 
-        if (Busy(subject) is string busy)
-        {
-            return busy;
-        }
-
         // Nothing is spent on somebody who could not be moved far by it.
         List<ApproachDefinition> ways = [.. duties.Approaches
-            .Where(way => (way.Approach == Approach.Talk || (!reluctant && Affordable(way.Approach, subject))) && meetings.Serves(way.Approach)
+            .Where(way => (way.Approach == Approach.Talk || (!reluctant && Affordable(way.Approach, subject)))
                 && duties.Refusal(worker, DutyKind.Befriend, subject.Id, way.Approach) is null)
             // What they lack comes first, as it does for whoever reads their page; then whatever goes furthest.
             .OrderByDescending(way => needs.Meets(subject, way.Approach))
@@ -383,14 +372,11 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
             return null;
         }
 
-        return duties.Refusal(worker, DutyKind.Befriend, subject.Id) is not string talk ? "Nowhere is serving at this hour."
-            : subject.Confidence >= needs.Chatter(subject) ? "Talk will take them no further, and no gift can be spared just now."
+        // Talk costs nothing, so where there is no way left it is talk that is refused.
+        string? talk = duties.Refusal(worker, DutyKind.Befriend, subject.Id);
+        return subject.Confidence >= needs.Chatter(subject) ? "Talk will take them no further, and no gift can be spared just now."
             : talk;
     }
-
-    private string? Busy(Person subject)
-        => timetable.Occupied(subject, session.State.Minutes)
-            ?? (timetable.Occupied(subject, session.State.Minutes + notice) is null ? null : "They will soon be off to work or bed.");
 
     private bool Affordable(Approach approach, Person subject)
     {

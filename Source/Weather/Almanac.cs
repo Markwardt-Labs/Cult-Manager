@@ -15,21 +15,13 @@ internal interface IAlmanac
     /// </summary>
     string Words { get; }
 
-    /// <summary>
-    /// Gets how much more or less people hand over at a place, 1 being the usual.
-    /// </summary>
-    /// <param name="site">The place.</param>
-    /// <returns>The share.</returns>
-    double Generosity(int site);
 }
 
 /// <inheritdoc />
-internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatalog catalog) : IAlmanac
+internal sealed class Almanac(IGameSession session, IWeather weather) : IAlmanac
 {
     private readonly int opens = 9 * 60;
     private readonly int closes = 15 * 60;
-    private readonly double busy = 1.5;
-    private readonly double wet = 2.0 / 3;
 
     /// <inheritdoc />
     public bool Market => session.State.Weekday == Weekday.Saturday && session.State.Clock >= opens && session.State.Clock < closes && weather.Now != Sky.Rain;
@@ -43,22 +35,15 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatal
             Sky sky = weather.Now;
             double until = weather.Changes % 1440;
             string clear = $"{(int)until / 60:00}:{(int)until % 60:00}";
-            bool baking = catalog.Get(DutyKind.BakeSale).ReputationLevel <= state.Cult.ReputationLevel;
-            bool thieving = catalog.Get(DutyKind.Shoplift).ReputationLevel <= state.Cult.ReputationLevel;
-            string takings = baking ? "begging and bake sales" : "begging";
             List<string> lines = [$"{state.Weekday}. {sky switch { Sky.Rain => $"Rain until {clear}.", Sky.Fog => $"Fog until {clear}.", _ => "Clear." }}"];
             if (sky == Sky.Rain)
             {
-                lines.Add($"Open places are nearly empty, and those who pass give a third less to {takings}.{(thieving ? " Theft is easier." : string.Empty)}");
-            }
-            else if (sky == Sky.Fog && thieving)
-            {
-                lines.Add("Theft is easier.");
+                lines.Add("Open places are nearly empty.");
             }
 
             if (Market)
             {
-                lines.Add($"Market in the square until {closes / 60}:00: {takings} there until then {(baking ? "bring" : "brings")} half as much again.");
+                lines.Add($"Market in the square until {closes / 60}:00.");
             }
             else if (state.Weekday == Weekday.Saturday && state.Clock < opens)
             {
@@ -68,8 +53,4 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatal
             return string.Join('\n', lines);
         }
     }
-
-    /// <inheritdoc />
-    public double Generosity(int site)
-        => weather.Now == Sky.Rain ? wet : Market && session.Town.Sites[site].Kind == SiteKind.TownSquare ? busy : 1;
 }

@@ -14,7 +14,16 @@ internal interface IPreaching
     List<Person> Audience(int site, int most);
 
     /// <summary>
-    /// Learns who some people are, warms them to the prophet and sways what they think of the cult.
+    /// Gets those already found out about who a duty's words reach, wherever they are: whoever is on the list
+    /// first, then those furthest along who can still be moved by them.
+    /// </summary>
+    /// <param name="most">How many at most.</param>
+    /// <param name="limit">The most trust the words can build.</param>
+    /// <returns>Them.</returns>
+    List<Person> Hearers(int most, double limit);
+
+    /// <summary>
+    /// Warms some people to the prophet and sways what they think of the cult.
     /// </summary>
     /// <param name="people">Who hears.</param>
     /// <param name="amount">How much is said.</param>
@@ -32,11 +41,26 @@ internal interface IPreaching
 }
 
 /// <inheritdoc />
-internal sealed class Preaching(ICrowds crowds, IRecruiting recruiting, ISignals signals) : IPreaching
+internal sealed class Preaching(IGameSession session, ICrowds crowds, IRecruiting recruiting, ISignals signals) : IPreaching
 {
     /// <inheritdoc />
     public List<Person> Audience(int site, int most)
         => [.. crowds.Near(site).Where(person => !person.IsFollower && !person.IsProphet && person.Activity != Activity.Sleeping).OrderByDescending(person => person.Susceptibility).Take(most)];
+
+    /// <inheritdoc />
+    public List<Person> Hearers(int most, double limit)
+    {
+        List<int> listed = session.State.Cult.Listed;
+        return
+        [
+            .. session.State.People
+                .Where(person => person.Known && !person.IsFollower && !person.IsProphet && !person.Gone && person.Confidence < Math.Min(limit, recruiting.Reluctance(person) is null ? 100 : recruiting.Doubtful))
+                .OrderByDescending(person => listed.Contains(person.Id))
+                .ThenByDescending(person => person.Confidence)
+                .ThenBy(person => person.Id)
+                .Take(most),
+        ];
+    }
 
     /// <inheritdoc />
     public int Preach(IEnumerable<Person> people, double amount, Bubble? bubble = null, double? limit = null)

@@ -34,7 +34,6 @@ internal sealed class Encounters : IEncounters
     private readonly IDutyCatalog catalog;
     private readonly IFormations formations;
     private readonly IRecruiting recruiting;
-    private readonly IUnlocks unlocks;
     private readonly ISignals signals;
 
     /// <summary>
@@ -46,9 +45,8 @@ internal sealed class Encounters : IEncounters
     /// <param name="catalog">The duties.</param>
     /// <param name="formations">Room to stand.</param>
     /// <param name="recruiting">How people take to the cult.</param>
-    /// <param name="unlocks">What the player has learned.</param>
     /// <param name="signals">Sights and sounds.</param>
-    public Encounters(IGameSession session, ITownLife life, ICrowds crowds, IDutyCatalog catalog, IFormations formations, IRecruiting recruiting, IUnlocks unlocks, ISignals signals)
+    public Encounters(IGameSession session, ITownLife life, ICrowds crowds, IDutyCatalog catalog, IFormations formations, IRecruiting recruiting, ISignals signals)
     {
         this.session = session;
         this.life = life;
@@ -56,7 +54,6 @@ internal sealed class Encounters : IEncounters
         this.catalog = catalog;
         this.formations = formations;
         this.recruiting = recruiting;
-        this.unlocks = unlocks;
         this.signals = signals;
         session.Started += Forget;
     }
@@ -110,11 +107,7 @@ internal sealed class Encounters : IEncounters
     {
         VisitKind kind = Draws(host.Doing!.Value)!.Value;
         int under = visits.Count(visit => visit.Host == host);
-        // Money is only brought when there is some to bring.
-        bool owed = host.Labor.Pledged > 0;
-        if (under >= (kind == VisitKind.Listen ? crowd : 1)
-            || next.GetValueOrDefault(host.Id) > session.State.Minutes
-            || (!owed && kind is VisitKind.Give or VisitKind.Buy or VisitKind.Brush))
+        if (under >= (kind == VisitKind.Listen ? crowd : 1) || next.GetValueOrDefault(host.Id) > session.State.Minutes)
         {
             return;
         }
@@ -286,21 +279,17 @@ internal sealed class Encounters : IEncounters
     {
         visits.Remove(visit);
         (Person host, Person visitor) = (visit.Host, visit.Visitor);
-        if (done)
+        // Only for the eye: the money itself comes in at the duty's own pace.
+        if (done && catalog.Get(visit.Duty).ByHand)
         {
-            // A pocket's owner notices nothing, and a listener leaving drops something in the hat.
-            if (catalog.Get(visit.Duty).ByHand && host.Labor.Pledged > 0)
+            // A listener leaving drops something in the hat, and a pocket's owner notices nothing.
+            if (visit.Kind == VisitKind.Listen)
             {
-                if (visit.Kind == VisitKind.Listen)
-                {
-                    signals.Show(visitor, Bubble.Money);
-                }
-
-                Pay(host);
-                if (visit.Kind is VisitKind.Give or VisitKind.Buy)
-                {
-                    signals.Show(host, Bubble.Heart);
-                }
+                signals.Show(visitor, Bubble.Money);
+            }
+            else if (visit.Kind is VisitKind.Give or VisitKind.Buy)
+            {
+                signals.Show(host, Bubble.Heart);
             }
         }
 
@@ -311,19 +300,6 @@ internal sealed class Encounters : IEncounters
         {
             visitor.Goal = -1;
             visitor.Path.Clear();
-        }
-    }
-
-    private void Pay(Person host)
-    {
-        int amount = host.Labor.Pledged;
-        host.Labor.Pledged = 0;
-        session.State.Cult.Money += amount;
-        session.State.DutyTake.Money += amount;
-        signals.Float(host, $"+${amount}", Tone.Good);
-        if (host.IsProphet && unlocks.Has(Feature.Speed))
-        {
-            signals.Play(Cue.Coin);
         }
     }
 }

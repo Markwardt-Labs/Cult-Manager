@@ -25,6 +25,7 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
             [PageKind.Sanctum] = Feature.Home,
             [PageKind.Missions] = Feature.Missions,
             [PageKind.Duties] = Feature.Duties,
+            [PageKind.Supply] = Feature.SupplyPanel,
             [PageKind.Town] = Feature.Town,
             [PageKind.Spells] = Feature.DarkArts,
         };

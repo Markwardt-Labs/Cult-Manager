@@ -1,17 +1,23 @@
 # Duties
 
-`DutyCatalog`, `DutyRules`, `Duties`, `DutyWork`, `Courtship` and `Preaching`: the activities the prophet and followers keep at, and what comes of them.
+`DutyCatalog`, `DutyRules`, `Duties`, `DutyWork`, `Courtship`, `Preaching` and `Supply`: the activities the prophet and followers keep at, and what comes of them.
 
 ## Why continuous
 
 A day is two real hours long, so everyday work that had to be re-ordered after each run would be most of what the player does. A duty is assigned once and lasts until stopped, day and night, with no cooldowns. What takes planning, risk or an occasion stays a mission.
 
+## Set rates, staged looks
+
+Every duty has a fixed rate of what it uses and brings: money, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, schedules, the weather and the time of day are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
+
+Only what the player chooses changes a rate: who does it (talent and charm) and which businesses the cult owns.
+
 ## Kinds
 
-- **Work** (begging, trash, odd jobs, pamphlets, printing, sermons, crime and the like) is done at a place. Several people may share a kind. It goes to the nearest suitable place, or the busiest for work that needs an audience, which is reconsidered hourly. A duty taken from a building's panel stays there.
+- **Work** (begging, trash, odd jobs, pamphlets, printing, sermons, crime and the like) is shown at a place: the nearest suitable one, or the busiest for work with an audience, reconsidered hourly. A duty taken from a building's panel is shown there. Several people may share a kind.
 - **Winning somebody** means staying with them: talk or paid treats to build trust, then rites to brainwash. One person works on each prospect.
 
-Rites bring the prospect to wherever the cult lives and keep them there. They are sent home if the work stops or the candles cannot be paid for.
+For rites a prospect who is free to come is brought to wherever the cult lives and sits there. They are sent home if the work stops or the candles cannot be paid for.
 
 ## Who may do what
 
@@ -21,35 +27,26 @@ The wider ways of winning people also take other followers at liberty behind who
 
 ## Investigations
 
-An investigation turns up one stranger of its place at a time, the highest standing it reaches first; talent and some businesses shorten the search, and from the first depth each find is two names. It goes where the most important stranger it can reach lives or works, leaving a place once it has told all, and that releases one posted there. A paid one is refused, or stands idle, when there is nobody left for it to find, or it would be money for nothing.
+An investigation turns up one stranger of the whole town at a time, the highest standing it reaches first; talent and some businesses shorten the search, and from the first depth each find is two names. One posted at a door tells of whoever is there first and is released once the place has no more to tell. A paid one is refused, or stands idle, when there is nobody left for it to find, or it would be money for nothing.
 
 ## Each has its own use
 
 No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
 
-- Begging pays by how many nearby have time to stop, so a thronged square beats odd jobs, an empty doorstep falls short of them and the small hours bring next to nothing. Odd jobs pay the same wherever and whenever.
+- Begging needs nothing. Odd jobs pay more.
 - Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching the trash is free and also turns up a little money and a few supplies.
 - Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into money.
-- Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once and asks more followers than knocking does.
-
-## Time of day
-
-The hour changes what work is worth, so that when is as much of a choice as where.
-
-- Begging, bake sales and pickpocketing pay by the number free nearby, up to a limit, and stop when there is nobody.
-- Pamphlets, sermons and the bar reach whoever is there and awake; knocking finds whoever is home and up.
-- Shoplifting and printing at the print shop need the place open; a press at home runs at any hour.
-- Reagents come easier after dark.
+- Pamphlets, knocking, the bar and sermons lift what the whole town thinks of the cult and, done by somebody trusted, warm a few people already found, the listed first. Pamphlets cost stock, knocking is free and takes people further, the bar costs money and takes them furthest, and a sermon reaches the most at once, asks more followers than knocking and brings a collection.
 
 ## Gradual results
 
-Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one, and money taken by hand until somebody hands it over, which is lost if the duty stops first.
+Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
 
 ## The list
 
 Winning somebody takes several steps, and for most of the campaign only the prophet can take them, so ordering each by hand would be most of the play. `Courtship` keeps an ordered list of prospects instead. Whoever works down it (the prophet or an Acolyte) takes the first listed person who can be seen now, chooses the step they are ready for, and goes on until they join.
 
-- Someone asleep, at work, about to be, on a mission, in a cell, laid up or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list, nor for being reordered or taken off it.
+- Someone on a mission, in a cell, laid up or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list, nor for being reordered or taken off it.
 - The step is talk or a treat, then rites. What the person lacks comes first, then whatever goes furthest of what the money beyond tonight's bills can bear a few hours of. Presents are only for those who want to be noticed and lavish gifts for important heads, or the list would empty the purse.
 - With nobody to see, they go back to the general duty they had, or beg, and leave it again once someone is free.
 - An order given by hand, stopping them or walking the prophet somewhere ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them, and whoever was being seen to is left for another recruiter. Arrested while filling time with a crime, they beg from then on.
@@ -57,7 +54,7 @@ Winning somebody takes several steps, and for most of the campaign only the prop
 
 ## Pausing and ending
 
-A duty is not dropped when its holder cannot get on with it: nobody to preach to, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards. Work on somebody who is laid up waits for them too.
+A duty is not dropped when its holder cannot get on with it: too few followers behind it, nothing to pay with, a mission, jail or an injury only pause it, and the reason is shown. Missions can therefore borrow anybody and the duty resumes afterwards. Work on somebody who is laid up waits for them too.
 
 Work on a person ends by itself once it can go no further: they join, trust completely, will not be moved by talk alone, hold back, or there is no room for them. Arrest for the duty's own crime, walking the prophet somewhere and leaving the cult end a duty too. Somebody working down the list goes on to the next instead of stopping.
 
@@ -65,9 +62,13 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 - Nothing that runs by itself spends the money tonight's bills need, or the supplies the faithful will eat tonight.
 - Printing stops at a full stock.
-- Crime draws police attention for every hour it goes on and risks an arrest all the while, with the same factors that make burglary easier or harder. The risk is spread over the hour so that stopping and restarting cannot dodge it.
+- Crime draws police attention for every hour it goes on and risks an arrest all the while, judged by talent, high police attention and the patron. The risk is spread over the hour so that stopping and restarting cannot dodge it.
 - Duties train skills far more slowly than missions and do not change loyalty, or doing nothing would be the best way to train and please the cult.
 
 ## Reporting
 
 Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one journal line at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
+
+## The supply account
+
+`Supply` adds up a day as things stand: every duty under way and not held up at its rate for 24 hours, and what each midnight settles. Because rates are fixed it needs no history or sampling. Missions, spells and other one-off takings and costs are left out, and held up duties are listed apart so a missing figure explains itself.

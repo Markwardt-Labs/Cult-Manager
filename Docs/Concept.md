@@ -13,7 +13,7 @@ A new cult is founded in a sleepy, ordinary or watchful town, for good. It is th
 ## Core loop
 
 1. **Find.** Investigate to learn who somebody is and how vulnerable they are. Until then there is nothing to say to them.
-2. **Earn.** Beg where people pass; later, work, collect and steal.
+2. **Earn.** Beg; later, work, collect and steal.
 3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
 5. **Grow.** Followers pay tithes, do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
@@ -72,7 +72,7 @@ A home is only room for followers. Homes cost money (the later ones supplies too
 
 ## The town's people
 
-Some two hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. They can only be asked anywhere when up and off work, so catching somebody is part of winning them.
+Some two hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. Gatherings can only invite those up and off work; talk, treats and rites do not wait on anybody's hours.
 
 The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers, professionals, then business owners, police and officials, and above all the mayor and the police chief, each want a higher reputation and far more effort. Winning whoever heads a business or office hands it to the cult: an ability of its own and, for most, daily income, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
 
@@ -91,15 +91,15 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Time
 
-A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Duties, missions and waits are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and much work goes better when the town's routine leaves a place empty or crowded.
+A day lasts two real hours at normal speed, and time can be run ten or sixty times as fast. Duties, missions and waits are measured in game time. People and cars move at a lifelike pace on screen at normal speed. Some missions only run in the evening or at night, and many jobs go better when the town's routine leaves a place empty or crowded.
 
 ## Duties and missions
 
-The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, petty crime and, for the prophet and Acolytes, recruiting or staying with one person until they trust the cult or join it. Prospects can be lined up and are then worked through one after another. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken.
+The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, petty crime and, for the prophet and Acolytes, recruiting or staying with one person until they trust the cult or join it. Prospects can be lined up and are then worked through one after another. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken. Each duty uses and brings a set amount an hour, and what is seen of it in town is only a picture, so the cult's income and costs can be read off one supply panel.
 
 ## Weather and the week
 
-The town's hours, week and weather move its people about, so the best place and time for work changes: evenings fill the streets and the small hours empty them, markets draw crowds, rain drives people indoors, nights out fill the bars.
+The town's hours, week and weather move its people about, which matters to jobs and to how the town looks: evenings fill the streets and the small hours empty them, markets draw crowds, rain drives people indoors, nights out fill the bars. Duties are not touched by any of it.
 
 ## Happenings
 

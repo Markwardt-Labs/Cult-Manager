@@ -62,18 +62,32 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(prophet, DutyKind.Beg).ShouldBeNull();
         rig.Run(3 * 60);
         int morning = rig.Cult.Money;
-        // The small hours, past the rent falling due, and then noon again.
+        // The small hours, past the rent falling due.
         rig.State.Minutes = 1440 + 60;
-        rig.Run(3 * 60);
-        int night = rig.Cult.Money - morning;
-        rig.State.Minutes = 1440 + (12 * 60);
+        rig.Cult.Money = 100;
         rig.Run(3 * 60);
 
-        morning.ShouldBeGreaterThan(5);
-        night.ShouldBeLessThan(morning);
-        rig.Cult.Money.ShouldBeGreaterThan(morning + night + 5);
+        (rig.Cult.Money - 100).ShouldBeInRange(morning - 1, morning + 1);
         prophet.Doing.ShouldBe(DutyKind.Beg);
         rig.State.Missions.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void ADutyBringsItsRateFromTheMomentItIsGivenWhateverIsSeen()
+    {
+        // The small hours: shops shut, streets empty and nobody arrived anywhere.
+        rig.Cult.ReputationLevel = 6;
+        rig.State.Minutes = 3 * 60;
+        rig.Cult.Money = 0;
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Shoplift).ShouldBeNull();
+        double rate = rig.Get<IDutyRules>().Yields(DutyKind.Shoplift, prophet)[Goods.Money];
+        duties.Hourly()[Goods.Money].ShouldBe(rate, 0.001);
+
+        rig.Get<IDutyWork>().Update(30);
+
+        rig.Cult.Money.ShouldBe((int)(rate / 2));
+        duties.Waiting(prophet).ShouldBeNull();
     }
 
     [Test]
@@ -183,17 +197,6 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         rig.Cult.Heat.ShouldBeGreaterThan(0);
         duties.Notice().ShouldBeGreaterThan(0);
-    }
-
-    [Test]
-    public void ThievesWithNothingToStealFromDrawNoAttention()
-    {
-        rig.Cult.ReputationLevel = 6;
-        Person follower = Follower();
-        duties.Assign(follower, DutyKind.Pickpocket).ShouldBeNull();
-        follower.Labor.Idle = "Nobody is about just now.";
-
-        duties.Notice().ShouldBe(0);
     }
 
     [Test]
@@ -648,26 +651,6 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ACrowdMakesBeggingPayBetterThanOddJobsAndAnEmptyPlaceWorse()
-    {
-        IDutyRules rules = rig.Get<IDutyRules>();
-        Site square = rig.Session.Town.First(SiteKind.TownSquare);
-        double jobs = rules.Yields(DutyKind.OddJobs)[Goods.Money];
-        List<Person> townsfolk = [.. rig.State.People.Skip(1)];
-        townsfolk.ForEach(person => person.Gone = true);
-        double quiet = rules.Yields(DutyKind.Beg, site: square.Id)[Goods.Money];
-
-        foreach (Person person in townsfolk.Take(40))
-        {
-            // Up since seven with no job, and standing in the square.
-            (person.Gone, person.Position, person.Rises, person.ShiftMinutes) = (false, square.Center, 7 * 60, 0);
-        }
-
-        quiet.ShouldBeLessThan(jobs);
-        rules.Yields(DutyKind.Beg, site: square.Id)[Goods.Money].ShouldBeGreaterThan(jobs);
-    }
-
-    [Test]
     public void SellingKnockingAndTheBarEachDoTheirWork()
     {
         rig.Cult.ReputationLevel = 12;
@@ -695,19 +678,28 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PickedPocketsPayAndCanEndInACell()
     {
+        // The dice are held against any chance until the moment of being caught.
+        double roll = 0.999;
+        Mock<IDice> dice = new();
+        dice.Setup(mock => mock.Roll()).Returns(() => roll);
+        rig = new GameRig(dice: dice.Object);
+        duties = rig.Get<IDuties>();
+        rig.State.Minutes = 9 * 60;
+        rig.State.NextHappening = 1e12;
         rig.Cult.ReputationLevel = 6;
+        rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 0;
         Person follower = Follower();
-        follower.Skills[(int)Skill.Stealth] = 1;
-        duties.Assign(follower, DutyKind.Pickpocket);
-
-        for (int hour = 0; hour < 96 && follower.Doing is not null; hour++)
-        {
-            rig.Run(60);
-        }
-
+        duties.Assign(follower, DutyKind.Pickpocket).ShouldBeNull();
+        rig.Run(2 * 60);
+        rig.Cult.Money.ShouldBeGreaterThan(0);
         rig.Cult.Count(Counter.PettyCrimes).ShouldBeGreaterThan(0);
-        rig.Cult.Count(Counter.Arrests).ShouldBeGreaterThan(0);
+        follower.Doing.ShouldBe(DutyKind.Pickpocket);
+
+        roll = 0;
+        rig.Run(10);
+
+        rig.Cult.Count(Counter.Arrests).ShouldBe(1);
         follower.Doing.ShouldBeNull();
     }
 

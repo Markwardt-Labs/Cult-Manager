@@ -40,4 +40,7 @@ internal enum PageKind
 
     /// <summary>The people being won over.</summary>
     Prospects,
+
+    /// <summary>What comes in and goes out each day.</summary>
+    Supply,
 }

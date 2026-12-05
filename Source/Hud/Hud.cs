@@ -32,6 +32,7 @@ internal sealed partial class Hud : CanvasLayer
         (PageKind.Prospects, Icon.Charm, Key.P, "Prospects (P)", Feature.Prospects),
         (PageKind.Flock, Icon.Flock, Key.F, "The faithful (F)", Feature.Followers),
         (PageKind.Duties, Icon.Duties, Key.U, "Duties (U)", Feature.Duties),
+        (PageKind.Supply, Icon.Supplies, Key.R, "Supply (R)", Feature.SupplyPanel),
         (PageKind.Sanctum, Icon.Sanctum, Key.H, "Home (H)", Feature.Home),
         (PageKind.Journal, Icon.Journal, Key.J, "Journal (J)", Feature.Journal),
         (PageKind.Missions, Icon.Missions, Key.M, "Missions (M)", Feature.Missions),
@@ -295,10 +296,14 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IJournalPage JournalPage { get; init; }
 
+    /// <summary>Gets the supply page.</summary>
+    [Inject]
+    public required ISupplyPage SupplyPage { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage, DutiesPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, JournalPage, ProspectsPage, DutiesPage, SupplyPage })
         {
             pages[page.Kind] = page;
         }
@@ -1553,6 +1558,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Pamphlets => "Pamphlets.",
             Feature.Supplies => "Supplies. Searching the trash turns them up, and followers eat them.",
             Feature.Duties => "Duties (U): what your followers keep at until told otherwise.",
+            Feature.SupplyPanel => "Supply (R): what each day brings in and uses up.",
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
             Feature.DarkArts => "Dark Arts (G) and essence.",
@@ -1622,6 +1628,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");
+        lines.Add("A duty uses and brings a set amount every hour from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The top left lists what earns reputation now. Filling the bar raises your level, which opens more and asks for new deeds.");
         dialogs.Ask("How to Play", string.Join('\n', lines.Select(line => $"\u2022 {line}")));

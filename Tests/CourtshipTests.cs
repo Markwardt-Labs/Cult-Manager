@@ -46,8 +46,9 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void SomebodyAtWorkIsPassedOverAndTheTimeBetweenVisitsIsFilled()
+    public void SomebodyWhoCannotBeHadIsPassedOverAndTheTimeBetweenVisitsIsFilled()
     {
+        // Somebody at work is sought all the same: their hours only change what is seen.
         Person busy = Drifter();
         (busy.Rises, busy.ShiftStart, busy.ShiftMinutes) = (6 * 60, 8 * 60, 600);
         Person free = Drifter();
@@ -57,22 +58,21 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
 
         courtship.Begin(prophet).ShouldBeNull();
 
-        prophet.Subject.ShouldBe(free.Id);
-        courtship.Standing(busy).ShouldStartWith("They are at work until about");
+        prophet.Subject.ShouldBe(busy.Id);
 
-        free.JailedUntil = rig.State.Minutes + 600;
+        rig.Get<IFlock>().Hurt(busy, 48);
+        rig.Get<IFlock>().Jail(free, 1);
         courtship.Update();
 
         prophet.Doing.ShouldBe(DutyKind.Dig);
         prophet.Rounds.ShouldBeTrue();
         courtship.Words(prophet).ShouldBe("Working down your list: nobody on it can be seen just now. Between visits: searching the trash.");
 
-        // Home from work, they are sought out again.
-        rig.State.Minutes = 19 * 60;
+        free.JailedUntil = 0;
         courtship.Update();
 
         prophet.Doing.ShouldBe(DutyKind.Befriend);
-        prophet.Subject.ShouldBe(busy.Id);
+        prophet.Subject.ShouldBe(free.Id);
     }
 
     [Test]

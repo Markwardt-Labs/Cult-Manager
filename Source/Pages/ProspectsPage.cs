@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ITimetable timetable, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int shown = 25;
@@ -135,8 +135,8 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             about.Text = $"{person.Title}. {person.Mind}.{lack}";
             string wash = person.Brainwash > 0 ? $", brainwashed {(int)person.Brainwash}%" : string.Empty;
             trust.Text = recruiting.Reluctance(person) ?? $"Trust {(int)person.Confidence}%{wash}";
-            // Who is listed is told where they stand; the rest only when they cannot be had.
-            Say(standing, (worker is not null ? null : place >= 0 ? courtship.Standing(person) : timetable.Occupied(person, session.State.Minutes)) ?? string.Empty);
+            // Who is listed is told where they stand.
+            Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : string.Empty);
             string waiting = worker is not null && duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
             Say(work, worker is null ? string.Empty : $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}.{waiting}");
             stop.Visible = worker is not null;
@@ -157,7 +157,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         VBoxContainer card = into.Card();
         card.Text("Your list", "Heading");
         card.Text(listed.Count == 0
-            ? "Line people up and they are seen to one after another: talk, treats and rites, passing over whoever is asleep or at work."
+            ? "Line people up and they are seen to one after another: talk, treats and rites."
             : $"{listed.Count} lined up, each to be taken all the way to joining.", "Faint");
         foreach (Person recruiter in Recruiters())
         {

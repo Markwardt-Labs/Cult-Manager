@@ -54,30 +54,6 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void NoMoneyComesInUntilItIsHandedOver()
-    {
-        Person prophet = rig.State.Prophet;
-        Site square = rig.Session.Town.First(SiteKind.TownSquare);
-        // Long enough for the town to be up and about.
-        rig.Run(60);
-        prophet.Position = rig.Get<ISpots>().Grounds(square);
-        prophet.At = square.Id;
-        prophet.Goal = square.Id;
-        duties.Assign(prophet, DutyKind.Beg, post: square.Id);
-        IDutyWork work = rig.Get<IDutyWork>();
-        work.Update(1);
-        prophet.Position = new Vector2(prophet.Labor.PostX, prophet.Labor.PostY);
-        prophet.Path.Clear();
-        prophet.At = square.Id;
-        rig.Cult.Money = 0;
-
-        work.Update(60);
-
-        rig.Cult.Money.ShouldBe(0);
-        prophet.Labor.Pledged.ShouldBeGreaterThan(0);
-    }
-
-    [Test]
     public void WorkDoneOutsideABuildingKeepsThemOutOfDoors()
     {
         Person follower = Follower();
@@ -144,7 +120,8 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         Heading().ShouldBe(SiteKind.Bar);
         rig.State.Minutes = 28 * 60;
         work.Update(1);
-        duties.Waiting(prophet).ShouldBe("Nowhere is serving at this hour.");
+        // With nowhere to be seen at it, the work itself goes on.
+        duties.Waiting(prophet).ShouldBeNull();
         drifter.Engaged.ShouldBeFalse();
 
         SiteKind Heading()

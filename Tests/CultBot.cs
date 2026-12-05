@@ -231,8 +231,6 @@ internal sealed class CultBot(GameRig rig)
         [
             .. State.People
                 .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Known && recruiting.Reluctance(person) is null && (room || vigil || Wanted(person) > 0 || (courting && person.Confidence < recruiting.Trust)))
-                // Nobody waits about for somebody in their bed or at their work.
-                .Where(person => person.Attending || rig.Get<ITimetable>().Occupied(person, State.Minutes) is null)
                 .OrderByDescending(Wanted)
                 .ThenByDescending(person => person.Brainwash)
                 .ThenByDescending(person => person.Confidence + (person.Susceptibility * 40) - (person.Tier * 10))

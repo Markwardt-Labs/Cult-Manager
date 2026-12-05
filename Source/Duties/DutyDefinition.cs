@@ -1,7 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One kind of duty.
+/// One kind of duty. What an hour of it uses and brings is fixed here; where it is done, when and among whom
+/// only decides what is shown in the town.
 /// </summary>
 internal sealed record DutyDefinition
 {
@@ -26,7 +27,7 @@ internal sealed record DutyDefinition
     /// <summary>Gets how much talent it asks of those who break the law at it; higher is harder.</summary>
     public int Difficulty { get; init; } = 2;
 
-    /// <summary>Gets the kinds of place it is done at.</summary>
+    /// <summary>Gets the kinds of place it is shown being done at.</summary>
     public IReadOnlyList<SiteKind> Places { get; init; } = [];
 
     /// <summary>Gets whether it is done out of doors even where the place is a building.</summary>
@@ -44,22 +45,22 @@ internal sealed record DutyDefinition
     /// <summary>Gets the gesture of somebody at it.</summary>
     public Pose Pose { get; init; } = Pose.Work;
 
-    /// <summary>Gets whether its money is handed over by whoever they deal with.</summary>
+    /// <summary>Gets whether those who come up to them are shown handing over money.</summary>
     public bool ByHand { get; init; }
 
     /// <summary>Gets whether home will also do, once it has what is needed.</summary>
     public bool AtHome { get; init; }
 
-    /// <summary>Gets whether its money follows how many have time to stop, so that it fails with nobody about.</summary>
+    /// <summary>Gets whether it is shown being done where there are passers-by.</summary>
     public bool Passers { get; init; }
 
-    /// <summary>Gets whether it can only be done while the place is open.</summary>
+    /// <summary>Gets whether it is shown being done at a place that is open, where one is.</summary>
     public bool WhenOpen { get; init; }
 
-    /// <summary>Gets whether it goes wherever most outsiders are.</summary>
+    /// <summary>Gets whether it is shown going wherever most outsiders are.</summary>
     public bool Crowded { get; init; }
 
-    /// <summary>Gets whether it only reaches those indoors.</summary>
+    /// <summary>Gets whether the outsiders it goes to are those indoors.</summary>
     public bool Indoors { get; init; }
 
     /// <summary>Gets whether it is worked on one person.</summary>
@@ -79,6 +80,18 @@ internal sealed record DutyDefinition
 
     /// <summary>Gets how many minutes an ordinary hand takes to find somebody out.</summary>
     public double Search { get; init; }
+
+    /// <summary>Gets how many of those already found out about an hour of it warms.</summary>
+    public int Hearers { get; init; }
+
+    /// <summary>Gets the trust an hour of it builds in each of them, for whoever is able to win people over.</summary>
+    public double Trust { get; init; }
+
+    /// <summary>Gets the most trust it can build, or null for no more than small talk.</summary>
+    public double? Limit { get; init; }
+
+    /// <summary>Gets how much an hour of it raises what every outsider thinks of the cult.</summary>
+    public double Opinion { get; init; }
 
     /// <summary>Gets what an hour of it brings in.</summary>
     public IReadOnlyDictionary<Goods, double> Yields { get; init; } = new Dictionary<Goods, double>();

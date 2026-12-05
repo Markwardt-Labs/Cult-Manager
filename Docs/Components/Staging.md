@@ -4,7 +4,7 @@
 
 ## Why it is part of the rules
 
-What is on screen has to be what the game says is happening, so positions, facing, partners and poses are decided with everything else and views only draw them. All but a duty's chosen spot is worked out again as the game runs, so none of it needs saving.
+Positions, facing, partners and poses are decided with everything else and views only draw them. For duties they are appearance alone: they follow what the duty is doing and never change what it brings. All but a duty's chosen spot is worked out again as the game runs, so none of it needs saving.
 
 ## What they are seen doing
 
@@ -28,11 +28,11 @@ Views only turn a pose into columns of the character sheet, two to a loop, stand
 
 ## Meeting somebody
 
-Winning somebody over is not done wherever they happen to be: both leave what they were at and go to a place fit for it, and the work starts once both are there, face to face. The one met stays out of their routine until the work stops or cannot go on.
+Winning somebody over is not shown wherever they happen to be: both leave what they were at, go to a place fit for it and stand face to face. The one met stays out of their routine until the work stops or cannot go on.
 
-- Nobody is fetched from their bed or their work: the work waits, saying until when.
+- Nobody is fetched from their bed or their work: the meeting is not shown until they are free, while the work goes on.
 - Talk and presents are had at a diner, cafe, burger bar, library, bar, the park or the town square: the nearest open one, indoors when it rains.
-- Coffee is had at a diner or cafe and meals at a diner or burger bar, either at the bar once those have closed. When nothing is open the work waits.
+- Coffee is had at a diner or cafe and meals at a diner or burger bar, either at the bar once those have closed. When nothing is open no meeting is shown.
 - A place once chosen is kept while it stays open.
 - Out of doors the two stand face to face; indoors being in the same building is enough, and the room places them.
 
@@ -40,4 +40,4 @@ Winning somebody over is not done wherever they happen to be: both leave what th
 
 Begging, bake sales, pamphlets, sermons, pickpocketing and door knocking draw townspeople who walk up, take their part and leave, or in the last case come to their door. All but the last are people with time of their own, the nearest in view first, otherwise somebody from further off or out of a building nearby.
 
-Money from work done by hand is held back until somebody hands it over, so no gain appears from nowhere. It waits for as long as nobody is free to come. Work out of sight pays straight away.
+Nothing changes hands: the visit is a picture of the duty, and its money arrives at the duty's own rate whether or not anybody comes.

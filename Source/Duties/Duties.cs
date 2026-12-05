@@ -130,7 +130,13 @@ internal interface IDuties
     string? Waiting(Person worker);
 
     /// <summary>
-    /// Gets roughly what every general duty together brings in an hour, less what it uses up.
+    /// Gets everybody whose duty is using and bringing at its rate just now: free, with the means, and not waiting
+    /// on somebody who cannot be had.
+    /// </summary>
+    IReadOnlyList<Person> Working { get; }
+
+    /// <summary>
+    /// Gets what every duty under way together brings in an hour, less what it uses up.
     /// </summary>
     /// <returns>The amounts that are not nothing.</returns>
     IReadOnlyDictionary<Goods, double> Hourly();
@@ -172,6 +178,10 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public int Idle => session.State.Followers.Count(Idling);
+
+    /// <inheritdoc />
+    public IReadOnlyList<Person> Working
+        => [.. session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null)];
 
     /// <inheritdoc />
     public Person? Worker(int subject)
@@ -440,11 +450,6 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return obstacle;
         }
 
-        if (kind == DutyKind.Rite && session.State.People[worker.Subject] is { Attending: false, Mission: not 0 })
-        {
-            return "They are occupied just now.";
-        }
-
         return worker.Labor.Idle;
     }
 
@@ -452,12 +457,12 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     public IReadOnlyDictionary<Goods, double> Hourly()
     {
         Dictionary<Goods, double> totals = [];
-        foreach (Person person in session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null))
+        foreach (Person person in Working)
         {
             DutyKind kind = person.Doing!.Value;
             if (!catalog.Get(kind).ForPerson)
             {
-                foreach ((Goods good, double amount) in rules.Yields(kind, person, person.Labor.Site))
+                foreach ((Goods good, double amount) in rules.Yields(kind, person))
                 {
                     totals[good] = totals.GetValueOrDefault(good) + amount;
                 }
@@ -474,8 +479,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public double Notice()
-        => session.State.People.Where(person => person.Doing is not null && flock.Free(person) && rules.Obstacle(person) is null && person.Labor.Idle is null)
-            .Sum(person => catalog.Get(person.Doing!.Value).Heat) * session.State.Wariness.Notice;
+        => Working.Sum(person => catalog.Get(person.Doing!.Value).Heat) * session.State.Wariness.Notice;
 
     /// <inheritdoc />
     public void Hour(int hour)
