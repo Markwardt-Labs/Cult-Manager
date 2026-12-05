@@ -19,7 +19,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     {
         string general = string.Join(';', duties.Offered.Select(kind => $"{kind}{duties.Refusal(session.State.Prophet, kind)}{rules.Rate(kind)}{string.Join(',', duties.Doing(kind).Select(person => $"{person.Id}{duties.Waiting(person)}"))}"));
         string winning = string.Join(';', Winning().Select(person => $"{person.Id}{duties.Words(person)}{duties.Waiting(person)}{Progress(person)}"));
-        return $"{general}|{winning}|{duties.Idle}|{session.State.Followers.Count()}|{Totals()}|{Notice()}|{string.Join(',', duties.Ready.Select(person => person.Id))}";
+        return $"{general}|{winning}|{duties.Idle}|{session.State.Followers.Count(rules.Trusted)}|{unlocks.Has(Feature.Ranks)}|{session.State.Followers.Count()}|{Totals()}|{Notice()}|{string.Join(',', duties.Ready.Select(person => person.Id))}";
     }
 
     /// <inheritdoc />
@@ -68,13 +68,28 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             card.Text(rate, "Faint");
         }
 
+        // What no follower may do yet has nothing to count them with.
+        bool open = duty.Leader != Leader.Trusted || followers > 0 || session.State.Followers.Any(rules.Trusted);
+        if (!open)
+        {
+            card.Text(unlocks.Has(Feature.Ranks) ? "Only you or an Acolyte can do this." : "Only you can do this, until followers can be raised.", "Faint");
+        }
+
+        if (duty.Followers > 0 && rules.Unfit(prophet, kind) is string unbacked)
+        {
+            card.Text(unbacked, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+        }
+
         HBoxContainer row = card.Row();
-        Button fewer = row.Action("-", () => duties.Remove(kind), followers == 0 ? "No follower is doing this." : null, "Take one follower off it.");
-        fewer.CustomMinimumSize = new Vector2(30, 0);
-        row.Tag($"{followers}").CustomMinimumSize = new Vector2(24, 0);
-        string? full = duties.Idle == 0 ? "No follower is idle." : null;
-        Button more = row.Action("+", () => duties.Add(kind), full, "Give it to an idle follower.");
-        more.CustomMinimumSize = new Vector2(30, 0);
+        if (open)
+        {
+            Button fewer = row.Action("-", () => duties.Remove(kind), followers == 0 ? "No follower is doing this." : null, "Take one follower off it.");
+            fewer.CustomMinimumSize = new Vector2(30, 0);
+            row.Tag($"{followers}").CustomMinimumSize = new Vector2(24, 0);
+            Button more = row.Action("+", () => duties.Add(kind), Refusal(kind), "Give it to an idle follower.");
+            more.CustomMinimumSize = new Vector2(30, 0);
+        }
+
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
         if (prophet.Doing == kind)
         {
@@ -98,10 +113,19 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             card.Text($"And {workers.Count - named} more.", "Faint");
         }
 
-        if (duties.Idle > 1)
+        if (duties.Idle > 1 && duty.Leader != Leader.Trusted && Refusal(kind) is null)
         {
             card.Action($"All idle followers ({duties.Idle})", () => duties.AssignRest(kind));
         }
+    }
+
+    // Why no idle follower can be given it.
+    private string? Refusal(DutyKind kind)
+    {
+        List<Person> idle = [.. session.State.Followers.Where(person => person.Doing is null)];
+        return idle.Count == 0 ? "No follower is idle."
+            : idle.Any(person => duties.Refusal(person, kind) is null) ? null
+            : duties.Refusal(idle[0], kind);
     }
 
     private void People(VBoxContainer into)

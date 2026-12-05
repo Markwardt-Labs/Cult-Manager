@@ -22,7 +22,4 @@ internal sealed record ApproachDefinition
 
     /// <summary>Gets the trust it wins in an hour, before the person is taken into account.</summary>
     public required double Strength { get; init; }
-
-    /// <summary>Gets who is able to take it.</summary>
-    public Leader Leader { get; init; }
 }

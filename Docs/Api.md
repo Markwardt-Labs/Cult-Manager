@@ -19,7 +19,7 @@ Commands that can be refused have a matching query returning the reason, or null
 
 Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and team, or `Order` for one-click actions, which sends whoever is best placed. `Repeat` sends a planned mission as it last went (`Next` and `RepeatRefusal` say how and whether), `Sacrifice` leads chosen followers to the offering, and `Expected` says how many a gathering would invite.
 
-`IDuties` assigns and stops continuous activities: `Assign` for one person, `Add`, `Remove`, `AssignRest` and `StopAll` for followers by kind, with `Best` naming who suits one, `Waiting` why somebody is held up and `Hourly` what everything under way brings. `IDutyRules` gives where each can be done, what it yields and uses and its arrest risk.
+`IDuties` assigns and stops continuous activities: `Assign` for one person, `Add`, `Remove`, `AssignRest` and `StopAll` for followers by kind, with `Best` naming who suits one, `Waiting` why somebody is held up and `Hourly` what everything under way brings. `IDutyRules` gives where each can be done, who is fit to take it, what it yields and uses and its arrest risk.
 
 `ILedger` words the forecasts the interface shows on hover, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows an objective's `Lead` and finds the nearest stranger, `INeeds` what somebody lacks and what meets it, `ICircles` who knows whom and `IChronicle` the tally of deeds.
 

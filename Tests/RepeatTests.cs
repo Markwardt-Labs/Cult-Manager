@@ -100,7 +100,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
         Person acquaintance = rig.State.People.First(person => !person.IsFollower && person.Role == Role.Retiree);
         acquaintance.Known = true;
         acquaintance.Activity = Activity.Waiting;
-        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
+        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0, followers[0].Id, followers[1].Id]).ShouldBeNull();
         board.Recall(rig.State.Missions.Single());
         rig.Cult.Supplies = 0;
 

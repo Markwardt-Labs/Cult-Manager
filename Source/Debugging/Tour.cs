@@ -379,7 +379,8 @@ internal sealed partial class Tour : Node
 
         Session.State.Minutes = (Session.State.Day * 1440) + 1080;
         cult.LastMeetingDay = 0;
-        Attention.Prepare(MissionKind.Meeting, Headquarters.Base.Id, [0]);
+        // It takes two followers to help.
+        Attention.Prepare(MissionKind.Meeting, Headquarters.Base.Id, [0, .. Session.State.Followers.Where(Flock.Free).Take(2).Select(person => person.Id)]);
         await Wait(0.6);
         Expect(Board.Expected(MissionKind.Meeting, 1) > 0, "a meeting says who would come");
         await Shot("14b-plan-meeting");
@@ -753,10 +754,13 @@ internal sealed partial class Tour : Node
 
         Site house = Session.Town.First(SiteKind.House2);
         Session.State.Minutes = (Session.State.Day * 1440) + (18 * 60);
-        Duties.Assign(hands[0], DutyKind.DoorKnocking, post: house.Id);
+        // Only the raised may knock for the prophet.
+        hands[0].Rank = Rank.Acolyte;
+        Expect(Duties.Assign(hands[0], DutyKind.DoorKnocking, post: house.Id) is null, "an Acolyte can knock on doors");
         await Until(() => hands[0].At == house.Id && !hands[0].IsMoving && Encounters.Visits.Any(visit => visit.Kind == VisitKind.Answer));
         await Look(house.Entrance.Center, "A5-at-the-door");
         Duties.StopAll();
+        hands[0].Rank = Rank.Follower;
 
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         foreach (Person hand in hands)
@@ -799,7 +803,12 @@ internal sealed partial class Tour : Node
         }
 
         Stand(prophet, park.Entrance.Center);
-        Expect(Board.Launch(MissionKind.Vigil, park.Id, [0]) is null, "a vigil can be held");
+        foreach (Person hand in hands)
+        {
+            Stand(hand, park.Entrance.Center + new Vector2((hand.Id % 5) - 2, 1));
+        }
+
+        Expect(Board.Launch(MissionKind.Vigil, park.Id, [0, .. hands.Take(3).Select(hand => hand.Id)]) is null, "a vigil can be held");
         Mission vigil = Session.State.Missions[^1];
         await Until(() => vigil.Phase == MissionPhase.Working && prophet.Pose == Pose.Cheer);
         await Wait(1);
@@ -991,6 +1000,22 @@ internal sealed partial class Tour : Node
         cult.Money = Math.Max(cult.Money, 200);
         Session.State.Minutes = (Session.State.Day * 1440) + 600;
         await Page(PageKind.Duties, "13e-duties");
+        // Further down are the ways of winning people, which followers may not take up yet.
+        Label? sermon = GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => label.Text == "Street Sermon" && label.IsVisibleInTree());
+        Node? scroll = sermon?.GetParent();
+        while (scroll is not null and not ScrollContainer)
+        {
+            scroll = scroll.GetParent();
+        }
+
+        Expect(scroll is not null, "preaching is listed among the duties");
+        if (scroll is ScrollContainer list && sermon?.GetParent() is Control card)
+        {
+            list.EnsureControlVisible(card);
+            await Wait(0.4);
+            await Shot("13e2-duties-preaching");
+        }
+
         await Press(button => button.Text.StartsWith("All idle followers", StringComparison.Ordinal), "all idle followers");
         Expect(Session.State.Followers.All(person => person.Doing == DutyKind.Beg), "everyone is given the duty");
         Clock.Speed = Clock.Fastest;

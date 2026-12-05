@@ -177,9 +177,9 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return "Not yet learned.";
         }
 
-        if (duty.Leader == Leader.Trusted && !rules.Trusted(worker))
+        if (rules.Unfit(worker, kind) is string unfit)
         {
-            return "You or an Acolyte must lead this.";
+            return unfit;
         }
 
         if (!duty.ForPerson)
@@ -208,7 +208,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return other.IsProphet ? "You are already at work on them." : $"{other.Name} is already at work on them.";
         }
 
-        return kind == DutyKind.Rite ? RiteRefusal(target) : TrustRefusal(worker, target, approach);
+        return kind == DutyKind.Rite ? RiteRefusal(target) : TrustRefusal(target, approach);
     }
 
     /// <inheritdoc />
@@ -293,9 +293,8 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             .ThenByDescending(person => person.Level(catalog.Get(kind).Skill))
             .FirstOrDefault();
         return free is not null ? Assign(free, kind)
-            : Idle == 0 ? "No follower is idle."
-            : catalog.Get(kind).Leader == Leader.Trusted ? "Only an Acolyte can take this."
-            : "Nobody can take this.";
+            : session.State.Followers.FirstOrDefault(person => person.Doing is null) is Person idle ? Refusal(idle, kind)
+            : "No follower is idle.";
     }
 
     /// <inheritdoc />
@@ -450,17 +449,12 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         }
     }
 
-    private string? TrustRefusal(Person worker, Person target, Approach approach)
+    private string? TrustRefusal(Person target, Approach approach)
     {
         ApproachDefinition way = catalog.Get(approach);
         if (session.State.Cult.Stage < way.Stage)
         {
             return "Not yet learned.";
-        }
-
-        if (way.Leader == Leader.Trusted && !rules.Trusted(worker))
-        {
-            return "Only you or an Acolyte can bring gifts.";
         }
 
         if (!target.Known)

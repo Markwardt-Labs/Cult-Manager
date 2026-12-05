@@ -29,7 +29,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     {
         foreach (Person person in session.State.People.Where(person => person.Doing is not null).ToList())
         {
-            if (!person.IsFollower && !person.IsProphet)
+            // Winning people is dropped by anybody who is no longer fit to, however they came by it.
+            if ((!person.IsFollower && !person.IsProphet) || (catalog.Get(person.Doing!.Value).Leader == Leader.Trusted && !rules.Trusted(person)))
             {
                 duties.Stop(person);
             }
@@ -220,10 +221,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private void Reach(Person person, DutyDefinition duty, Site site, double hours)
     {
         double charm = 1 + ((person.Level(Skill.Charm) - 2) * 0.1);
+        // A follower's paper and baking get the cult noticed, but win nobody's trust.
+        double? kept = rules.Trusted(person) ? null : 0;
         switch (duty.Kind)
         {
             case DutyKind.Pamphlets:
-                preaching.Preach(preaching.Audience(site.Id, 7), 10 * charm * hours);
+                preaching.Preach(preaching.Audience(site.Id, 7), 10 * charm * hours, null, kept);
                 break;
             case DutyKind.DoorKnocking:
                 preaching.Preach(crowds.Inside(site.Id).Where(resident => resident.Activity != Activity.Sleeping), 17 * charm * hours, null, 60);
@@ -237,7 +240,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 }
 
             case DutyKind.BakeSale:
-                preaching.Preach(preaching.Audience(site.Id, 6), 3 * charm * hours);
+                preaching.Preach(preaching.Audience(site.Id, 6), 3 * charm * hours, null, kept);
                 break;
             case DutyKind.NightRecruiting:
                 preaching.Preach(crowds.Inside(site.Id), 12 * charm * hours, null, 80);

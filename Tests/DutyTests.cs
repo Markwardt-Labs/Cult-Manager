@@ -278,17 +278,74 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void OnlyTheTrustedBringGiftsAndNobodyIsWorkedOnTwice()
+    public void OnlyTheProphetAndAcolytesWinPeopleOver()
     {
+        rig.Cult.Stage = 12;
         Person drifter = Stranger();
-        Person follower = Follower();
+        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
+        Person follower = hands[0];
+        string alone = "Only you can win people over, until followers can be raised.";
 
-        duties.Refusal(follower, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBe("Only you or an Acolyte can bring gifts.");
-        duties.Refusal(rig.State.Prophet, DutyKind.Befriend, drifter.Id, Approach.Coffee).ShouldBe("Talk to them first.");
+        duties.Refusal(follower, DutyKind.Befriend, drifter.Id).ShouldBe(alone);
+        duties.Refusal(follower, DutyKind.Rite, drifter.Id).ShouldBe(alone);
+        foreach (DutyKind kind in new[] { DutyKind.DoorKnocking, DutyKind.Sermon, DutyKind.NightRecruiting })
+        {
+            duties.Refusal(follower, kind).ShouldBe(alone);
+            duties.Refusal(rig.State.Prophet, kind).ShouldBeNull();
+        }
+
+        duties.Best(DutyKind.Befriend, drifter.Id).ShouldBe(rig.State.Prophet);
+        duties.Add(DutyKind.Sermon).ShouldBe(alone);
+
+        follower.Rank = Rank.Acolyte;
+
+        duties.Refusal(follower, DutyKind.Sermon).ShouldBeNull();
         duties.Assign(follower, DutyKind.Befriend, drifter.Id).ShouldBeNull();
-
         duties.Worker(drifter.Id).ShouldBe(follower);
         duties.Refusal(rig.State.Prophet, DutyKind.Befriend, drifter.Id).ShouldBe($"{follower.Name} is already at work on them.");
+
+        // A rank lost ends what only it allowed.
+        follower.Rank = Rank.Follower;
+        rig.Get<IDutyWork>().Update(5);
+        follower.Doing.ShouldBeNull();
+    }
+
+    [Test]
+    public void PreachingToManyTakesFollowersBehindIt()
+    {
+        Person prophet = rig.State.Prophet;
+        Person first = Follower();
+        duties.Refusal(prophet, DutyKind.DoorKnocking).ShouldBe("Needs 2 followers behind it.");
+        Follower();
+
+        duties.Assign(prophet, DutyKind.DoorKnocking).ShouldBeNull();
+        duties.Waiting(prophet).ShouldBeNull();
+        rig.Get<IFlock>().Jail(first, 1);
+
+        duties.Waiting(prophet).ShouldBe("Needs 2 followers behind it.");
+        prophet.Doing.ShouldBe(DutyKind.DoorKnocking);
+    }
+
+    [Test]
+    public void AFollowersPaperGetsNoticedButWinsNoTrust()
+    {
+        Person follower = Follower();
+        rig.Cult.Pamphlets = 40;
+        rig.State.Minutes = 12 * 60;
+        duties.Assign(follower, DutyKind.Pamphlets);
+
+        rig.Run(4 * 60);
+
+        List<Person> outsiders = [.. rig.State.People.Where(person => !person.IsFollower && !person.IsProphet)];
+        outsiders.ShouldContain(person => person.Known && person.Opinion > 0);
+        outsiders.ShouldAllBe(person => person.Confidence == 0);
+
+        duties.Stop(follower);
+        rig.State.Minutes = 1440 + (12 * 60);
+        duties.Assign(rig.State.Prophet, DutyKind.Pamphlets);
+        rig.Run(4 * 60);
+
+        outsiders.ShouldContain(person => person.Confidence > 0);
     }
 
     [Test]
@@ -487,7 +544,9 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 50;
         rig.State.Minutes = 17 * 60;
-        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower()];
+        Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
+        // Knocking and the bar take somebody raised to speak for the prophet.
+        (hands[1].Rank, hands[2].Rank) = (Rank.Acolyte, Rank.Acolyte);
         DutyKind[] kinds = [DutyKind.BakeSale, DutyKind.DoorKnocking, DutyKind.NightRecruiting, DutyKind.Scavenge, DutyKind.Reagents];
         foreach ((Person person, DutyKind kind) in hands.Zip(kinds))
         {

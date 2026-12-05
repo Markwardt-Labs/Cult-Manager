@@ -162,7 +162,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         // Only once there is a choice of who to send is it worth offering.
-        if (session.State.Followers.Any())
+        if (session.State.Followers.Any(rules.Trusted))
         {
             string who = chosenFor == person.Id && chosen >= 0 ? Name(session.State.People[chosen]) : worker is not null ? Name(worker) : "whoever is best placed";
             card.Action($"Who: {who}", () => Cycle(person), tooltip: "Click to choose who sees to it.").ClipText = true;
@@ -202,7 +202,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
     private void Cycle(Person subject)
     {
-        List<int> ids = [-1, .. session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Doing is null).Select(person => person.Id)];
+        List<int> ids = [-1, .. session.State.People.Where(person => person.IsProphet || (person.IsFollower && rules.Trusted(person))).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Doing is null).Select(person => person.Id)];
         int at = chosenFor == subject.Id ? ids.IndexOf(chosen) : 0;
         chosen = ids[(at + 1) % ids.Count];
         chosenFor = subject.Id;
@@ -234,7 +234,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
     // Whoever was picked by hand, else whoever is at it already, else whoever is best placed.
     private Person Sent(Person subject, DutyKind kind, Approach approach)
-        => chosenFor == subject.Id && chosen >= 0 && (session.State.People[chosen] is { IsProphet: true } or { IsFollower: true })
+        => chosenFor == subject.Id && chosen >= 0 && (session.State.People[chosen] is { IsProphet: true } or { IsFollower: true }) && rules.Trusted(session.State.People[chosen])
             ? session.State.People[chosen]
             : duties.Worker(subject.Id) is Person worker && duties.Refusal(worker, kind, subject.Id, approach) is null
                 ? worker
@@ -252,7 +252,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             (int money, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
-            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, and they fight and lead far better." : "They kept the talents of this rank, and will fight and lead far better again.");
+            into.Action($"Raise to {title} (${money}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.");
             if (refusal is not null)
             {
                 into.Text(refusal, "Faint");

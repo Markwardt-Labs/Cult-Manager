@@ -10,9 +10,11 @@ The player names the cult and its prophet, a man or a woman, and chooses its sym
 
 1. **Find.** Talk to people, or go through their trash, to learn how vulnerable they are.
 2. **Earn.** Beg where people pass; later, work, collect and steal.
-3. **Befriend.** Stay with them, talking and treating them, until they trust the prophet completely.
+3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
-5. **Grow.** Followers pay tithes, take up duties and make bigger ways of doing all of the above possible. A better home holds more of them.
+5. **Grow.** Followers pay tithes, do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
+
+At first only the prophet can win trust or brainwash. Much later, followers raised in rank can too.
 
 ## Learning curve
 
@@ -59,7 +61,7 @@ The less important somebody is, the easier they are to win. Drifters and retiree
 
 ## Dark magic
 
-The Codex's four depths are each bought by sacrificing followers, who are gone for good; deeper levels demand more of them, and higher ranked ones. Each depth strengthens the prophet and teaches spells or boons. Followers can be raised to Acolyte and High Priest, which makes them far more capable.
+The Codex's four depths are each bought by sacrificing followers, who are gone for good; deeper levels demand more of them, and higher ranked ones. Each depth strengthens the prophet and teaches spells or boons. Followers can be raised to Acolyte and High Priest, which makes them far more capable and lets them win people over as the prophet does.
 
 ## Resources
 
@@ -76,7 +78,7 @@ A day lasts two real hours at normal speed, and time can be run ten or sixty tim
 
 ## Duties and missions
 
-The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, recruiting, petty crime, or staying with one person until they trust the cult or join it. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken.
+The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, petty crime and, for the prophet and Acolytes, recruiting or staying with one person until they trust the cult or join it. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken.
 
 ## Weather and the week
 

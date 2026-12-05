@@ -214,7 +214,8 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         rig.Cult.SanctumLevel = 0;
         rig.State.Minutes = 19 * 60;
         IRecruiting recruiting = rig.Get<IRecruiting>();
-        List<Person> trusting = [.. rig.State.People.Where(person => !person.IsProphet && recruiting.Reluctance(person) is null).Take(4)];
+        List<Person> helpers = [Follower(), Follower(), Follower()];
+        List<Person> trusting = [.. rig.State.People.Where(person => !person.IsProphet && !person.IsFollower && recruiting.Reluctance(person) is null).Take(4)];
         foreach (Person person in trusting)
         {
             (person.Known, person.Confidence, person.Activity) = (true, rig.Get<IRecruiting>().Trust, Activity.Waiting);
@@ -222,9 +223,9 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
 
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site park = rig.Session.Town.Base(0);
-        board.Launch(MissionKind.Vigil, park.Id, [0]).ShouldBeNull();
+        board.Launch(MissionKind.Vigil, park.Id, [0, .. helpers.Select(person => person.Id)]).ShouldBeNull();
         Mission vigil = rig.State.Missions[0];
-        List<Person> all = [rig.State.Prophet, .. vigil.Guests.Select(id => rig.State.People[id])];
+        List<Person> all = [rig.State.Prophet, .. helpers, .. vigil.Guests.Select(id => rig.State.People[id])];
 
         Tick(1200, () => vigil.Phase == MissionPhase.Working && all.All(person => person.Pose != Pose.None));
 

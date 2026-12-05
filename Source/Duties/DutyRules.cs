@@ -20,6 +20,14 @@ internal interface IDutyRules
     bool Trusted(Person person);
 
     /// <summary>
+    /// Tells why somebody may not do what only the prophet or an Acolyte can, or why too few stand behind it.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="kind">The duty.</param>
+    /// <returns>The reason, or null.</returns>
+    string? Unfit(Person person, DutyKind kind);
+
+    /// <summary>
     /// Gets how much more somebody's talent brings in, 1 being ordinary.
     /// </summary>
     /// <param name="worker">Who, or null for anybody.</param>
@@ -100,6 +108,20 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         => person.IsProphet || person.Rank >= Rank.Acolyte;
 
     /// <inheritdoc />
+    public string? Unfit(Person person, DutyKind kind)
+    {
+        DutyDefinition duty = catalog.Get(kind);
+        if (duty.Leader == Leader.Trusted && !Trusted(person))
+        {
+            // Acolytes are not spoken of before anybody can be raised to one.
+            return unlocks.Has(Feature.Ranks) ? "Only you or an Acolyte can win people over." : "Only you can win people over, until followers can be raised.";
+        }
+
+        GameState state = session.State;
+        return state.Followers.Count(follower => follower.JailedUntil <= state.Minutes) < duty.Followers ? $"Needs {duty.Followers} followers behind it." : null;
+    }
+
+    /// <inheritdoc />
     public double Prowess(Person? worker, Skill skill)
         => worker is null ? 1 : Math.Clamp(1 + ((worker.Level(skill) - 2) * 0.15), 0.7, 2);
 
@@ -152,6 +174,11 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         if (worker.Doing is not DutyKind kind)
         {
             return null;
+        }
+
+        if (Unfit(worker, kind) is string unfit)
+        {
+            return unfit;
         }
 
         CultState cult = session.State.Cult;

@@ -13,6 +13,12 @@ A day is two real hours long, so everyday work that had to be re-ordered after e
 
 Rites bring the prospect to wherever the cult lives and keep them there. They are sent home if the work stops or the candles cannot be paid for.
 
+## Who may do what
+
+Only the prophet, and later Acolytes and High Priests, win trust or brainwash: talk, treats, rites, knocking on doors, sermons and the bar. Plain followers do the basic work. Their pamphlets and baking still make people known and sway what the town thinks of the cult, but build no trust. This keeps the early cult about the prophet, and makes a promotion a real change in what the cult can do.
+
+The wider ways of winning people also take followers at liberty behind whoever does them (two to knock on doors, four for a sermon, six to work the bar), as meetings and vigils take them as helpers. So followers matter to recruiting long before they can do any of it themselves. A duty that loses its backing pauses.
+
 ## Each has its own use
 
 No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
@@ -20,7 +26,7 @@ No duty should be a poorer copy of another, so each earns its place by something
 - Begging pays by how many nearby have time to stop, so a thronged square beats odd jobs, an empty doorstep falls short of them and the small hours bring next to nothing. Odd jobs pay the same wherever and whenever.
 - Searching the trash pays least in coin. It learns who lives or works at a place, one every half hour, whether or not they are about, and goes to bins that still have somebody to tell of. A building's panel chooses whose. It also turns up a few supplies.
 - Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty. Baking turns supplies into money.
-- Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once but only the prophet or an Acolyte can give it.
+- Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once and asks more followers than knocking does.
 
 ## Time of day
 

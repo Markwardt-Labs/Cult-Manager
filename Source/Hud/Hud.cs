@@ -1263,7 +1263,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
             Feature.DarkArts => "Dark Arts (G) and essence.",
-            Feature.Ranks => "Followers can be raised in rank, from their own page.",
+            Feature.Ranks => "Followers can be raised in rank, from their own page. Acolytes can win people over.",
             Feature.Support => "Town support.",
             _ => string.Empty,
         };

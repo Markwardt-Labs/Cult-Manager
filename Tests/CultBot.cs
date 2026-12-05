@@ -336,7 +336,10 @@ internal sealed class CultBot(GameRig rig)
         Person prophet = State.Prophet;
         if (prophet.Doing is not (DutyKind.Befriend or DutyKind.Rite) && Flock.Free(prophet))
         {
-            Duties.Assign(prophet, stage >= 3 && Cult.Money > 30 && Cult.Supplies < 5 && stage >= 8 ? DutyKind.Dig : DutyKind.Beg);
+            // With nobody in particular to see to, a whole street is worked at once.
+            DutyKind[] speaking = [DutyKind.Sermon, DutyKind.DoorKnocking];
+            DutyKind spare = stage >= 8 && Cult.Money > 30 && Cult.Supplies < 5 ? DutyKind.Dig : DutyKind.Beg;
+            Duties.Assign(prophet, speaking.FirstOrDefault(kind => room && State.Followers.Any() && Duties.Refusal(prophet, kind) is null, spare));
         }
 
         List<Person> hands = [.. State.Followers.Where(person => person.Doing is not (DutyKind.Befriend or DutyKind.Rite))];
@@ -367,14 +370,9 @@ internal sealed class CultBot(GameRig rig)
             wanted.Add(DutyKind.Scavenge);
         }
 
-        if (stage >= 7 && room && Cult.Count(Counter.Talks) < 20)
+        if (stage >= 7 && room && Cult.Pamphlets >= 15)
         {
-            wanted.Add(DutyKind.DoorKnocking);
-        }
-
-        if (stage >= 9 && room)
-        {
-            wanted.Add(DutyKind.Sermon);
+            wanted.Add(DutyKind.Pamphlets);
         }
 
         DutyKind earning = stage >= 9 && Cult.Supplies > 40 ? DutyKind.BakeSale : stage >= 7 ? DutyKind.OddJobs : DutyKind.Beg;

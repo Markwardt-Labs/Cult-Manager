@@ -4,7 +4,7 @@
 
 ## Winning somebody
 
-A stranger is talked to (which reveals them), builds trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, so followers who can lead it let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
+A stranger is talked to (which reveals them), builds trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, and only the prophet can do it until Acolytes are raised, who let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
 
 ## Needs
 
@@ -26,7 +26,7 @@ Controlling a place is not stored: it follows from its head being a follower. Lo
 
 A rank's talents are given once for each person, so casting somebody out and winning them back cannot stack them.
 
-The heads of places and elected officials cannot be sacrificed: they would be missed too loudly, and the campaign needs them. A depth takes time to settle before the next. Ranks are limited by depth, which ties promotion to sacrifice.
+The heads of places and elected officials cannot be sacrificed: they would be missed too loudly, and the campaign needs them. A depth takes time to settle before the next. Ranks are limited by depth, which ties promotion to sacrifice. A rank is also what lets a follower win people over.
 
 ## Not free
 

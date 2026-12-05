@@ -68,6 +68,9 @@ internal sealed record DutyDefinition
     /// <summary>Gets who is able to do it.</summary>
     public Leader Leader { get; init; }
 
+    /// <summary>Gets how many followers at liberty it takes to back whoever does it.</summary>
+    public int Followers { get; init; }
+
     /// <summary>Gets what an hour of it brings in.</summary>
     public IReadOnlyDictionary<Goods, double> Yields { get; init; } = new Dictionary<Goods, double>();
 

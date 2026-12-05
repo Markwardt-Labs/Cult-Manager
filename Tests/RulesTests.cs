@@ -74,6 +74,9 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         board.Refusal(MissionKind.Meeting).ShouldNotBeNull();
         board.Refusal(MissionKind.Vigil).ShouldNotBeNull();
 
+        board.Refusal(MissionKind.Meeting).ShouldBe("Needs 3 free people.");
+        Helpers(rig, 3);
+
         List<Person> drifters = [.. rig.State.People.Where(person => person.Role == Role.Drifter).Take(2)];
         foreach (Person drifter in drifters)
         {
@@ -118,19 +121,21 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site home = rig.Get<IHeadquarters>().Base;
 
-        string? refusal = board.Launch(MissionKind.Meeting, home.Id, [0]);
+        List<int> team = [0, .. rig.State.Followers.Select(person => person.Id)];
+
+        string? refusal = board.Launch(MissionKind.Meeting, home.Id, team);
 
         refusal.ShouldBeNull();
         rig.Cult.Supplies.ShouldBe(18);
         rig.State.Prophet.Mission.ShouldNotBe(0);
-        board.Launch(MissionKind.Meeting, home.Id, [0]).ShouldNotBeNull();
+        board.Launch(MissionKind.Meeting, home.Id, team).ShouldNotBeNull();
     }
 
     [Test]
     public void AMeetingFinishesAndCounts()
     {
         GameRig rig = Gatherer();
-        rig.Get<IMissionBoard>().Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
+        rig.Get<IMissionBoard>().Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0, .. rig.State.Followers.Select(person => person.Id)]).ShouldBeNull();
 
         rig.Run(900);
 
@@ -144,7 +149,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = Gatherer();
         IMissionBoard board = rig.Get<IMissionBoard>();
-        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0]).ShouldBeNull();
+        board.Launch(MissionKind.Meeting, rig.Get<IHeadquarters>().Base.Id, [0, .. rig.State.Followers.Select(person => person.Id)]).ShouldBeNull();
 
         board.Recall(rig.State.Missions[0]);
 
@@ -242,6 +247,15 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         acquaintance.Known = true;
         acquaintance.Confidence = 20;
         acquaintance.Activity = Activity.Relaxing;
+        Helpers(rig, 2);
         return rig;
+    }
+
+    private void Helpers(GameRig rig, int count)
+    {
+        foreach (Person person in rig.State.People.Where(person => person.Role == Role.Student).Take(count).ToList())
+        {
+            rig.Get<IFlock>().Join(person);
+        }
     }
 }
