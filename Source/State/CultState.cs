@@ -5,8 +5,8 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed class CultState
 {
-    /// <summary>Gets or sets the money in hand.</summary>
-    public int Money { get; set; }
+    /// <summary>Gets or sets the funds in hand.</summary>
+    public int Funds { get; set; }
 
     /// <summary>Gets or sets the stock of supplies.</summary>
     public int Supplies { get; set; }

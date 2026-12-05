@@ -10,9 +10,9 @@ Once the town is taken the Final Rite cannot be held again, and a precinct whose
 
 Meetings and vigils happen wherever the cult currently lives, and bring their guests there. Rituals belong under the cult's roof too: the Midnight Rite and the Final Rite have a public place only for a cult with none, while a rally is public by nature and a curse is laid on what it is aimed at. A meeting takes two followers to help and a vigil three, so neither can be held by the prophet alone. A vigil takes six guests, a meeting twelve (two more with a third helper), a rally forty. The collection plate, a meeting and a vigil each happen once an evening, which lasts past midnight, and one called off before it starts does not count: repeated at will they would make loyalty and brainwashing free of time. For the same reason a vigil passes over anyone still resting from a rite.
 
-The bank job is the richest single take, so its vault is days refilling after any try, or it would be the only way anybody made money. A won ambush also keeps the police from raiding for three days, which is what it is still for once enough fights have been won.
+The bank job is the richest single take, so its vault is days refilling after any try, or it would be the only way anybody made funds. A won ambush also keeps the police from raiding for three days, which is what it is still for once enough fights have been won.
 
-Where two orders reach the same end, each costs something different and gives something the other does not: bail is certain and bought with money, a jailbreak spends essence and risks failure but leaves those freed more loyal.
+Where two orders reach the same end, each costs something different and gives something the other does not: bail is certain and bought with funds, a jailbreak spends essence and risks failure but leaves those freed more loyal.
 
 ## Sending again
 

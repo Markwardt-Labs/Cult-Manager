@@ -30,7 +30,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
 
         // The time controls are there from the start, as a day is long, and so are those to talk to and the faithful.
         Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed, Feature.Prospects, Feature.Followers]);
-        rig.Cult.Money.ShouldBe(0);
+        rig.Cult.Funds.ShouldBe(0);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Park).Id);
         new MissionCatalog().All.Where(mission => mission.ReputationLevel <= 1).ShouldBeEmpty();
         rig.Get<IDuties>().Offered.ShouldBe([DutyKind.Beg, DutyKind.Dig]);
@@ -54,7 +54,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         rig.Cult.ReputationLevel = 5;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
         rig.Cult.Supplies = 20;
         rig.State.Minutes = 18 * 60;
         IMissionBoard board = rig.Get<IMissionBoard>();
@@ -160,12 +160,12 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         rig.Cult.ReputationLevel = 3;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
 
         rig.Get<IHeadquarters>().Expand().ShouldBeTrue();
 
         rig.Get<IFlock>().Capacity.ShouldBe(3);
-        rig.Cult.Money.ShouldBe(70);
+        rig.Cult.Funds.ShouldBe(70);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Motel).Id);
         rig.Get<IHeadquarters>().Expand().ShouldBeFalse();
     }
@@ -208,7 +208,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.ReputationLevel = 4;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
         rig.Cult.Supplies = 20;
         rig.State.Minutes = 18 * 60;
         rig.State.NextHappening = 1e12;

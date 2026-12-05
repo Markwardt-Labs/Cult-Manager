@@ -23,7 +23,7 @@ At first only the prophet can win trust or brainwash. Much later, followers rais
 
 ## Reputation
 
-Reputation is the one measure of progress. The cult has a level from 1 to 12, and each level has its own few deeds that earn reputation: an hour of some duty, a job gone well or a thing paid for. Filling the bar raises the level, and what earned it before earns nothing more, so there is no single task that must be done and no rising by repeating what is already easy. Each level's deeds ask more than the last (money, supplies, essence, followers and so a bigger home), so on arriving there is usually something to build up first.
+Reputation is the one measure of progress. The cult has a level from 1 to 12, and each level has its own few deeds that earn reputation: an hour of some duty, a job gone well or a thing paid for. Filling the bar raises the level, and what earned it before earns nothing more, so there is no single task that must be done and no rising by repeating what is already easy. Each level's deeds ask more than the last (funds, supplies, essence, followers and so a bigger home), so on arriving there is usually something to build up first.
 
 The level decides what the cult can do (duties, ways of winning trust, missions, rooms and homes on offer, what happens to it) and who will take it seriously enough to be won. The home decides only how many followers there is room for.
 
@@ -46,7 +46,7 @@ Levels 1-5 are the first act (The Street Prophet), 6-8 The Syndicate, 9-10 The D
 
 ## Learning curve
 
-A new game shows only money, the first level's two ways of earning reputation, one button, the prospects and the time controls. Each early level adds a few things: actions, a resource or a panel. Nothing is shown before it can be used, and a way of earning reputation can be clicked to go to where it is worked on.
+A new game shows only funds, the first level's two ways of earning reputation, one button, the prospects and the time controls. Each early level adds a few things: actions, a resource or a panel. Nothing is shown before it can be used, and a way of earning reputation can be clicked to go to where it is worked on.
 
 ## What people lack
 
@@ -54,7 +54,7 @@ Everybody who can be won lacks one thing: company, warmth, a meal, to be noticed
 
 ## Investigation
 
-Prospects are found only by investigating: no talk, crowd, gift or stroke of luck tells the cult who somebody is. Goodwill earned some other way raises what they think of the cult, and trust only once they have been found. The better the prospect, the better the investigation it takes, and each costs more money and more followers than the one before, so climbing the town is something the cult has to afford.
+Prospects are found only by investigating: no talk, crowd, gift or stroke of luck tells the cult who somebody is. Goodwill earned some other way raises what they think of the cult, and trust only once they have been found. The better the prospect, the better the investigation it takes, and each costs more funds and more followers than the one before, so climbing the town is something the cult has to afford.
 
 ## Homes
 
@@ -70,7 +70,7 @@ Prospects are found only by investigating: no talk, crowd, gift or stroke of luc
 
 The park bench is no home. From the motel room on, followers sleep under the cult's roof and spend what time their jobs and duties leave them in the house or out front of it, and the cult's rites and gatherings are held there, dressed with candles, banners and a lit circle. Without a roof they keep to their own homes and the ceremonies are held in the open.
 
-A home otherwise is only room for followers. Homes cost money (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
+A home otherwise is only room for followers. Homes cost funds (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
 
 ## The town's people
 
@@ -84,7 +84,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Resources
 
-- **Money** comes from duties, missions, protection and businesses, never from merely having followers. It pays for treats, duties, missions, homes, upkeep and, late on, good works that last.
+- **Funds** are an abstract measure of the cult's means, with no currency, so they can grow without bound. They come from duties, missions, protection and businesses, never from merely having followers, and pay for treats, duties, missions, homes, upkeep and, late on, good works that last. What they come from grows by an order of magnitude as the cult rises: street work in levels 1-3, gatherings and baking in 4-5, crime and protection in 6-7, then smuggling, the bank and owned businesses. Prices rise with them, so earlier ways of earning stop mattering.
 - **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
 - **Essence** pays for spells, promotions and some missions.
@@ -105,7 +105,7 @@ The town's hours, week and weather move its people about, which matters to jobs 
 
 ## Happenings
 
-From the third level, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the level, goes on after the town is taken, and nothing touches what the player has not yet been shown.
+From the third level, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade funds, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. The funds they ask or pay grow with the level, so they never become trifles. What can happen widens with the level, goes on after the town is taken, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 

@@ -14,8 +14,8 @@ internal sealed record UpgradeDefinition
     /// <summary>Gets what it does.</summary>
     public required string Effect { get; init; }
 
-    /// <summary>Gets the money it costs.</summary>
-    public required int Money { get; init; }
+    /// <summary>Gets the funds it costs.</summary>
+    public required int Funds { get; init; }
 
     /// <summary>Gets the supplies it costs.</summary>
     public required int Supplies { get; init; }

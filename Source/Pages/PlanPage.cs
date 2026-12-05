@@ -274,7 +274,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
         else if (mission.Kind == MissionKind.Election)
         {
-            yield return ($"Lose and the {board.Cost(mission.Kind).Dollars} is gone", "If the count goes against you. You can stand again.");
+            yield return ($"Lose and the {board.Cost(mission.Kind).AsFunds} are gone", "If the count goes against you. You can stand again.");
         }
 
         if (Full(mission))

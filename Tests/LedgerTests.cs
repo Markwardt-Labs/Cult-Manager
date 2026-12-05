@@ -4,25 +4,25 @@ internal sealed class LedgerTests(Node testScene) : TestClass(testScene)
 {
     [Test]
     public void TheNightlyAccountsAreNotSpokenOfEarly()
-        => new GameRig().Get<ILedger>().Money.ShouldBe("Money");
+        => new GameRig().Get<ILedger>().Funds.ShouldBe("Funds");
 
     [Test]
-    public void MoneySaysWhatMidnightWillBring()
+    public void FundsSayWhatMidnightWillBring()
     {
         GameRig rig = new();
         rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 2;
         Accounts accounts = rig.Get<IDailyRound>().Forecast();
 
-        string words = rig.Get<ILedger>().Money;
+        string words = rig.Get<ILedger>().Funds;
 
-        words.ShouldContain($"Rent and upkeep  -${accounts.Upkeep}");
-        words.ShouldContain($"In all  -${accounts.Upkeep}");
+        words.ShouldContain($"Rent and upkeep  -{accounts.Upkeep.Figure}");
+        words.ShouldContain($"In all  -{accounts.Upkeep.Figure}");
         words.ShouldContain("cannot be met");
         words.ShouldNotContain("Protection");
 
-        rig.Cult.Money = 1000;
-        rig.Get<ILedger>().Money.ShouldNotContain("cannot be met");
+        rig.Cult.Funds = 1000;
+        rig.Get<ILedger>().Funds.ShouldNotContain("cannot be met");
     }
 
     [Test]

@@ -10,7 +10,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         rig.Cult.ReputationLevel = 3;
         rig.Cult.Reputation = 42;
         rig.Cult.Pamphlets = 20;
-        rig.Cult.Money = 321;
+        rig.Cult.Funds = 321;
         rig.Cult.DarkLevel = 2;
         rig.State.People[3].Confidence = 55;
         rig.Cult.Tally(Counter.PamphletRuns);
@@ -24,7 +24,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         read.ShouldNotBeNull();
         read.Cult.ReputationLevel.ShouldBe(3);
         read.Cult.Reputation.ShouldBe(42);
-        read.Cult.Money.ShouldBe(321);
+        read.Cult.Funds.ShouldBe(321);
         read.Cult.Count(Counter.PamphletRuns).ShouldBe(1);
         read.Cult.DarkLevel.ShouldBe(2);
         read.People[3].Confidence.ShouldBe(55);
@@ -84,7 +84,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         Person acolyte = rig.State.People[1];
         rig.Get<IFlock>().Join(acolyte);
         acolyte.Rank = Rank.Acolyte;

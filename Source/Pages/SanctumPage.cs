@@ -37,7 +37,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             string? refusal = headquarters.ExpandRefusal();
             top.Small("Move in", () => headquarters.Expand(), refusal);
             string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
-            card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}; {headquarters.Price(next.Money).Dollars}{supplies} to move in, {next.Upkeep.Dollars} a day");
+            card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}; {headquarters.Price(next.Funds).AsFunds}{supplies} to move in, {next.Upkeep.AsFunds} a day");
         }
 
         Books(into);
@@ -59,7 +59,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             }
             else
             {
-                top.Tag($"{headquarters.Price(upgrade.Money).Dollars}, {upgrade.Supplies} supplies", "Faint");
+                top.Tag($"{headquarters.Price(upgrade.Funds).AsFunds}, {upgrade.Supplies} supplies", "Faint");
                 top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade), upgrade.Effect);
             }
         }
@@ -69,20 +69,20 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     {
         Accounts accounts = daily.Forecast();
         VBoxContainer books = into.Card();
-        books.Section("At midnight");
+        books.Section("Funds at midnight");
         GridContainer lines = books.Grid(2);
         if (accounts.Protection > 0)
         {
-            Entry(lines, "Protection", $"+{accounts.Protection.Dollars}");
+            Entry(lines, "Protection", $"+{accounts.Protection.Figure}");
         }
 
         if (accounts.Business > 0)
         {
-            Entry(lines, "Businesses", $"+{accounts.Business.Dollars}");
+            Entry(lines, "Businesses", $"+{accounts.Business.Figure}");
         }
 
-        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.Dollars}");
-        Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
+        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.Figure}");
+        Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Figure}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
         if (unlocks.Has(Feature.Supplies))
         {
             Entry(lines, "Supplies eaten", $"{accounts.SuppliesUsed}");

@@ -2820,7 +2820,7 @@ static class BubbleArt
         [".kkkk..", ".kwwkk.", ".krrwk.", ".kwwwk.", ".kaawk.", ".kkkkk."],
         ["..rrr..", ".rwkwr.", "rwrkrwr", ".rwkwr.", "..rrr..", "......."],
         ["kkkk...", "..k....", ".k.....", "kkkkbbb", ".....b.", "....bbb"],
-        ["...g...", "..gggg.", ".gg....", "..ggg..", "....gg.", ".gggg.."],
+        ["..yyy..", ".ywwyy.", "yywyyyy", "yyyyyyy", ".yyyyy.", "..yyy.."],
         ["..r.r..", "rrr.rrr", ".......", "rrr.rrr", "..r.r..", "......."],
         [".......", ".......", "kk.kk.k", "kk.kk.k", ".......", "......."],
     ];
@@ -2916,7 +2916,7 @@ static class IconArt
 {
     private static readonly string[] Names =
     [
-        "Money", "Followers", "Supplies", "Pamphlets", "Essence", "Heat", "Support", "Relic",
+        "Funds", "Followers", "Supplies", "Pamphlets", "Essence", "Heat", "Support", "Relic",
         "Sun", "Moon", "Pause", "Play", "Fast", "Fastest", "Missions", "Flock",
         "Sanctum", "Town", "Spells", "Help", "Menu", "Whisper", "Veil",
         "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
@@ -2928,14 +2928,14 @@ static class IconArt
     // d dark; a capital is the shaded tone of the same colour.
     private static readonly string[][] Grids =
     [
-        // Money
+        // Funds
         [
             "....yyyyyy....", "..yyyyyyyyyy..",
-            ".yyyyywwyyyyY.", ".yyywwwwwwyyY.",
-            "yyywwYwwYwyyYY", "yyywwYwwyyyyYY",
-            "yyyywwwwwyyyYY", "yyyyyywwwwyyYY",
-            "yyyyyYwwYwwyYY", "yyywYYwwYwwyYY",
-            ".yyywwwwwwyYY.", ".yyyyyYwwyyYY.",
+            ".yyYYYYYYYYyy.", ".yYyyyyyyyyYY.",
+            "yyYyyywwyyyYYY", "yyYyywwwwyyYYY",
+            "yyYywwwwwwyYYY", "yyYywwwwwwyYYY",
+            "yyYyywwwwyyYYY", "yyYyyywwyyyYYY",
+            ".yYyyyyyyyyYY.", ".yyYYYYYYYYYY.",
             "..YyyyyyyyYY..", "....YYYYYY....",
         ],
         // Followers

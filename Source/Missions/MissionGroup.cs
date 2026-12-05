@@ -8,7 +8,7 @@ internal enum MissionGroup
     /// <summary>Finding and winning people.</summary>
     Recruiting,
 
-    /// <summary>Money and goods, honestly or nearly so.</summary>
+    /// <summary>Funds and goods, honestly or nearly so.</summary>
     Livelihood,
 
     /// <summary>Breaking the law.</summary>

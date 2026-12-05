@@ -32,8 +32,8 @@ internal sealed record MissionDefinition
     /// <summary>Gets the game minutes of work once there.</summary>
     public required int Duration { get; init; }
 
-    /// <summary>Gets the money it costs.</summary>
-    public int Money { get; init; }
+    /// <summary>Gets the funds it costs.</summary>
+    public int Funds { get; init; }
 
     /// <summary>Gets the supplies it costs.</summary>
     public int Supplies { get; init; }
@@ -98,14 +98,14 @@ internal static class MissionDefinitionExtensions
         /// <summary>
         /// Spells out what a mission uses up.
         /// </summary>
-        /// <param name="money">The money it costs now, which what the cult controls may change.</param>
+        /// <param name="funds">The funds it costs now, which what the cult controls may change.</param>
         /// <returns>The words, or an empty string if it is free.</returns>
-        public string Price(int money)
+        public string Price(int funds)
         {
             List<string> parts = [];
-            if (money > 0)
+            if (funds > 0)
             {
-                parts.Add(money.Dollars);
+                parts.Add(funds.AsFunds);
             }
 
             if (mission.Supplies > 0)

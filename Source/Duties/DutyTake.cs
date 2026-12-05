@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal sealed class DutyTake
 {
     /// <summary>Gets or sets the dollars.</summary>
-    public int Money { get; set; }
+    public int Funds { get; set; }
 
     /// <summary>Gets or sets the supplies.</summary>
     public int Supplies { get; set; }

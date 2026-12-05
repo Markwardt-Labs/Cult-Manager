@@ -16,6 +16,13 @@ internal interface IHappeningCatalog
     /// <param name="kind">Which.</param>
     /// <returns>It.</returns>
     Happening Get(HappeningKind kind);
+
+    /// <summary>
+    /// Gets what a sum of funds written for the first days comes to at the level the cult stands at now.
+    /// </summary>
+    /// <param name="funds">The sum of the first days.</param>
+    /// <returns>The sum today.</returns>
+    int Scaled(int funds);
 }
 
 /// <inheritdoc />
@@ -26,6 +33,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     private readonly IRecruiting recruiting;
     private readonly IUnlocks unlocks;
     private readonly IDice dice;
+    private readonly IReputationCatalog reputations;
     private readonly int compound = 5;
     private readonly int gathering = 4;
     private readonly Dictionary<HappeningKind, Happening> byKind;
@@ -38,13 +46,15 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     /// <param name="recruiting">Winning people.</param>
     /// <param name="unlocks">What is in view.</param>
     /// <param name="dice">Chance.</param>
-    public HappeningCatalog(IGameSession session, IFlock flock, IRecruiting recruiting, IUnlocks unlocks, IDice dice)
+    /// <param name="reputations">What each level is worth.</param>
+    public HappeningCatalog(IGameSession session, IFlock flock, IRecruiting recruiting, IUnlocks unlocks, IDice dice, IReputationCatalog reputations)
     {
         this.session = session;
         this.flock = flock;
         this.recruiting = recruiting;
         this.unlocks = unlocks;
         this.dice = dice;
+        this.reputations = reputations;
         All =
         [
             new()
@@ -56,13 +66,13 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Keep the cash",
+                        Text = "Keep what is in it",
                         Outcome = owner =>
                         {
-                            int found = dice.Range(40, 80);
-                            Cult.Money += found;
+                            int found = Scaled(dice.Range(40, 80));
+                            Cult.Funds += found;
                             Heat(3);
-                            return ($"The wallet held ${found}.", Tone.Plain);
+                            return ($"The wallet held {found.AsFunds}.", Tone.Plain);
                         },
                     },
                     new()
@@ -71,7 +81,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = owner =>
                         {
                             Impress(owner!, 30);
-                            return ($"{owner!.Name} counts the notes twice, then asks your name.", Tone.Good);
+                            return ($"{owner!.Name} counts it all twice, then asks your name.", Tone.Good);
                         },
                     },
                 ],
@@ -112,7 +122,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Feed them and show them around", Money = 20,
+                        Text = "Feed them and show them around", Funds = 20,
                         Outcome = member =>
                         {
                             Devote(member!, 5);
@@ -131,7 +141,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Sit up with them over coffee", Money = 10,
+                        Text = "Sit up with them over coffee", Funds = 10,
                         Outcome = member =>
                         {
                             Devote(member!, 25);
@@ -187,7 +197,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Pay them to move along", Money = 60,
+                        Text = "Pay them to move along", Funds = 60,
                         Outcome = _ => ("The corner is quiet again.", Tone.Plain),
                     },
                     new()
@@ -242,7 +252,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Run a free coffee stall", Money = 30,
+                        Text = "Run a free coffee stall", Funds = 30,
                         Outcome = _ =>
                         {
                             Mingle(4, 12);
@@ -254,9 +264,9 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Sing and pass the hat",
                         Outcome = _ =>
                         {
-                            int taken = 20 + (session.State.Prophet.Level(Skill.Charm) * 10) + dice.Range(0, 30);
-                            Cult.Money += taken;
-                            return ($"The hat comes back with {taken.Dollars}.", Tone.Good);
+                            int taken = Scaled(20 + (session.State.Prophet.Level(Skill.Charm) * 10) + dice.Range(0, 30));
+                            Cult.Funds += taken;
+                            return ($"The hat comes back with {taken.AsFunds}.", Tone.Good);
                         },
                     },
                     new()
@@ -315,7 +325,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Hire it done", Money = 120,
+                        Text = "Hire it done", Funds = 120,
                         Outcome = _ => ("The roofer asks no questions.", Tone.Plain),
                     },
                     new()
@@ -332,22 +342,23 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.Envelope, ReputationLevel = 6, Title = "An Envelope Under the Door",
-                Story = "Three hundred dollars in worn notes. No letter, no name.",
+                Story = "A thick envelope, stuffed with funds. No letter, no name.",
                 Choices =
                 [
                     new()
                     {
-                        Text = "Take the money",
+                        Text = "Take the funds",
                         Outcome = _ =>
                         {
-                            Cult.Money += 300;
+                            int enclosed = Scaled(300);
+                            Cult.Funds += enclosed;
                             if (dice.Chance(0.35))
                             {
                                 Heat(18);
-                                return ("The notes were marked. The police know where they went.", Tone.Bad);
+                                return ("The funds were marked. The police know where they went.", Tone.Bad);
                             }
 
-                            return ("$300, and nothing comes of it.", Tone.Good);
+                            return ($"{enclosed.AsFunds}, and nothing comes of it.", Tone.Good);
                         },
                     },
                     new()
@@ -356,7 +367,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Devote(8);
-                            return ("They watch the notes curl, and love you for it.", Tone.Omen);
+                            return ("They watch it burn, and love you for it.", Tone.Omen);
                         },
                     },
                 ],
@@ -387,7 +398,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Buy the story", Money = 200,
+                        Text = "Buy the story", Funds = 200,
                         Outcome = writer =>
                         {
                             return ("No story runs.", Tone.Plain);
@@ -412,7 +423,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Pay the \"filing fee\"", Money = 150,
+                        Text = "Pay the \"filing fee\"", Funds = 150,
                         Outcome = _ => ("Everything turns out to be in order.", Tone.Plain),
                     },
                     new()
@@ -441,7 +452,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Pay for the silence", Money = 400,
+                        Text = "Pay for the silence", Funds = 400,
                         Outcome = _ =>
                         {
                             Heat(-30);
@@ -580,7 +591,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Feed it and keep it", Money = 8,
+                        Text = "Feed it and keep it", Funds = 8,
                         Outcome = _ =>
                         {
                             Devote(4);
@@ -589,7 +600,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Buy it a lead and walk it out", Money = 5,
+                        Text = "Buy it a lead and walk it out", Funds = 5,
                         Outcome = _ =>
                         {
                             Mingle(2, 10);
@@ -629,10 +640,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Sell soup by the bowl", Supplies = 3,
                         Outcome = _ =>
                         {
-                            int taken = dice.Range(30, 60);
-                            Cult.Money += taken;
+                            int taken = Scaled(dice.Range(30, 60));
+                            Cult.Funds += taken;
                             Sway(-2);
-                            return ($"{taken.Dollars} in small coins, and some hard looks.", Tone.Plain);
+                            return ($"{taken.AsFunds}, and some hard looks.", Tone.Plain);
                         },
                     },
                     new()
@@ -651,7 +662,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Throw a party", Money = 25,
+                        Text = "Throw a party", Funds = 25,
                         Outcome = member =>
                         {
                             Devote(3);
@@ -688,7 +699,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Make up the difference quietly", Money = 40,
+                        Text = "Make up the difference quietly", Funds = 40,
                         Outcome = _ =>
                         {
                             Devote(4);
@@ -701,7 +712,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Devote(-5);
-                            return ("Every dollar turns up. The good mood does not.", Tone.Bad);
+                            return ("All of it turns up. The good mood does not.", Tone.Bad);
                         },
                     },
                     new()
@@ -709,7 +720,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Let it go",
                         Outcome = _ =>
                         {
-                            Cult.Money -= Math.Min(Cult.Money, 30);
+                            Cult.Funds -= Math.Min(Cult.Funds, Scaled(30));
                             return ("Whoever it was now knows that it can be done.", Tone.Plain);
                         },
                     },
@@ -727,10 +738,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Send every free hand",
                         Outcome = _ =>
                         {
-                            int earned = session.State.Followers.Count(flock.Free) * 10;
-                            Cult.Money += earned;
+                            int earned = Scaled(session.State.Followers.Count(flock.Free) * 10);
+                            Cult.Funds += earned;
                             Devote(-5);
-                            return ($"They come home after dark with ${earned} and sore backs.", Tone.Plain);
+                            return ($"They come home after dark with {earned.AsFunds} and sore backs.", Tone.Plain);
                         },
                     },
                     new()
@@ -738,9 +749,9 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Send only the willing",
                         Outcome = _ =>
                         {
-                            int earned = session.State.Followers.Count(flock.Free) * 4;
-                            Cult.Money += earned;
-                            return ($"Those who wanted to go bring back ${earned}.", Tone.Good);
+                            int earned = Scaled(session.State.Followers.Count(flock.Free) * 4);
+                            Cult.Funds += earned;
+                            return ($"Those who wanted to go bring back {earned.AsFunds}.", Tone.Good);
                         },
                     },
                     new()
@@ -779,7 +790,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Buy the camera", Money = 80,
+                        Text = "Buy the camera", Funds = 80,
                         Outcome = _ =>
                         {
                             Heat(-5);
@@ -801,8 +812,8 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.BreakIn, ReputationLevel = 7, Title = "The Open Strongbox",
-                Story = "Somebody went through your home in the night, and $120 has gone from the strongbox.",
-                Subject = () => Cult.Money >= 120 && session.State.Followers.Any(flock.Free) ? -1 : null,
+                Story = "Somebody went through your home in the night, and the strongbox is much lighter than it was.",
+                Subject = () => Cult.Funds >= Scaled(120) && session.State.Followers.Any(flock.Free) ? -1 : null,
                 Choices =
                 [
                     new()
@@ -810,9 +821,9 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Report it to the police",
                         Outcome = _ =>
                         {
-                            Cult.Money -= Math.Min(Cult.Money, 60);
+                            Cult.Funds -= Math.Min(Cult.Funds, Scaled(60));
                             Heat(6);
-                            return ("Officers look into everything, and half the money turns up.", Tone.Plain);
+                            return ("Officers look into everything, and half the funds turn up.", Tone.Plain);
                         },
                     },
                     new()
@@ -824,12 +835,12 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             if (Overpowers())
                             {
                                 Devote(3);
-                                return ("They come back with every dollar and somebody's tooth.", Tone.Good);
+                                return ("They come back with all of it and somebody's tooth.", Tone.Good);
                             }
 
-                            Cult.Money -= Math.Min(Cult.Money, 120);
+                            Cult.Funds -= Math.Min(Cult.Funds, Scaled(120));
                             Heat(8);
-                            return ("They break down the wrong door, and the money is gone.", Tone.Bad);
+                            return ("They break down the wrong door, and the funds are gone.", Tone.Bad);
                         },
                     },
                     new()
@@ -837,7 +848,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Bear the loss",
                         Outcome = _ =>
                         {
-                            Cult.Money -= Math.Min(Cult.Money, 120);
+                            Cult.Funds -= Math.Min(Cult.Funds, Scaled(120));
                             Devote(-3);
                             return ("It is gone, and the faithful sleep badly.", Tone.Bad);
                         },
@@ -865,14 +876,15 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Text = "Bottle it and sell it",
                         Outcome = _ =>
                         {
-                            Cult.Money += 150;
+                            int sold = Scaled(150);
+                            Cult.Funds += sold;
                             Sway(-2);
-                            return ("$150 of blessed water. Some of the buyers ask for it to stop talking.", Tone.Plain);
+                            return ($"{sold.AsFunds} of blessed water. Some of the buyers ask for it to stop talking.", Tone.Plain);
                         },
                     },
                     new()
                     {
-                        Text = "Call a plumber", Money = 60,
+                        Text = "Call a plumber", Funds = 60,
                         Outcome = _ => ("The plumber leaves without saying what was in the pipe.", Tone.Plain),
                     },
                 ],
@@ -886,7 +898,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Burn money at the altar", Money = 300,
+                        Text = "Burn funds at the altar", Funds = 300,
                         Outcome = _ =>
                         {
                             Cult.Essence += 15;
@@ -925,7 +937,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Have it painted out", Money = 80,
+                        Text = "Have it painted out", Funds = 80,
                         Outcome = _ =>
                         {
                             Sway(2);
@@ -1012,7 +1024,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Pay the hospital, quietly", Money = 600,
+                        Text = "Pay the hospital, quietly", Funds = 600,
                         Outcome = _ =>
                         {
                             Heat(-20);
@@ -1040,12 +1052,12 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.BudgetVote, ReputationLevel = 11, Title = "The Budget Vote",
-                Story = "The council cannot pay to mend the college roof, and somebody has noticed that {cult} has money.",
+                Story = "The council cannot pay to mend the college roof, and somebody has noticed that {cult} has funds.",
                 Choices =
                 [
                     new()
                     {
-                        Text = "Pay for the roof", Money = 1500,
+                        Text = "Pay for the roof", Funds = 1500,
                         Outcome = _ =>
                         {
                             Sway(8);
@@ -1069,7 +1081,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Sway(-2);
-                            return ("Buckets in the lecture rooms, and talk about where the money is.", Tone.Plain);
+                            return ("Buckets in the lecture rooms, and talk about where the funds are.", Tone.Plain);
                         },
                     },
                 ],
@@ -1083,7 +1095,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Buy new parts", Money = 700,
+                        Text = "Buy new parts", Funds = 700,
                         Outcome = _ =>
                         {
                             Sway(3);
@@ -1137,7 +1149,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Pay for a kinder story", Money = 1200,
+                        Text = "Pay for a kinder story", Funds = 1200,
                         Outcome = _ =>
                         {
                             Sway(3);
@@ -1200,10 +1212,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Send somebody down to preach", Money = 500,
+                        Text = "Send somebody down to preach", Funds = 500,
                         Outcome = _ =>
                         {
-                            Cult.Money += dice.Range(400, 1100);
+                            Cult.Funds += Scaled(dice.Range(400, 1100));
                             Devote(3);
                             return ("Back they come with a full bag and a longer list.", Tone.Good);
                         },
@@ -1251,7 +1263,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                     new()
                     {
-                        Text = "Make them your steward", Money = 800,
+                        Text = "Make them your steward", Funds = 800,
                         Outcome = rival =>
                         {
                             Devote(-3);
@@ -1286,7 +1298,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Lay on a feast", Supplies = 15, Money = 300,
+                        Text = "Lay on a feast", Supplies = 15, Funds = 300,
                         Outcome = _ =>
                         {
                             Devote(8);
@@ -1378,6 +1390,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     /// <inheritdoc />
     public Happening Get(HappeningKind kind)
         => byKind[kind];
+
+    /// <inheritdoc />
+    public int Scaled(int funds)
+        => funds * reputations.Get(Cult.ReputationLevel).Worth;
 
     private int? Anyone(Func<Person, bool> wanted)
     {

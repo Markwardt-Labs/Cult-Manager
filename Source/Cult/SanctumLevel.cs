@@ -17,8 +17,8 @@ internal sealed record SanctumLevel
     /// <summary>Gets how many followers it holds.</summary>
     public required int Capacity { get; init; }
 
-    /// <summary>Gets the money to move in.</summary>
-    public int Money { get; init; }
+    /// <summary>Gets the funds to move in.</summary>
+    public int Funds { get; init; }
 
     /// <summary>Gets the supplies to move in.</summary>
     public int Supplies { get; init; }
@@ -26,6 +26,6 @@ internal sealed record SanctumLevel
     /// <summary>Gets the reputation level from which it can be had.</summary>
     public required int ReputationLevel { get; init; }
 
-    /// <summary>Gets the money it costs each day.</summary>
+    /// <summary>Gets the funds it costs each day.</summary>
     public required int Upkeep { get; init; }
 }

@@ -19,6 +19,9 @@ internal sealed class CultBot(GameRig rig)
 
     private int Level => rig.Cult.ReputationLevel;
 
+    // What a sum of the first days comes to now.
+    private int Worth => rig.Get<IReputationCatalog>().Get(Level).Worth;
+
     private IMissionBoard Board => rig.Get<IMissionBoard>();
 
     private IFlock Flock => rig.Get<IFlock>();
@@ -44,7 +47,7 @@ internal sealed class CultBot(GameRig rig)
     /// </summary>
     /// <returns>The description.</returns>
     public string Report()
-        => $"day {State.Day} level {Level} reputation {Cult.Reputation} money {Cult.Money} supplies {Cult.Supplies} essence {Cult.Essence} heat {(int)Cult.Heat} followers {State.Followers.Count()}/{Flock.Capacity} "
+        => $"day {State.Day} level {Level} reputation {Cult.Reputation} funds {Cult.Funds} supplies {Cult.Supplies} essence {Cult.Essence} heat {(int)Cult.Heat} followers {State.Followers.Count()}/{Flock.Capacity} "
             + $"lost {State.People.Count(person => person.Gone)} free {State.People.Count(Flock.Free)} home {Cult.SanctumLevel} depth {Cult.DarkLevel} support {(int)State.Support} controlled {State.Controlled.Count()} protected {Cult.Protected.Count} voices {State.Voices} "
             + $"counters [{string.Join(' ', Cult.Counters.Select(pair => $"{pair.Key}={pair.Value}"))}] levels [{string.Join(' ', reached.Select(pair => $"{pair.Key}@{pair.Value}"))}]";
 
@@ -70,7 +73,7 @@ internal sealed class CultBot(GameRig rig)
         Favours();
         if (Level >= 11 && State.Voices >= 1)
         {
-            Cult.Campaign = Cult.Money > 800 ? Campaign.Hope : Campaign.None;
+            Cult.Campaign = Cult.Funds > 80000 ? Campaign.Hope : Campaign.None;
         }
 
         if (Level >= 11)
@@ -104,10 +107,10 @@ internal sealed class CultBot(GameRig rig)
     {
         IHeadquarters headquarters = rig.Get<IHeadquarters>();
         headquarters.Expand();
-        // Upgrades are bought only out of spare money, so goals are not starved.
+        // Upgrades are bought only out of spare funds, so goals are not starved.
         foreach (UpgradeDefinition upgrade in rig.Get<ISanctumCatalog>().Upgrades)
         {
-            if (Cult.Money > (upgrade.Money * 2) + 500 && Cult.Supplies > upgrade.Supplies + 10)
+            if (Cult.Funds > (upgrade.Funds * 2) + (500 * Worth) && Cult.Supplies > upgrade.Supplies + 10)
             {
                 headquarters.Fit(upgrade.Upgrade);
             }
@@ -138,7 +141,7 @@ internal sealed class CultBot(GameRig rig)
         };
         foreach (Person person in State.Followers.Where(person => person.Owns < 0).OrderByDescending(person => person.Level(Skill.Charm)).ToList())
         {
-            if (Level >= 9 && Cult.Money > 800)
+            if (Level >= 9 && Cult.Funds > 80000)
             {
                 arts.Promote(person);
             }
@@ -163,7 +166,7 @@ internal sealed class CultBot(GameRig rig)
         bool calm = Cult.Heat < 45;
         bool room = Flock.Count < Flock.Capacity;
 
-        Try(MissionKind.Bail, when: Cult.Money > 300);
+        Try(MissionKind.Bail, when: Cult.Funds > 7500);
         Try(MissionKind.FinalRite, when: Level >= 12);
         Try(MissionKind.Rally, when: Level >= 12);
         Try(MissionKind.Election, when: Level >= 12 && State.Support >= 30);
@@ -177,9 +180,9 @@ internal sealed class CultBot(GameRig rig)
         Try(MissionKind.BankJob, when: Level >= 8 && Cult.Heat < 25);
         Try(MissionKind.Smuggling, when: Level >= 8 && calm);
         Try(MissionKind.Racket, when: Level >= 7 && calm && (Level == 7 || Cult.Protected.Count + State.Controlled.Count() < 8));
-        Try(MissionKind.Burglary, when: Level >= 6 && calm && (Level == 6 || Cult.Money < 400));
+        Try(MissionKind.Burglary, when: Level >= 6 && calm && (Level == 6 || Cult.Funds < 400 * Worth));
 
-        Try(MissionKind.Vigil, when: Level >= 5 && Cult.Money >= 10 && Cult.Supplies >= 3 && (room || Level == 5) && Willing() >= (Level == 5 ? 1 : 2));
+        Try(MissionKind.Vigil, when: Level >= 5 && Cult.Funds >= 50 && Cult.Supplies >= 3 && (room || Level == 5) && Willing() >= (Level == 5 ? 1 : 2));
         Try(MissionKind.Meeting, when: Level >= 4 && Cult.Supplies >= 2 && (room || Level == 4));
         Try(MissionKind.Collection, when: Level >= 4);
     }
@@ -211,7 +214,7 @@ internal sealed class CultBot(GameRig rig)
     {
         search = null;
         // With nobody to earn for them, the prophet must break off and fill their pockets.
-        saving = Cult.Money < (State.Followers.Any() ? 10 : 8) || (saving && Cult.Money < 40);
+        saving = Cult.Funds < (State.Followers.Any() ? 10 : 8) || (saving && Cult.Funds < 40);
         if (Level < 2 || (saving && !State.Followers.Any()))
         {
             if (saving && State.Prophet.Doing is DutyKind.Befriend or DutyKind.Rite)
@@ -262,7 +265,7 @@ internal sealed class CultBot(GameRig rig)
             .Where(person => !person.IsFollower && !person.IsProphet && !person.Known && !person.Gone && Wanted(person) > 0 && recruiting.Reluctance(person) is null)
             .OrderByDescending(Wanted)
             .FirstOrDefault();
-        if (sought is not null && Level >= 7 && Cult.Money > 100)
+        if (sought is not null && Level >= 7 && Cult.Funds > 100 * Worth)
         {
             search = (DutyKind.Informant, sought.Work >= 0 ? sought.Work : sought.Home);
         }
@@ -272,7 +275,7 @@ internal sealed class CultBot(GameRig rig)
             {
                 search = (DutyKind.Dig, -1);
             }
-            else if (Level >= 3 && Cult.Money > 40)
+            else if (Level >= 3 && Cult.Funds > 40)
             {
                 search = (DutyKind.StakeOut, -1);
             }
@@ -299,10 +302,10 @@ internal sealed class CultBot(GameRig rig)
         {
             bool affordable = gift switch
             {
-                Approach.Lavish => (person.Tier >= 3 || Level == 7) && Cult.Money > 600,
-                Approach.Present => Cult.Money > (Level == 4 ? 60 : 150),
+                Approach.Lavish => (person.Tier >= 3 || Level == 7) && Cult.Funds > 15000,
+                Approach.Present => Cult.Funds > (Level == 4 ? 300 : 150 * Worth),
                 Approach.Talk => true,
-                _ => Cult.Money > rig.Get<IDailyRound>().Forecast().Upkeep + 5 || rig.Get<IDutyRules>().Price(gift) == 0,
+                _ => Cult.Funds > rig.Get<IDailyRound>().Forecast().Upkeep + 5 || rig.Get<IDutyRules>().Price(gift) == 0,
             };
             if (!affordable)
             {
@@ -325,19 +328,19 @@ internal sealed class CultBot(GameRig rig)
             .OrderByDescending(worker => worker.IsProphet)
             .FirstOrDefault();
 
-    // Those not winning anybody see to whatever earns reputation, then to money and goods.
+    // Those not winning anybody see to whatever earns reputation, then to funds and goods.
     private void Work()
     {
         IDutyRules rules = rig.Get<IDutyRules>();
         bool calm = Cult.Heat < 45;
         bool room = Flock.Count < Flock.Capacity;
-        bool poor = Cult.Money < (Level >= 3 ? 15000 : 400);
+        bool poor = Cult.Funds < (Level >= 3 ? 15000 * Worth : 400);
         Person prophet = State.Prophet;
         if (prophet.Doing is not (DutyKind.Befriend or DutyKind.Rite) && Flock.Free(prophet))
         {
             // With nobody in particular to see to, a whole street is worked at once.
             DutyKind[] speaking = [DutyKind.Sermon, DutyKind.DoorKnocking];
-            DutyKind spare = Level == 1 || (Level >= 4 && Cult.Money > 30 && Cult.Supplies < 5) ? DutyKind.Dig : DutyKind.Beg;
+            DutyKind spare = Level == 1 || (Level >= 4 && Cult.Funds > 30 && Cult.Supplies < 5) ? DutyKind.Dig : DutyKind.Beg;
             // With nobody else to send, the prophet looks into people themselves.
             if (!State.Followers.Any() && !saving && search is (DutyKind own, _))
             {
@@ -356,7 +359,7 @@ internal sealed class CultBot(GameRig rig)
         }
 
         List<DutyKind> wanted = [];
-        if (Level >= 3 && Cult.Pamphlets < 15 && Cult.Money >= 40)
+        if (Level >= 3 && Cult.Pamphlets < 15 && Cult.Funds >= 40)
         {
             wanted.Add(DutyKind.Print);
         }
@@ -402,7 +405,8 @@ internal sealed class CultBot(GameRig rig)
             wanted.Add(DutyKind.Pamphlets);
         }
 
-        DutyKind earning = Level >= 4 && Cult.Supplies > 40 ? DutyKind.BakeSale : Level >= 3 ? DutyKind.OddJobs : DutyKind.Beg;
+        // Petty crime pays many times what honest work does, until the syndicate's jobs pay far more and want the police quiet.
+        DutyKind earning = Level is 6 or 7 && calm ? DutyKind.Pickpocket : Level >= 4 && Cult.Supplies > 40 ? DutyKind.BakeSale : Level >= 3 ? DutyKind.OddJobs : DutyKind.Beg;
         foreach (Person follower in hands)
         {
             DutyKind choice = wanted.FirstOrDefault(kind => Duties.Refusal(follower, kind) is null && (kind != DutyKind.Pamphlets || Cult.Pamphlets > 0), poor ? earning : DutyKind.Beg);

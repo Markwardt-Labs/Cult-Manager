@@ -80,7 +80,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     {
         IDuties duties = rig.Get<IDuties>();
         rig.Cult.ReputationLevel = 12;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         Person prophet = rig.State.Prophet;
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
         drifter.Known = true;

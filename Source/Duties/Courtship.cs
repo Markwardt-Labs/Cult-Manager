@@ -300,7 +300,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
         Person subject = session.State.People[worker.Subject];
         return subject.JailedUntil <= session.State.Minutes && subject.HurtUntil <= session.State.Minutes && subject.Mission == 0
-            // A treat is given up for a cheaper one while there is still money left for other things.
+            // A treat is given up for a cheaper one while there is still funds left for other things.
             && (kind == DutyKind.Rite || Affordable(worker.Approach, subject))
             && rules.Obstacle(worker) is null;
     }
@@ -360,7 +360,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
         if (kind == DutyKind.Rite)
         {
-            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles ? "There is no money for candles." : null);
+            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles ? "There are no funds for candles." : null);
         }
 
         bool reluctant = recruiting.Reluctance(subject) is not null;
@@ -403,5 +403,5 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     // What is in hand beyond tonight's bills.
     private double Spare()
-        => session.State.Cult.Money - daily.Upkeep;
+        => session.State.Cult.Funds - daily.Upkeep;
 }

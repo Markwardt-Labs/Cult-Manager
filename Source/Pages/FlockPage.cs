@@ -23,7 +23,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     public string Aside => $"{flock.Count} of {flock.Capacity}";
 
     /// <inheritdoc />
-    public string About => "Followers keep their jobs. They bring the cult money and goods only through what you set them to.";
+    public string About => "Followers keep their jobs. They bring the cult funds and goods only through what you set them to.";
 
     /// <inheritdoc />
     public string Signature()
@@ -88,9 +88,9 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         if (Raising(person) is { Length: > 0 })
         {
             Person raised = person;
-            (int money, int essence) = arts.Cost(person.Rank + 1);
+            (int funds, int essence) = arts.Cost(person.Rank + 1);
             string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
-            string price = $"Raise to {title}. Costs {money.Dollars} and {essence} essence.";
+            string price = $"Raise to {title}. Costs {funds.AsFunds} and {essence} essence.";
             // The price is wanted all the more by whoever cannot yet pay it.
             top.Small("Raise", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? $"{refusal} {price}" : $"{price} {refusal}", price);
         }

@@ -38,13 +38,13 @@ internal sealed record SiteType
     /// <summary>Gets the hour the doors close; less than the opening hour when open past midnight.</summary>
     public int CloseHour { get; init; } = 18;
 
-    /// <summary>Gets what a day of protection money from this business is worth, or zero if it cannot be squeezed.</summary>
+    /// <summary>Gets what a day of protection funds from this business is worth, or zero if it cannot be squeezed.</summary>
     public int Protection { get; init; }
 
     /// <summary>Gets what owning this business earns in a day, or zero if it cannot be owned.</summary>
     public int Income { get; init; }
 
-    /// <summary>Gets the money needed to take the business over.</summary>
+    /// <summary>Gets the funds needed to take the business over.</summary>
     public int Price { get; init; }
 
     /// <summary>Gets a short description.</summary>

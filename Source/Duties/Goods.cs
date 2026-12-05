@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal enum Goods
 {
     /// <summary>Dollars.</summary>
-    Money,
+    Funds,
 
     /// <summary>Supplies.</summary>
     Supplies,

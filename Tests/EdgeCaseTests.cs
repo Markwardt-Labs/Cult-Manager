@@ -91,7 +91,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     public void MovingHomeDoesNotGetAProphetUpFromTheirSickbed()
     {
         GameRig rig = Settled(5);
-        rig.Cult.Money = 100000;
+        rig.Cult.Funds = 100000;
         rig.Cult.Supplies = 1000;
         rig.Get<IFlock>().Hurt(rig.State.Prophet, 24);
         rig.State.Prophet.Activity = Activity.Recovering;
@@ -201,7 +201,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         catalog.Get(MissionKind.BankJob).Notice().ShouldBe("Draws 30 police attention, twice that if it fails.");
         catalog.Get(MissionKind.Ambush).Notice().ShouldBe("Draws 10 police attention.");
         catalog.Get(MissionKind.Collection).Notice().ShouldBeEmpty();
-        catalog.Get(MissionKind.Vigil).Price(10).ShouldBe("Costs $10, 3 supplies");
+        catalog.Get(MissionKind.Vigil).Price(10).ShouldBe("Costs 10 funds, 3 supplies");
         catalog.Get(MissionKind.Collection).Price(0).ShouldBeEmpty();
     }
 
@@ -303,7 +303,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.ReputationLevel = level;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Supplies = 50;
         rig.State.Minutes = 9 * 60;
         return rig;

@@ -23,13 +23,13 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
         => !preferences.Current.Hints || session.State.Finished || session.State.Cult.ReputationLevel > lastLevel ? null
             : Unpaid() ?? Hunted() ?? Idle() ?? IdleFollowers();
 
-    // An order waits for its money until somebody earns it.
+    // An order waits for its funds until somebody earns it.
     private (string Words, string About)? Unpaid()
     {
         Person prophet = session.State.Prophet;
         return prophet is { Doing: DutyKind kind } && rules.Obstacle(prophet) is not null
-            && rules.Uses(kind, prophet.Approach).ContainsKey(Goods.Money) && rules.Short(kind, prophet.Approach) is not null
-            ? ("No money for this", "Press Beg, then take it up again.")
+            && rules.Uses(kind, prophet.Approach).ContainsKey(Goods.Funds) && rules.Short(kind, prophet.Approach) is not null
+            ? ("No funds for this", "Press Beg, then take it up again.")
             : null;
     }
 
@@ -55,7 +55,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
 
         if (duties.Ready is [Person ready, ..])
         {
-            return ($"{ready.Name} is ready for rites", rules.Short(DutyKind.Rite) is null ? "See Prospects (P)." : "Beg for candle money first.");
+            return ($"{ready.Name} is ready for rites", rules.Short(DutyKind.Rite) is null ? "See Prospects (P)." : "Beg for candle funds first.");
         }
 
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];

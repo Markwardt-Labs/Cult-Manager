@@ -10034,7 +10034,7 @@ static class AdArt
         panel.Rect(32, 26, 1, 2, Pal.Yellow);
         panel.TextCentred(46, 37, "USED", Pal.White);
         panel.TextCentred(46, 31, "CARS", Pal.White);
-        panel.TextCentred(46, 24, "$99", Pal.Yellow);
+        panel.TextCentred(46, 24, "DEAL", Pal.Yellow);
     }
 
     public static void Lawyer(Lot lot)

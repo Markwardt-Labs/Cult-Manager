@@ -272,8 +272,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         {
             string sign = total.Value < 0 ? "-" : "+";
             double size = Math.Abs(total.Value);
-            string amount = size.ToString(total.Key == Goods.Money && size % 1 != 0 ? "0.00" : "0.#", CultureInfo.InvariantCulture);
-            return total.Key == Goods.Money ? $"{sign}${amount}" : $"{sign}{amount} {total.Key.ToString().ToLowerInvariant()}";
+            return $"{sign}{size.ToString("#,0.#", CultureInfo.InvariantCulture)} {total.Key.ToString().ToLowerInvariant()}";
         }));
 
     private string Notice()

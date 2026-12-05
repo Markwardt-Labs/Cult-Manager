@@ -157,7 +157,8 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
 
         HappeningChoice answer = waiting.Choices[choice];
         CultState cult = session.State.Cult;
-        return cult.Money < answer.Money ? $"You need {answer.Money.Dollars}."
+        int funds = catalog.Scaled(answer.Funds);
+        return cult.Funds < funds ? $"You need {funds.AsFunds}."
             : cult.Supplies < answer.Supplies ? $"You need {answer.Supplies} supplies."
             : null;
     }
@@ -178,7 +179,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             words = words.EndsWith(')') ? $"{words[..^1]}, {odds})" : $"{words} ({odds})";
         }
 
-        string[] costs = [answer.Money > 0 ? answer.Money.Dollars : string.Empty, answer.Supplies > 0 ? $"{answer.Supplies} supplies" : string.Empty];
+        string[] costs = [answer.Funds > 0 ? catalog.Scaled(answer.Funds).AsFunds : string.Empty, answer.Supplies > 0 ? $"{answer.Supplies} supplies" : string.Empty];
         string cost = string.Join(", ", costs.Where(part => part.Length > 0));
         return cost.Length > 0 ? $"{words} ({cost})" : words;
     }
@@ -193,7 +194,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
 
         HappeningChoice answer = waiting.Choices[choice];
         Person? concerned = Concerned;
-        session.State.Cult.Money -= answer.Money;
+        session.State.Cult.Funds -= catalog.Scaled(answer.Funds);
         session.State.Cult.Supplies -= answer.Supplies;
         session.State.Happening = null;
         (string words, Tone tone) = answer.Outcome(concerned);

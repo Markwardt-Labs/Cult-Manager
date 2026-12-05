@@ -48,7 +48,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         CultState cult = state.Cult;
         List<Person> team = [.. mission.Members.Select(id => state.People[id])];
         string place = mission.Site >= 0 ? session.Town.Sites[mission.Site].Name : string.Empty;
-        (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before = (cult.Money, cult.Supplies, cult.Pamphlets, cult.Essence, cult.Heat);
+        (int Funds, int Supplies, int Pamphlets, int Essence, double Heat) before = (cult.Funds, cult.Supplies, cult.Pamphlets, cult.Essence, cult.Heat);
         cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2) * state.Wariness.Notice), 0, 100);
 
         int depth = cult.DarkLevel;
@@ -99,13 +99,13 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         };
 
     // What an order brought in, and the attention it drew, rises from whoever led it.
-    private void Show(Person leader, (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before)
+    private void Show(Person leader, (int Funds, int Supplies, int Pamphlets, int Essence, double Heat) before)
     {
         CultState cult = session.State.Cult;
-        (int Change, string Before, string After)[] gains = [(cult.Money - before.Money, "$", string.Empty), (cult.Supplies - before.Supplies, string.Empty, " supplies"), (cult.Pamphlets - before.Pamphlets, string.Empty, " pamphlets"), (cult.Essence - before.Essence, string.Empty, " essence")];
-        foreach ((int change, string unit, string name) in gains.Where(gain => gain.Change > 0))
+        (int Change, string Name)[] gains = [(cult.Funds - before.Funds, " funds"), (cult.Supplies - before.Supplies, " supplies"), (cult.Pamphlets - before.Pamphlets, " pamphlets"), (cult.Essence - before.Essence, " essence")];
+        foreach ((int change, string name) in gains.Where(gain => gain.Change > 0))
         {
-            signals.Float(leader, $"+{unit}{change}{name}", Tone.Good);
+            signals.Float(leader, $"+{change.Figure}{name}", Tone.Good);
         }
 
         int attention = (int)Math.Round(cult.Heat - before.Heat);
@@ -167,7 +167,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 }
 
             case MissionKind.Collection:
-                return Earn(state.Followers.Where(person => person.JailedUntil <= state.Minutes).Sum(_ => dice.Range(4, 9)) + dice.Range(3, 8));
+                return Earn(state.Followers.Where(person => person.JailedUntil <= state.Minutes).Sum(_ => dice.Range(20, 45)) + dice.Range(15, 40));
             case MissionKind.Burglary:
                 {
                     if (!success)
@@ -177,13 +177,13 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
                     List<Person> residents = [.. state.People.Where(person => person.Home == mission.Site)];
                     double wealth = residents.Count == 0 ? 2 : residents.Average(person => person.Wealth);
-                    int money = Loot((int)(dice.Range(60, 110) * (0.6 + (wealth * 0.4))));
+                    int funds = Loot((int)(dice.Range(2400, 4400) * (0.6 + (wealth * 0.4))));
                     int supplies = dice.Range(2, 5);
-                    cult.Money += money;
+                    cult.Funds += funds;
                     cult.Supplies += supplies;
                     cult.Tally(Counter.Burglaries);
                     signals.Play(Cue.Coin);
-                    return $"{money.Dollars} and {supplies} supplies.";
+                    return $"{funds.AsFunds} and {supplies} supplies.";
                 }
 
             case MissionKind.Bail:
@@ -216,14 +216,14 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 }
 
                 cult.Protected.Add(site.Id);
-                cult.Money += site.Type.Protection;
-                return $"They will pay {site.Type.Protection.Dollars} a day.";
+                cult.Funds += site.Type.Protection;
+                return $"They will pay {site.Type.Protection.AsFunds} a day.";
             case MissionKind.Smuggling:
-                return success ? Earn((int)((dice.Range(450, 750) + (60 * hands)) * (holdings.Controls(SiteKind.Warehouse) ? 1.5 : 1))) : "The shipment is lost.";
+                return success ? Earn((int)((dice.Range(135000, 225000) + (18000 * hands)) * (holdings.Controls(SiteKind.Warehouse) ? 1.5 : 1))) : "The shipment is lost.";
             case MissionKind.BankJob:
                 // Opened or not, it is days before there is anything worth coming back for.
                 cult.VaultDay = state.Day + vaultDays;
-                return success ? Earn(dice.Range(2800, 4200)) : "The alarm rings before the vault opens.";
+                return success ? Earn(dice.Range(840000, 1260000)) : "The alarm rings before the vault opens.";
             case MissionKind.StealCodex:
                 if (!success)
                 {
@@ -266,7 +266,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
                 cult.Supplies += 6;
                 cult.RaidsHeldTo = state.Day + bruisedDays;
-                return $"{Earn(dice.Range(60, 140))} The police will not raid before day {cult.RaidsHeldTo}.";
+                return $"{Earn(dice.Range(6000, 14000))} The police will not raid before day {cult.RaidsHeldTo}.";
             case MissionKind.StormPrecinct:
                 if (!success)
                 {
@@ -276,7 +276,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 cult.Tally(Counter.PrecinctStormed);
                 Release();
                 cult.Heat = Math.Min(cult.Heat, 35);
-                cult.Money += 600;
+                cult.Funds += 60000;
                 return "The precinct is yours for a night. The evidence burns.";
             case MissionKind.Blackmail:
                 {
@@ -291,7 +291,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     }
 
                     cult.Blackmailed.Add(official.Id);
-                    cult.Money += dice.Range(100, 300);
+                    cult.Funds += dice.Range(10000, 30000);
                     return $"{official.Name} will do as you say.";
                 }
 
@@ -336,14 +336,14 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         }
     }
 
-    private int Loot(int money)
-        => (int)(money * (holdings.Controls(SiteKind.PawnShop) ? 1.5 : 1));
+    private int Loot(int funds)
+        => (int)(funds * (holdings.Controls(SiteKind.PawnShop) ? 1.5 : 1));
 
-    private string Earn(int money)
+    private string Earn(int funds)
     {
-        session.State.Cult.Money += money;
+        session.State.Cult.Funds += funds;
         signals.Play(Cue.Coin);
-        return $"{money.Dollars}.";
+        return $"{funds.AsFunds}.";
     }
 
     private List<Person> Release()

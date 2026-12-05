@@ -17,8 +17,8 @@ internal sealed record PublicWorkDefinition
     /// <summary>Gets the kind of place it stands at.</summary>
     public required SiteKind At { get; init; }
 
-    /// <summary>Gets the money it takes.</summary>
-    public required int Money { get; init; }
+    /// <summary>Gets the funds it takes.</summary>
+    public required int Funds { get; init; }
 
     /// <summary>Gets the supplies it takes.</summary>
     public int Supplies { get; init; }

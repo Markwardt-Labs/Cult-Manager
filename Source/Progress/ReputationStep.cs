@@ -23,6 +23,9 @@ internal sealed record ReputationStep
     /// <summary>Gets the reputation that must be earned at this level to rise past it.</summary>
     public required int Needed { get; init; }
 
+    /// <summary>Gets how many times over a sum of the first days is worth at this level, so that it still matters.</summary>
+    public required int Worth { get; init; }
+
     /// <summary>Gets the highest standing of person who will hear the cult out at this level.</summary>
     public required int Reaches { get; init; }
 

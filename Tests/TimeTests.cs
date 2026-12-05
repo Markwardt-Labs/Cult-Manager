@@ -138,7 +138,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         rig.Cult.ReputationLevel = 2;
-        rig.Cult.Money = 20;
+        rig.Cult.Funds = 20;
         IDuties duties = rig.Get<IDuties>();
         duties.Ready.ShouldBeEmpty();
         rig.Cult.SanctumLevel = 2;

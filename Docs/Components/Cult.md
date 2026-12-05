@@ -4,7 +4,7 @@
 
 ## Winning somebody
 
-A stranger is first found out about by an investigation. Until then every effort to build trust gives nothing, which is checked in one place so that no gathering, spell or happening can get round it. They then build trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, and only the prophet can do it until Acolytes are raised, who let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
+A stranger is first found out about by an investigation. Until then every effort to build trust gives nothing, which is checked in one place so that no gathering, spell or happening can get round it. They then build trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, and only the prophet can do it until Acolytes are raised, who let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so funds for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
 
 ## Needs
 
@@ -16,7 +16,7 @@ People fall into tiers by role and by whether they head a business. A tier sets 
 
 ## What followers bring
 
-A follower brings no money or goods by being one, whatever their job or rank: only what they are set to do does. What the cult earns is then what the player has arranged, and a bigger flock pays only if it is put to work, while it still has to be housed and fed.
+A follower brings no funds or goods by being one, whatever their job or rank: only what they are set to do does. What the cult earns is then what the player has arranged, and a bigger flock pays only if it is put to work, while it still has to be housed and fed.
 
 ## Holdings
 
@@ -24,7 +24,7 @@ Controlling a place is not stored: it follows from its head being a follower. Lo
 
 ## Good works
 
-By the last act money outruns what there is to buy. Three works take much of it, once each, from the same reputation level the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
+By the last act funds outrun what there is to buy. Three works take much of it, once each, from the same reputation level the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
 
 ## Depths and ranks
 
@@ -38,7 +38,7 @@ Somebody on a mission, jailed, hurt or in a fight cannot be sent on a mission, s
 
 ## Loyalty
 
-The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. The forecast judges things as they stand: money, food or police attention that change before midnight change it.
+The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. The forecast judges things as they stand: funds, food or police attention that change before midnight change it.
 
 ## Town opinion
 

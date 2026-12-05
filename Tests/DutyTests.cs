@@ -13,9 +13,9 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties = rig.Get<IDuties>();
         rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 200;
+        rig.Cult.Funds = 200;
         rig.State.Minutes = 9 * 60;
-        // Nothing happens by chance while a test watches the money.
+        // Nothing happens by chance while a test watches the funds.
         rig.State.NextHappening = 1e12;
     }
 
@@ -35,39 +35,39 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ATreatThatRunsOutOfMoneyIsReportedOnceForAWhile()
+    public void ATreatThatRunsOutOfFundsIsReportedOnceForAWhile()
     {
         Person prophet = rig.State.Prophet;
         Person subject = rig.State.People.First(person => person.Role == Role.Drifter);
         subject.Known = true;
         rig.Cult.SanctumLevel = 0;
-        rig.Cult.Money = 20;
+        rig.Cult.Funds = 20;
         duties.Assign(prophet, DutyKind.Befriend, subject.Id, Approach.Coffee).ShouldBeNull();
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
 
         rig.Run(60);
-        // A little money arrives and is soon gone.
-        rig.Cult.Money = 1;
+        // A few funds arrive and are soon gone.
+        rig.Cult.Funds = 1;
         rig.Run(60);
 
-        rig.News.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There is no money for it.").ShouldBe(1);
+        rig.News.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There are no funds for it.").ShouldBe(1);
     }
 
     [Test]
     public void BeggingCarriesOnByDayAndNightWithoutBeingAskedAgain()
     {
         Person prophet = rig.State.Prophet;
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
 
         duties.Assign(prophet, DutyKind.Beg).ShouldBeNull();
         rig.Run(3 * 60);
-        int morning = rig.Cult.Money;
+        int morning = rig.Cult.Funds;
         // The small hours, past the rent falling due.
         rig.State.Minutes = 1440 + 60;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
         rig.Run(3 * 60);
 
-        (rig.Cult.Money - 100).ShouldBeInRange(morning - 1, morning + 1);
+        (rig.Cult.Funds - 100).ShouldBeInRange(morning - 1, morning + 1);
         prophet.Doing.ShouldBe(DutyKind.Beg);
         rig.State.Missions.ShouldBeEmpty();
     }
@@ -78,31 +78,31 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         // The small hours: shops shut, streets empty and nobody arrived anywhere.
         rig.Cult.ReputationLevel = 6;
         rig.State.Minutes = 3 * 60;
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Shoplift).ShouldBeNull();
-        double rate = rig.Get<IDutyRules>().Yields(DutyKind.Shoplift, prophet)[Goods.Money];
-        duties.Hourly()[Goods.Money].ShouldBe(rate, 0.001);
+        double rate = rig.Get<IDutyRules>().Yields(DutyKind.Shoplift, prophet)[Goods.Funds];
+        duties.Hourly()[Goods.Funds].ShouldBe(rate, 0.001);
 
         rig.Get<IDutyWork>().Update(30);
 
-        rig.Cult.Money.ShouldBe((int)(rate / 2));
+        rig.Cult.Funds.ShouldBe((int)(rate / 2));
         duties.Waiting(prophet).ShouldBeNull();
     }
 
     [Test]
-    public void MoneyComesInALittleAtATime()
+    public void FundsComeInALittleAtATime()
     {
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Beg, post: rig.Session.Town.First(SiteKind.TownSquare).Id);
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
 
         rig.Run(90);
-        int early = rig.Cult.Money;
+        int early = rig.Cult.Funds;
         rig.Run(90);
 
         early.ShouldBeInRange(1, 12);
-        rig.Cult.Money.ShouldBeGreaterThan(early);
+        rig.Cult.Funds.ShouldBeGreaterThan(early);
     }
 
     [Test]
@@ -114,7 +114,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run((22 * 60) + 30 - rig.State.Clock);
 
         rig.News.ShouldContain(entry => entry.Text.StartsWith("The day's duties"));
-        rig.State.DutyTake.Money.ShouldBeLessThan(10);
+        rig.State.DutyTake.Funds.ShouldBeLessThan(10);
     }
 
     [Test]
@@ -135,13 +135,13 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     public void PrintingKeepsTheRentBackAndStopsWhenThereIsPaperEnough()
     {
         Person follower = Follower();
-        rig.Cult.Money = rig.Get<IDailyRound>().Forecast().Upkeep;
+        rig.Cult.Funds = rig.Get<IDailyRound>().Forecast().Upkeep;
 
         duties.Assign(follower, DutyKind.Print).ShouldBeNull();
 
-        duties.Waiting(follower).ShouldBe("The money is being kept for the rent.");
+        duties.Waiting(follower).ShouldBe("The funds are being kept for the rent.");
 
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Pamphlets = 60;
         duties.Waiting(follower).ShouldBe("There are pamphlets enough.");
 
@@ -149,7 +149,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(5 * 60);
 
         rig.Cult.Pamphlets.ShouldBeInRange(20, 60);
-        rig.Cult.Money.ShouldBeLessThan(500);
+        rig.Cult.Funds.ShouldBeLessThan(500);
     }
 
     [Test]
@@ -207,11 +207,11 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         prophet.Approach = Approach.Meal;
         IDutyRules rules = rig.Get<IDutyRules>();
 
-        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("$7");
+        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("7 funds");
 
         rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBeNull();
-        rig.Cult.Money = 0;
-        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBe("There is no money for it.");
+        rig.Cult.Funds = 0;
+        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBe("There are no funds for it.");
         rules.Short(DutyKind.Befriend).ShouldBeNull();
     }
 
@@ -356,7 +356,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         rig.Get<IDutyWork>().Update(120);
 
-        rig.Cult.Money.ShouldBeInRange(185, 187);
+        rig.Cult.Funds.ShouldBeInRange(185, 187);
         drifter.Confidence.ShouldBeGreaterThan(10);
         rig.Cult.Count(Counter.Gifts).ShouldBe(1);
     }
@@ -542,12 +542,12 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(30);
         drifter.Attending.ShouldBeTrue();
 
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         rig.State.Prophet.Labor.Prepaid.Clear();
         rig.Run(5);
 
         drifter.Attending.ShouldBeFalse();
-        duties.Waiting(rig.State.Prophet).ShouldBe("There is no money for it.");
+        duties.Waiting(rig.State.Prophet).ShouldBe("There are no funds for it.");
     }
 
     [Test]
@@ -606,16 +606,16 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         Person first = Follower();
         Person second = Follower();
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         rig.Cult.Supplies = 0;
         duties.Assign(first, DutyKind.Dig);
         duties.Assign(second, DutyKind.OddJobs);
 
         rig.Run(8 * 60);
 
-        rig.Cult.Money.ShouldBeGreaterThan(20);
+        rig.Cult.Funds.ShouldBeGreaterThan(20);
         rig.Cult.Supplies.ShouldBeGreaterThan(0);
-        duties.Hourly()[Goods.Money].ShouldBeGreaterThan(0);
+        duties.Hourly()[Goods.Funds].ShouldBeGreaterThan(0);
     }
 
     [Test]
@@ -654,7 +654,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 6;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Supplies = 50;
         rig.State.Minutes = 17 * 60;
         Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
@@ -687,11 +687,11 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.State.NextHappening = 1e12;
         rig.Cult.ReputationLevel = 6;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         Person follower = Follower();
         duties.Assign(follower, DutyKind.Pickpocket).ShouldBeNull();
         rig.Run(2 * 60);
-        rig.Cult.Money.ShouldBeGreaterThan(0);
+        rig.Cult.Funds.ShouldBeGreaterThan(0);
         rig.Cult.Count(Counter.PettyCrimes).ShouldBeGreaterThan(0);
         follower.Doing.ShouldBe(DutyKind.Pickpocket);
 

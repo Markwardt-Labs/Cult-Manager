@@ -55,4 +55,4 @@ Winning somebody over is not shown wherever they happen to be: both leave what t
 
 Begging, bake sales, pamphlets, sermons, pickpocketing and door knocking draw townspeople who walk up, take their part and leave, or in the last case come to their door. All but the last are people with time of their own, the nearest in view first, otherwise somebody from further off or out of a building nearby.
 
-Nothing changes hands: the visit is a picture of the duty, and its money arrives at the duty's own rate whether or not anybody comes.
+Nothing changes hands: the visit is a picture of the duty, and its funds arrive at the duty's own rate whether or not anybody comes.

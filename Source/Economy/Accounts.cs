@@ -5,7 +5,7 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record Accounts
 {
-    /// <summary>Gets protection money.</summary>
+    /// <summary>Gets protection funds.</summary>
     public required int Protection { get; init; }
 
     /// <summary>Gets earnings of owned businesses.</summary>
@@ -29,6 +29,6 @@ internal sealed record Accounts
     /// <summary>Gets the essence that gathers overnight.</summary>
     public required int EssenceGained { get; init; }
 
-    /// <summary>Gets the money gained, which can be negative.</summary>
+    /// <summary>Gets the funds gained, which can be negative.</summary>
     public int Net => Protection + Business - Upkeep;
 }

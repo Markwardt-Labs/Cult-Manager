@@ -36,9 +36,9 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
     /// <inheritdoc />
     public IReadOnlyList<PublicWorkDefinition> All { get; } =
     [
-        new() { Kind = PublicWork.SoupKitchen, Name = "Open a soup kitchen", Brings = "The faithful eat there and use none of your supplies.", At = SiteKind.Park, Money = 4000, Supplies = 20 },
-        new() { Kind = PublicWork.ClinicWing, Name = "Build a clinic wing", Brings = "Your hurt are back on their feet in half the time.", At = SiteKind.Clinic, Money = 6000 },
-        new() { Kind = PublicWork.PensionFund, Name = "Fund police pensions", Brings = "Police attention cools 6 more a day.", At = SiteKind.PoliceStation, Money = 8000 },
+        new() { Kind = PublicWork.SoupKitchen, Name = "Open a soup kitchen", Brings = "The faithful eat there and use none of your supplies.", At = SiteKind.Park, Funds = 400000, Supplies = 20 },
+        new() { Kind = PublicWork.ClinicWing, Name = "Build a clinic wing", Brings = "Your hurt are back on their feet in half the time.", At = SiteKind.Clinic, Funds = 600000 },
+        new() { Kind = PublicWork.PensionFund, Name = "Fund police pensions", Brings = "Police attention cools 6 more a day.", At = SiteKind.PoliceStation, Funds = 800000 },
     ];
 
     /// <inheritdoc />
@@ -51,7 +51,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
         PublicWorkDefinition definition = All.First(definition => definition.Kind == work);
         return !unlocks.Has(Feature.Support) ? "The town would not take it from you yet."
             : cult.Works.Contains(work) ? "That is done already."
-            : cult.Money < definition.Money ? $"You need {definition.Money.Dollars}."
+            : cult.Funds < definition.Funds ? $"You need {definition.Funds.AsFunds}."
             : cult.Supplies < definition.Supplies ? $"You need {definition.Supplies} supplies."
             : null;
     }
@@ -66,7 +66,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
 
         GameState state = session.State;
         PublicWorkDefinition definition = All.First(definition => definition.Kind == work);
-        state.Cult.Money -= definition.Money;
+        state.Cult.Funds -= definition.Funds;
         state.Cult.Supplies -= definition.Supplies;
         state.Cult.Works.Add(work);
         reputation.Earn(Deed.GoodWorks, state.Prophet);

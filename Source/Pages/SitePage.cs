@@ -73,7 +73,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             foreach (MissionDefinition mission in missions)
             {
                 int cost = board.Cost(mission.Kind);
-                string text = cost > 0 ? $"{mission.Name} ({cost.Dollars})" : mission.Name;
+                string text = cost > 0 ? $"{mission.Name} ({cost.AsFunds})" : mission.Name;
                 Button button = offered.Small(text, () => Begin(mission, site), Refusal(mission), mission.Description);
                 button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 button.ClipText = true;
@@ -119,9 +119,9 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         VBoxContainer card = into.Card();
         bool yours = session.State.Controlled.Contains(site.Id);
         bool earns = site.Type.Income > 0;
-        Label standing = card.Text(yours ? earns ? $"Yours, ${site.Type.Income} a day" : "Yours"
-            : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you ${site.Type.Protection} a day"
-            : earns ? $"Independent, ${site.Type.Income} a day" : "Independent", "Value");
+        Label standing = card.Text(yours ? earns ? $"Yours, {site.Type.Income.AsFunds} a day" : "Yours"
+            : session.State.Cult.Protected.Contains(site.Id) ? $"Pays you {site.Type.Protection.AsFunds} a day"
+            : earns ? $"Independent, {site.Type.Income.AsFunds} a day" : "Independent", "Value");
         if (holdings.Gift(site.Kind) is string gift)
         {
             standing.Explain(gift);

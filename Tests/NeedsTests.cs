@@ -110,7 +110,7 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     // An hour of one approach, sat with them.
     private double Given(Approach approach, Person to)
     {
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         to.Known = true;
         to.Confidence = 0;
         Person prophet = rig.State.Prophet;

@@ -53,8 +53,8 @@ internal interface IDarkArts
     /// Gets what raising somebody to a rank costs.
     /// </summary>
     /// <param name="rank">The rank.</param>
-    /// <returns>The money and essence.</returns>
-    (int Money, int Essence) Cost(Rank rank);
+    /// <returns>The funds and essence.</returns>
+    (int Funds, int Essence) Cost(Rank rank);
 
     /// <summary>
     /// Tells why a follower cannot be raised.
@@ -202,8 +202,8 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
     }
 
     /// <inheritdoc />
-    public (int Money, int Essence) Cost(Rank rank)
-        => rank == Rank.HighPriest ? (600, 40) : (200, 15);
+    public (int Funds, int Essence) Cost(Rank rank)
+        => rank == Rank.HighPriest ? (60000, 40) : (20000, 15);
 
     /// <inheritdoc />
     public string? PromoteRefusal(Person person)
@@ -230,8 +230,8 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
             return "They are not loyal enough (50).";
         }
 
-        (int money, int essence) = Cost(rank);
-        return state.Cult.Money < money || state.Cult.Essence < essence ? $"Needs {money.Dollars} and {essence} essence." : null;
+        (int funds, int essence) = Cost(rank);
+        return state.Cult.Funds < funds || state.Cult.Essence < essence ? $"Needs {funds.AsFunds} and {essence} essence." : null;
     }
 
     /// <inheritdoc />
@@ -243,8 +243,8 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
         }
 
         Rank rank = person.Rank + 1;
-        (int money, int essence) = Cost(rank);
-        session.State.Cult.Money -= money;
+        (int funds, int essence) = Cost(rank);
+        session.State.Cult.Funds -= funds;
         session.State.Cult.Essence -= essence;
         person.Rank = rank;
         person.Loyalty = 100;

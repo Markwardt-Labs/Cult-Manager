@@ -11,14 +11,14 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     [Setup]
     public void Setup()
     {
-        // Nine in the morning with money to treat people and room for them.
+        // Nine in the morning with funds to treat people and room for them.
         rig = new GameRig();
         taken = [];
         courtship = rig.Get<ICourtship>();
         prophet = rig.State.Prophet;
         rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 3;
-        rig.Cult.Money = 300;
+        rig.Cult.Funds = 300;
         rig.State.Minutes = 9 * 60;
         rig.State.NextHappening = 1e12;
         // Only somebody raised can work down a list.
@@ -113,18 +113,18 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TreatsAreOnlyBroughtOutWhenTheMoneyCanBeSpared()
+    public void TreatsAreOnlyBroughtOutWhenTheFundsCanBeSpared()
     {
         Person hungry = Drifter(Need.Meal);
         (hungry.Known, hungry.Confidence) = (true, 10);
         courtship.Add(hungry);
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
 
         courtship.Begin(acolyte).ShouldBeNull();
         acolyte.Approach.ShouldBe(Approach.Talk);
 
         rig.Get<IDuties>().Stop(acolyte);
-        rig.Cult.Money = 300;
+        rig.Cult.Funds = 300;
         courtship.Begin(acolyte).ShouldBeNull();
 
         acolyte.Approach.ShouldBe(Approach.Meal);

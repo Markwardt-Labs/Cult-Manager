@@ -67,7 +67,7 @@ internal interface IDutyRules
     IReadOnlyList<Person> Unfound(DutyKind kind, int site = -1);
 
     /// <summary>
-    /// Tells why an investigation would be money for nothing: nobody is left for it to find, and it brings in nothing else.
+    /// Tells why an investigation would be funds for nothing: nobody is left for it to find, and it brings in nothing else.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="site">Where, or -1 for anywhere.</param>
@@ -166,18 +166,18 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 
     /// <inheritdoc />
     public IReadOnlyDictionary<Goods, double> Uses(DutyKind kind, Approach approach = Approach.Talk)
-        => kind == DutyKind.Befriend && Price(approach) > 0 ? new Dictionary<Goods, double> { [Goods.Money] = Price(approach) } : catalog.Get(kind).Uses;
+        => kind == DutyKind.Befriend && Price(approach) > 0 ? new Dictionary<Goods, double> { [Goods.Funds] = Price(approach) } : catalog.Get(kind).Uses;
 
     /// <inheritdoc />
     public IReadOnlyDictionary<Goods, double> Yields(DutyKind kind, Person? worker = null)
     {
         DutyDefinition duty = catalog.Get(kind);
         double share = Prowess(worker, duty.Skill);
-        double money = duty.Crime && holdings.Controls(SiteKind.PawnShop) ? share * 1.5 : share;
-        money *= kind == DutyKind.OddJobs && holdings.Controls(SiteKind.Factory) ? 1.25 : 1;
+        double funds = duty.Crime && holdings.Controls(SiteKind.PawnShop) ? share * 1.5 : share;
+        funds *= kind == DutyKind.OddJobs && holdings.Controls(SiteKind.Factory) ? 1.25 : 1;
         return duty.Yields
             .Where(yield => yield.Key != Goods.Supplies || unlocks.Has(Feature.Supplies))
-            .ToDictionary(yield => yield.Key, yield => yield.Value * (yield.Key == Goods.Money ? money : share));
+            .ToDictionary(yield => yield.Key, yield => yield.Value * (yield.Key == Goods.Funds ? funds : share));
     }
 
     /// <inheritdoc />
@@ -244,9 +244,9 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         CultState cult = session.State.Cult;
         return good switch
         {
-            Goods.Money when cult.Money < 1 => "There is no money for it.",
+            Goods.Funds when cult.Funds < 1 => "There are no funds for it.",
             // Something that runs by itself must never spend what the cult would miss.
-            Goods.Money when cult.Money - 1 < daily.Upkeep => "The money is being kept for the rent.",
+            Goods.Funds when cult.Funds - 1 < daily.Upkeep => "The funds are being kept for the rent.",
             Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
             Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
             Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
@@ -325,9 +325,5 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     }
 
     private string Amount(Goods good, double amount)
-    {
-        // Money is told to the cent, goods to the tenth.
-        string number = amount.ToString(good == Goods.Money && amount % 1 != 0 ? "0.00" : "0.#", CultureInfo.InvariantCulture);
-        return good == Goods.Money ? $"${number}" : $"{number} {good.ToString().ToLowerInvariant()}";
-    }
+        => $"{amount.ToString("#,0.#", CultureInfo.InvariantCulture)} {good.ToString().ToLowerInvariant()}";
 }

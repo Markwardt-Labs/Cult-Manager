@@ -29,7 +29,7 @@ internal enum HappeningKind
     /// <summary>Wind takes the roof.</summary>
     Storm,
 
-    /// <summary>Money arrives from nobody.</summary>
+    /// <summary>Funds arrive from nobody.</summary>
     Envelope,
 
     /// <summary>The paper asks questions.</summary>
@@ -59,7 +59,7 @@ internal enum HappeningKind
     /// <summary>A follower's birthday comes round.</summary>
     Birthday,
 
-    /// <summary>Money is missing from the takings.</summary>
+    /// <summary>Funds are missing from the takings.</summary>
     LightTin,
 
     /// <summary>A farmer offers a day's work.</summary>

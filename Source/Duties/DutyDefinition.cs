@@ -45,7 +45,7 @@ internal sealed record DutyDefinition
     /// <summary>Gets the gesture of somebody at it.</summary>
     public Pose Pose { get; init; } = Pose.Work;
 
-    /// <summary>Gets whether those who come up to them are shown handing over money.</summary>
+    /// <summary>Gets whether those who come up to them are shown handing over funds.</summary>
     public bool ByHand { get; init; }
 
     /// <summary>Gets whether home will also do, once it has what is needed.</summary>

@@ -303,7 +303,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         foreach (ApproachDefinition way in duties.Approaches)
         {
             double price = rules.Price(way.Approach);
-            string name = price > 0 ? $"{way.Name}  ${price:0}/h" : way.Name;
+            string name = price > 0 ? $"{way.Name}  {price:#,0} funds/h" : way.Name;
             Person worker = Sent(person, DutyKind.Befriend, way.Approach);
             yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach) ?? Unpaid(person, DutyKind.Befriend, way.Approach));
         }
@@ -312,11 +312,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
-            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  ${rite.Uses[Goods.Money]:0}/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  {rite.Uses[Goods.Funds]:#,0} funds/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
         }
     }
 
-    // What is under way already may wait for its money; nothing else is dropped for what cannot be paid for.
+    // What is under way already may wait for its funds; nothing else is dropped for what cannot be paid for.
     private string? Unpaid(Person subject, DutyKind kind, Approach approach)
         => duties.Worker(subject.Id) is Person worker && worker.Doing == kind && (kind == DutyKind.Rite || worker.Approach == approach) ? null : rules.Short(kind, approach);
 
@@ -337,11 +337,11 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (unlocks.Has(Feature.Ranks) && person.Rank != Rank.HighPriest)
         {
             Rank rank = person.Rank + 1;
-            (int money, int essence) = arts.Cost(rank);
+            (int funds, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
             string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
-            card.Small($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains);
+            card.Small($"Raise to {title} ({funds.AsFunds}, {essence} essence)", () => arts.Promote(person), refusal, gains);
         }
 
         Duty(into, person);
@@ -474,7 +474,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         Site place = session.Town.Sites[person.Owns];
-        string income = unlocks.Has(Feature.Town) && place.Type.Income > 0 ? $", ${place.Type.Income} a day" : string.Empty;
+        string income = unlocks.Has(Feature.Town) && place.Type.Income > 0 ? $", {place.Type.Income.AsFunds} a day" : string.Empty;
         Label runs = card.Note($"Runs {place.Name}{income}");
         if (unlocks.Has(Feature.Town))
         {

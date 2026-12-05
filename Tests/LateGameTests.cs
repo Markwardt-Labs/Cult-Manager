@@ -10,7 +10,7 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         rig.Cult.ReputationLevel = 10;
         rig.Cult.SanctumLevel = 4;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Supplies = 50;
         rig.Cult.Essence = 100;
         rig.Cult.DarkLevel = 2;

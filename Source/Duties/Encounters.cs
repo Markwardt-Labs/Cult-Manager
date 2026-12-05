@@ -259,7 +259,7 @@ internal sealed class Encounters : IEncounters
         switch (visit.Kind)
         {
             case VisitKind.Give or VisitKind.Buy:
-                signals.Show(visit.Visitor, Bubble.Money);
+                signals.Show(visit.Visitor, Bubble.Funds);
                 break;
             case VisitKind.Take:
                 signals.Show(visit.Visitor, Bubble.Pamphlet);
@@ -279,13 +279,13 @@ internal sealed class Encounters : IEncounters
     {
         visits.Remove(visit);
         (Person host, Person visitor) = (visit.Host, visit.Visitor);
-        // Only for the eye: the money itself comes in at the duty's own pace.
+        // Only for the eye: the funds itself comes in at the duty's own pace.
         if (done && catalog.Get(visit.Duty).ByHand)
         {
             // A listener leaving drops something in the hat, and a pocket's owner notices nothing.
             if (visit.Kind == VisitKind.Listen)
             {
-                signals.Show(visitor, Bubble.Money);
+                signals.Show(visitor, Bubble.Funds);
             }
             else if (visit.Kind is VisitKind.Give or VisitKind.Buy)
             {

@@ -8,8 +8,8 @@ internal sealed record HappeningChoice
     /// <summary>Gets the words on its button.</summary>
     public required string Text { get; init; }
 
-    /// <summary>Gets the money it costs.</summary>
-    public int Money { get; init; }
+    /// <summary>Gets the funds it costs in the first days; later levels pay many times as much.</summary>
+    public int Funds { get; init; }
 
     /// <summary>Gets the supplies it costs.</summary>
     public int Supplies { get; init; }

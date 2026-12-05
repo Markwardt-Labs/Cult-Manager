@@ -13,7 +13,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
         board = rig.Get<IMissionBoard>();
         rig.Cult.ReputationLevel = 6;
         rig.Cult.SanctumLevel = 3;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
         rig.Cult.Supplies = 20;
         followers = [.. rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4)];
         foreach (Person person in followers)

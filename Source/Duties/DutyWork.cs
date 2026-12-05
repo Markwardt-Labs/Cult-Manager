@@ -725,8 +725,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         DutyTake take = session.State.DutyTake;
         switch (good)
         {
-            case Goods.Money:
-                take.Money += whole;
+            case Goods.Funds:
+                take.Funds += whole;
                 break;
             case Goods.Supplies:
                 take.Supplies += whole;
@@ -747,8 +747,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         CultState cult = session.State.Cult;
         switch (good)
         {
-            case Goods.Money:
-                cult.Money += amount;
+            case Goods.Funds:
+                cult.Funds += amount;
                 break;
             case Goods.Supplies:
                 cult.Supplies += amount;
@@ -784,8 +784,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     {
         foreach ((Goods good, int amount) in person.Labor.Unshown.Where(gain => gain.Value > 0))
         {
-            signals.Float(person, good == Goods.Money ? $"+${amount}" : $"+{amount} {good.ToString().ToLowerInvariant()}", Tone.Good);
-            if (good == Goods.Money && person.IsProphet && unlocks.Has(Feature.Speed))
+            signals.Float(person, $"+{amount.Figure} {good.ToString().ToLowerInvariant()}", Tone.Good);
+            if (good == Goods.Funds && person.IsProphet && unlocks.Has(Feature.Speed))
             {
                 signals.Play(Cue.Coin);
             }
@@ -835,7 +835,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         signals.Show(person, person.Doing switch
         {
-            DutyKind.OddJobs => Bubble.Money,
+            DutyKind.OddJobs => Bubble.Funds,
             DutyKind.Sermon => Bubble.Exclaim,
             _ => Bubble.Eye,
         });

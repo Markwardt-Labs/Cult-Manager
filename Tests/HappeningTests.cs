@@ -45,7 +45,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             for (int choice = 0; choice < choices; choice++)
             {
                 GameRig rig = Settled();
-                rig.Cult.Money = 5000;
+                rig.Cult.Funds = 1000000;
                 IHappenings happenings = rig.Get<IHappenings>();
                 happenings.Raise(kind).ShouldBeTrue(kind.ToString());
                 happenings.Story.ShouldNotContain("{");
@@ -55,7 +55,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
 
                 happenings.Waiting.ShouldBeNull();
                 rig.News.Count.ShouldBeGreaterThan(written);
-                rig.Cult.Money.ShouldBeGreaterThanOrEqualTo(0);
+                rig.Cult.Funds.ShouldBeGreaterThanOrEqualTo(0);
                 rig.Cult.Supplies.ShouldBeGreaterThanOrEqualTo(0);
             }
         }
@@ -64,7 +64,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThereIsAlwaysAnAnswerThatCostsNothing()
     {
-        new GameRig().Get<IHappeningCatalog>().All.ShouldAllBe(happening => happening.Choices.Any(choice => choice.Money == 0 && choice.Supplies == 0));
+        new GameRig().Get<IHappeningCatalog>().All.ShouldAllBe(happening => happening.Choices.Any(choice => choice.Funds == 0 && choice.Supplies == 0));
         new GameRig().Get<IHappeningCatalog>().All.Select(happening => happening.Kind).ShouldBe(Enum.GetValues<HappeningKind>());
     }
 
@@ -74,15 +74,15 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         GameRig rig = Settled();
         IHappenings happenings = rig.Get<IHappenings>();
         happenings.Raise(HappeningKind.Storm);
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
 
         happenings.Refusal(1).ShouldNotBeNull();
         happenings.Choose(1);
         happenings.Waiting.ShouldNotBeNull();
 
-        rig.Cult.Money = 200;
+        rig.Cult.Funds = 20000;
         happenings.Choose(1);
-        rig.Cult.Money.ShouldBe(80);
+        rig.Cult.Funds.ShouldBe(8000);
         happenings.Waiting.ShouldBeNull();
     }
 
@@ -168,7 +168,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
 
         happenings.Choose(0);
 
-        rig.Cult.Money.ShouldBe(500 + (3 * 10));
+        rig.Cult.Funds.ShouldBe(500 + (3 * 10 * 100));
     }
 
     [Test]
@@ -180,11 +180,12 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             {
                 GameRig rig = Settled();
                 IHappenings happenings = rig.Get<IHappenings>();
+                rig.Cult.Funds = 50000;
                 happenings.Raise(kind).ShouldBeTrue();
 
                 happenings.Choose(choice);
 
-                rig.Cult.Money.ShouldBeLessThanOrEqualTo(500);
+                rig.Cult.Funds.ShouldBeLessThanOrEqualTo(50000);
             }
         }
     }
@@ -193,7 +194,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void NobodyBreaksInOnAnEmptyStrongbox()
     {
         GameRig rig = Settled();
-        rig.Cult.Money = 10;
+        rig.Cult.Funds = 10;
 
         rig.Get<IHappenings>().Raise(HappeningKind.BreakIn).ShouldBeFalse();
     }
@@ -204,7 +205,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 5;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Supplies = 20;
         rig.Cult.Heat = 40;
         rig.Cult.Patron = Patron.HollowKing;

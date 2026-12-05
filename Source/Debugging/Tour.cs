@@ -256,11 +256,11 @@ internal sealed partial class Tour : Node
         await Shot("04-begging");
         await Until(() => cult.Count(Counter.Begs) >= 1);
         await Wait(0.3);
-        Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith("+$", StringComparison.Ordinal)), "what was begged rises over the prophet");
+        Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith('+') && label.Text.EndsWith(" funds", StringComparison.Ordinal)), "what was begged rises over the prophet");
         await Shot("04b-gains");
         await Until(() => cult.Count(Counter.Begs) >= 2);
         Expect(prophet.Doing == DutyKind.Beg, "begging carries on by itself");
-        cult.Money = Math.Max(cult.Money, 8);
+        cult.Funds = Math.Max(cult.Funds, 8);
         await Press(button => button.Text.Contains("Find out about somebody", StringComparison.Ordinal), "Find out about somebody");
         await Wait(0.8);
         Expect(Attention.Page == PageKind.Prospects, "a way of earning reputation leads to who has been found");
@@ -293,7 +293,7 @@ internal sealed partial class Tour : Node
         Duties.Stop(prophet);
 
         cult.ReputationLevel = 2;
-        cult.Money = 40;
+        cult.Funds = 40;
         Person target = Session.State.People.First(person => person.Role == Role.Drifter);
         target.Known = true;
         target.Confidence = Recruiting.Trust;
@@ -342,7 +342,7 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         cult.ReputationLevel = 4;
-        cult.Money = 600;
+        cult.Funds = 600;
         cult.Supplies = 30;
         cult.Pamphlets = 30;
         Headquarters.Expand();
@@ -692,8 +692,8 @@ internal sealed partial class Tour : Node
     private async Task Activities()
     {
         CultState cult = Session.State.Cult;
-        (int level, int sanctum, int money, double minutes, int pamphlets, int supplies) = (cult.ReputationLevel, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
-        (cult.ReputationLevel, cult.SanctumLevel, cult.Money, cult.Pamphlets, cult.Supplies) = (12, 2, 5000, 60, 100);
+        (int level, int sanctum, int funds, double minutes, int pamphlets, int supplies) = (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
+        (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, cult.Pamphlets, cult.Supplies) = (12, 2, 5000, 60, 100);
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         Duties.StopAll();
         Person prophet = Session.State.Prophet;
@@ -828,7 +828,7 @@ internal sealed partial class Tour : Node
         Board.Recall(vigil);
 
         await Wheel(MouseButton.WheelDown, 2);
-        (cult.ReputationLevel, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies) = (level, sanctum, money, minutes, pamphlets, supplies);
+        (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, Session.State.Minutes, cult.Pamphlets, cult.Supplies) = (level, sanctum, funds, minutes, pamphlets, supplies);
         Clock.Speed = 1;
         Attention.Watch(0);
 
@@ -1011,7 +1011,7 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         cult.ReputationLevel = 5;
-        cult.Money = Math.Max(cult.Money, 200);
+        cult.Funds = Math.Max(cult.Funds, 200);
         Session.State.Minutes = (Session.State.Day * 1440) + 600;
         await Page(PageKind.Duties, "13e-duties");
         // Further down are the ways of winning people, which followers may not take up yet.
@@ -1066,13 +1066,13 @@ internal sealed partial class Tour : Node
 
     private async Task Tooltip()
     {
-        Control money = GetTree().Root.FindChildren("*", nameof(HBoxContainer), true, false).OfType<Control>().First(box => box.TooltipText.StartsWith("Money", StringComparison.Ordinal));
-        Vector2 at = GetViewport().GetScreenTransform() * (money.GlobalPosition + (money.Size / 2));
+        Control funds = GetTree().Root.FindChildren("*", nameof(HBoxContainer), true, false).OfType<Control>().First(box => box.TooltipText.StartsWith("Funds", StringComparison.Ordinal));
+        Vector2 at = GetViewport().GetScreenTransform() * (funds.GlobalPosition + (funds.Size / 2));
         Input.WarpMouse(at);
         Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
         await Wait(1.5);
-        Expect(money.TooltipText.Contains("At midnight", StringComparison.Ordinal), "the money tells what midnight will bring");
-        await Shot("13i-money-tooltip");
+        Expect(funds.TooltipText.Contains("At midnight", StringComparison.Ordinal), "the funds tell what midnight will bring");
+        await Shot("13i-funds-tooltip");
         Input.ParseInputEvent(new InputEventMouseMotion { Position = at + new Vector2(0, 300), GlobalPosition = at + new Vector2(0, 300) });
         await Wait(0.3);
     }
@@ -1184,7 +1184,7 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         cult.ReputationLevel = 9;
-        cult.Money = 20000;
+        cult.Funds = 20000;
         cult.Supplies = 200;
         cult.Essence = 80;
         cult.Heat = 55;
@@ -1307,7 +1307,7 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         cult.ReputationLevel = 12;
-        cult.Money = 20000;
+        cult.Funds = 20000;
         cult.Supplies = 200;
         cult.Billboards.UnionWith(Session.Town.AllOf(SiteKind.Billboard).Select(site => site.Id));
         cult.Campaign = Campaign.Hope;

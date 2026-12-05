@@ -109,7 +109,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     private int Held(Commodity commodity)
         => commodity switch
         {
-            Commodity.Money => session.State.Cult.Money,
+            Commodity.Funds => session.State.Cult.Funds,
             Commodity.Supplies => session.State.Cult.Supplies,
             Commodity.Pamphlets => session.State.Cult.Pamphlets,
             Commodity.Essence => session.State.Cult.Essence,
@@ -117,7 +117,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
         };
 
     private string Stock(Commodity commodity)
-        => commodity == Commodity.Money ? Held(commodity).Dollars : $"{Held(commodity)}";
+        => Held(commodity).Figure;
 
     private string Name(Commodity commodity)
         => commodity switch
@@ -130,7 +130,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     private string Amount(Commodity commodity, double amount)
     {
         string sign = amount < 0 ? "-" : "+";
-        string size = Math.Abs(amount).ToString(commodity == Commodity.Money ? "0" : "0.#", CultureInfo.InvariantCulture);
-        return commodity == Commodity.Money ? $"{sign}${size}" : $"{sign}{size}";
+        string size = Math.Abs(amount).ToString(commodity == Commodity.Funds ? "#,0" : "#,0.#", CultureInfo.InvariantCulture);
+        return $"{sign}{size}";
     }
 }

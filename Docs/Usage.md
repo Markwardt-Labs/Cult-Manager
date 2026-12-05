@@ -38,9 +38,9 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings little money but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings few funds but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
-Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of money or police attention is high; point at it to read what to do. Hints for new cults in Settings turns it off.
+Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of funds or police attention is high; point at it to read what to do. Hints for new cults in Settings turns it off.
 
 ## People's days
 
@@ -66,11 +66,11 @@ Only investigations find anybody out. Each is a duty that learns about people al
 
 | Investigation | Finds, at most | From level | Needs |
 | --- | --- | --- | --- |
-| Search the Trash | Drifters and retirees | 1 | Nothing, and it turns up a little money |
-| Stake Out | Ordinary folk | 3 | Money |
-| Ask Around | Professionals | 5 | More money, 2 followers behind it |
-| Pay Informants | Owners and officials | 7 | More money, 4 followers behind it |
-| Tap Phones | The heads of the town | 10 | Much money, 8 followers behind it; it is a crime |
+| Search the Trash | Drifters and retirees | 1 | Nothing, and it turns up a few funds |
+| Stake Out | Ordinary folk | 3 | Funds |
+| Ask Around | Professionals | 5 | More funds, 2 followers behind it |
+| Pay Informants | Owners and officials | 7 | More funds, 4 followers behind it |
+| Tap Phones | The heads of the town | 10 | Many funds, 8 followers behind it; it is a crime |
 
 Send yourself or a follower from the duties panel, a building's panel (to choose whose door) or a stranger's page. Left to themselves they are shown where the most important unfound person lives or works.
 
@@ -103,15 +103,15 @@ You win people over by hand, step by step. Once you raise an Acolyte, a list app
 
 Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
 
-Who, beside a duty on that panel, lists everyone doing it and why any of them is held up; until then it only counts those held up. The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out. Followers bring in money and goods only through duties and jobs, so give the idle something to do.
+Who, beside a duty on that panel, lists everyone doing it and why any of them is held up; until then it only counts those held up. The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the funds tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out. Followers bring in funds and goods only through duties and jobs, so give the idle something to do.
 
 ## Supply
 
-From the third level the supply panel (R) shows what a day brings and takes of money, supplies, pamphlets, dark essence and police attention: each duty under way and what midnight settles, the net, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
+From the third level the supply panel (R) shows what a day brings and takes of funds, supplies, pamphlets, dark essence and police attention: each duty under way and what midnight settles, the net, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
 
 ## Accounts
 
-From the third level, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
+From the third level, hover over funds to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
 
 ## Planning
 

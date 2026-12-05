@@ -221,7 +221,7 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IAlmanac Almanac { get; init; }
 
-    /// <summary>Gets where money and trouble are heading.</summary>
+    /// <summary>Gets where funds and trouble are heading.</summary>
     [Inject]
     public required ILedger Ledger { get; init; }
 
@@ -480,7 +480,7 @@ internal sealed partial class Hud : CanvasLayer
         row.AddChild(cultButton);
         (Icon Icon, string Tip)[] shownStats =
         [
-            (Icon.Money, "Money"), (Icon.Followers, "Followers and the room your home has"), (Icon.Supplies, "Supplies"), (Icon.Pamphlets, "Pamphlets"),
+            (Icon.Funds, "Funds"), (Icon.Followers, "Followers and the room your home has"), (Icon.Supplies, "Supplies"), (Icon.Pamphlets, "Pamphlets"),
             (Icon.Essence, "Dark essence"), (Icon.Heat, "Police attention"), (Icon.Support, "Town support"),
         ];
         foreach ((Icon icon, string tip) in shownStats)
@@ -701,7 +701,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         CultState cult = state.Cult;
-        Stat(Icon.Money, cult.Money.Dollars, true);
+        Stat(Icon.Funds, cult.Funds.Figure, true);
         Stat(Icon.Followers, $"{Flock.Count}/{Flock.Capacity}", Unlocks.Has(Feature.Faithful));
         Stat(Icon.Supplies, $"{cult.Supplies}", Unlocks.Has(Feature.Supplies));
         Stat(Icon.Pamphlets, $"{cult.Pamphlets}", Unlocks.Has(Feature.Pamphlets));
@@ -709,7 +709,7 @@ internal sealed partial class Hud : CanvasLayer
         Stat(Icon.Heat, $"{(int)cult.Heat}", Unlocks.Has(Feature.Heat));
         stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= 75 ? Palette.Bad : cult.Heat >= 50 ? Palette.Gold : Palette.Bone);
         Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
-        Explain(Icon.Money, Ledger.Money);
+        Explain(Icon.Funds, Ledger.Funds);
         Explain(Icon.Supplies, Ledger.Supplies);
         Explain(Icon.Essence, Ledger.Essence);
         Explain(Icon.Heat, Ledger.Heat);
@@ -1193,9 +1193,9 @@ internal sealed partial class Hud : CanvasLayer
 
         if (skirmish.Mission == 0)
         {
-            Label raid = battleContent.Text("Raid: money at stake", "Faint");
+            Label raid = battleContent.Text("Raid: funds at stake", "Faint");
             raid.HorizontalAlignment = HorizontalAlignment.Center;
-            raid.Explain("Lose, and they also seize a quarter of your money.");
+            raid.Explain("Lose, and they also seize a quarter of your funds.");
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");
@@ -1459,8 +1459,8 @@ internal sealed partial class Hud : CanvasLayer
         {
             dialogs.Ask($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", step.Act switch
             {
-                2 => "They are no longer a curiosity. They are an organization, and organizations need money. Not all of it will be given freely.",
-                3 => "The money, the muscle and the silence were only ever the means. Now comes the thing itself.",
+                2 => "They are no longer a curiosity. They are an organization, and organizations need funds. Not all of it will be given freely.",
+                3 => "The funds, the muscle and the silence were only ever the means. Now comes the thing itself.",
                 4 => "The police have learned to look away. What remains is to make the town look toward you.",
                 _ => string.Empty,
             });
@@ -1613,7 +1613,7 @@ internal sealed partial class Hud : CanvasLayer
 
         if (Unlocks.Has(Feature.Accounts))
         {
-            string watched = Unlocks.Has(Feature.Heat) ? "money, supplies or police attention to see where they are" : Unlocks.Has(Feature.Supplies) ? "money or supplies to see where they are" : "money to see where it is";
+            string watched = Unlocks.Has(Feature.Heat) ? "funds, supplies or police attention to see where they are" : Unlocks.Has(Feature.Supplies) ? "funds or supplies to see where they are" : "funds to see where it is";
             lines.Add($"Hover over {watched} heading.");
         }
 
@@ -1622,7 +1622,7 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add("Put people on the list from their page or Prospects, then send an Acolyte down it: each is taken from talk to joining without further orders.");
         }
 
-        lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");
+        lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the funds tonight's bills need.");
         lines.Add("A duty uses and brings a set amount every hour from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The top left lists what earns reputation now. Filling the bar raises your level, which opens more and asks for new deeds.");

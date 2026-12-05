@@ -1,14 +1,14 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Spells out where the cult's money, supplies and police attention are heading.
+/// Spells out where the cult's funds, supplies and police attention are heading.
 /// </summary>
 internal interface ILedger
 {
     /// <summary>
-    /// Gets what the next midnight will do to the money.
+    /// Gets what the next midnight will do to the funds.
     /// </summary>
-    string Money { get; }
+    string Funds { get; }
 
     /// <summary>
     /// Gets how long the supplies will last.
@@ -40,40 +40,40 @@ internal interface ILedger
 internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks unlocks, IFlock flock) : ILedger
 {
     /// <inheritdoc />
-    public string Money
+    public string Funds
     {
         get
         {
             // The nightly accounts are not spoken of until they have been revealed.
             if (!unlocks.Has(Feature.Accounts))
             {
-                return "Money";
+                return "Funds";
             }
 
             Accounts accounts = daily.Forecast();
             if (accounts.Protection == 0 && accounts.Business == 0 && accounts.Upkeep == 0)
             {
-                return "Money\nNothing is paid or owed at midnight.";
+                return "Funds\nNothing is paid or owed at midnight.";
             }
 
-            List<string> lines = ["Money", "At midnight:"];
+            List<string> lines = ["Funds", "At midnight:"];
             if (accounts.Protection > 0)
             {
-                lines.Add($"Protection  +{accounts.Protection.Dollars}");
+                lines.Add($"Protection  +{accounts.Protection.Figure}");
             }
 
             if (accounts.Business > 0)
             {
-                lines.Add($"Businesses  +{accounts.Business.Dollars}");
+                lines.Add($"Businesses  +{accounts.Business.Figure}");
             }
 
             if (accounts.Upkeep > 0)
             {
-                lines.Add($"Rent and upkeep  -{accounts.Upkeep.Dollars}");
+                lines.Add($"Rent and upkeep  -{accounts.Upkeep.Figure}");
             }
 
-            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Dollars}");
-            if (session.State.Cult.Money + accounts.Net < 0)
+            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Figure}");
+            if (session.State.Cult.Funds + accounts.Net < 0)
             {
                 lines.Add("The bills cannot be met: loyalty will suffer.");
             }
@@ -139,7 +139,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
 
     /// <inheritdoc />
     public string Heat
-        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your money is seized." : "A raid seizes a quarter of your money and arrests two.");
+        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your funds are seized." : "A raid seizes a quarter of your funds and arrests two.");
 
     /// <inheritdoc />
     public string Mending

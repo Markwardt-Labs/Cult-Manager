@@ -8,7 +8,7 @@ A day is two real hours long, so everyday work that had to be re-ordered after e
 
 ## Set rates, staged looks
 
-Every duty has a fixed rate of what it uses and brings: money, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, schedules, the weather and the time of day are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
+Every duty has a fixed rate of what it uses and brings: funds, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, schedules, the weather and the time of day are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
 
 Only what the player chooses changes a rate: who does it (talent and charm) and which businesses the cult owns.
 
@@ -34,20 +34,20 @@ An investigation turns up one stranger of the whole town at a time, the highest 
 No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
 
 - Begging needs nothing. Odd jobs pay more.
-- Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching the trash is free and also turns up a little money and a few supplies.
-- Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into money.
-- Pamphlets, knocking, the bar and sermons lift what the whole town thinks of the cult and, done by somebody trusted, warm a few people already found, the listed first. Pamphlets cost stock, knocking is free and takes people further, the bar costs money and takes them furthest, and a sermon reaches the most at once, asks more followers than knocking and brings a collection.
+- Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching the trash is free and also turns up a few funds and a few supplies.
+- Scavenging is the lawful bulk source of supplies, shoplifting adds funds for the risk, pickpocketing brings the most funds and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into funds.
+- Pamphlets, knocking, the bar and sermons lift what the whole town thinks of the cult and, done by somebody trusted, warm a few people already found, the listed first. Pamphlets cost stock, knocking is free and takes people further, the bar costs funds and takes them furthest, and a sermon reaches the most at once, asks more followers than knocking and brings a collection.
 
 ## Gradual results
 
-Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
+Progress is made in steps of a few game minutes, so funds, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
 
 ## The list
 
 Early on, winning people over is the game: the player chooses who to see and takes each step by hand. Only once a follower is raised high enough to win people over can it be delegated. `Courtship` then keeps an ordered list of prospects, and an Acolyte or High Priest sent down it takes the first listed person who can be seen now, chooses the step they are ready for, and goes on until they join. The prophet never works the list. Until there is somebody to work it, neither the list nor anything of it is shown, and it is forgotten if the last of them is gone.
 
 - Someone on a mission, in a cell, laid up or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list, nor for being reordered or taken off it.
-- The step is talk or a treat, then rites. What the person lacks comes first, then whatever goes furthest of what the money beyond tonight's bills can bear a few hours of. Presents are only for those who want to be noticed and lavish gifts for important heads, or the list would empty the purse.
+- The step is talk or a treat, then rites. What the person lacks comes first, then whatever goes furthest of what the funds beyond tonight's bills can bear a few hours of. Presents are only for those who want to be noticed and lavish gifts for important heads, or the list would empty the purse.
 - With nobody to see, they go back to the general duty they had, or beg, and leave it again once someone is free.
 - An order given by hand or stopping them ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them, and whoever was being seen to is left for another recruiter. Arrested while filling time with a crime, they beg from then on.
 - Rounds end by themselves when the list is empty. Only then is the player called back from a fast forward, since a single step needs nothing from them.
@@ -60,7 +60,7 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Limits
 
-- Nothing that runs by itself spends the money tonight's bills need, or the supplies the faithful will eat tonight.
+- Nothing that runs by itself spends the funds tonight's bills need, or the supplies the faithful will eat tonight.
 - Printing stops at a full stock.
 - Crime draws police attention for every hour it goes on and risks an arrest all the while, judged by talent, high police attention and the patron. The risk is spread over the hour so that stopping and restarting cannot dodge it.
 - Duties train skills far more slowly than missions and do not change loyalty, or doing nothing would be the best way to train and please the cult.

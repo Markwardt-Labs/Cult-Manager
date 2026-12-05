@@ -5,10 +5,10 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal enum DutyKind
 {
-    /// <summary>Begging for money.</summary>
+    /// <summary>Begging for funds.</summary>
     Beg,
 
-    /// <summary>Searching the trash, which finds the overlooked and a little money and supplies.</summary>
+    /// <summary>Searching the trash, which finds the overlooked, a few funds and some supplies.</summary>
     Dig,
 
     /// <summary>Watching a place, which finds ordinary folk.</summary>

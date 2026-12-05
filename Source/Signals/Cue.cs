@@ -8,7 +8,7 @@ internal enum Cue
     /// <summary>A button.</summary>
     Click,
 
-    /// <summary>Money.</summary>
+    /// <summary>Funds.</summary>
     Coin,
 
     /// <summary>A new follower.</summary>

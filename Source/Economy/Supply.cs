@@ -68,9 +68,9 @@ internal sealed class Supply(IGameSession session, IDuties duties, IDutyRules ru
         Accounts accounts = daily.Forecast();
         return
         [
-            new() { Commodity = Commodity.Money, Source = "Protection", Daily = accounts.Protection },
-            new() { Commodity = Commodity.Money, Source = "Businesses", Daily = accounts.Business },
-            new() { Commodity = Commodity.Money, Source = "Rent and upkeep", Daily = -accounts.Upkeep },
+            new() { Commodity = Commodity.Funds, Source = "Protection", Daily = accounts.Protection },
+            new() { Commodity = Commodity.Funds, Source = "Businesses", Daily = accounts.Business },
+            new() { Commodity = Commodity.Funds, Source = "Rent and upkeep", Daily = -accounts.Upkeep },
             new() { Commodity = Commodity.Supplies, Source = "Nightly deliveries", Daily = accounts.SuppliesGained },
             new() { Commodity = Commodity.Supplies, Source = "Feeding the faithful", Daily = -accounts.SuppliesUsed },
             new() { Commodity = Commodity.Pamphlets, Source = "Printed overnight", Daily = accounts.PamphletsGained },
@@ -82,7 +82,7 @@ internal sealed class Supply(IGameSession session, IDuties duties, IDutyRules ru
     private Commodity Of(Goods good)
         => good switch
         {
-            Goods.Money => Commodity.Money,
+            Goods.Funds => Commodity.Funds,
             Goods.Supplies => Commodity.Supplies,
             Goods.Pamphlets => Commodity.Pamphlets,
             _ => Commodity.Essence,

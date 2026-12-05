@@ -30,13 +30,13 @@ internal sealed class SupplyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ADayOfADutyIsWhatItsHoursBring()
     {
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         duties.Assign(rig.State.Prophet, DutyKind.Beg).ShouldBeNull();
 
         double daily = supply.Flows().Single(flow => flow.Source == rig.Get<IDutyCatalog>().Get(DutyKind.Beg).Name).Daily;
         rig.Run(6 * 60);
 
-        ((double)rig.Cult.Money).ShouldBe(daily / 4, 1.5);
+        ((double)rig.Cult.Funds).ShouldBe(daily / 4, 1.5);
     }
 
     /// <summary>
@@ -47,11 +47,11 @@ internal sealed class SupplyTests(Node testScene) : TestClass(testScene)
     {
         Person subject = rig.State.People.First(person => person.Role == Role.Drifter);
         subject.Known = true;
-        rig.Cult.Money = 20;
+        rig.Cult.Funds = 20;
         duties.Assign(rig.State.Prophet, DutyKind.Befriend, subject.Id, Approach.Coffee).ShouldBeNull();
-        supply.Flows().ShouldContain(flow => flow.Commodity == Commodity.Money && flow.Daily < 0 && flow.Source.EndsWith("for prospects", StringComparison.Ordinal));
+        supply.Flows().ShouldContain(flow => flow.Commodity == Commodity.Funds && flow.Daily < 0 && flow.Source.EndsWith("for prospects", StringComparison.Ordinal));
 
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         rig.Run(120);
 
         duties.Waiting(rig.State.Prophet).ShouldNotBeNull();

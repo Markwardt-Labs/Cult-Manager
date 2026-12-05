@@ -11,7 +11,7 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         works = rig.Get<IPublicWorks>();
         rig.Cult.ReputationLevel = 11;
-        rig.Cult.Money = 20000;
+        rig.Cult.Funds = 2000000;
         rig.Cult.Supplies = 100;
     }
 
@@ -23,11 +23,11 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
 
         works.Fund(PublicWork.SoupKitchen).ShouldBeTrue();
 
-        rig.Cult.Money.ShouldBe(16000);
+        rig.Cult.Funds.ShouldBe(1600000);
         rig.Cult.Supplies.ShouldBe(80);
         stranger.Opinion.ShouldBe(Math.Min(100, thought + works.Goodwill));
         works.Fund(PublicWork.SoupKitchen).ShouldBeFalse();
-        rig.Cult.Money.ShouldBe(16000);
+        rig.Cult.Funds.ShouldBe(1600000);
     }
 
     [Test]
@@ -37,8 +37,8 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
         works.Refusal(PublicWork.ClinicWing).ShouldNotBeNull();
 
         rig.Cult.ReputationLevel = 11;
-        rig.Cult.Money = 5999;
-        works.Refusal(PublicWork.ClinicWing).ShouldBe("You need $6,000.");
+        rig.Cult.Funds = 599999;
+        works.Refusal(PublicWork.ClinicWing).ShouldBe("You need 600,000 funds.");
     }
 
     [Test]

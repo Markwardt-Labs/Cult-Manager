@@ -5,8 +5,8 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal enum Icon
 {
-    /// <summary>Money.</summary>
-    Money,
+    /// <summary>Funds.</summary>
+    Funds,
 
     /// <summary>Followers.</summary>
     Followers,

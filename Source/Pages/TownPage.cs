@@ -106,13 +106,13 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         if (voices > 0)
         {
             VBoxContainer air = into.Card();
-            air.Section("On the air").Explain("A campaign works hour by hour and costs $80 for any day it airs.");
+            air.Section("On the air").Explain("A campaign works hour by hour and costs 8,000 funds for any day it airs.");
             GridContainer campaigns = air.Grid(4);
             foreach ((Campaign campaign, string name, string words) in new[]
             {
-                (Campaign.Hope, "Hope", "Hope: wins hearts fastest. $80 for any day it airs."),
-                (Campaign.Fear, "Fear", "Fear: slower, police hit softer in fights. $80 for any day it airs."),
-                (Campaign.Order, "Order", "Order: slower, calms the police. $80 for any day it airs."),
+                (Campaign.Hope, "Hope", "Hope: wins hearts fastest. 8,000 funds for any day it airs."),
+                (Campaign.Fear, "Fear", "Fear: slower, police hit softer in fights. 8,000 funds for any day it airs."),
+                (Campaign.Order, "Order", "Order: slower, calms the police. 8,000 funds for any day it airs."),
                 (Campaign.None, "Silence", "Nothing on the air, and nothing paid."),
             })
             {
@@ -137,7 +137,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
             else
             {
                 row.Line(work.Name, "Value").Explain(work.Brings);
-                string cost = work.Supplies > 0 ? $"{work.Money.Dollars}, {work.Supplies} supplies" : work.Money.Dollars;
+                string cost = work.Supplies > 0 ? $"{work.Funds.AsFunds}, {work.Supplies} supplies" : work.Funds.AsFunds;
                 row.Small(cost, () => works.Fund(work.Kind), works.Refusal(work.Kind), work.Brings);
             }
         }
@@ -146,23 +146,23 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     private void Businesses(VBoxContainer into)
     {
         List<int> controlled = [.. session.State.Controlled];
-        VBoxContainer money = into.Card();
-        money.Section($"Under your control: {controlled.Count}").Explain("Convert whoever runs a business or an office and it is yours. Click a building to see who that is.");
+        VBoxContainer funds = into.Card();
+        funds.Section($"Under your control: {controlled.Count}").Explain("Convert whoever runs a business or an office and it is yours. Click a building to see who that is.");
 
         foreach (int id in controlled)
         {
             Site site = session.Town.Sites[id];
-            Listed(money, site, headquarters.NameOf(site), site.Type.Income > 0 ? $"{site.Type.Income.Dollars} a day" : string.Empty, holdings.Gift(site.Kind) ?? string.Empty);
+            Listed(funds, site, headquarters.NameOf(site), site.Type.Income > 0 ? $"{site.Type.Income.AsFunds} a day" : string.Empty, holdings.Gift(site.Kind) ?? string.Empty);
         }
 
         List<int> paying = [.. session.State.Cult.Protected.Except(controlled)];
         if (paying.Count > 0)
         {
-            money.Section("Paying for protection");
+            funds.Section("Paying for protection");
             foreach (int id in paying)
             {
                 Site site = session.Town.Sites[id];
-                Listed(money, site, site.Name, $"{site.Type.Protection.Dollars} a day", string.Empty);
+                Listed(funds, site, site.Name, $"{site.Type.Protection.AsFunds} a day", string.Empty);
             }
         }
     }
@@ -179,7 +179,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         card.Section($"Yet to be won: {open.Count}");
         foreach ((Site site, Person head) in open)
         {
-            string earns = site.Type.Income > 0 ? $"{site.Type.Income.Dollars} a day" : string.Empty;
+            string earns = site.Type.Income > 0 ? $"{site.Type.Income.AsFunds} a day" : string.Empty;
             string gift = holdings.Gift(site.Kind) is string given ? $" {given}" : string.Empty;
             string run = head.Known ? $"Run by {head.Name}." : "You have not met whoever runs it.";
             Listed(card, site, headquarters.NameOf(site), earns, $"{run}{gift}");

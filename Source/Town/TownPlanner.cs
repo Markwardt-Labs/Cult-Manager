@@ -51,7 +51,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.Factory, 126, 118),
         (SiteKind.Billboard, 0, 58), (SiteKind.Billboard, 184, 58), (SiteKind.Billboard, 184, 96), (SiteKind.Billboard, 0, 96),
 
-        // Hillcrest, where the money lives, and one old family that never moved there.
+        // Hillcrest, where the funds lives, and one old family that never moved there.
         (SiteKind.Mansion, 100, 2), (SiteKind.Mansion, 171, 9), (SiteKind.Mansion, 157, 35), (SiteKind.Mansion, 171, 33), (SiteKind.Mansion, 157, 50), (SiteKind.Mansion, 171, 49),
 
         // The newer streets east and south of the old town.

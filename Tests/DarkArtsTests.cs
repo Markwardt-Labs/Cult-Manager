@@ -59,7 +59,7 @@ internal sealed class DarkArtsTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PromotionNeedsDepthAndPaysInSkill()
     {
-        rig.Cult.Money = 1000;
+        rig.Cult.Funds = 100000;
         rig.Cult.Essence = 100;
         followers[0].Loyalty = 80;
         arts.Promote(followers[0]).ShouldBeFalse();
@@ -70,7 +70,7 @@ internal sealed class DarkArtsTests(Node testScene) : TestClass(testScene)
 
         followers[0].Rank.ShouldBe(Rank.Acolyte);
         followers[0].Level(Skill.Charm).ShouldBe(charm + 2);
-        rig.Cult.Money.ShouldBe(800);
+        rig.Cult.Funds.ShouldBe(80000);
     }
 
     [Test]

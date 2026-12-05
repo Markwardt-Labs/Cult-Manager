@@ -491,9 +491,9 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         }
 
         List<string> brought = [];
-        if (take.Money > 0)
+        if (take.Funds > 0)
         {
-            brought.Add(take.Money.Dollars);
+            brought.Add(take.Funds.AsFunds);
         }
 
         if (take.Supplies > 0)

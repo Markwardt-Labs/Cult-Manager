@@ -13,32 +13,32 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         duties = rig.Get<IDuties>();
         rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 500;
+        rig.Cult.Funds = 500;
         rig.Cult.Supplies = 100;
         rig.State.Minutes = 9 * 60;
         rig.State.NextHappening = 1e12;
     }
 
     [Test]
-    public void BeggedMoneyIsHandedOverBySomebodyWhoWalksUp()
+    public void BeggedFundsIsHandedOverBySomebodyWhoWalksUp()
     {
         Person prophet = rig.State.Prophet;
         Site square = rig.Session.Town.First(SiteKind.TownSquare);
         duties.Assign(prophet, DutyKind.Beg, post: square.Id);
         IEncounters encounters = rig.Get<IEncounters>();
         int paid = 0;
-        int money = rig.Cult.Money;
+        int funds = rig.Cult.Funds;
 
         // By noon there are plenty with time to stop.
         rig.State.Minutes = 12 * 60;
         Tick(900, () =>
         {
-            if (rig.Cult.Money > money)
+            if (rig.Cult.Funds > funds)
             {
                 paid++;
             }
 
-            money = rig.Cult.Money;
+            funds = rig.Cult.Funds;
             foreach (Visit visit in encounters.Visits.Where(visit => visit.Arrived && visit.Visitor.Partner == prophet.Id))
             {
                 visit.Visitor.Position.DistanceTo(prophet.Position).ShouldBeLessThan(1.6f);
@@ -221,7 +221,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         List<Person> team = [rig.State.Prophet, .. Enumerable.Range(0, 4).Select(_ => Follower())];
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site square = rig.Session.Town.First(SiteKind.TownSquare);
-        rig.Cult.Money = 5000;
+        rig.Cult.Funds = 500000;
         // The town is up and about, not all still in bed.
         Tick(1, () => true);
         board.Launch(MissionKind.Rally, square.Id, [.. team.Select(person => person.Id)]).ShouldBeNull();

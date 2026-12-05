@@ -23,8 +23,8 @@ internal enum Bubble
     /// <summary>Asleep.</summary>
     Sleep,
 
-    /// <summary>Money.</summary>
-    Money,
+    /// <summary>Funds.</summary>
+    Funds,
 
     /// <summary>Angry.</summary>
     Anger,

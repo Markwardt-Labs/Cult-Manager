@@ -29,11 +29,11 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
         drifter.Known = true;
         drifter.Confidence = 100;
-        rig.Cult.Money = 5;
+        rig.Cult.Funds = 5;
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
 
-        counsel.Now.ShouldNotBeNull().Words.ShouldBe("No money for this");
+        counsel.Now.ShouldNotBeNull().Words.ShouldBe("No funds for this");
     }
 
     [Test]

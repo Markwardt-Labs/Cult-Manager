@@ -85,10 +85,10 @@ internal interface IMissionBoard
     (int Officers, int Riot) Opposition(MissionKind kind, int members);
 
     /// <summary>
-    /// Gets what a mission costs in money now.
+    /// Gets what a mission costs in funds now.
     /// </summary>
     /// <param name="kind">The kind.</param>
-    /// <returns>The money.</returns>
+    /// <returns>The funds.</returns>
     int Cost(MissionKind kind);
 
     /// <summary>
@@ -225,7 +225,7 @@ internal sealed class MissionBoard : IMissionBoard
 
     /// <inheritdoc />
     public int Cost(MissionKind kind)
-        => catalog.Get(kind).Money;
+        => catalog.Get(kind).Funds;
 
     /// <inheritdoc />
     public int Expected(MissionKind kind, int members)
@@ -247,9 +247,9 @@ internal sealed class MissionBoard : IMissionBoard
             return "The town is already yours.";
         }
 
-        if (cult.Money < Cost(kind))
+        if (cult.Funds < Cost(kind))
         {
-            return $"Needs {Cost(kind).Dollars}.";
+            return $"Needs {Cost(kind).AsFunds}.";
         }
 
         if (cult.Supplies < definition.Supplies)
@@ -538,7 +538,7 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         CultState cult = state.Cult;
-        cult.Money -= Cost(kind);
+        cult.Funds -= Cost(kind);
         cult.Supplies -= definition.Supplies;
         cult.Essence -= definition.Essence;
         switch (kind)
@@ -825,7 +825,7 @@ internal sealed class MissionBoard : IMissionBoard
         Person member = session.State.People[mission.Members[dice.Range(0, mission.Members.Count - 1)]];
         signals.Show(member, mission.Kind switch
         {
-            MissionKind.Collection => Bubble.Money,
+            MissionKind.Collection => Bubble.Funds,
             MissionKind.Meeting => Bubble.Speech,
             MissionKind.Rally => Bubble.Exclaim,
             _ => Bubble.Eye,

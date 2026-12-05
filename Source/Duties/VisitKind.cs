@@ -5,7 +5,7 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal enum VisitKind
 {
-    /// <summary>To give money.</summary>
+    /// <summary>To give funds.</summary>
     Give,
 
     /// <summary>To buy something.</summary>

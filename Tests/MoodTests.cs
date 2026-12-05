@@ -12,7 +12,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         daily = rig.Get<IDailyRound>();
         rig.Cult.ReputationLevel = 5;
-        rig.Cult.Money = 1000;
+        rig.Cult.Funds = 1000;
         follower = rig.State.People.First(person => person.Role == Role.Drifter);
         rig.Get<IFlock>().Join(follower);
     }
@@ -33,7 +33,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     public void EveryCauseIsNamed()
     {
         rig.Cult.SanctumLevel = 2;
-        rig.Cult.Money = 0;
+        rig.Cult.Funds = 0;
         rig.Cult.Heat = 100;
         rig.Cult.Upgrades.Add(Upgrade.Dormitory);
         rig.Cult.Patron = Patron.DrownedMother;
@@ -70,12 +70,12 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     {
         follower.Rank = Rank.HighPriest;
         rig.Cult.SanctumLevel = 0;
-        rig.Cult.Money = 100;
+        rig.Cult.Funds = 100;
         int essence = rig.Cult.Essence;
 
         daily.Midnight();
 
-        rig.Cult.Money.ShouldBe(100);
+        rig.Cult.Funds.ShouldBe(100);
         rig.Cult.Essence.ShouldBe(essence);
     }
 

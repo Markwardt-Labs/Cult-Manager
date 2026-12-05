@@ -41,7 +41,8 @@ internal interface IDailyRound
 /// <inheritdoc />
 internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, INewsFeed news, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IReputation reputation) : IDailyRound
 {
-    private readonly int campaignCost = 80;
+    private readonly int campaignCost = 8000;
+    private readonly int bankLimit = 50000;
 
     /// <inheritdoc />
     public int Breaking { get; } = 15;
@@ -58,7 +59,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
     {
         CultState cult = session.State.Cult;
         Accounts accounts = Forecast();
-        return Spirits(cult.Supplies + accounts.SuppliesGained < accounts.SuppliesUsed, cult.Money + accounts.Net < 0, Math.Max(0, cult.Heat - accounts.Cooling));
+        return Spirits(cult.Supplies + accounts.SuppliesGained < accounts.SuppliesUsed, cult.Funds + accounts.Net < 0, Math.Max(0, cult.Heat - accounts.Cooling));
     }
 
     /// <inheritdoc />
@@ -71,8 +72,8 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         bool aired = cult.CampaignOwed;
         cult.CampaignOwed = false;
         cult.CalmingHours = 0;
-        bool unpaid = cult.Money + accounts.Net < 0;
-        cult.Money = Math.Max(0, cult.Money + accounts.Net);
+        bool unpaid = cult.Funds + accounts.Net < 0;
+        cult.Funds = Math.Max(0, cult.Funds + accounts.Net);
         if (unpaid)
         {
             cult.Campaign = Campaign.None;
@@ -94,7 +95,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         cult.Heat = Math.Max(0, cult.Heat - accounts.Cooling);
         if (accounts.Net != 0)
         {
-            news.Post(accounts.Net > 0 ? $"The day's takings: {accounts.Net.Dollars}." : $"The day left the cult {(-accounts.Net).Dollars} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
+            news.Post(accounts.Net > 0 ? $"The day's takings: {accounts.Net.AsFunds}." : $"The day left the cult {(-accounts.Net).AsFunds} poorer.", accounts.Net > 0 ? Tone.Plain : Tone.Bad);
         }
 
         double devotion = Spirits(hungry, unpaid, cult.Heat).Change;
@@ -162,7 +163,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         {
             // A business whose head has joined is owned outright, and pays nothing on top.
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
-            Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
+            Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(bankLimit, cult.Funds / 20) : 0),
             Upkeep = Upkeep,
             SuppliesUsed = unlocks.Has(Feature.Supplies) && !cult.Works.Contains(PublicWork.SoupKitchen) ? followers.Count / 5 : 0,
             Cooling = cooling,

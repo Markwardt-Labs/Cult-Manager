@@ -30,11 +30,11 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void MoneyBroughtInRisesFromWhoeverWentForIt()
+    public void FundsBroughtInRisesFromWhoeverWentForIt()
     {
         Apply(MissionKind.Smuggling, [0]);
 
-        floated.ShouldContain(floater => floater.Over.IsProphet && floater.Words == $"+${rig.Cult.Money}" && floater.Tone == Tone.Good);
+        floated.ShouldContain(floater => floater.Over.IsProphet && floater.Words == $"+{rig.Cult.Funds:N0} funds" && floater.Tone == Tone.Good);
     }
 
     [Test]

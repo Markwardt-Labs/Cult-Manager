@@ -25,9 +25,9 @@ internal interface IHeadquarters
     /// <summary>
     /// Gets what something costs the cult, after any discount.
     /// </summary>
-    /// <param name="money">The list price.</param>
+    /// <param name="funds">The list price.</param>
     /// <returns>The price.</returns>
-    int Price(int money);
+    int Price(int funds);
 
     /// <summary>
     /// Tells why the sanctum cannot move up a level.
@@ -75,8 +75,8 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         };
 
     /// <inheritdoc />
-    public int Price(int money)
-        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Hardware) ? (int)(money * 0.8) : money;
+    public int Price(int funds)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Hardware) ? (int)(funds * 0.8) : funds;
 
     /// <inheritdoc />
     public string? ExpandRefusal()
@@ -93,7 +93,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             return $"Needs reputation level {next.ReputationLevel}.";
         }
 
-        return Short(Price(next.Money), next.Supplies);
+        return Short(Price(next.Funds), next.Supplies);
     }
 
     /// <inheritdoc />
@@ -106,7 +106,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
 
         CultState cult = session.State.Cult;
         SanctumLevel next = sanctums.Get(cult.SanctumLevel + 1);
-        cult.Money -= Price(next.Money);
+        cult.Funds -= Price(next.Funds);
         cult.Supplies -= next.Supplies;
         cult.SanctumLevel = next.Level;
         Person prophet = session.State.Prophet;
@@ -143,7 +143,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             return "Needs a roof of your own.";
         }
 
-        return Short(Price(definition.Money), definition.Supplies);
+        return Short(Price(definition.Funds), definition.Supplies);
     }
 
     /// <inheritdoc />
@@ -155,7 +155,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         }
 
         UpgradeDefinition definition = sanctums.Upgrades.First(candidate => candidate.Upgrade == upgrade);
-        session.State.Cult.Money -= Price(definition.Money);
+        session.State.Cult.Funds -= Price(definition.Funds);
         session.State.Cult.Supplies -= definition.Supplies;
         session.State.Cult.Upgrades.Add(upgrade);
         news.Post($"The {definition.Name} is ready.", Tone.Good, site: Base.Id);
@@ -163,13 +163,13 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         return true;
     }
 
-    private string? Short(int money, int supplies)
+    private string? Short(int funds, int supplies)
     {
         CultState cult = session.State.Cult;
-        if (cult.Money < money)
+        if (cult.Funds < funds)
         {
             // Both at once, or the second is only found out about once the first has been saved up.
-            return cult.Supplies < supplies ? $"Needs {money.Dollars} and {supplies} supplies." : $"Needs {money.Dollars}.";
+            return cult.Supplies < supplies ? $"Needs {funds.AsFunds} and {supplies} supplies." : $"Needs {funds.AsFunds}.";
         }
 
         return cult.Supplies < supplies ? $"Needs {supplies} supplies." : null;
