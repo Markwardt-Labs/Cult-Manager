@@ -10,7 +10,7 @@ The game publishes no library API. This describes the surface the interface uses
 
 1. `IGameSession.New(seed, identity)` or `Restore(state)` starts a game; `Adopt(identity)` renames and redresses the cult during one.
 2. Each frame the composition root calls `ISimulation.Tick` while the game scene is showing.
-3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and stage progress on, and moves traffic. While paused it only checks stage progress, so what is done then counts at once.
+3. A tick advances the clock (raising hour and day events), walks people along their routines, carries missions, fights and reputation on, and moves traffic. While paused it only checks whether the reputation level is filled, so what is done then counts at once.
 4. Results surface as events: `IJournal.Written`, `ISignals`, `IProgression.Advanced` and `Won`, and `IHappenings.Arose`, which asks for an answer through `Choose`.
 
 ## Commands
@@ -21,7 +21,7 @@ Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and t
 
 `IDuties` assigns and stops continuous activities: `Assign` for one person, `Add`, `Remove`, `AssignRest` and `StopAll` for followers by kind, with `Best` naming who suits one, `Waiting` why somebody is held up and `Hourly` what everything under way brings. `Assign` and `Stop` carry the player's word and end any rounds; `Continue` and `Conclude` are how work moves on without ending them. `ICourtship` holds the list of prospects (`Add`, `Remove`, `Likeliest`), sends the prophet or an Acolyte down it (`Begin`, `End`, `RoundsRefusal`), says where each stands (`Standing`, `Words`) and moves rounds on (`Update`). `IDutyRules` gives where each can be done, who is fit to take it, what it yields and uses and its arrest risk.
 
-`ILedger` words the forecasts the interface shows on hover, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows an objective's `Lead` and finds the nearest stranger, `INeeds` what somebody lacks and what meets it, `ICircles` who knows whom and `IChronicle` the tally of deeds.
+`ILedger` words the forecasts the interface shows on hover, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows the `Lead` of a way to earn reputation and finds the nearest stranger, `INeeds` what somebody lacks and what meets it, `ICircles` who knows whom and `IChronicle` the tally of deeds.
 
 `IJournal.Write` takes an optional person or site, which `IGlance` turns into a page and a camera move. `ISignals.Said` carries remarks too slight for the journal, and `Floated` what changed for somebody, to be drawn where they are.
 

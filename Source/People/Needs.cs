@@ -99,16 +99,16 @@ internal sealed class Needs(IGameSession session, IDutyCatalog duties, IMissionC
     /// <inheritdoc />
     public Lack? Read(Person person)
     {
-        int vigil = missions.Get(MissionKind.Vigil).Stage;
-        (int stage, Lack lack) = Of(person) switch
+        int vigil = missions.Get(MissionKind.Vigil).ReputationLevel;
+        (int level, Lack lack) = Of(person) switch
         {
-            Need.Company => (duties.Get(Approach.Coffee).Stage, new Lack { Short = "Needs company", Story = "They have nobody to talk to.", Help = "Talk goes half as far again, and wins more trust than usual." }),
-            Need.Warmth => (duties.Get(Approach.Coffee).Stage, new Lack { Short = "Needs warmth", Story = "They could do with something warm.", Help = "Coffee goes two and a half times as far." }),
-            Need.Meal => (duties.Get(Approach.Meal).Stage, new Lack { Short = "Needs a meal", Story = "They have not eaten properly in days.", Help = "Meals go half as far again." }),
-            Need.Keepsake => (duties.Get(Approach.Present).Stage, new Lack { Short = "Needs to be noticed", Story = "They feel that nobody ever thinks of them.", Help = "Presents chosen with care go half as far again." }),
-            _ => (duties.Get(DutyKind.Rite).Stage, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = vigil <= session.State.Cult.Stage ? "Rites and vigils take hold half as fast again." : "Rites take hold half as fast again." }),
+            Need.Company => (duties.Get(Approach.Coffee).ReputationLevel, new Lack { Short = "Needs company", Story = "They have nobody to talk to.", Help = "Talk goes half as far again, and wins more trust than usual." }),
+            Need.Warmth => (duties.Get(Approach.Coffee).ReputationLevel, new Lack { Short = "Needs warmth", Story = "They could do with something warm.", Help = "Coffee goes two and a half times as far." }),
+            Need.Meal => (duties.Get(Approach.Meal).ReputationLevel, new Lack { Short = "Needs a meal", Story = "They have not eaten properly in days.", Help = "Meals go half as far again." }),
+            Need.Keepsake => (duties.Get(Approach.Present).ReputationLevel, new Lack { Short = "Needs to be noticed", Story = "They feel that nobody ever thinks of them.", Help = "Presents chosen with care go half as far again." }),
+            _ => (duties.Get(DutyKind.Rite).ReputationLevel, new Lack { Short = "Needs meaning", Story = "They are looking for what it is all for.", Help = vigil <= session.State.Cult.ReputationLevel ? "Rites and vigils take hold half as fast again." : "Rites take hold half as fast again." }),
         };
-        return stage <= session.State.Cult.Stage ? lack : null;
+        return level <= session.State.Cult.ReputationLevel ? lack : null;
     }
 
     private uint Hash(int seed, int id)

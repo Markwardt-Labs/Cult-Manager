@@ -237,7 +237,7 @@ internal sealed class MissionBoard : IMissionBoard
         MissionDefinition definition = catalog.Get(kind);
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (cult.Stage < definition.Stage)
+        if (cult.ReputationLevel < definition.ReputationLevel)
         {
             return "Not yet learned.";
         }

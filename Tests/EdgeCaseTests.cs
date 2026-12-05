@@ -5,7 +5,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SomebodyDefendingTheDoorCannotBeSentOnAnErrand()
     {
-        GameRig rig = Settled(9);
+        GameRig rig = Settled(5);
         Person defender = Follower(rig);
         Person idle = Follower(rig);
         rig.Get<IBattlefield>().Start(0, rig.Get<IHeadquarters>().Base.Id, [defender.Id], 3, 0);
@@ -22,7 +22,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ABusinessThatJoinsStopsPayingForProtection()
     {
-        GameRig rig = Settled(14);
+        GameRig rig = Settled(7);
         Site diner = rig.Session.Town.First(SiteKind.Diner);
         rig.Cult.Protected.Add(diner.Id);
         rig.Get<IDailyRound>().Forecast().Protection.ShouldBe(diner.Type.Protection);
@@ -36,8 +36,9 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AMeetingSaysHowManyWouldComeAndHelpersBringMore()
     {
-        GameRig rig = Settled(8);
+        GameRig rig = Settled(4);
         rig.Cult.SanctumLevel = 4;
+        rig.Cult.ReputationLevel = 7;
         // More than enough, since some will be at work or asleep.
         foreach (Person person in rig.State.People.Where(person => !person.IsProphet).Take(60))
         {
@@ -56,7 +57,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AGuestStruckDownOnTheWayIsLeftOutOfTheGathering()
     {
-        GameRig rig = Settled(8);
+        GameRig rig = Settled(4);
         Person guest = rig.State.People[1];
         Mission meeting = new() { Id = 1, Kind = MissionKind.Meeting, Site = rig.Get<IHeadquarters>().Base.Id, Members = [0], Guests = [guest.Id] };
         rig.State.Missions.Add(meeting);
@@ -73,7 +74,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WhoeverDropsOutOfAMissionPutsTheirHoodDown()
     {
-        GameRig rig = Settled(18);
+        GameRig rig = Settled(9);
         rig.Cult.Relics.Add(Relic.BlackCodex);
         Person member = Follower(rig);
         member.Look = 19;
@@ -89,7 +90,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MovingHomeDoesNotGetAProphetUpFromTheirSickbed()
     {
-        GameRig rig = Settled(10);
+        GameRig rig = Settled(5);
         rig.Cult.Money = 100000;
         rig.Cult.Supplies = 1000;
         rig.Get<IFlock>().Hurt(rig.State.Prophet, 24);
@@ -103,7 +104,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlyOneFightCanBeUnderWay()
     {
-        GameRig rig = Settled(26);
+        GameRig rig = Settled(12);
         List<int> team = Fighters(rig);
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site park = board.Targets(MissionKind.Ambush)[0];
@@ -122,7 +123,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATeamArrivingDuringARaidWaitsForItToEnd()
     {
-        GameRig rig = Settled(26);
+        GameRig rig = Settled(12);
         List<int> team = Fighters(rig);
         Person defender = Follower(rig);
         IMissionBoard board = rig.Get<IMissionBoard>();
@@ -151,22 +152,20 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     public void WhatIsDoneWhilePausedCountsAtOnce()
     {
         GameRig rig = new();
-        rig.Cult.Money = 8;
-        rig.Cult.Tally(Counter.Begs);
-        rig.Cult.Tally(Counter.Begs);
+        rig.Cult.Reputation = 16;
         rig.Get<IGameClock>().Speed = 0;
         double minutes = rig.State.Minutes;
 
         rig.Get<ISimulation>().Tick(0.1);
 
-        rig.Cult.Stage.ShouldBe(2);
+        rig.Cult.ReputationLevel.ShouldBe(2);
         rig.State.Minutes.ShouldBe(minutes);
     }
 
     [Test]
     public void APlatePassedLateLeavesTheNextEveningOpen()
     {
-        GameRig rig = Settled(9);
+        GameRig rig = Settled(5);
         Follower(rig);
         IMissionBoard board = rig.Get<IMissionBoard>();
         rig.State.Minutes = (23 * 60) + 30;
@@ -182,7 +181,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void APlateCalledBackHasNotGoneRound()
     {
-        GameRig rig = Settled(9);
+        GameRig rig = Settled(5);
         Follower(rig);
         IMissionBoard board = rig.Get<IMissionBoard>();
         rig.State.Minutes = 18 * 60;
@@ -208,7 +207,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NoVeilIsDrawnWhenNobodyIsLooking()
     {
-        GameRig rig = Settled(18);
+        GameRig rig = Settled(9);
         rig.Cult.DarkLevel = 1;
         rig.Cult.Essence = 50;
         ISorcery sorcery = rig.Get<ISorcery>();
@@ -221,7 +220,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPlaceInAFightingLineCanBeReached()
     {
-        GameRig rig = Settled(26);
+        GameRig rig = Settled(12);
         TownMap town = rig.Session.Town;
         IBattlefield battlefield = rig.Get<IBattlefield>();
         IMissionBoard board = rig.Get<IMissionBoard>();
@@ -237,7 +236,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFollowerWhoseWalkWasLostDoesNotStandInTheStreet()
     {
-        GameRig rig = Settled(9);
+        GameRig rig = Settled(5);
         Person follower = Follower(rig);
         rig.Get<IDuties>().Assign(follower, DutyKind.Print);
         rig.Cult.Pamphlets = 60;
@@ -252,7 +251,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AWalkBrokenOffIsNotRemembered()
     {
-        GameRig rig = Settled(9);
+        GameRig rig = Settled(5);
         Person prophet = rig.State.Prophet;
         rig.Get<ITownLife>().Send(prophet, rig.Session.Town.First(SiteKind.Cemetery).Id, Activity.Waiting);
         prophet.Bound.ShouldNotBeNull();
@@ -266,7 +265,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ARaidBreakingOutInAFastForwardIsWatchedFromItsFirstMoment()
     {
-        GameRig rig = Settled(20);
+        GameRig rig = Settled(10);
         Follower(rig);
         rig.Cult.Relics.Add(Relic.BlackCodex);
         rig.Cult.Heat = 90;
@@ -283,7 +282,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SomebodyWhoLeavesMidFightIsNotPunishedForIt()
     {
-        GameRig rig = Settled(26);
+        GameRig rig = Settled(12);
         Person deserter = Follower(rig);
         rig.Get<IBattlefield>().Start(0, rig.Get<IHeadquarters>().Base.Id, [deserter.Id], 6, 0);
         rig.Get<IFlock>().Lose(deserter, "Gone.");
@@ -298,10 +297,10 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
         deserter.HurtUntil.ShouldBe(0);
     }
 
-    private GameRig Settled(int stage)
+    private GameRig Settled(int level)
     {
         GameRig rig = new();
-        rig.Cult.Stage = stage;
+        rig.Cult.ReputationLevel = level;
         rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 50;

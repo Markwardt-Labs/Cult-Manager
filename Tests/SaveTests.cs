@@ -7,7 +7,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         ISaveStore saves = rig.Get<ISaveStore>();
-        rig.Cult.Stage = 7;
+        rig.Cult.ReputationLevel = 3;
+        rig.Cult.Reputation = 42;
         rig.Cult.Pamphlets = 20;
         rig.Cult.Money = 321;
         rig.Cult.DarkLevel = 2;
@@ -21,6 +22,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         GameState? read = await saves.Read();
 
         read.ShouldNotBeNull();
+        read.Cult.ReputationLevel.ShouldBe(3);
+        read.Cult.Reputation.ShouldBe(42);
         read.Cult.Money.ShouldBe(321);
         read.Cult.Count(Counter.PamphletRuns).ShouldBe(1);
         read.Cult.DarkLevel.ShouldBe(2);
@@ -79,7 +82,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     public async Task AWalkLostToALoadIsNotLeftInTheStreetWhenTheRitesCannotGoOn()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 0;
         Person acolyte = rig.State.People[1];

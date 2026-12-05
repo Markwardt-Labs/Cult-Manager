@@ -44,7 +44,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
         string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
-        return $"{rounds}|{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.Stage}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
+        return $"{rounds}|{timetable.Occupied(person, session.State.Minutes)}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.ReputationLevel}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}|{string.Join(',', circles.Of(person).Select(other => $"{other.Id}{other.Known}{other.IsFollower}{other.JailedUntil > session.State.Minutes}"))}";
     }
 
     /// <inheritdoc />
@@ -260,7 +260,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
 
         DutyDefinition rite = catalog.Get(DutyKind.Rite);
-        if (person.Known && rite.Stage <= session.State.Cult.Stage)
+        if (person.Known && rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
             yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name} (${rite.Uses[Goods.Money]:0} an hour)", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));

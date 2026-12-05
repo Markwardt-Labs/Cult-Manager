@@ -12,7 +12,7 @@ internal interface IGuide
     Person? Stranger();
 
     /// <summary>
-    /// Shows where an objective is worked on.
+    /// Shows where a way of earning reputation is worked on.
     /// </summary>
     /// <param name="lead">Where it leads.</param>
     void Follow(Lead lead);

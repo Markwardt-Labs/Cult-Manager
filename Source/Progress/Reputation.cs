@@ -1,0 +1,70 @@
+namespace Markwardt.CultManager;
+
+/// <summary>
+/// Counts what the cult does toward its reputation.
+/// </summary>
+internal interface IReputation
+{
+    /// <summary>
+    /// Tells how much reputation a deed earns at the cult's level.
+    /// </summary>
+    /// <param name="deed">What is done.</param>
+    /// <returns>The reputation, or 0 when the deed does not count at this level.</returns>
+    int Worth(Deed deed);
+
+    /// <summary>
+    /// Earns the reputation a deed is worth, up to what the level needs.
+    /// </summary>
+    /// <param name="deed">What was done.</param>
+    /// <param name="actor">Who did it, over whom the gain is shown, or null.</param>
+    void Earn(Deed deed, Person? actor = null);
+
+    /// <summary>
+    /// Tells whether a deed can never be done again, there being nothing left to do it to.
+    /// </summary>
+    /// <param name="deed">The deed.</param>
+    /// <returns>Whether it is used up.</returns>
+    bool Exhausted(Deed deed);
+}
+
+/// <inheritdoc />
+internal sealed class Reputation(IGameSession session, IReputationCatalog levels, ISignals signals) : IReputation
+{
+    /// <inheritdoc />
+    public int Worth(Deed deed)
+        => levels.Get(session.State.Cult.ReputationLevel).Sources.FirstOrDefault(source => source.Deed == deed)?.Points ?? 0;
+
+    /// <inheritdoc />
+    public void Earn(Deed deed, Person? actor = null)
+    {
+        CultState cult = session.State.Cult;
+        int gain = Math.Min(Worth(deed), levels.Get(cult.ReputationLevel).Needed - cult.Reputation);
+        if (session.State.Finished || gain <= 0)
+        {
+            return;
+        }
+
+        cult.Reputation += gain;
+        if (actor is not null)
+        {
+            signals.Float(actor, $"+{gain} reputation", Tone.Good);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Exhausted(Deed deed)
+    {
+        GameState state = session.State;
+        CultState cult = state.Cult;
+        return deed switch
+        {
+            Deed.Codex => cult.Relics.Contains(Relic.BlackCodex),
+            Deed.Offering => cult.DarkLevel >= 4,
+            Deed.Blackmail => state.NextOfficial is null,
+            Deed.Billboard => session.Town.AllOf(SiteKind.Billboard).All(site => cult.Billboards.Contains(site.Id)),
+            Deed.GoodWorks => Enum.GetValues<PublicWork>().All(cult.Works.Contains),
+            Deed.Election => cult.ElectionWon,
+            _ => false,
+        };
+    }
+}

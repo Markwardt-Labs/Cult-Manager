@@ -268,10 +268,10 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
         // The prophet dresses the part as they climb.
         prophet.Look = session.State.Identity.Look(cult);
         // Only what is newly earned is added, so what they have learned by doing is kept.
-        int home = (cult.SanctumLevel / 2) - cult.GrownHome;
+        int renown = (cult.ReputationLevel / 4) - cult.GrownRenown;
         int depth = cult.DarkLevel - cult.GrownDepth;
-        prophet.Skills = [prophet.Skills[0] + home + depth, prophet.Skills[1] + home + depth, prophet.Skills[2] + home + depth, prophet.Skills[3] + (depth * 2)];
-        cult.GrownHome += home;
+        prophet.Skills = [prophet.Skills[0] + renown + depth, prophet.Skills[1] + renown + depth, prophet.Skills[2] + renown + depth, prophet.Skills[3] + (depth * 2)];
+        cult.GrownRenown += renown;
         cult.GrownDepth += depth;
     }
 }

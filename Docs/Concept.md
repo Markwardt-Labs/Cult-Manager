@@ -17,23 +17,36 @@ A new cult is founded in a sleepy, ordinary or watchful town, for good. It is th
 3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
 5. **Grow.** Followers pay tithes, do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
+6. **Rise.** Deeds build the cult's reputation, which opens what comes next.
 
 At first only the prophet can win trust or brainwash. Much later, followers raised in rank can too.
 
+## Reputation
+
+Reputation is the one measure of progress. The cult has a level from 1 to 12, and each level has its own few deeds that earn reputation: an hour of some duty, a job gone well or a thing paid for. Filling the bar raises the level, and what earned it before earns nothing more, so there is no single task that must be done and no rising by repeating what is already easy. Each level's deeds ask more than the last (money, supplies, essence, followers and so a bigger home), so on arriving there is usually something to build up first.
+
+The level decides what the cult can do (duties, ways of winning trust, missions, rooms and homes on offer, what happens to it) and who will take it seriously enough to be won. The home decides only how many followers there is room for.
+
+| Level | Title | Earns reputation | Opens | Who now listens |
+| --- | --- | --- | --- | --- |
+| 1 | Rock Bottom | Begging, getting to know strangers | Begging, talk | Drifters and retirees |
+| 2 | Small Kindnesses | Coffee and meals, rites, a new follower | Treats, rites, searching trash | |
+| 3 | Spreading the Word | Pamphlets, knocking on doors | Motel room, followers' duties | Ordinary folk |
+| 4 | A Place of Our Own | Meetings, bake sales, presents | Apartment, missions, supplies | |
+| 5 | Raising Voices | Vigils, sermons, working a bar | Shack, press, pantry | Professionals |
+| 6 | Sticky Fingers | Petty crime, burglary | Crime, bail | |
+| 7 | Respectable Company | Protection, lavish gifts | Meeting House, businesses | Owners and officials |
+| 8 | The Syndicate | Smuggling, the bank | Safehouse | |
+| 9 | The Black Codex | Reagents, the Codex, offerings, midnight rites | Dark magic, ranks | |
+| 10 | Blood and Badges | Beating patrols, curses, the precinct | Compound, armory | The heads of the town |
+| 11 | Friends in High Places | Blackmail, billboards, good works, air time | Town support, propaganda | |
+| 12 | The Town Is Ours | Rallies, the election, the Final Rite | Black Temple | |
+
+Levels 1-5 are the first act (The Street Prophet), 6-8 The Syndicate, 9-10 The Dark Awakening and 11-12 Dominion.
+
 ## Learning curve
 
-A new game shows only money, the first objectives, one button and the time controls. Each early stage adds a thing or two: an action, a resource or a panel. Nothing is shown before it can be used, and an objective can be clicked to go to where it is worked on, so being told to do something never means hunting for it.
-
-## Acts and stages
-
-Twenty-six stages in four acts. A stage ends when all its objectives are met.
-
-| Act | Stages | What the cult does |
-| --- | --- | --- |
-| The Street Prophet | 1-10 | Begging, talking, gifts, the first rite; motel room, apartment, shack; pamphlets, meetings, vigils. |
-| The Syndicate | 11-16 | Theft, burglary, protection, converting business owners, smuggling, the bank, a police officer. |
-| The Dark Awakening | 17-21 | The Black Codex, sacrifices, spells, Acolytes, fights with the police, the precinct. |
-| Dominion | 22-26 | Officials, radio and newspaper, propaganda, billboards, the election, the Final Rite. |
+A new game shows only money, the first level's two ways of earning reputation, one button, the prospects and the time controls. Each early level adds a few things: actions, a resource or a panel. Nothing is shown before it can be used, and a way of earning reputation can be clicked to go to where it is worked on.
 
 ## What people lack
 
@@ -55,13 +68,13 @@ People are not won one by one in isolation. Somebody who lives or works beside a
 | Compound | 32 |
 | Black Temple | 56 |
 
-Homes cost money (the later ones supplies too) and rent. Rooms and a controlled motel add space.
+A home is only room for followers. Homes cost money (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
 
 ## The town's people
 
 Some two hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. They can only be asked anywhere when up and off work, so catching somebody is part of winning them.
 
-The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers want a prophet with a roof; business owners, police, officials and above all the mayor and the police chief need a far grander home and far more effort. Winning whoever heads a business or office hands it to the cult: an ability of its own and, for most, daily income, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
+The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers, professionals, then business owners, police and officials, and above all the mayor and the police chief, each want a higher reputation and far more effort. Winning whoever heads a business or office hands it to the cult: an ability of its own and, for most, daily income, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
 
 ## Dark magic
 
@@ -90,7 +103,7 @@ The town's hours, week and weather move its people about, so the best place and 
 
 ## Happenings
 
-From the sixth stage, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, goes on after the town is taken, and nothing touches what the player has not yet been shown.
+From the third level, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the level, goes on after the town is taken, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 
@@ -98,4 +111,4 @@ On taking the Codex the cult swears to one of three: the Drowned Mother (devotio
 
 ## Ending and expansion
 
-The Final Rite takes the town. The cult then leaves for the city, which is not yet built: it is the planned next chapter.
+Filling the last level takes the town; the Final Rite does it at a stroke, and rallies and the election get there more slowly. The cult then leaves for the city, which is not yet built: it is the planned next chapter.

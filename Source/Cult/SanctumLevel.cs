@@ -23,8 +23,8 @@ internal sealed record SanctumLevel
     /// <summary>Gets the supplies to move in.</summary>
     public int Supplies { get; init; }
 
-    /// <summary>Gets the stage from which it can be had.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the reputation level from which it can be had.</summary>
+    public required int ReputationLevel { get; init; }
 
     /// <summary>Gets the money it costs each day.</summary>
     public required int Upkeep { get; init; }

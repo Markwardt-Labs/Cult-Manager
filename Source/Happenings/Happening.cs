@@ -14,8 +14,8 @@ internal sealed record Happening
     /// <summary>Gets what is told, where <c>{name}</c> is whom it concerns.</summary>
     public required string Story { get; init; }
 
-    /// <summary>Gets the first stage at which it can happen.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the first reputation level at which it can happen.</summary>
+    public required int ReputationLevel { get; init; }
 
     /// <summary>
     /// Gets how to find whom it would concern: their identifier, -1 for nobody in particular, or null when

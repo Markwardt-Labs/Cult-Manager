@@ -20,7 +20,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     {
         Settle();
         CultState cult = session.State.Cult;
-        return $"{cult.Stage}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.Offering)}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
+        return $"{cult.ReputationLevel}|{cult.Essence}|{cult.DarkLevel}|{cult.Relics.Count}|{attention.Aiming}|{string.Join(',', chosen.Order())}|{string.Join(',', Eligible().Select(person => $"{person.Id}{person.Rank}{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")}"))}|{board.SacrificeRefusal([.. chosen])}|{board.Refusal(MissionKind.Offering)}|{board.Refusal(MissionKind.StealCodex)}|{string.Join(',', sorcery.All.Select(spell => sorcery.Refusal(spell.Kind) ?? "ok"))}";
     }
 
     /// <inheritdoc />
@@ -31,7 +31,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         if (!cult.Relics.Contains(Relic.BlackCodex))
         {
             into.Text("You have only words and candles. The real thing is written in a book under Carnegie Library.", "Faint");
-            if (catalog.Get(MissionKind.StealCodex).Stage <= cult.Stage)
+            if (catalog.Get(MissionKind.StealCodex).ReputationLevel <= cult.ReputationLevel)
             {
                 into.Action("Plan the theft", () => attention.Prepare(MissionKind.StealCodex, -1, board.Suggest(MissionKind.StealCodex)), board.Refusal(MissionKind.StealCodex));
             }
@@ -40,7 +40,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         }
 
         into.Text($"Depth {cult.DarkLevel} of {arts.Depths.Count}. Essence {cult.Essence}.", "Faint");
-        if (arts.Next is DarkDepth next && catalog.Get(MissionKind.Offering).Stage <= cult.Stage)
+        if (arts.Next is DarkDepth next && catalog.Get(MissionKind.Offering).ReputationLevel <= cult.ReputationLevel)
         {
             Offering(into, next);
         }

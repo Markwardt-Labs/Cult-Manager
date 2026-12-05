@@ -54,7 +54,7 @@ internal sealed record CultIdentity
     /// <param name="cult">The cult.</param>
     /// <returns>The appearance.</returns>
     public int Look(CultState cult)
-        => Look(cult.DarkLevel >= 1 ? 2 : cult.SanctumLevel >= 3 ? 1 : 0);
+        => Look(cult.DarkLevel >= 1 ? 2 : cult.ReputationLevel >= 5 ? 1 : 0);
 
     /// <summary>
     /// Puts the cult's and the prophet's names into a text written with <c>{cult}</c> and <c>{prophet}</c>.

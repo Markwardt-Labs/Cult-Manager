@@ -11,12 +11,12 @@ internal sealed class WordingTests(Node testScene) : TestClass(testScene)
         rig.State.Minutes = Under(rig, Sky.Rain);
         IAlmanac almanac = rig.Get<IAlmanac>();
 
-        rig.Cult.Stage = 6;
+        rig.Cult.ReputationLevel = 3;
         almanac.Words.ShouldContain("those who pass give a third less to begging.");
         almanac.Words.ShouldNotContain("bake");
         almanac.Words.ShouldNotContain("Theft");
 
-        rig.Cult.Stage = 11;
+        rig.Cult.ReputationLevel = 6;
         almanac.Words.ShouldContain("those who pass give a third less to begging and bake sales. Theft is easier.");
     }
 
@@ -24,7 +24,7 @@ internal sealed class WordingTests(Node testScene) : TestClass(testScene)
     public void TheDaysDutiesReadAsASentence()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 8;
+        rig.Cult.ReputationLevel = 4;
         rig.State.DutyTake.Money = 4;
         rig.State.DutyTake.Supplies = 1;
 

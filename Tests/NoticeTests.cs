@@ -10,7 +10,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         board = rig.Get<IMissionBoard>();
-        rig.Cult.Stage = 12;
+        rig.Cult.ReputationLevel = 6;
         rig.Cult.SanctumLevel = 3;
         rig.Cult.Money = 500;
         rig.State.Minutes = 12 * 60;
@@ -59,7 +59,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATownAlreadyTakenIsNotTakenAgain()
     {
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.DarkLevel = 4;
 
         board.Refusal(MissionKind.FinalRite).ShouldNotBe("The town is already yours.");
@@ -158,7 +158,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
     public void AnAnswerShowsEverythingItCosts()
     {
         IHappenings happenings = rig.Get<IHappenings>();
-        rig.Cult.Stage = 20;
+        rig.Cult.ReputationLevel = 10;
         for (int i = 0; i < 4; i++)
         {
             Follower();

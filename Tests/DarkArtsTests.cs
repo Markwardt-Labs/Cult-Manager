@@ -10,7 +10,7 @@ internal sealed class DarkArtsTests(Node testScene) : TestClass(testScene)
     public void Setup()
     {
         rig = new GameRig();
-        rig.Cult.Stage = 18;
+        rig.Cult.ReputationLevel = 9;
         rig.Cult.SanctumLevel = 4;
         rig.Cult.Relics.Add(Relic.BlackCodex);
         arts = rig.Get<IDarkArts>();

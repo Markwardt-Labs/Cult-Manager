@@ -11,7 +11,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         daily = rig.Get<IDailyRound>();
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.Money = 1000;
         follower = rig.State.People.First(person => person.Role == Role.Drifter);
         rig.Get<IFlock>().Join(follower);
@@ -101,7 +101,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LoyaltyIsNotSpokenOfEarly()
     {
-        rig.Cult.Stage = 4;
+        rig.Cult.ReputationLevel = 2;
 
         rig.Get<ILedger>().Loyalty.ShouldBe("Followers and the room your home has");
     }

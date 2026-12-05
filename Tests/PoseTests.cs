@@ -78,7 +78,7 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     public void CoffeeBroughtAlongIsDrunkBetweenTheTalk()
     {
         IDuties duties = rig.Get<IDuties>();
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.Money = 500;
         Person prophet = rig.State.Prophet;
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);

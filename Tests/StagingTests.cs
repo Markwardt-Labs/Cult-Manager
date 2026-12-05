@@ -11,7 +11,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         // Nine in the morning, in a downtown apartment, with nothing happening by chance.
         rig = new GameRig();
         duties = rig.Get<IDuties>();
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 100;
@@ -243,6 +243,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         List<Person> team = [rig.State.Prophet, .. Enumerable.Range(0, 4).Select(_ => Follower())];
         IMissionBoard board = rig.Get<IMissionBoard>();
         Site square = rig.Session.Town.First(SiteKind.TownSquare);
+        rig.Cult.Money = 5000;
         // The town is up and about, not all still in bed.
         Tick(1, () => true);
         board.Launch(MissionKind.Rally, square.Id, [.. team.Select(person => person.Id)]).ShouldBeNull();

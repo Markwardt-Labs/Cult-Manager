@@ -17,8 +17,8 @@ internal sealed record DutyDefinition
     /// <summary>Gets what it amounts to.</summary>
     public required string Description { get; init; }
 
-    /// <summary>Gets the stage at which it is learned.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the reputation level at which it is learned.</summary>
+    public required int ReputationLevel { get; init; }
 
     /// <summary>Gets the talent that makes somebody better at it.</summary>
     public Skill Skill { get; init; } = Skill.Charm;

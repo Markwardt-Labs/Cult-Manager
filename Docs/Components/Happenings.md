@@ -4,7 +4,7 @@
 
 ## Timing
 
-The first is due some hours after the stage that opens them, and each schedules the next, for as long as the game is played, victory included. One comes only in the daytime, never during a fight, and never while another waits. Those that opened in the last few stages are likelier than those long outgrown. The last few are not repeated; where there are too few to choose from, the one longest ago comes round first.
+The first is due some hours after the reputation level that opens them, and each schedules the next, for as long as the game is played, victory included. One comes only in the daytime, never during a fight, and never while another waits. Those that opened at this level or the last are likelier than those long outgrown. The last few are not repeated; where there are too few to choose from, the one longest ago comes round first.
 
 ## What waits
 

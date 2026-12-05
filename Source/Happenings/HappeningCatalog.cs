@@ -49,7 +49,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
         [
             new()
             {
-                Kind = HappeningKind.LostWallet, Stage = 6, Title = "Lost Property",
+                Kind = HappeningKind.LostWallet, ReputationLevel = 3, Title = "Lost Property",
                 Story = "A fat wallet lies by the bus stop. The card inside says it belongs to {name}.",
                 Subject = () => Anyone(person => Outsider(person)),
                 Choices =
@@ -79,7 +79,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.WorriedFamily, Stage = 6, Title = "A Worried Family",
+                Kind = HappeningKind.WorriedFamily, ReputationLevel = 3, Title = "A Worried Family",
                 Story = "{name}'s family is at the door. They have come to take {name} home.",
                 Subject = () => Anyone(Ordinary),
                 Choices =
@@ -125,7 +125,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Doubts, Stage = 6, Title = "Doubts",
+                Kind = HappeningKind.Doubts, ReputationLevel = 3, Title = "Doubts",
                 Story = "{name} has not slept. \"What if it is only the wind in the pipes?\"",
                 Subject = () => Anyone(person => Ordinary(person) && person.Loyalty < 80),
                 Choices =
@@ -165,7 +165,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.RivalPreacher, Stage = 7, Title = "A Rival on the Corner",
+                Kind = HappeningKind.RivalPreacher, ReputationLevel = 3, Title = "A Rival on the Corner",
                 Story = "A preacher in a yellow raincoat has set up in the square, telling all who pass that {cult} is a swindle.",
                 Choices =
                 [
@@ -204,7 +204,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Misprints, Stage = 7, Title = "Misprints",
+                Kind = HappeningKind.Misprints, ReputationLevel = 3, Title = "Misprints",
                 Story = "The print shop has left a box of spoiled flyers by its back door. Most are legible from one side.",
                 Subject = () => Anyone(person => Outsider(person) && Runs(person, SiteKind.PrintShop)) ?? -1,
                 Choices =
@@ -238,7 +238,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.FoundersFair, Stage = 8, Title = "Founders' Day",
+                Kind = HappeningKind.FoundersFair, ReputationLevel = 4, Title = "Founders' Day",
                 Story = "The town is putting up stalls for its fair, and everyone will be there.",
                 Choices =
                 [
@@ -274,7 +274,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.ChurchDrive, Stage = 8, Title = "The Church Drive",
+                Kind = HappeningKind.ChurchDrive, ReputationLevel = 4, Title = "The Church Drive",
                 Story = "The church is collecting for its winter pantry. Somebody will notice who gave.",
                 Choices =
                 [
@@ -302,7 +302,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Storm, Stage = 10, Title = "The Storm",
+                Kind = HappeningKind.Storm, ReputationLevel = 5, Title = "The Storm",
                 Story = "A night of wind has stripped half the roof from over the faithful.",
                 Choices =
                 [
@@ -333,7 +333,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Envelope, Stage = 11, Title = "An Envelope Under the Door",
+                Kind = HappeningKind.Envelope, ReputationLevel = 6, Title = "An Envelope Under the Door",
                 Story = "Three hundred dollars in worn notes. No letter, no name.",
                 Choices =
                 [
@@ -365,7 +365,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Reporter, Stage = 12, Title = "Questions from the Paper",
+                Kind = HappeningKind.Reporter, ReputationLevel = 6, Title = "Questions from the Paper",
                 Story = "{name} is writing about {cult} and would like a word.",
                 Subject = () => Anyone(person => Outsider(person) && person.Role == Role.Reporter),
                 Choices =
@@ -410,7 +410,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Inspector, Stage = 13, Title = "The Inspector",
+                Kind = HappeningKind.Inspector, ReputationLevel = 7, Title = "The Inspector",
                 Story = "A county inspector counts the sleeping bags, then counts them again.",
                 Choices =
                 [
@@ -437,7 +437,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Detective, Stage = 16, Title = "A Reasonable Detective",
+                Kind = HappeningKind.Detective, ReputationLevel = 8, Title = "A Reasonable Detective",
                 Story = "A detective in an unmarked car offers to lose a file, for a consideration.",
                 // There is no file worth losing on somebody nobody is watching.
                 Subject = () => Cult.Heat >= 30 ? -1 : null,
@@ -476,7 +476,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Lights, Stage = 18, Title = "Lights over the Reservoir",
+                Kind = HappeningKind.Lights, ReputationLevel = 9, Title = "Lights over the Reservoir",
                 Story = "Half the town saw green lights turning slowly over the water.",
                 Choices =
                 [
@@ -513,7 +513,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.SharedDream, Stage = 19, Title = "The Same Dream",
+                Kind = HappeningKind.SharedDream, ReputationLevel = 9, Title = "The Same Dream",
                 Story = "Those of the faithful who slept last night woke at the same minute, having walked the same drowned streets.",
                 Choices =
                 [
@@ -540,7 +540,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.CandidatesEvening, Stage = 22, Title = "An Evening of Questions",
+                Kind = HappeningKind.CandidatesEvening, ReputationLevel = 11, Title = "An Evening of Questions",
                 Story = "The town hall opens its doors, and anyone may take the microphone.",
                 Choices =
                 [
@@ -578,7 +578,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.StrayDog, Stage = 6, Title = "A Three-Legged Dog",
+                Kind = HappeningKind.StrayDog, ReputationLevel = 3, Title = "A Three-Legged Dog",
                 Story = "A dog with three legs has followed you for two days. This morning it is still there.",
                 Choices =
                 [
@@ -609,7 +609,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.ShutShelter, Stage = 8, Title = "The Shelter Is Shut",
+                Kind = HappeningKind.ShutShelter, ReputationLevel = 4, Title = "The Shelter Is Shut",
                 Story = "The county shelter has locked its doors for repairs, and its people are out on the sidewalk.",
                 Subject = () => Anyone(person => Outsider(person) && person.Role == Role.Drifter) is null ? null : -1,
                 Choices =
@@ -649,7 +649,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Birthday, Stage = 9, Title = "A Birthday",
+                Kind = HappeningKind.Birthday, ReputationLevel = 4, Title = "A Birthday",
                 Story = "It is {name}'s birthday, and nobody outside has remembered.",
                 Subject = () => Anyone(Ordinary),
                 Choices =
@@ -687,7 +687,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.LightTin, Stage = 10, Title = "A Light Tin",
+                Kind = HappeningKind.LightTin, ReputationLevel = 5, Title = "A Light Tin",
                 Story = "The tin that holds the week's takings weighs less than it should.",
                 Choices =
                 [
@@ -722,7 +722,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.FieldWork, Stage = 10, Title = "Work in the Fields",
+                Kind = HappeningKind.FieldWork, ReputationLevel = 5, Title = "Work in the Fields",
                 Story = "A farmer past the county line will pay by the head for a long day's picking.",
                 Subject = () => session.State.Followers.Count(flock.Free) >= 3 ? -1 : null,
                 Choices =
@@ -761,7 +761,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.ParkedCar, Stage = 12, Title = "The Parked Car",
+                Kind = HappeningKind.ParkedCar, ReputationLevel = 6, Title = "The Parked Car",
                 Story = "{name} has been sitting in a parked car, photographing your door.",
                 Subject = () => Anyone(person => Outsider(person) && person.Role != Role.Officer && person.Owns < 0),
                 Choices =
@@ -806,7 +806,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.BreakIn, Stage = 13, Title = "The Open Strongbox",
+                Kind = HappeningKind.BreakIn, ReputationLevel = 7, Title = "The Open Strongbox",
                 Story = "Somebody went through your home in the night, and $120 has gone from the strongbox.",
                 Subject = () => Cult.Money >= 120 && session.State.Followers.Any(flock.Free) ? -1 : null,
                 Choices =
@@ -852,7 +852,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.SaltTaps, Stage = 18, Title = "Salt in the Pipes",
+                Kind = HappeningKind.SaltTaps, ReputationLevel = 9, Title = "Salt in the Pipes",
                 Story = "Every tap in your home runs warm and salt, and smells of low tide.",
                 Choices =
                 [
@@ -885,7 +885,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.PatronsDue, Stage = 18, Title = "What Is Owed",
+                Kind = HappeningKind.PatronsDue, ReputationLevel = 9, Title = "What Is Owed",
                 Story = "The one you swore to wishes to be reminded that you meant it.",
                 Subject = () => Cult.Patron == Patron.None ? null : -1,
                 Choices =
@@ -924,7 +924,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.PaintedSign, Stage = 24, Title = "The Mustache",
+                Kind = HappeningKind.PaintedSign, ReputationLevel = 11, Title = "The Mustache",
                 Story = "Somebody has painted an enormous mustache across your billboard.",
                 Subject = () => Cult.Billboards.Count > 0 ? -1 : null,
                 Choices =
@@ -967,7 +967,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.GateCrowd, Stage = 20, Title = "At the Gate",
+                Kind = HappeningKind.GateCrowd, ReputationLevel = 10, Title = "At the Gate",
                 Story = "A dozen strangers stand outside the compound. Some want in. Some only want to look.",
                 Subject = () => Cult.SanctumLevel >= compound ? -1 : null,
                 Choices =
@@ -1012,7 +1012,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.HurtSergeant, Stage = 21, Title = "The Sergeant",
+                Kind = HappeningKind.HurtSergeant, ReputationLevel = 10, Title = "The Sergeant",
                 Story = "A sergeant who met your people on a back road is still in the county hospital. The whole precinct is taking it personally.",
                 Choices =
                 [
@@ -1045,7 +1045,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.BudgetVote, Stage = 22, Title = "The Budget Vote",
+                Kind = HappeningKind.BudgetVote, ReputationLevel = 11, Title = "The Budget Vote",
                 Story = "The council cannot pay to mend the college roof, and somebody has noticed that {cult} has money.",
                 Choices =
                 [
@@ -1082,7 +1082,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Transmitter, Stage = 23, Title = "Dead Air",
+                Kind = HappeningKind.Transmitter, ReputationLevel = 11, Title = "Dead Air",
                 Story = "The transmitter on the hill has burned out in the night. The smell is not entirely electrical.",
                 Subject = () => Cult.Campaign != Campaign.None ? -1 : null,
                 Choices =
@@ -1120,7 +1120,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.CityPress, Stage = 24, Title = "Somebody from the City",
+                Kind = HappeningKind.CityPress, ReputationLevel = 11, Title = "Somebody from the City",
                 Story = "A writer from a city paper has taken a room at the motel and is asking who really runs this town.",
                 Choices =
                 [
@@ -1163,7 +1163,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.RisingWater, Stage = 25, Title = "The Water Rises",
+                Kind = HappeningKind.RisingWater, ReputationLevel = 12, Title = "The Water Rises",
                 Story = "No rain could account for it, but the reservoir is over the lake road.",
                 Choices =
                 [
@@ -1200,7 +1200,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.LetterFromAway, Stage = 26, Title = "A Letter from Down the Valley",
+                Kind = HappeningKind.LetterFromAway, ReputationLevel = 12, Title = "A Letter from Down the Valley",
                 Story = "People in the next town have heard about the lights. They ask whether somebody could come.",
                 Choices =
                 [
@@ -1233,7 +1233,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Splinter, Stage = 19, Title = "A Second Circle",
+                Kind = HappeningKind.Splinter, ReputationLevel = 9, Title = "A Second Circle",
                 Story = "{name} has been holding meetings of their own once yours are over. The chairs are filling.",
                 Subject = () => flock.Count >= gathering ? Anyone(Ordinary) : null,
                 Choices =
@@ -1285,7 +1285,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.Murmurs, Stage = 20, Title = "Murmurs at Supper",
+                Kind = HappeningKind.Murmurs, ReputationLevel = 10, Title = "Murmurs at Supper",
                 Story = "Someone has been adding up what they all gave to be here: houses, trades, the people who used to call.",
                 Subject = () => flock.Count >= gathering ? -1 : null,
                 Choices =
@@ -1328,7 +1328,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             },
             new()
             {
-                Kind = HappeningKind.WhereTheyWent, Stage = 19, Title = "Where They Went",
+                Kind = HappeningKind.WhereTheyWent, ReputationLevel = 9, Title = "Where They Went",
                 Story = "{name} has been asking after the ones who went down the stairs and did not come up.",
                 Subject = () => session.State.People.Any(person => person.Gone) ? Anyone(Ordinary) : null,
                 Choices =

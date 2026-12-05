@@ -155,15 +155,15 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public IReadOnlyList<DutyKind> Offered
-        => [.. catalog.All.Where(duty => !duty.ForPerson && duty.Stage <= session.State.Cult.Stage).Select(duty => duty.Kind)];
+        => [.. catalog.All.Where(duty => !duty.ForPerson && duty.ReputationLevel <= session.State.Cult.ReputationLevel).Select(duty => duty.Kind)];
 
     /// <inheritdoc />
     public IReadOnlyList<ApproachDefinition> Approaches
-        => [.. catalog.Approaches.Where(approach => approach.Stage <= session.State.Cult.Stage)];
+        => [.. catalog.Approaches.Where(approach => approach.ReputationLevel <= session.State.Cult.ReputationLevel)];
 
     /// <inheritdoc />
     public IReadOnlyList<Person> Ready
-        => catalog.Get(DutyKind.Rite).Stage > session.State.Cult.Stage
+        => catalog.Get(DutyKind.Rite).ReputationLevel > session.State.Cult.ReputationLevel
             ? []
             : [.. session.State.People.Where(person => !person.IsFollower && !person.IsProphet && person.Known && Worker(person.Id) is null
                 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes
@@ -189,7 +189,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         }
 
         DutyDefinition duty = catalog.Get(kind);
-        if (session.State.Cult.Stage < duty.Stage)
+        if (session.State.Cult.ReputationLevel < duty.ReputationLevel)
         {
             return "Not yet learned.";
         }
@@ -329,7 +329,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return null;
         }
 
-        if (state.Cult.Stage < duty.Stage)
+        if (state.Cult.ReputationLevel < duty.ReputationLevel)
         {
             return null;
         }
@@ -538,7 +538,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     private string? TrustRefusal(Person target, Approach approach)
     {
         ApproachDefinition way = catalog.Get(approach);
-        if (session.State.Cult.Stage < way.Stage)
+        if (session.State.Cult.ReputationLevel < way.ReputationLevel)
         {
             return "Not yet learned.";
         }
@@ -549,7 +549,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
         }
 
         // Until the cult knows how to build on it, there is no more to a stranger than finding out who they are.
-        if (catalog.Get(Approach.Coffee).Stage > session.State.Cult.Stage)
+        if (catalog.Get(Approach.Coffee).ReputationLevel > session.State.Cult.ReputationLevel)
         {
             return "You know them already.";
         }

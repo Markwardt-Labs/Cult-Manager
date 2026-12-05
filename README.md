@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Coverage](.github/badges/badge_linecoverage.svg)
 
-An isometric management game about a secret cult in a modern small town. Name your cult, give your prophet a face and start homeless on a park bench; beg, find the lonely, win their trust, bring them into the fold, build a syndicate, wake something old and take the town over twenty-six stages. Built with Godot 4 and C# on [Markwardt.GodotServices](https://github.com/Markwardt-Labs/Godot-Services); third-party licenses are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+An isometric management game about a secret cult in a modern small town. Name your cult, give your prophet a face and start homeless on a park bench; beg, find the lonely, win their trust, bring them into the fold, build a syndicate, wake something old and take the town over twelve levels of reputation. Built with Godot 4 and C# on [Markwardt.GodotServices](https://github.com/Markwardt-Labs/Godot-Services); third-party licenses are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 ## Requirements
 

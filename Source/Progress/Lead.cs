@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Where an objective is worked on: a plan, a person to look for or, failing those, a page.
+/// Where a way of earning reputation is worked on: a plan, a person to look for or, failing those, a page.
 /// </summary>
 internal sealed record Lead
 {

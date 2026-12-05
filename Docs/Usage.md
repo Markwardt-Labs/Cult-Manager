@@ -34,9 +34,9 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level, how far it is filled and what earns more at this level, with the points each is worth; one ending in » can be clicked to go where it is worked on. Duties and visits count by the whole hour, jobs when they succeed. Deeds of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many have time to stop, so a busy park or square is worth walking to and the small hours bring little; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
 
-Up to the twelfth stage, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
+Up to the fifth level, a gold line over the bottom left buttons says what to do when you or your followers have nothing to do, an order is held up for want of money or time, police attention is high or normal speed is making you wait. Hints for new cults in Settings turns it off.
 
 ## People's days
 
@@ -44,7 +44,7 @@ Everybody sleeps, spends time at home, works shifts and has time of their own. A
 
 ## What people lack
 
-From the third stage a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too, and its button there picks that approach when it can.
+From the second level a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too, and its button there picks that approach when it can.
 
 ## What changed
 
@@ -142,4 +142,4 @@ A pennant in the cult's color marks where the cult lives, and a square flag what
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it. A game saved under different rules is not offered to continue.

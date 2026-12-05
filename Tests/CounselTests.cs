@@ -30,7 +30,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AnOrderThatCannotBePaidForSaysToEarn()
     {
-        rig.Cult.Stage = 4;
+        rig.Cult.ReputationLevel = 2;
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
         drifter.Known = true;
         drifter.Confidence = 100;
@@ -44,7 +44,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
     [Test]
     public void IdleFollowersAreSpokenOfWhileTheProphetIsBusy()
     {
-        rig.Cult.Stage = 6;
+        rig.Cult.ReputationLevel = 3;
         rig.Cult.SanctumLevel = 1;
         rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Beg);
@@ -64,7 +64,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NothingIsSaidPastTheEarlyStages()
     {
-        rig.Cult.Stage = 13;
+        rig.Cult.ReputationLevel = 7;
 
         counsel.Now.ShouldBeNull();
     }

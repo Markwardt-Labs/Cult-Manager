@@ -19,7 +19,7 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TrustWonRisesFromWhoeverIsBeingWonNowAndThen()
     {
-        rig.Cult.Stage = 3;
+        rig.Cult.ReputationLevel = 2;
         Person prophet = rig.State.Prophet;
         rig.Get<IDuties>().Assign(prophet, DutyKind.Befriend, drifter.Id);
         rig.Meet(prophet, drifter);

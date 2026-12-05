@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// A part of the game that stays out of sight until its stage, so the player meets one thing at a time.
+/// A part of the game that stays out of sight until its reputation level, so the player meets a few things at a time.
 /// </summary>
 internal enum Feature
 {

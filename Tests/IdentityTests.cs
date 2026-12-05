@@ -24,7 +24,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
         CultIdentity woman = new() { Body = ProphetBody.Woman };
         rig.Session.Adopt(woman);
 
-        rig.Cult.SanctumLevel = 3;
+        rig.Cult.ReputationLevel = 5;
         rig.Get<IDarkArts>().Dress();
         rig.State.Prophet.Look.ShouldBe(woman.Look(1));
 
@@ -37,7 +37,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     public void ChangingTheCultPartWayKeepsTheStageOfDress()
     {
         GameRig rig = new();
-        rig.Cult.SanctumLevel = 4;
+        rig.Cult.ReputationLevel = 7;
         CultIdentity woman = new() { Body = ProphetBody.Woman, Style = 3 };
 
         rig.Session.Adopt(woman);
@@ -95,7 +95,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     public void StoriesSpeakOfTheCultByName()
     {
         CultIdentity identity = new() { Name = "The Quiet Door" };
-        List<string> stories = [.. new StageCatalog().All.Select(stage => identity.Speak($"{stage.Story} {stage.Advice}"))];
+        List<string> stories = [.. new ReputationCatalog().All.Select(step => identity.Speak($"{step.Story} {step.Advice}"))];
 
         stories.ShouldContain(story => story.Contains("The Quiet Door"));
         stories.ShouldNotContain(story => story.Contains('{'));

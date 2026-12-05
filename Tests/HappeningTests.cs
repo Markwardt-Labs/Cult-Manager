@@ -6,7 +6,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void NothingHappensToANewcomer()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 5;
+        rig.Cult.ReputationLevel = 2;
 
         for (int day = 0; day < 5; day++)
         {
@@ -22,7 +22,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void SomethingIsDueWithinADayAndThenWaitsForAnAnswer()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 7;
+        rig.Cult.ReputationLevel = 3;
         int arose = 0;
         rig.Get<IHappenings>().Arose += () => arose++;
 
@@ -105,7 +105,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void TheSameThingDoesNotComeTwiceRunning()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 6;
+        rig.Cult.ReputationLevel = 3;
         IHappenings happenings = rig.Get<IHappenings>();
         List<HappeningKind> seen = [];
         happenings.Arose += () => seen.Add(rig.State.Happening!.Kind);
@@ -137,7 +137,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void ThingsGoOnHappeningOnceTheTownIsWon()
     {
         GameRig rig = Settled();
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.State.Finished = true;
         rig.State.NextHappening = 1;
 
@@ -202,7 +202,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     private GameRig Settled()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 5;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 20;

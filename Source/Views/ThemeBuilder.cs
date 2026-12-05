@@ -67,7 +67,7 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         theme.SetStylebox("pressed", "News", plate);
         theme.SetStylebox("focus", "News", new StyleBoxEmpty());
 
-        // An objective reads as a line of the list until it is pointed at.
+        // A way of earning reputation reads as a line of the list until it is pointed at.
         theme.SetTypeVariation("Goal", "Button");
         foreach (string state in new[] { "normal", "pressed", "focus" })
         {

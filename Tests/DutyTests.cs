@@ -11,7 +11,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         // Nine in the morning of the first day, with the duties panel just learned.
         rig = new GameRig();
         duties = rig.Get<IDuties>();
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 200;
         rig.State.Minutes = 9 * 60;
@@ -22,13 +22,13 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlyDutiesAlreadyLearnedAreOffered()
     {
-        rig.Cult.Stage = 1;
+        rig.Cult.ReputationLevel = 1;
 
         duties.Offered.ShouldBe([DutyKind.Beg]);
         duties.Assign(rig.State.Prophet, DutyKind.Shoplift).ShouldBe("Not yet learned.");
         rig.State.Prophet.Doing.ShouldBeNull();
 
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         duties.Offered.ShouldContain(DutyKind.Shoplift);
         duties.Offered.ShouldNotContain(DutyKind.Befriend);
         duties.Offered.ShouldNotContain(DutyKind.Rite);
@@ -174,7 +174,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CrimeDrawsAttentionForAsLongAsItGoesOn()
     {
-        rig.Cult.Stage = 11;
+        rig.Cult.ReputationLevel = 6;
         Person follower = Follower();
         follower.Skills[(int)Skill.Stealth] = 8;
 
@@ -188,7 +188,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThievesWithNothingToStealFromDrawNoAttention()
     {
-        rig.Cult.Stage = 11;
+        rig.Cult.ReputationLevel = 6;
         Person follower = Follower();
         duties.Assign(follower, DutyKind.Pickpocket).ShouldBeNull();
         follower.Labor.Idle = "Nobody is about just now.";
@@ -318,7 +318,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BeforeTrustCanBeBuiltTalkingOnlyFindsOut()
     {
-        rig.Cult.Stage = 2;
+        rig.Cult.ReputationLevel = 1;
         Person drifter = Stranger();
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
@@ -366,7 +366,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlyTheProphetAndAcolytesWinPeopleOver()
     {
-        rig.Cult.Stage = 12;
+        rig.Cult.ReputationLevel = 6;
         Person drifter = Stranger();
         Person[] hands = [Follower(), Follower(), Follower(), Follower(), Follower(), Follower(), Follower()];
         Person follower = hands[0];
@@ -433,7 +433,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         // Dice that always come up against whoever is chancing it.
         rig = new GameRig(dice: new Mock<IDice>().Object);
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.State.Minutes = 12 * 60;
         duties = rig.Get<IDuties>();
         Person follower = Follower();
@@ -558,11 +558,11 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         drifter.Known = true;
         drifter.Confidence = rig.Get<IRecruiting>().Trust;
         rig.Cult.SanctumLevel = 0;
-        rig.Cult.Stage = 4;
+        rig.Cult.ReputationLevel = 2;
         rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));
 
-        duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Cast somebody out, or wait until a bigger home opens to you.");
-        rig.Cult.Stage = 5;
+        duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Cast somebody out, or wait until your reputation opens a bigger home.");
+        rig.Cult.ReputationLevel = 3;
         duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Find a bigger home, or cast somebody out.");
         duties.Ready.ShouldBeEmpty();
     }
@@ -672,7 +672,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SellingKnockingAndTheBarEachDoTheirWork()
     {
-        rig.Cult.Stage = 26;
+        rig.Cult.ReputationLevel = 12;
         rig.Cult.SanctumLevel = 6;
         rig.Cult.Money = 500;
         rig.Cult.Supplies = 50;
@@ -697,7 +697,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PickedPocketsPayAndCanEndInACell()
     {
-        rig.Cult.Stage = 11;
+        rig.Cult.ReputationLevel = 6;
         rig.Cult.Money = 0;
         Person follower = Follower();
         follower.Skills[(int)Skill.Stealth] = 1;

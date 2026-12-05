@@ -22,7 +22,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         Mood mood = daily.Spirits();
         double change = mood.Change;
         // Loyalty and what each is about change by the minute, and are updated in place.
-        return $"{order}|{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
+        return $"{order}|{flock.Capacity}|{session.State.Cult.ReputationLevel}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
     }
 
     /// <inheritdoc />

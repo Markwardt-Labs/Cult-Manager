@@ -153,7 +153,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
     /// <inheritdoc />
     public string? RoundsRefusal(Person worker)
         => !worker.IsProphet && !worker.IsFollower ? "Not one of yours."
-            : session.State.Cult.Stage < catalog.Get(DutyKind.Befriend).Stage ? "Not yet learned."
+            : session.State.Cult.ReputationLevel < catalog.Get(DutyKind.Befriend).ReputationLevel ? "Not yet learned."
             : !rules.Trusted(worker) ? rules.Unfit(worker, DutyKind.Befriend)
             : Listed.Count == 0 ? "Your list is empty."
             : null;

@@ -10,9 +10,8 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         needs = rig.Get<INeeds>();
-        // A home grand enough that anybody will listen.
-        rig.Cult.SanctumLevel = 6;
-        rig.Cult.Stage = 8;
+        // A name great enough that anybody will listen.
+        rig.Cult.ReputationLevel = 10;
     }
 
     [Test]
@@ -60,13 +59,13 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     public void NothingIsSaidUntilSomethingCanBeDoneAboutIt()
     {
         Person hungry = Lacking(Need.Meal);
-        rig.Cult.Stage = 2;
+        rig.Cult.ReputationLevel = 1;
         needs.Read(hungry).ShouldBeNull();
 
-        rig.Cult.Stage = 3;
+        rig.Cult.ReputationLevel = 2;
         needs.Read(hungry)!.Short.ShouldBe("Needs a meal");
         needs.Read(Lacking(Need.Keepsake)).ShouldBeNull();
-        rig.Cult.Stage = 8;
+        rig.Cult.ReputationLevel = 4;
         needs.Read(Lacking(Need.Keepsake)).ShouldNotBeNull();
     }
 

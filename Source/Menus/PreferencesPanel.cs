@@ -68,7 +68,7 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton away = new() { Text = "Pause while in another window", ButtonPressed = preferences.Current.PauseAway, FocusMode = FocusModeEnum.None };
         away.Toggled += on => preferences.Change(preferences.Current with { PauseAway = on });
         column.AddChild(away);
-        CheckButton hints = new() { Text = "Hints for new cults", ButtonPressed = preferences.Current.Hints, FocusMode = FocusModeEnum.None, TooltipText = "Up to the twelfth stage, a line says what to do when something stands idle." };
+        CheckButton hints = new() { Text = "Hints for new cults", ButtonPressed = preferences.Current.Hints, FocusMode = FocusModeEnum.None, TooltipText = "Up to the fifth reputation level, a line says what to do when something stands idle." };
         hints.Toggled += on => preferences.Change(preferences.Current with { Hints = on });
         column.AddChild(hints);
         column.Action("Done", Leave);

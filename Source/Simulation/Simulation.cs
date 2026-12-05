@@ -58,7 +58,7 @@ internal sealed class Simulation : ISimulation
     /// <param name="life">Movement.</param>
     /// <param name="board">Missions.</param>
     /// <param name="battlefield">Fights.</param>
-    /// <param name="progression">Stages.</param>
+    /// <param name="progression">Reputation levels.</param>
     /// <param name="roadway">Traffic.</param>
     /// <param name="daily">Accounts.</param>
     /// <param name="police">The law.</param>

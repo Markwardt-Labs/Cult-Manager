@@ -16,9 +16,13 @@ Loudness and full screen belong to whoever is at the machine, not to a cult, so 
 
 A journal line may carry who it is about or where it happened, saved with it, so the pop-up and the journal can both lead there without reading names back out of the words.
 
-## Revealed by stage
+## Revealed by reputation
 
-Each stage lists the features it reveals, and `IUnlocks` answers whether one is in view. The interface asks it instead of comparing stage numbers, so the order of the tutorial lives in the stage list alone.
+Each reputation level lists the features it reveals, and `IUnlocks` answers whether one is in view. The interface asks it instead of comparing level numbers, so the order of the tutorial lives in the level list alone.
+
+## Earning reputation
+
+Rules that do something worth noting report it to `IReputation` as a `Deed`, without knowing whether it counts; the level list alone says which deeds do and for how much, so moving one between levels touches nothing else. Rising is left to `IProgression` on the next tick, which keeps `IReputation` free of dependencies that the rules reporting to it also use.
 
 ## Pixel world, sharp interface
 

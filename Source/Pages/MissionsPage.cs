@@ -63,7 +63,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
             }
         }
 
-        if (session.State.Cult.Stage < catalog.All.Max(mission => mission.Stage))
+        if (session.State.Cult.ReputationLevel < catalog.All.Max(mission => mission.ReputationLevel))
         {
             into.Text("More will be revealed as the cult grows.", "Faint");
         }
@@ -131,7 +131,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
     }
 
     private IEnumerable<MissionDefinition> Known()
-        => catalog.All.Where(mission => !mission.Hidden && mission.Stage <= session.State.Cult.Stage).OrderByDescending(mission => mission.Stage);
+        => catalog.All.Where(mission => !mission.Hidden && mission.ReputationLevel <= session.State.Cult.ReputationLevel).OrderByDescending(mission => mission.ReputationLevel);
 
     private string? Refusal(MissionDefinition mission)
         => mission.Direct ? board.OrderRefusal(mission.Kind) : board.Refusal(mission.Kind) ?? (board.Targets(mission.Kind).Count == 0 ? "There is nowhere to do it." : null);

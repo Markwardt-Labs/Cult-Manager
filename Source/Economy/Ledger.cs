@@ -99,7 +99,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
 
             // Scavenging is not spoken of before it can be ordered.
-            lines.Add(session.State.Cult.Stage >= 10 ? "More from Scavenge Materials and Search the Trash (Duties)." : "More from Search the Trash (Duties).");
+            lines.Add(session.State.Cult.ReputationLevel >= 4 ? "More from Scavenge Materials and Search the Trash (Duties)." : "More from Search the Trash (Duties).");
 
             return string.Join('\n', lines);
         }
@@ -125,7 +125,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
             else
             {
-                lines.Add(cult.Stage >= 19 ? "More from the Midnight Rite (Missions) and Gather Reagents (Duties)." : "More from the Midnight Rite (Missions).");
+                lines.Add(cult.ReputationLevel >= 9 ? "More from the Midnight Rite (Missions) and Gather Reagents (Duties)." : "More from the Midnight Rite (Missions).");
             }
 
             return string.Join('\n', lines);
@@ -141,10 +141,10 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
     {
         get
         {
-            int stage = session.State.Cult.Stage;
-            string gatherings = stage >= 10 ? ", as do meetings and vigils" : stage >= 8 ? ", as do meetings" : string.Empty;
+            int level = session.State.Cult.ReputationLevel;
+            string gatherings = level >= 5 ? ", as do meetings and vigils" : level >= 4 ? ", as do meetings" : string.Empty;
             // There is nothing to order until missions open.
-            return stage >= 8 ? $"Errands you order that go well raise it{gatherings}." : "A day fed and out of trouble raises it.";
+            return level >= 4 ? $"Errands you order that go well raise it{gatherings}." : "A day fed and out of trouble raises it.";
         }
     }
 

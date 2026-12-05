@@ -243,11 +243,11 @@ internal sealed partial class Tour : Node
         }
     }
 
-    // The first stages are played by pressing the buttons a new player would press.
+    // The first levels are played by pressing the buttons a new player would press.
     private async Task Opening()
     {
         CultState cult = Session.State.Cult;
-        Expect(VisibleTabs() == 1, "a new game shows no panels, only the button that finds the prophet");
+        Expect(VisibleTabs() == 2, "a new game shows only the prospects and the button that finds the prophet");
         await Press("Beg");
         Person prophet = Session.State.Prophet;
         Expect(prophet.Doing == DutyKind.Beg, "begging can be taken up");
@@ -260,16 +260,16 @@ internal sealed partial class Tour : Node
         await Until(() => cult.Count(Counter.Begs) >= 2);
         Expect(prophet.Doing == DutyKind.Beg, "begging carries on by itself");
         cult.Money = Math.Max(cult.Money, 8);
-        await Until(() => cult.Stage >= 2);
-        await Wait(0.5);
-        await Shot("05-stage-two");
-        await Dismiss();
-
-        await Press("Find someone vulnerable");
+        await Press(button => button.Text.Contains("Get to know a stranger", StringComparison.Ordinal), "Get to know a stranger");
         await Wait(0.8);
-        Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "an objective leads to somebody to work on");
-        await Shot("05b-objective-followed");
+        Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "a way of earning reputation leads to somebody to work on");
+        await Shot("05b-source-followed");
         Attention.Close();
+        cult.Reputation = 16;
+        await Until(() => cult.ReputationLevel >= 2);
+        await Wait(0.5);
+        await Shot("05-level-two");
+        await Dismiss();
 
         await Press("Find someone to talk to");
         await Wait(0.8);
@@ -283,7 +283,7 @@ internal sealed partial class Tour : Node
         await Wait(0.6);
         await Shot("07-met");
 
-        cult.Stage = 4;
+        cult.ReputationLevel = 2;
         cult.Money = 40;
         Person target = Session.State.People.First(person => person.Role == Role.Drifter);
         target.Known = true;
@@ -348,7 +348,7 @@ internal sealed partial class Tour : Node
     private async Task Middle()
     {
         CultState cult = Session.State.Cult;
-        cult.Stage = 8;
+        cult.ReputationLevel = 4;
         cult.Money = 600;
         cult.Supplies = 30;
         cult.Pamphlets = 30;
@@ -564,8 +564,8 @@ internal sealed partial class Tour : Node
     {
         Dictionary<int, (int At, Activity Activity, Queue<Vector2> Path, Vector2 Position)> before = Session.State.People.ToDictionary(person => person.Id, person => (person.At, person.Activity, new Queue<Vector2>(person.Path), person.Position));
         CultState cult = Session.State.Cult;
-        (int stage, int sanctum, double minutes) = (cult.Stage, cult.SanctumLevel, Session.State.Minutes);
-        cult.Stage = 26;
+        (int reputation, int sanctum, double minutes) = (cult.ReputationLevel, cult.SanctumLevel, Session.State.Minutes);
+        cult.ReputationLevel = 12;
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         Clock.Speed = 0;
         Duties.StopAll();
@@ -663,7 +663,7 @@ internal sealed partial class Tour : Node
             (person.At, person.Activity, person.Path, person.Position) = before[person.Id];
         }
 
-        (cult.Stage, cult.SanctumLevel, Session.State.Minutes) = (stage, sanctum, minutes);
+        (cult.ReputationLevel, cult.SanctumLevel, Session.State.Minutes) = (reputation, sanctum, minutes);
         Clock.Speed = 1;
         Attention.Close();
         Attention.Watch(0);
@@ -700,8 +700,8 @@ internal sealed partial class Tour : Node
     private async Task Activities()
     {
         CultState cult = Session.State.Cult;
-        (int stage, int sanctum, int money, double minutes, int pamphlets, int supplies) = (cult.Stage, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
-        (cult.Stage, cult.SanctumLevel, cult.Money, cult.Pamphlets, cult.Supplies) = (26, 2, 5000, 60, 100);
+        (int level, int sanctum, int money, double minutes, int pamphlets, int supplies) = (cult.ReputationLevel, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
+        (cult.ReputationLevel, cult.SanctumLevel, cult.Money, cult.Pamphlets, cult.Supplies) = (12, 2, 5000, 60, 100);
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         Duties.StopAll();
         Person prophet = Session.State.Prophet;
@@ -836,7 +836,7 @@ internal sealed partial class Tour : Node
         Board.Recall(vigil);
 
         await Wheel(MouseButton.WheelDown, 2);
-        (cult.Stage, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies) = (stage, sanctum, money, minutes, pamphlets, supplies);
+        (cult.ReputationLevel, cult.SanctumLevel, cult.Money, Session.State.Minutes, cult.Pamphlets, cult.Supplies) = (level, sanctum, money, minutes, pamphlets, supplies);
         Clock.Speed = 1;
         Attention.Watch(0);
 
@@ -1018,7 +1018,7 @@ internal sealed partial class Tour : Node
     private async Task DutyPanel()
     {
         CultState cult = Session.State.Cult;
-        cult.Stage = 9;
+        cult.ReputationLevel = 5;
         cult.Money = Math.Max(cult.Money, 200);
         Session.State.Minutes = (Session.State.Day * 1440) + 600;
         await Page(PageKind.Duties, "13e-duties");
@@ -1056,7 +1056,7 @@ internal sealed partial class Tour : Node
         await Page(PageKind.Duties, "13h-duties-after");
         await Press(button => button.Text == "+", "one more");
         Expect(Duties.Doing(DutyKind.Beg).Count == Session.State.Followers.Count(), "an idle follower is added");
-        // The objectives box has a button of the same face.
+        // The reputation box has a button of the same face.
         await Press(button => button.Text == "-" && button.TooltipText == "Take one follower off it.", "one fewer");
         Expect(Duties.Idle == 1, "and taken off again");
         await Press("Stop all followers");
@@ -1066,7 +1066,7 @@ internal sealed partial class Tour : Node
         await Wait(0.6);
         await Shot("13h2-duties-here");
         Attention.Close();
-        cult.Stage = 8;
+        cult.ReputationLevel = 4;
     }
 
     private async Task Tooltip()
@@ -1193,7 +1193,7 @@ internal sealed partial class Tour : Node
     private async Task Late()
     {
         CultState cult = Session.State.Cult;
-        cult.Stage = 19;
+        cult.ReputationLevel = 9;
         cult.Money = 20000;
         cult.Supplies = 200;
         cult.Essence = 80;
@@ -1290,7 +1290,7 @@ internal sealed partial class Tour : Node
     private async Task Ending()
     {
         CultState cult = Session.State.Cult;
-        cult.Stage = 25;
+        cult.ReputationLevel = 12;
         cult.Money = 20000;
         cult.Supplies = 200;
         cult.Billboards.UnionWith(Session.Town.AllOf(SiteKind.Billboard).Select(site => site.Id));
@@ -1324,7 +1324,7 @@ internal sealed partial class Tour : Node
         Expect(Find<PreferencesPanel>(GetTree().Root) is null, "the settings close");
         Expect(Find<Dialogs>(GetTree().Root) is { Open: true }, "the pause menu comes back after them");
         await Wait(0.6);
-        int stage = Session.State.Cult.Stage;
+        int reached = Session.State.Cult.ReputationLevel;
         await Press("Save and return to main menu");
         await Wait(1);
         await Shot("34-menu-again");
@@ -1337,15 +1337,15 @@ internal sealed partial class Tour : Node
         await Press("Continue");
         await Wait(1.5);
         await Dismiss();
-        Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.Stage == stage, "the saved game continues from the menu");
+        Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.ReputationLevel == reached, "the saved game continues from the menu");
         Expect(Session.State.Identity.Name == "Daughters of the Deep", "the saved game keeps the cult's name");
         await Shot("35-continued");
-        // The final rite is counted as done, to see the last screen.
-        Session.State.Cult.Stage = 26;
+        // The last level is filled, to see the last screen.
+        Session.State.Cult.ReputationLevel = 12;
         Session.State.Cult.DarkLevel = 4;
-        Session.State.Cult.Tally(Counter.FinalRites);
+        Session.State.Cult.Reputation = 2000;
         await Wait(1.5);
-        Expect(Session.State.Finished, "the final rite ends the game");
+        Expect(Session.State.Finished, "filling the last level ends the game");
         await Shot("36-ending");
         await Dismiss();
     }

@@ -11,7 +11,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         board = rig.Get<IMissionBoard>();
-        rig.Cult.Stage = 12;
+        rig.Cult.ReputationLevel = 6;
         rig.Cult.SanctumLevel = 3;
         rig.Cult.Money = 100;
         rig.Cult.Supplies = 20;
@@ -77,7 +77,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
     [Test]
     public void APlanMadeAtHomeFollowsTheCultWhenItMoves()
     {
-        rig.Cult.Stage = 18;
+        rig.Cult.ReputationLevel = 9;
         rig.Cult.DarkLevel = 1;
         rig.Cult.Supplies = 20;
         rig.State.Minutes = 22 * 60;

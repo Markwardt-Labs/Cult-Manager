@@ -10,7 +10,7 @@ internal sealed class LedgerTests(Node testScene) : TestClass(testScene)
     public void MoneySaysWhatMidnightWillBring()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 2;
         Accounts accounts = rig.Get<IDailyRound>().Forecast();
 
@@ -29,7 +29,7 @@ internal sealed class LedgerTests(Node testScene) : TestClass(testScene)
     public void SuppliesSayHowLongTheyWillLast()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Get<ILedger>().Supplies.ShouldContain("Too few");
         foreach (Person person in rig.State.People.Skip(1).Take(10).ToList())
         {

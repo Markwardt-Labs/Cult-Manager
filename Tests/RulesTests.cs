@@ -23,29 +23,16 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ThereAreTwentySixStagesInFourActs()
-    {
-        StageCatalog stages = new();
-
-        stages.All.Select(stage => stage.Number).ShouldBe(Enumerable.Range(1, 26));
-        stages.All.Select(stage => stage.Act).Distinct().ShouldBe([1, 2, 3, 4]);
-    }
-
-    [Test]
-    public void EveryFeatureIsRevealedExactlyOnce()
-        => new StageCatalog().All.SelectMany(stage => stage.Reveals).ShouldBe(Enum.GetValues<Feature>(), ignoreOrder: true);
-
-    [Test]
     public void ANewGameShowsAlmostNothing()
     {
         GameRig rig = new();
         IUnlocks unlocks = rig.Get<IUnlocks>();
 
-        // The time controls alone are there from the start: a day is long.
-        Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed]);
+        // The time controls are there from the start, as a day is long, and so are those to talk to.
+        Enum.GetValues<Feature>().Where(unlocks.Has).ShouldBe([Feature.Speed, Feature.Prospects]);
         rig.Cult.Money.ShouldBe(0);
         rig.State.Prophet.Home.ShouldBe(rig.Session.Town.First(SiteKind.Park).Id);
-        new MissionCatalog().All.Where(mission => mission.Stage <= 1).ShouldBeEmpty();
+        new MissionCatalog().All.Where(mission => mission.ReputationLevel <= 1).ShouldBeEmpty();
         rig.Get<IDuties>().Offered.ShouldBe([DutyKind.Beg]);
     }
 
@@ -66,7 +53,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     public void AGatheringNeedsSomebodyToCome()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 10;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.Money = 100;
         rig.Cult.Supplies = 20;
         rig.State.Minutes = 18 * 60;
@@ -158,20 +145,6 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void MetObjectivesAdvanceTheStage()
-    {
-        GameRig rig = new();
-        rig.Cult.Tally(Counter.Begs);
-        rig.Cult.Tally(Counter.Begs);
-        rig.Cult.Money = 8;
-
-        rig.Get<IProgression>().Check();
-
-        rig.Cult.Stage.ShouldBe(2);
-        rig.Get<IUnlocks>().Has(Feature.Prospects).ShouldBeTrue();
-    }
-
-    [Test]
     public void AMayorVotedOutIsNotBlackmailed()
     {
         GameRig rig = new();
@@ -183,40 +156,10 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TakingTheTownKeepsHowManyWereThere()
-    {
-        GameRig rig = new();
-        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
-        rig.Cult.Stage = 26;
-        rig.Cult.DarkLevel = 4;
-        rig.Cult.Tally(Counter.FinalRites);
-
-        rig.Get<IProgression>().Check();
-
-        rig.State.Finished.ShouldBeTrue();
-        rig.State.FinishedFaithful.ShouldBe(1);
-    }
-
-    [Test]
-    public void ConvertedOfficialsCountAsHeld()
-    {
-        GameRig rig = new();
-        rig.Cult.Stage = 22;
-        foreach (Person official in rig.State.People.Where(person => person.Role is Role.Mayor or Role.Councillor))
-        {
-            official.IsFollower = true;
-        }
-
-        rig.Get<IProgression>().Check();
-
-        rig.Cult.Stage.ShouldBe(23);
-    }
-
-    [Test]
     public void MovingUpRaisesTheCap()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 5;
+        rig.Cult.ReputationLevel = 3;
         rig.Cult.Money = 100;
 
         rig.Get<IHeadquarters>().Expand().ShouldBeTrue();
@@ -263,7 +206,7 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     private GameRig Gatherer()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 8;
+        rig.Cult.ReputationLevel = 4;
         rig.Cult.SanctumLevel = 2;
         rig.Cult.Money = 100;
         rig.Cult.Supplies = 20;

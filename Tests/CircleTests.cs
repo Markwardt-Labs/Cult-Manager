@@ -13,6 +13,7 @@ internal sealed class CircleTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         circles = rig.Get<ICircles>();
         rig.Cult.SanctumLevel = 6;
+        rig.Cult.ReputationLevel = 10;
         // Somebody ordinary, so that what is said to them makes a difference that can be counted.
         target = rig.State.People.Skip(1).First(person => person.Role == Role.Retiree && person.Wealth <= 2 && circles.Of(person).Count(other => other.Home == person.Home) >= 2);
         housemate = circles.Of(target)[0];

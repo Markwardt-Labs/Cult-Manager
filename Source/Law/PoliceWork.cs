@@ -105,7 +105,7 @@ internal sealed class PoliceWork : IPoliceWork
                 state.People[id].At = -1;
             }
 
-            battlefield.Start(0, sanctum, defenders, 6, cult.Stage >= 22 ? 2 : 0);
+            battlefield.Start(0, sanctum, defenders, 6, cult.ReputationLevel >= 11 ? 2 : 0);
             return;
         }
 

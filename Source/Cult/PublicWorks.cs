@@ -31,7 +31,7 @@ internal interface IPublicWorks
 }
 
 /// <inheritdoc />
-internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, IJournal journal, ISignals signals) : IPublicWorks
+internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, IJournal journal, ISignals signals, IReputation reputation) : IPublicWorks
 {
     /// <inheritdoc />
     public IReadOnlyList<PublicWorkDefinition> All { get; } =
@@ -69,6 +69,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, IJourn
         state.Cult.Money -= definition.Money;
         state.Cult.Supplies -= definition.Supplies;
         state.Cult.Works.Add(work);
+        reputation.Earn(Deed.GoodWorks, state.Prophet);
         foreach (Person person in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
         {
             person.Opinion = Math.Min(100, person.Opinion + Goodwill);

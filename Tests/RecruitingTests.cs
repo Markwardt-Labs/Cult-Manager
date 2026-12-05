@@ -24,7 +24,7 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ImportantPeopleWillNotTakeAHomelessProphetSeriously()
+    public void ImportantPeopleWillNotTakeANobodySeriously()
     {
         Person mayor = rig.State.People.First(person => person.Role == Role.Mayor);
 
@@ -36,9 +36,21 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void OnlyReputationDecidesWhoListens()
+    {
+        Person banker = rig.State.People.First(person => person.Role == Role.Banker);
+
+        rig.Cult.SanctumLevel = 6;
+        recruiting.Reluctance(banker).ShouldNotBeNull();
+        rig.Cult.SanctumLevel = 0;
+        rig.Cult.ReputationLevel = 7;
+        recruiting.Reluctance(banker).ShouldBeNull();
+    }
+
+    [Test]
     public void ImportantPeopleAreHarderToWin()
     {
-        rig.Cult.SanctumLevel = 6;
+        rig.Cult.ReputationLevel = 7;
         Person banker = rig.State.People.First(person => person.Role == Role.Banker);
         banker.Susceptibility = 1;
 

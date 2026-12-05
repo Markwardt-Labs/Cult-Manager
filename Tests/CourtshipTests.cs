@@ -15,7 +15,7 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         taken = [];
         courtship = rig.Get<ICourtship>();
         prophet = rig.State.Prophet;
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 3;
         rig.Cult.Money = 300;
         rig.State.Minutes = 9 * 60;

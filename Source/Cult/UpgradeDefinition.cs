@@ -20,9 +20,6 @@ internal sealed record UpgradeDefinition
     /// <summary>Gets the supplies it costs.</summary>
     public required int Supplies { get; init; }
 
-    /// <summary>Gets the stage from which it can be built.</summary>
-    public required int Stage { get; init; }
-
-    /// <summary>Gets the sanctum level it needs.</summary>
-    public int Level { get; init; } = 1;
+    /// <summary>Gets the reputation level from which it can be built.</summary>
+    public required int ReputationLevel { get; init; }
 }

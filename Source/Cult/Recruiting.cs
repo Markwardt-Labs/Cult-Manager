@@ -62,9 +62,8 @@ internal interface IRecruiting
 }
 
 /// <inheritdoc />
-internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums, IFlock flock, IJournal journal, ICircles circles) : IRecruiting
+internal sealed class Recruiting(IGameSession session, IReputationCatalog levels, IFlock flock, IJournal journal, ICircles circles) : IRecruiting
 {
-    private readonly int[] homeNeeded = [0, 1, 3, 4, 5];
     private readonly double[] resistance = [1, 1.3, 1.6, 2, 2.6];
 
     /// <inheritdoc />
@@ -82,8 +81,8 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     /// <inheritdoc />
     public string? Reluctance(Person person)
     {
-        int needed = homeNeeded[person.Tier];
-        return session.State.Cult.SanctumLevel >= needed ? null : $"They will not take you seriously until you have {sanctums.Get(needed).Phrase}.";
+        ReputationStep needed = levels.Hearing(person.Tier);
+        return session.State.Cult.ReputationLevel >= needed.Level ? null : $"They will not take you seriously until your reputation reaches level {needed.Level}.";
     }
 
     /// <inheritdoc />

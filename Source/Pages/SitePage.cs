@@ -24,7 +24,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         CultState cult = session.State.Cult;
         string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
-        return $"{attention.Site}|{cult.Stage}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
+        return $"{attention.Site}|{cult.ReputationLevel}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
     }
 
     /// <inheritdoc />
@@ -171,6 +171,6 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         => mission.Direct ? board.OrderRefusal(mission.Kind, attention.Site) : board.Refusal(mission.Kind) ?? board.TargetRefusal(mission.Kind, attention.Site);
 
     private IEnumerable<MissionDefinition> Here()
-        => catalog.All.Where(mission => !mission.Hidden && mission.Stage <= session.State.Cult.Stage
+        => catalog.All.Where(mission => !mission.Hidden && mission.ReputationLevel <= session.State.Cult.ReputationLevel
             && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id)));
 }

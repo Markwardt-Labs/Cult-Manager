@@ -73,7 +73,7 @@ internal interface IFlock
 }
 
 /// <inheritdoc />
-internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, ICircles circles) : IFlock
+internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJournal journal, ISignals signals, ICircles circles, IReputation reputation) : IFlock
 {
     private readonly int mastery = 8;
 
@@ -89,15 +89,15 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         {
             CultState cult = session.State.Cult;
             bool further = cult.SanctumLevel + 1 < sanctums.Levels.Count;
-            bool larger = further && sanctums.Get(cult.SanctumLevel + 1).Stage <= cult.Stage;
+            bool larger = further && sanctums.Get(cult.SanctumLevel + 1).ReputationLevel <= cult.ReputationLevel;
             UpgradeDefinition dormitory = sanctums.Upgrades.First(upgrade => upgrade.Upgrade == Upgrade.Dormitory);
-            bool bunks = !cult.Upgrades.Contains(Upgrade.Dormitory) && cult.Stage >= dormitory.Stage && cult.SanctumLevel >= dormitory.Level;
+            bool bunks = !cult.Upgrades.Contains(Upgrade.Dormitory) && cult.ReputationLevel >= dormitory.ReputationLevel && cult.SanctumLevel > 0;
             return (larger, bunks) switch
             {
                 (true, true) => "Find a bigger home, fit a Dormitory, or cast somebody out.",
                 (true, false) => "Find a bigger home, or cast somebody out.",
                 (false, true) => "Fit a Dormitory, or cast somebody out.",
-                _ => further ? "Cast somebody out, or wait until a bigger home opens to you." : "Cast somebody out to make room."
+                _ => further ? "Cast somebody out, or wait until your reputation opens a bigger home." : "Cast somebody out to make room."
             };
         }
     }
@@ -134,6 +134,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
         signals.Float(person, "Joined!", Tone.Good);
         signals.Play(Cue.Join);
         session.State.Cult.Tally(Counter.Joined);
+        reputation.Earn(Deed.Convert, person);
         circles.Introduce(person);
     }
 

@@ -13,7 +13,7 @@ internal interface IDutyWork
 }
 
 /// <inheritdoc />
-internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable) : IDutyWork
+internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDutyRules rules, IDuties duties, ITownLife life, IFlock flock, ICrowds crowds, IRecruiting recruiting, INeeds needs, IPreaching preaching, IHoldings holdings, IUnlocks unlocks, IJournal journal, ISignals signals, IDice dice, IDutyPosts posts, IMeetings meetings, IFormations formations, IInteriors interiors, ITimetable timetable, IReputation reputation) : IDutyWork
 {
     private readonly double step = 5;
     private readonly double meeting = 20;
@@ -22,6 +22,27 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly double lead = 30;
     private readonly double quiet = 360;
     private readonly int trainingHours = 8;
+    private readonly Dictionary<DutyKind, Deed> deeds = new()
+    {
+        [DutyKind.Beg] = Deed.Beg,
+        [DutyKind.Pamphlets] = Deed.Pamphlets,
+        [DutyKind.DoorKnocking] = Deed.DoorKnocking,
+        [DutyKind.BakeSale] = Deed.BakeSale,
+        [DutyKind.Sermon] = Deed.Sermon,
+        [DutyKind.NightRecruiting] = Deed.Bar,
+        [DutyKind.Shoplift] = Deed.PettyCrime,
+        [DutyKind.Pickpocket] = Deed.PettyCrime,
+        [DutyKind.Reagents] = Deed.Reagents,
+    };
+
+    // Talk costs nothing, so an hour of it builds no name for anybody.
+    private readonly Dictionary<Approach, Deed> treats = new()
+    {
+        [CultManager.Approach.Coffee] = Deed.Treat,
+        [CultManager.Approach.Meal] = Deed.Treat,
+        [CultManager.Approach.Present] = Deed.Present,
+        [CultManager.Approach.Lavish] = Deed.Lavish,
+    };
     private readonly string nobody = "Nobody is about just now.";
     private readonly string shut = "It is shut at this hour.";
     private readonly string laidUp = "They are laid up.";
@@ -287,6 +308,11 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 break;
         }
 
+        if (deeds.TryGetValue(duty.Kind, out Deed deed))
+        {
+            reputation.Earn(deed, person);
+        }
+
         Lesson(person, duty);
         // Crowds move on, so those who follow them look again.
         if (duty.Crowded)
@@ -389,7 +415,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 if (person.Labor.Worked >= meeting)
                 {
                     Meet(person, subject);
-                    if (catalog.Get(CultManager.Approach.Coffee).Stage > session.State.Cult.Stage)
+                    if (catalog.Get(CultManager.Approach.Coffee).ReputationLevel > session.State.Cult.ReputationLevel)
                     {
                         Finish(person, null, Tone.Good);
                         return;
@@ -403,6 +429,11 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             Tell(person, hour);
             if (hour)
             {
+                if (treats.TryGetValue(person.Approach, out Deed deed))
+                {
+                    reputation.Earn(deed, person);
+                }
+
                 Lesson(person, catalog.Get(DutyKind.Befriend));
             }
 
@@ -480,7 +511,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
         else if (subject.Confidence >= recruiting.Trust)
         {
-            string rites = catalog.Get(DutyKind.Rite).Stage <= session.State.Cult.Stage ? " and will sit through rites" : string.Empty;
+            string rites = catalog.Get(DutyKind.Rite).ReputationLevel <= session.State.Cult.ReputationLevel ? " and will sit through rites" : string.Empty;
             Finish(person, $"{subject.Name} trusts you completely{rites}.", Tone.Good);
         }
         else if (person.Approach == CultManager.Approach.Talk && subject.Confidence >= needs.Chatter(subject))
@@ -500,6 +531,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         GameState state = session.State;
         recruiting.Reveal(subject);
         state.Cult.Tally(Counter.Talks);
+        reputation.Earn(Deed.Introduction, person);
         // The first whisper lets the prophet read a whole knot of people at once.
         if (state.Cult.DarkLevel >= 1)
         {
@@ -619,6 +651,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             Tell(person, hour);
             if (hour)
             {
+                reputation.Earn(Deed.Rite, person);
                 Lesson(person, catalog.Get(DutyKind.Rite));
             }
         }

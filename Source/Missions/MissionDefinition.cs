@@ -17,8 +17,8 @@ internal sealed record MissionDefinition
     /// <summary>Gets what the player is told it does.</summary>
     public required string Description { get; init; }
 
-    /// <summary>Gets the stage that unlocks it.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the reputation level that unlocks it.</summary>
+    public required int ReputationLevel { get; init; }
 
     /// <summary>Gets the kinds of place it can be aimed at.</summary>
     public IReadOnlyList<SiteKind> Targets { get; init; } = [];

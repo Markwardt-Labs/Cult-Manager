@@ -14,8 +14,8 @@ internal sealed record ApproachDefinition
     /// <summary>Gets what it amounts to.</summary>
     public required string Description { get; init; }
 
-    /// <summary>Gets the stage at which it is learned.</summary>
-    public required int Stage { get; init; }
+    /// <summary>Gets the reputation level at which it is learned.</summary>
+    public required int ReputationLevel { get; init; }
 
     /// <summary>Gets the dollars it uses up in an hour.</summary>
     public double Price { get; init; }

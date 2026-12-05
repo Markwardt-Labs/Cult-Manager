@@ -57,7 +57,7 @@ internal interface IHeadquarters
 }
 
 /// <inheritdoc />
-internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, IDarkArts arts, ITownLife life, IJournal journal, ISignals signals) : IHeadquarters
+internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, ITownLife life, IJournal journal, ISignals signals) : IHeadquarters
 {
     /// <inheritdoc />
     public event Action? Rebuilt;
@@ -88,9 +88,9 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         }
 
         SanctumLevel next = sanctums.Get(cult.SanctumLevel + 1);
-        if (cult.Stage < next.Stage)
+        if (cult.ReputationLevel < next.ReputationLevel)
         {
-            return "The time has not yet come.";
+            return $"Needs reputation level {next.ReputationLevel}.";
         }
 
         return Short(Price(next.Money), next.Supplies);
@@ -117,7 +117,6 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             life.Send(prophet, Base.Id, Activity.Waiting);
         }
 
-        arts.Dress();
         journal.Write($"You move into {next.Phrase}.", Tone.Omen, site: Base.Id);
         signals.Play(Cue.Stage);
         Rebuilt?.Invoke();
@@ -134,14 +133,14 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
             return "Already built.";
         }
 
-        if (cult.Stage < definition.Stage)
+        if (cult.ReputationLevel < definition.ReputationLevel)
         {
-            return "The time has not yet come.";
+            return $"Needs reputation level {definition.ReputationLevel}.";
         }
 
-        if (cult.SanctumLevel < definition.Level)
+        if (cult.SanctumLevel == 0)
         {
-            return $"Needs {sanctums.Get(definition.Level).Name}.";
+            return "Needs a roof of your own.";
         }
 
         return Short(Price(definition.Money), definition.Supplies);

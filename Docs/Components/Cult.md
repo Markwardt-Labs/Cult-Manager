@@ -16,7 +16,7 @@ A circle is not stored: it is whoever shares a person's home (the whole camp, fo
 
 ## Standing
 
-People fall into tiers by role and by whether they head a business. A tier sets how good the prophet's home must be before they take the prophet seriously, and how slowly they come round. Even the most hostile keep a little openness, so nobody the campaign needs is impossible.
+People fall into tiers by role and by whether they head a business. A tier sets the reputation level at which they take the prophet seriously, and how slowly they come round; the home has no say. Even the most hostile keep a little openness, so nobody the campaign needs is impossible.
 
 ## Holdings
 
@@ -24,7 +24,7 @@ Controlling a place is not stored: it follows from its head being a follower. Lo
 
 ## Good works
 
-By the last act money outruns what there is to buy. Three works take much of it, once each, from the same stage the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
+By the last act money outruns what there is to buy. Three works take much of it, once each, from the same reputation level the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
 
 ## Depths and ranks
 

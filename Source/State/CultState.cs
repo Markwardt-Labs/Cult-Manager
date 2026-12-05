@@ -35,8 +35,11 @@ internal sealed class CultState
     /// <summary>Gets or sets the god sworn to.</summary>
     public Patron Patron { get; set; }
 
-    /// <summary>Gets or sets the stage reached, 1 to 26.</summary>
-    public int Stage { get; set; } = 1;
+    /// <summary>Gets or sets the reputation level reached, 1 to 12.</summary>
+    public int ReputationLevel { get; set; } = 1;
+
+    /// <summary>Gets or sets the reputation earned toward the next level.</summary>
+    public int Reputation { get; set; }
 
     /// <summary>Gets or sets who is lined up to be won over, in the order they are to be seen to.</summary>
     public List<int> Listed { get; set; } = [];
@@ -95,9 +98,9 @@ internal sealed class CultState
     public int DarkLevel { get; set; }
 
     /// <summary>
-    /// Gets or sets how much of the prophet's skill from better homes has been added.
+    /// Gets or sets how much of the prophet's skill from a greater reputation has been added.
     /// </summary>
-    public int GrownHome { get; set; }
+    public int GrownRenown { get; set; }
 
     /// <summary>
     /// Gets or sets how many depths of dark magic have been added to the prophet's skills.

@@ -43,8 +43,8 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatal
             Sky sky = weather.Now;
             double until = weather.Changes % 1440;
             string clear = $"{(int)until / 60:00}:{(int)until % 60:00}";
-            bool baking = catalog.Get(DutyKind.BakeSale).Stage <= state.Cult.Stage;
-            bool thieving = catalog.Get(DutyKind.Shoplift).Stage <= state.Cult.Stage;
+            bool baking = catalog.Get(DutyKind.BakeSale).ReputationLevel <= state.Cult.ReputationLevel;
+            bool thieving = catalog.Get(DutyKind.Shoplift).ReputationLevel <= state.Cult.ReputationLevel;
             string takings = baking ? "begging and bake sales" : "begging";
             List<string> lines = [$"{state.Weekday}. {sky switch { Sky.Rain => $"Rain until {clear}.", Sky.Fog => $"Fog until {clear}.", _ => "Clear." }}"];
             if (sky == Sky.Rain)

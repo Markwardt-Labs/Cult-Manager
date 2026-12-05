@@ -14,7 +14,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
 
     /// <inheritdoc />
     public string Signature()
-        => $"{session.State.Cult.SanctumLevel}|{session.State.Cult.Stage}|{headquarters.ExpandRefusal()}|{string.Join(',', sanctums.Upgrades.Select(upgrade => headquarters.FitRefusal(upgrade.Upgrade) ?? "ok"))}|{daily.Forecast()}|{flock.Count}|{flock.Capacity}";
+        => $"{session.State.Cult.SanctumLevel}|{session.State.Cult.ReputationLevel}|{headquarters.ExpandRefusal()}|{string.Join(',', sanctums.Upgrades.Select(upgrade => headquarters.FitRefusal(upgrade.Upgrade) ?? "ok"))}|{daily.Forecast()}|{flock.Count}|{flock.Capacity}";
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -42,7 +42,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
 
         Books(into);
 
-        List<UpgradeDefinition> rooms = [.. sanctums.Upgrades.Where(upgrade => upgrade.Stage <= cult.Stage)];
+        List<UpgradeDefinition> rooms = [.. sanctums.Upgrades.Where(upgrade => upgrade.ReputationLevel <= cult.ReputationLevel)];
         if (rooms.Count > 0)
         {
             into.Heading("Rooms");

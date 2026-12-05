@@ -55,7 +55,7 @@
 - Chance in the rules goes through `IDice`, so a test can repeat a game.
 - Every person in the game is an adult.
 - Art and sound are generated: change the generator in `Scripts/`, run it with `dotnet run --file Scripts/<Name>.cs` from the root and commit the output, never hand-edit the files.
-- After changing numbers, missions, duties, stages or the economy, run `CampaignTests` once (by far the slowest suite, so not otherwise, and not again on other seeds): it must still finish all stages.
+- After changing numbers, missions, duties, reputation levels or the economy, run `CampaignTests` once (by far the slowest suite, so not otherwise, and not again on other seeds): it must still finish all levels.
 - Check visual changes on a virtual display: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -- --tour=<folder>`. The whole tour takes over five minutes: for one screen, temporarily send it straight there and restore `Tour.cs` afterwards; run all of it only when a change reaches many screens, and once.
 
 ## Verification

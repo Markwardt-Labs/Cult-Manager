@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The interface over the world: resources, objectives, quick actions, missions, the side panel, news
-/// and dialogs. It starts nearly bare; each part appears once its stage reveals it.
+/// The interface over the world: resources, reputation, quick actions, missions, the side panel, news
+/// and dialogs. It starts nearly bare; each part appears once a reputation level reveals it.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class Hud : CanvasLayer
@@ -22,6 +22,7 @@ internal sealed partial class Hud : CanvasLayer
     private readonly float missionFrame = 90;
     private readonly float missionRest = 48;
     private readonly float moreHeight = 32;
+    private readonly string[] standingNames = ["Overlooked", "Ordinary", "Respected", "Influential", "Powerful"];
     private readonly Dictionary<PageKind, Button> tabs = [];
     private readonly Dictionary<int, (Label Status, ProgressBar Bar)> progress = [];
     private readonly HashSet<PageKind> seenTabs = [];
@@ -42,7 +43,7 @@ internal sealed partial class Hud : CanvasLayer
     private PanelContainer side = null!;
     private VBoxContainer sideContent = null!;
     private ScrollContainer sideScroll = null!;
-    private VBoxContainer stagePanel = null!;
+    private VBoxContainer reputationPanel = null!;
     private PanelContainer missionsPanel = null!;
     private VBoxContainer missionList = null!;
     private VBoxContainer corner = null!;
@@ -67,7 +68,7 @@ internal sealed partial class Hud : CanvasLayer
     private Label time = null!;
     private TextureRect sky = null!;
     private string sideSignature = string.Empty;
-    private string stageSignature = string.Empty;
+    private string reputationSignature = string.Empty;
     private string missionSignature = string.Empty;
     private ulong recalledAt;
     private string battleSignature = string.Empty;
@@ -75,7 +76,7 @@ internal sealed partial class Hud : CanvasLayer
     private double now;
     private double sinceRefresh;
     private bool patronAsked;
-    private bool stageHidden;
+    private bool sourcesHidden;
     private bool indoors;
     private Label ready = null!;
     private Label wavering = null!;
@@ -122,13 +123,17 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IAttention Attention { get; init; }
 
-    /// <summary>Gets the stages.</summary>
+    /// <summary>Gets the reputation levels.</summary>
     [Inject]
-    public required IStageCatalog Stages { get; init; }
+    public required IReputationCatalog Levels { get; init; }
 
     /// <summary>Gets progress.</summary>
     [Inject]
     public required IProgression Progression { get; init; }
+
+    /// <summary>Gets what counts toward the reputation.</summary>
+    [Inject]
+    public required IReputation Reputation { get; init; }
 
     /// <summary>Gets the missions.</summary>
     [Inject]
@@ -182,7 +187,7 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ICrowds Crowds { get; init; }
 
-    /// <summary>Gets the way from an objective to where it is worked on.</summary>
+    /// <summary>Gets the way from a way of earning reputation to where it is worked on.</summary>
     [Inject]
     public required IGuide Guide { get; init; }
 
@@ -304,7 +309,7 @@ internal sealed partial class Hud : CanvasLayer
         AddChild(root);
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         BuildTop();
-        BuildStage();
+        BuildReputation();
         BuildCorner();
         BuildSide();
         BuildTabs();
@@ -505,11 +510,11 @@ internal sealed partial class Hud : CanvasLayer
         IconButton(row, Icon.Menu, "Menu (Esc)", Pause, 20);
     }
 
-    private void BuildStage()
+    private void BuildReputation()
     {
         PanelContainer panel = new() { Position = new Vector2(8, 52), CustomMinimumSize = new Vector2(270, 0) };
         root.AddChild(panel);
-        stagePanel = panel.Column(3);
+        reputationPanel = panel.Column(3);
     }
 
     private void BuildCorner()
@@ -757,7 +762,7 @@ internal sealed partial class Hud : CanvasLayer
 
         RiteBadge();
         WaveringBadge();
-        StageBox();
+        ReputationBox();
         ActionBox();
         Advise();
         MissionBox();
@@ -841,44 +846,46 @@ internal sealed partial class Hud : CanvasLayer
         }
     }
 
-    private void StageBox()
+    private void ReputationBox()
     {
         GameState state = Session.State;
-        Stage stage = Progression.Current;
-        string signature = $"{stage.Number}|{state.Finished}|{stageHidden}|{string.Join(',', stage.Objectives.Select(objective => objective.Value(state)))}";
-        if (signature == stageSignature)
+        ReputationStep step = Progression.Current;
+        string signature = $"{step.Level}|{state.Cult.Reputation}|{state.Finished}|{sourcesHidden}|{string.Join(',', step.Sources.Select(source => Reputation.Exhausted(source.Deed)))}";
+        if (signature == reputationSignature)
         {
             return;
         }
 
-        stageSignature = signature;
-        stagePanel.Clear();
+        reputationSignature = signature;
+        reputationPanel.Clear();
         if (state.Finished)
         {
-            stagePanel.Heading("The Town Is Ours");
-            stagePanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
+            reputationPanel.Heading("The Town Is Ours");
+            reputationPanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
             return;
         }
 
-        HBoxContainer header = stagePanel.Row();
-        header.Text($"Act {stage.Act}: {Stages.Acts[stage.Act - 1]}", "Faint");
-        header.Action(stageHidden ? "+" : "-", () => stageHidden = !stageHidden, tooltip: "Show or hide objectives");
-        header.Action("?", () => Tell(stage), tooltip: "About this stage");
-        stagePanel.Heading($"{stage.Number}. {stage.Title}");
-        if (stageHidden)
+        HBoxContainer header = reputationPanel.Row();
+        header.Text($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", "Faint");
+        header.Action(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation");
+        header.Action("?", () => Tell(step), tooltip: "About this level");
+        reputationPanel.Heading($"{step.Level}. {step.Title}");
+        reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
+        reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Cult.Reputation, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+        if (sourcesHidden)
         {
             return;
         }
 
-        foreach (Objective objective in stage.Objectives)
+        foreach (ReputationSource source in step.Sources)
         {
-            bool met = objective.Met(state);
-            HBoxContainer row = stagePanel.Row();
-            row.AddChild(UiExtensions.Picture(met ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
-            string amount = objective.Target > 1 ? $"  {Math.Min(objective.Value(state), objective.Target)}{objective.Unit}/{objective.Target}{objective.Unit}" : string.Empty;
-            if (!met && objective.Lead is Lead lead)
+            bool exhausted = Reputation.Exhausted(source.Deed);
+            HBoxContainer row = reputationPanel.Row();
+            row.AddChild(UiExtensions.Picture(exhausted ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
+            string words = $"+{source.Points}  {source.Text}";
+            if (!exhausted && source.Lead is Lead lead)
             {
-                Button goal = row.Action($"{objective.Text}{amount}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
+                Button goal = row.Action($"{words}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
                 goal.ThemeTypeVariation = "Goal";
                 goal.Alignment = HorizontalAlignment.Left;
                 goal.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -887,7 +894,8 @@ internal sealed partial class Hud : CanvasLayer
             }
             else
             {
-                row.Text(objective.Text + amount).AddThemeColorOverride("font_color", met ? Palette.Good : Palette.Bone);
+                Label label = row.Text(words);
+                label.AddThemeColorOverride("font_color", exhausted ? Palette.Good : Palette.Bone);
             }
         }
     }
@@ -920,8 +928,8 @@ internal sealed partial class Hud : CanvasLayer
         GameState state = Session.State;
         missionsPanel.Visible = state.Missions.Count > 0;
         List<Mission> ordered = state.Missions;
-        // No more than fit between the objectives above and the buttons below.
-        int fit = Math.Clamp((int)((root.Size.Y - ((Control)stagePanel.GetParent()).GetRect().End.Y - ((Control)actionList.GetParent().GetParent()).Size.Y - missionFrame) / missionHeight), 1, 4);
+        // No more than fit between the reputation above and the buttons below.
+        int fit = Math.Clamp((int)((root.Size.Y - ((Control)reputationPanel.GetParent()).GetRect().End.Y - ((Control)actionList.GetParent().GetParent()).Size.Y - missionFrame) / missionHeight), 1, 4);
         // A large room reaches into the corner, so only as many are listed as stay clear of it.
         if (GetNode<WorldView>(World).Room() is Vector2[] room)
         {
@@ -1021,7 +1029,7 @@ internal sealed partial class Hud : CanvasLayer
     private void ActionBox()
     {
         Person prophet = Session.State.Prophet;
-        List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).Stage <= Session.State.Cult.Stage)];
+        List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).ReputationLevel <= Session.State.Cult.ReputationLevel)];
         bool seeking = Unlocks.Has(Feature.Prospects);
         Person? stranger = seeking ? Guide.Stranger() : null;
         string? words = Duties.Words(prophet);
@@ -1031,7 +1039,7 @@ internal sealed partial class Hud : CanvasLayer
         double minutes = Session.State.Minutes;
         bool jailed = prophet.JailedUntil > minutes;
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
-        string signature = $"{Session.State.Cult.Stage}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
+        string signature = $"{Session.State.Cult.ReputationLevel}|{stranger is null}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
         if (signature == actionSignature)
         {
             return;
@@ -1043,7 +1051,7 @@ internal sealed partial class Hud : CanvasLayer
         if (confined is not null)
         {
             actionList.Text($"You are {char.ToLowerInvariant(confined[0])}{confined[1..]}.", "Faint").AddThemeColorOverride("font_color", Palette.Bad);
-            if (jailed && Session.State.Cult.Stage >= Missions.Get(MissionKind.Bail).Stage)
+            if (jailed && Session.State.Cult.ReputationLevel >= Missions.Get(MissionKind.Bail).ReputationLevel)
             {
                 actionList.Text("Post Bail (M) can get you out sooner.", "Faint");
             }
@@ -1460,14 +1468,21 @@ internal sealed partial class Hud : CanvasLayer
         Tell(Progression.Current);
     }
 
-    private void Tell(Stage stage)
-        => dialogs.Ask($"{stage.Number}. {stage.Title}", Session.State.Identity.Speak($"{stage.Story}\n\n{stage.Advice}"));
+    private void Tell(ReputationStep step)
+        => dialogs.Ask($"{step.Level}. {step.Title}", About(step));
 
-    private void Advanced(Stage stage)
+    private string About(ReputationStep step)
     {
-        if (stage.Act != Stages.Get(stage.Number - 1).Act)
+        string earns = string.Join('\n', step.Sources.Select(source => $"+{source.Points}  {source.Text}"));
+        return Session.State.Identity.Speak($"{step.Story}\n\n{step.Advice}\n\nEarns reputation at this level ({step.Needed} to rise):\n{earns}");
+    }
+
+    private void Advanced(ReputationStep step)
+    {
+        ReputationStep last = Levels.Get(step.Level - 1);
+        if (step.Act != last.Act)
         {
-            dialogs.Ask($"Act {stage.Act}: {Stages.Acts[stage.Act - 1]}", stage.Act switch
+            dialogs.Ask($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", step.Act switch
             {
                 2 => "They are no longer a curiosity. They are an organization, and organizations need money. Not all of it will be given freely.",
                 3 => "The money, the muscle and the silence were only ever the means. Now comes the thing itself.",
@@ -1476,33 +1491,44 @@ internal sealed partial class Hud : CanvasLayer
             });
         }
 
-        List<string> news = [.. stage.Reveals.Select(News).Where(words => words.Length > 0)];
-        string[] duties = [.. DutyKinds.All.Where(duty => duty.Stage == stage.Number && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
-        if (duties.Length > 0 && !stage.Reveals.Contains(Feature.Duties))
+        List<string> news = [.. step.Reveals.Select(News).Where(words => words.Length > 0)];
+        if (step.Reaches > last.Reaches)
+        {
+            news.Add($"{standingNames[step.Reaches]} people will take you seriously now.");
+        }
+
+        string[] homes = [.. SanctumKinds.Levels.Where(home => home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
+        if (homes.Length > 0)
+        {
+            news.Add($"A bigger home is open to you: {string.Join(", ", homes)}.");
+        }
+
+        string[] duties = [.. DutyKinds.All.Where(duty => duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
+        if (duties.Length > 0 && !step.Reveals.Contains(Feature.Duties))
         {
             news.Add($"New duties: {string.Join(", ", duties)}.");
         }
 
-        string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.Stage == stage.Number && stage.Number > 3).Select(approach => approach.Name)];
+        string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
         if (approaches.Length > 0)
         {
             news.Add($"New ways to win trust: {string.Join(", ", approaches)}.");
         }
 
-        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.Stage == stage.Number).Select(room => room.Name)];
+        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.ReputationLevel == step.Level).Select(room => room.Name)];
         if (rooms.Length > 0)
         {
             news.Add($"New rooms to fit at home: {string.Join(", ", rooms)}.");
         }
 
-        string[] missions = [.. Missions.All.Where(mission => mission.Stage == stage.Number && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
+        string[] missions = [.. Missions.All.Where(mission => mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
             news.Add($"You can now: {string.Join(", ", missions)}.");
         }
 
         string learned = news.Count > 0 ? "\n\nNew:\n" + string.Join('\n', news) : string.Empty;
-        dialogs.Ask($"{stage.Number}. {stage.Title}", Session.State.Identity.Speak($"{stage.Story}\n\n{stage.Advice}") + learned);
+        dialogs.Ask($"Reputation level {step.Level}: {step.Title}", About(step) + learned);
     }
 
     private void Happened()
@@ -1611,7 +1637,7 @@ internal sealed partial class Hud : CanvasLayer
 
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
-        lines.Add("The objectives at the top left lead you on.");
+        lines.Add("The top left lists what earns reputation now. Filling the bar raises your level, which opens more and asks for new deeds.");
         dialogs.Ask("How to Play", string.Join('\n', lines.Select(line => $"\u2022 {line}")));
     }
 
@@ -1684,7 +1710,7 @@ internal sealed partial class Hud : CanvasLayer
         GetNode<WorldView>(World).Restyle();
         // Names are written into the panels, so each is built afresh.
         sideSignature = string.Empty;
-        stageSignature = string.Empty;
+        reputationSignature = string.Empty;
         actionSignature = string.Empty;
         missionSignature = string.Empty;
         Refresh();

@@ -14,11 +14,31 @@ internal interface IMissionOutcomes
 }
 
 /// <inheritdoc />
-internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs) : IMissionOutcomes
+internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs, IReputation reputation) : IMissionOutcomes
 {
     private readonly int rescued = 20;
     private readonly int vaultDays = 3;
     private readonly int bruisedDays = 3;
+    private readonly Dictionary<MissionKind, Deed> deeds = new()
+    {
+        [MissionKind.Meeting] = Deed.Meeting,
+        [MissionKind.Vigil] = Deed.Vigil,
+        [MissionKind.Burglary] = Deed.Burglary,
+        [MissionKind.Racket] = Deed.Racket,
+        [MissionKind.Smuggling] = Deed.Smuggling,
+        [MissionKind.BankJob] = Deed.BankJob,
+        [MissionKind.StealCodex] = Deed.Codex,
+        [MissionKind.Offering] = Deed.Offering,
+        [MissionKind.MidnightRite] = Deed.MidnightRite,
+        [MissionKind.Ambush] = Deed.Ambush,
+        [MissionKind.Curse] = Deed.Curse,
+        [MissionKind.StormPrecinct] = Deed.StormPrecinct,
+        [MissionKind.Blackmail] = Deed.Blackmail,
+        [MissionKind.RaiseBillboard] = Deed.Billboard,
+        [MissionKind.Rally] = Deed.Rally,
+        [MissionKind.Election] = Deed.Election,
+        [MissionKind.FinalRite] = Deed.FinalRite,
+    };
 
     /// <inheritdoc />
     public void Apply(Mission mission, bool success)
@@ -31,7 +51,13 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before = (cult.Money, cult.Supplies, cult.Pamphlets, cult.Essence, cult.Heat);
         cult.Heat = Math.Clamp(cult.Heat + (definition.Heat * (success || definition.Fight ? 1 : 2) * state.Wariness.Notice), 0, 100);
 
+        int depth = cult.DarkLevel;
         string report = Resolve(mission, team, success);
+        if (success && deeds.TryGetValue(mission.Kind, out Deed deed) && Counts(mission, depth))
+        {
+            reputation.Earn(deed, team.FirstOrDefault() ?? state.Prophet);
+        }
+
         if (team.Count > 0)
         {
             Show(team[0], before);
@@ -62,6 +88,15 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             }
         }
     }
+
+    // A gathering nobody came to, or an offering refused, does nothing for anybody's name.
+    private bool Counts(Mission mission, int depth)
+        => mission.Kind switch
+        {
+            MissionKind.Meeting or MissionKind.Vigil => mission.Guests.Any(id => session.State.People[id].At == mission.Site),
+            MissionKind.Offering => session.State.Cult.DarkLevel > depth,
+            _ => true,
+        };
 
     // What an order brought in, and the attention it drew, rises from whoever led it.
     private void Show(Person leader, (int Money, int Supplies, int Pamphlets, int Essence, double Heat) before)

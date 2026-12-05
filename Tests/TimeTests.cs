@@ -85,7 +85,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         IGameClock clock = rig.Get<IGameClock>();
         ISimulation simulation = rig.Get<ISimulation>();
         IPreferenceStore preferences = rig.Get<IPreferenceStore>();
-        rig.Cult.Stage = 9;
+        rig.Cult.ReputationLevel = 5;
         rig.Cult.SanctumLevel = 2;
 
         // The rent falls due at midnight with nothing to pay it.
@@ -117,7 +117,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
             IGameClock clock = rig.Get<IGameClock>();
             IPreferenceStore preferences = rig.Get<IPreferenceStore>();
             preferences.Change(preferences.Current with { SlowOnDone = asked });
-            rig.Cult.Stage = 9;
+            rig.Cult.ReputationLevel = 5;
             rig.State.Minutes = 18 * 60;
             rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));
             rig.Get<IMissionBoard>().Order(MissionKind.Collection).ShouldBeNull();
@@ -137,7 +137,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
     public void RitesCanBeCountedBeforeTheyAreHeld()
     {
         GameRig rig = new();
-        rig.Cult.Stage = 4;
+        rig.Cult.ReputationLevel = 2;
         rig.Cult.Money = 20;
         IDuties duties = rig.Get<IDuties>();
         duties.Ready.ShouldBeEmpty();
@@ -149,7 +149,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         }
 
         duties.Ready.Count.ShouldBe(2);
-        rig.Cult.Stage = 3;
+        rig.Cult.ReputationLevel = 2;
         duties.Ready.ShouldBeEmpty();
     }
 }

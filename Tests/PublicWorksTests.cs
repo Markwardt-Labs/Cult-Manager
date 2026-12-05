@@ -10,7 +10,7 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
     {
         rig = new GameRig();
         works = rig.Get<IPublicWorks>();
-        rig.Cult.Stage = 22;
+        rig.Cult.ReputationLevel = 11;
         rig.Cult.Money = 20000;
         rig.Cult.Supplies = 100;
     }
@@ -33,10 +33,10 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NoneIsOfferedBeforeTheTownMattersOrToThoseWhoCannotPay()
     {
-        rig.Cult.Stage = 21;
+        rig.Cult.ReputationLevel = 10;
         works.Refusal(PublicWork.ClinicWing).ShouldNotBeNull();
 
-        rig.Cult.Stage = 22;
+        rig.Cult.ReputationLevel = 11;
         rig.Cult.Money = 5999;
         works.Refusal(PublicWork.ClinicWing).ShouldBe("You need $6,000.");
     }

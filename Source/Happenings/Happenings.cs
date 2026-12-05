@@ -57,11 +57,11 @@ internal interface IHappenings
 /// <inheritdoc />
 internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog, IBattlefield battlefield, IJournal journal, ISignals signals, IDice dice) : IHappenings
 {
-    private readonly int firstStage = 6;
+    private readonly int firstLevel = 3;
     private readonly int shortest = 10 * 60;
     private readonly int longest = 20 * 60;
     private readonly int remembered = 8;
-    private readonly int recent = 3;
+    private readonly int recent = 1;
     private readonly int favour = 3;
 
     /// <inheritdoc />
@@ -93,7 +93,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     public void Hour(int hour)
     {
         GameState state = session.State;
-        if (state.Happening is not null || state.Cult.Stage < firstStage)
+        if (state.Happening is not null || state.Cult.ReputationLevel < firstLevel)
         {
             return;
         }
@@ -125,7 +125,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
 
         // What suits how far the cult has come turns up more often than what it has outgrown.
         List<(Happening Happening, int Subject)> weighted = [.. possible];
-        foreach ((Happening Happening, int Subject) entry in possible.Where(entry => state.Cult.Stage - entry.Happening.Stage <= recent))
+        foreach ((Happening Happening, int Subject) entry in possible.Where(entry => state.Cult.ReputationLevel - entry.Happening.ReputationLevel <= recent))
         {
             weighted.AddRange(Enumerable.Repeat(entry, favour - 1));
         }
@@ -204,7 +204,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
     {
         List<(Happening Happening, int Subject)> possible = [];
         GameState state = session.State;
-        foreach (Happening happening in catalog.All.Where(happening => happening.Stage <= state.Cult.Stage && !state.RecentHappenings.Contains(happening.Kind)))
+        foreach (Happening happening in catalog.All.Where(happening => happening.ReputationLevel <= state.Cult.ReputationLevel && !state.RecentHappenings.Contains(happening.Kind)))
         {
             if (happening.Subject() is int subject)
             {

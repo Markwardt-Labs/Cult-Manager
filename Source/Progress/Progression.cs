@@ -1,53 +1,53 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Moves the cult from stage to stage as objectives are met.
+/// Raises the cult's reputation level once enough has been earned.
 /// </summary>
 internal interface IProgression
 {
     /// <summary>
-    /// Raised when a new stage begins.
+    /// Raised when a new level is reached.
     /// </summary>
-    event Action<Stage>? Advanced;
+    event Action<ReputationStep>? Advanced;
 
     /// <summary>
-    /// Raised when the last stage is done and the town is taken.
+    /// Raised when the last level is filled and the town is taken.
     /// </summary>
     event Action? Won;
 
     /// <summary>
-    /// Gets the stage under way.
+    /// Gets the level the cult is at.
     /// </summary>
-    Stage Current { get; }
+    ReputationStep Current { get; }
 
     /// <summary>
-    /// Advances if every objective is met.
+    /// Advances if enough reputation has been earned.
     /// </summary>
     void Check();
 }
 
 /// <inheritdoc />
-internal sealed class Progression(IGameSession session, IStageCatalog stages, IJournal journal, ISignals signals) : IProgression
+internal sealed class Progression(IGameSession session, IReputationCatalog levels, IDarkArts arts, IJournal journal, ISignals signals) : IProgression
 {
     /// <inheritdoc />
-    public event Action<Stage>? Advanced;
+    public event Action<ReputationStep>? Advanced;
 
     /// <inheritdoc />
     public event Action? Won;
 
     /// <inheritdoc />
-    public Stage Current => stages.Get(session.State.Cult.Stage);
+    public ReputationStep Current => levels.Get(session.State.Cult.ReputationLevel);
 
     /// <inheritdoc />
     public void Check()
     {
         GameState state = session.State;
-        if (state.Finished || !Current.Objectives.All(objective => objective.Met(state)))
+        if (state.Finished || state.Cult.Reputation < Current.Needed)
         {
             return;
         }
 
-        if (state.Cult.Stage >= stages.All.Count)
+        if (state.Cult.ReputationLevel >= levels.All.Count)
         {
             state.Finished = true;
             state.FinishedDay = state.Day;
@@ -57,13 +57,13 @@ internal sealed class Progression(IGameSession session, IStageCatalog stages, IJ
             return;
         }
 
-        state.Cult.Stage++;
-        Stage stage = Current;
-        // Something to begin with, as each new resource comes into view.
-        state.Cult.Pamphlets += stage.Reveals.Contains(Feature.Pamphlets) ? 20 : 0;
-        state.Cult.Supplies += stage.Reveals.Contains(Feature.Supplies) ? 4 : 0;
-        journal.Write($"A new stage: {stage.Title}.", Tone.Omen);
+        state.Cult.ReputationLevel++;
+        state.Cult.Reputation = 0;
+        // The prophet grows into their name.
+        arts.Dress();
+        ReputationStep step = Current;
+        journal.Write($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);
-        Advanced?.Invoke(stage);
+        Advanced?.Invoke(step);
     }
 }

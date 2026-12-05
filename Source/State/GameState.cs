@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal sealed class GameState
 {
     /// <summary>Gets or sets the version of the save format.</summary>
-    public int Version { get; set; } = 4;
+    public int Version { get; set; } = 5;
 
     /// <summary>Gets or sets the seed the town was built from.</summary>
     public int Seed { get; set; }
@@ -89,7 +89,7 @@ internal sealed class GameState
 
     /// <summary>Gets a line telling this game from another.</summary>
     [JsonIgnore]
-    public string Summary => $"{Identity.Name}, day {Day}, stage {Cult.Stage}{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
+    public string Summary => $"{Identity.Name}, day {Day}, reputation {Cult.ReputationLevel}{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
 
     /// <summary>Gets the player's character.</summary>
     [JsonIgnore]

@@ -18,7 +18,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         CultState cult = session.State.Cult;
         string favours = string.Join(',', holdings.Favours().Select(power => holdings.Refusal(power) ?? "ok"));
         string funding = string.Join(',', works.All.Select(work => works.Refusal(work.Kind) ?? "ok"));
-        return $"{funding}|{cult.Stage}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}|{police.NextRaid}|{string.Join(',', Jailed().Select(person => person.Status(session.State.Minutes)))}|{string.Join(',', Unclaimed().Select(entry => $"{entry.Site.Id}{entry.Head.Known}"))}";
+        return $"{funding}|{cult.ReputationLevel}|{(int)cult.Heat}|{(int)session.State.Support}|{cult.Protected.Count}|{string.Join(',', session.State.Controlled)}|{cult.Blackmailed.Count}|{cult.Campaign}|{session.State.Voices}|{cult.ElectionWon}|{cult.Billboards.Count}|{Jailed().Count()}|{cult.Patron}|{favours}|{police.NextRaid}|{string.Join(',', Jailed().Select(person => person.Status(session.State.Minutes)))}|{string.Join(',', Unclaimed().Select(entry => $"{entry.Site.Id}{entry.Head.Known}"))}";
     }
 
     /// <inheritdoc />

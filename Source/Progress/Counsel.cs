@@ -15,12 +15,12 @@ internal interface ICounsel
 /// <inheritdoc />
 internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, ICourtship courtship, IGuide guide, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
 {
-    private readonly int lastStage = 12;
+    private readonly int lastLevel = 5;
     private readonly int watched = 50;
 
     /// <inheritdoc />
     public string? Now
-        => !preferences.Current.Hints || session.State.Finished || session.State.Cult.Stage > lastStage ? null
+        => !preferences.Current.Hints || session.State.Finished || session.State.Cult.ReputationLevel > lastLevel ? null
             : Held() ?? Unpaid() ?? Hunted() ?? Idle() ?? IdleFollowers() ?? Waiting();
 
     // That the prophet is held, and for how long, is said beside the buttons already.
@@ -55,10 +55,10 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
             return null;
         }
 
-        int stage = session.State.Cult.Stage;
-        if (stage == 1)
+        int level = session.State.Cult.ReputationLevel;
+        if (level == 1)
         {
-            return "Press Beg below to earn your first money.";
+            return "Press Beg below, or find somebody to talk to: both build your reputation.";
         }
 
         if (duties.Ready is [Person ready, ..] && courtship.Listed.Count == 0)
@@ -71,11 +71,9 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];
         // Nothing to do about a stranger who is not there.
         bool somebody = guide.Stranger() is not null;
-        if (stage == 2)
+        if (level == 2 && met.Count == 0)
         {
-            return !somebody ? "Nobody new is about just now. Beg meanwhile, or press 3 to hurry time."
-                : met.Count > 0 ? "Nobody open enough yet. Find someone else to talk to."
-                : "Press \"Find someone to talk to\" below, then Talk.";
+            return somebody ? "Press \"Find someone to talk to\" below, then Talk." : "Nobody new is about just now. Beg meanwhile, or press 3 to hurry time.";
         }
 
         if (somebody && flock.Count < flock.Capacity && !met.Any(person => recruiting.Reluctance(person) is null))
@@ -83,7 +81,7 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
             return "Nobody you have met will listen yet. Find someone to talk to.";
         }
 
-        return "You are idle. Press an objective above, or Beg.";
+        return "You are idle. Press a way to earn reputation above, or Beg.";
     }
 
     private string? IdleFollowers()
@@ -113,6 +111,6 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
             return clock.Speed < clock.Fastest ? "Press 3 to hurry the wait along." : null;
         }
 
-        return session.State.Cult.Stage <= 2 && clock.Speed == 1 ? "Time is slow at normal speed: press 2 or 3 to hurry it." : null;
+        return session.State.Cult.ReputationLevel <= 1 && clock.Speed == 1 ? "Time is slow at normal speed: press 2 or 3 to hurry it." : null;
     }
 }

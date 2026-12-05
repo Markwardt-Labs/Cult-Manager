@@ -113,7 +113,7 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
     {
         IDutyRules rules = rig.Get<IDutyRules>();
         Person prophet = rig.State.Prophet;
-        rig.State.Cult.Stage = 26;
+        rig.State.Cult.ReputationLevel = 12;
         rig.State.Cult.Money = 100;
         prophet.Doing = DutyKind.Print;
 
