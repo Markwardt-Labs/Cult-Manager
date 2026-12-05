@@ -14,6 +14,10 @@ A need is not stored: it follows from the town's seed and who the person is, so 
 
 People fall into tiers by role and by whether they head a business. A tier sets the reputation level at which they take the prophet seriously, and how slowly they come round; the home has no say. Even the most hostile keep a little openness, so nobody the campaign needs is impossible.
 
+## What followers bring
+
+A follower brings no money or goods by being one, whatever their job or rank: only what they are set to do does. What the cult earns is then what the player has arranged, and a bigger flock pays only if it is put to work, while it still has to be housed and fed.
+
 ## Holdings
 
 Controlling a place is not stored: it follows from its head being a follower. Losing them loses the place, which the journal says, as nothing else would show it; jail does not lose it. A controlled business pays its income and no protection on top; one that is lost again goes back to paying. Each place's effect is read by whichever rule it changes.

@@ -51,8 +51,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
 
     /// <inheritdoc />
     public Accounts Forecast()
-        // Whoever is let out before midnight pays that night.
-        => Reckon((Math.Floor(session.State.Minutes / 1440) + 1) * 1440, 24 - (int)(session.State.Minutes % 1440 / 60));
+        => Reckon(24 - (int)(session.State.Minutes % 1440 / 60));
 
     /// <inheritdoc />
     public Mood Spirits()
@@ -68,7 +67,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         Silence();
         GameState state = session.State;
         CultState cult = state.Cult;
-        Accounts accounts = Reckon(state.Minutes, 0);
+        Accounts accounts = Reckon(0);
         bool aired = cult.CampaignOwed;
         cult.CampaignOwed = false;
         cult.CalmingHours = 0;
@@ -150,7 +149,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
     }
 
     // Calling for order calms the police for as much of the day as it airs, counting the hours still to come.
-    private Accounts Reckon(double at, int toCome)
+    private Accounts Reckon(int toCome)
     {
         GameState state = session.State;
         CultState cult = state.Cult;
@@ -159,10 +158,8 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             + (followers.Count(person => person.Role == Role.Officer) * 3) + (holdings.Controls(SiteKind.PoliceStation) ? 8 : 0)
             + (holdings.Controls(SiteKind.Laundromat) ? 6 : 0) + (cult.ElectionWon ? 8 : 0) + (cult.Works.Contains(PublicWork.PensionFund) ? 6 : 0)
             + (10 * Math.Min(24, cult.CalmingHours + (cult.Campaign == Campaign.Order ? toCome : 0)) / 24.0);
-        int tithes = followers.Where(person => person.JailedUntil <= at).Sum(person => person.Work >= 0 ? person.Wealth * 6 : 4);
         return new Accounts
         {
-            Tithes = (int)(tithes * (holdings.Controls(SiteKind.Factory) ? 1.25 : 1)),
             // A business whose head has joined is owned outright, and pays nothing on top.
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
             Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
@@ -171,7 +168,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Cooling = cooling,
             SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),
             PamphletsGained = (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0),
-            EssenceGained = (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2) + (state.Followers.Count(person => person.Rank == Rank.HighPriest) * 4),
+            EssenceGained = (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2),
         };
     }
 

@@ -51,7 +51,12 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
 
             Accounts accounts = daily.Forecast();
-            List<string> lines = ["Money", "At midnight:", $"Tithes  +{accounts.Tithes.Dollars}"];
+            if (accounts.Protection == 0 && accounts.Business == 0 && accounts.Upkeep == 0)
+            {
+                return "Money\nNothing is paid or owed at midnight.";
+            }
+
+            List<string> lines = ["Money", "At midnight:"];
             if (accounts.Protection > 0)
             {
                 lines.Add($"Protection  +{accounts.Protection.Dollars}");

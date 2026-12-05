@@ -16,7 +16,7 @@ A new cult is founded in a sleepy, ordinary or watchful town, for good. It is th
 2. **Earn.** Beg; later, work, collect and steal.
 3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
-5. **Grow.** Followers pay tithes, do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
+5. **Grow.** Followers do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
 6. **Rise.** Deeds build the cult's reputation, which opens what comes next.
 
 At first only the prophet can win trust or brainwash. Much later, followers raised in rank can too.
@@ -82,7 +82,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 
 ## Resources
 
-- **Money** pays for treats, duties, missions, homes, upkeep and, late on, good works that last.
+- **Money** comes from duties, missions, protection and businesses, never from merely having followers. It pays for treats, duties, missions, homes, upkeep and, late on, good works that last.
 - **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
 - **Essence** pays for spells, promotions and some missions.

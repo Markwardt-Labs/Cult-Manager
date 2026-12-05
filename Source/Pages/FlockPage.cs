@@ -39,7 +39,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     {
         live.Clear();
         into.Heading($"The Faithful: {flock.Count} of {flock.Capacity}");
-        into.Text("Followers keep their jobs and pay tithes each night, and keep at whatever duty you give them.", "Faint");
+        into.Text("Followers keep their jobs. They bring the cult money and goods only through what you set them to.", "Faint");
         if (flock.Count >= flock.Capacity)
         {
             into.Text($"No room for more. {flock.Remedy} Casting out is done from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);

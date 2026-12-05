@@ -73,7 +73,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     private void Books(VBoxContainer into)
     {
         Accounts accounts = daily.Forecast();
-        List<string> lines = [$"Tithes +{accounts.Tithes.Dollars}"];
+        List<string> lines = [];
         if (accounts.Protection > 0)
         {
             lines.Add($"Protection +{accounts.Protection.Dollars}");

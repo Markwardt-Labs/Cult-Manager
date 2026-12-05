@@ -66,7 +66,7 @@ internal sealed class Holdings(IGameSession session, IJournal journal, ISignals 
         [SiteKind.AutoShop] = "Getaway cars: burglaries and the bank are safer.",
         [SiteKind.Nightclub] = "Open ears: trust is won faster.",
         [SiteKind.Warehouse] = "Loading dock: smuggling pays half as much again.",
-        [SiteKind.Factory] = "Shift bosses: followers' tithes are a quarter higher.",
+        [SiteKind.Factory] = "Shift bosses: odd jobs pay a quarter more.",
         [SiteKind.Church] = "The pulpit: sermons and meetings are half as strong again.",
         [SiteKind.Library] = "The records: investigations go a quarter faster, and the Codex is easier to reach.",
         [SiteKind.Clinic] = "House calls: heal everybody laid up.",

@@ -5,9 +5,6 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal sealed record Accounts
 {
-    /// <summary>Gets the followers' tithes.</summary>
-    public required int Tithes { get; init; }
-
     /// <summary>Gets protection money.</summary>
     public required int Protection { get; init; }
 
@@ -33,5 +30,5 @@ internal sealed record Accounts
     public required int EssenceGained { get; init; }
 
     /// <summary>Gets the money gained, which can be negative.</summary>
-    public int Net => Tithes + Protection + Business - Upkeep;
+    public int Net => Protection + Business - Upkeep;
 }

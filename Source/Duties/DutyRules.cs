@@ -166,6 +166,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         DutyDefinition duty = catalog.Get(kind);
         double share = Prowess(worker, duty.Skill);
         double money = duty.Crime && holdings.Controls(SiteKind.PawnShop) ? share * 1.5 : share;
+        money *= kind == DutyKind.OddJobs && holdings.Controls(SiteKind.Factory) ? 1.25 : 1;
         return duty.Yields
             .Where(yield => yield.Key != Goods.Supplies || unlocks.Has(Feature.Supplies))
             .ToDictionary(yield => yield.Key, yield => yield.Value * (yield.Key == Goods.Money ? money : share));

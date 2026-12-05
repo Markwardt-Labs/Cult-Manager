@@ -41,8 +41,6 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
         Person second = rig.State.People.Where(person => person.Role == Role.Drifter).ElementAt(1);
         rig.Get<IFlock>().Join(second);
         second.Rank = Rank.Acolyte;
-        // The jailed pay no tithe, so the bills go unmet.
-        follower.JailedUntil = second.JailedUntil = double.MaxValue;
 
         Mood mood = daily.Spirits();
         double before = follower.Loyalty;
@@ -68,18 +66,17 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ThoseLetOutBeforeMidnightPayThatNight()
+    public void FollowersBringNothingByBeingThere()
     {
-        rig.Cult.SanctumLevel = 1;
-        rig.Cult.Money = 0;
-        follower.JailedUntil = rig.State.Minutes + 60;
+        follower.Rank = Rank.HighPriest;
+        rig.Cult.SanctumLevel = 0;
+        rig.Cult.Money = 100;
+        int essence = rig.Cult.Essence;
 
-        Accounts accounts = daily.Forecast();
-        daily.Spirits().Causes[0].Cause.ShouldBe(accounts.Net < 0 ? "Unpaid bills" : "Fed and housed");
-        accounts.Tithes.ShouldBeGreaterThan(0);
+        daily.Midnight();
 
-        follower.JailedUntil = rig.State.Minutes + 1440;
-        daily.Forecast().Tithes.ShouldBe(0);
+        rig.Cult.Money.ShouldBe(100);
+        rig.Cult.Essence.ShouldBe(essence);
     }
 
     [Test]
@@ -95,7 +92,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
         words.ShouldContain("Loyalty at midnight  +3");
         words.ShouldContain($"Least loyal: {follower.Name}, 29%");
         words.ShouldContain("Wavering (under 30%): 1");
-        words.ShouldContain("as do meetings.");
+        words.ShouldContain("as do meetings and vigils.");
     }
 
     [Test]

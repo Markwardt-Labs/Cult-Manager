@@ -68,7 +68,6 @@ internal sealed class Supply(IGameSession session, IDuties duties, IDutyRules ru
         Accounts accounts = daily.Forecast();
         return
         [
-            new() { Commodity = Commodity.Money, Source = "Tithes", Daily = accounts.Tithes },
             new() { Commodity = Commodity.Money, Source = "Protection", Daily = accounts.Protection },
             new() { Commodity = Commodity.Money, Source = "Businesses", Daily = accounts.Business },
             new() { Commodity = Commodity.Money, Source = "Rent and upkeep", Daily = -accounts.Upkeep },
