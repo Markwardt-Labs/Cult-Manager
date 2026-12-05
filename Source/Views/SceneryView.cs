@@ -15,6 +15,10 @@ internal sealed class SceneryView
     private readonly Dictionary<int, StandingThing> billboards = [];
     private readonly HashSet<StandingThing> faded = [];
     private readonly List<Sprite2D> glows = [];
+    // Asking a texture for its pixels copies them, and most things standing share a handful of pictures.
+    private readonly Dictionary<Texture2D, Image> pixels = [];
+    private readonly Texture2D glow;
+    private readonly Node floor;
     private readonly Dictionary<int, StandingThing> buildings = [];
     private readonly List<StandingThing> hiding = [];
     private int hidden = -1;
@@ -37,10 +41,13 @@ internal sealed class SceneryView
         this.session = session;
         this.projection = projection;
         this.entities = entities;
+        this.floor = floor;
+        glow = Glow();
+        Sheet = new PropSheet(livery);
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
         {
-            Texture2D picture = site.Kind == SiteKind.Headquarters ? livery.Sanctum(session.State.Cult.SanctumLevel) : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind));
+            Texture2D picture = site.Kind == SiteKind.Headquarters ? livery.Sanctum(session.State.Cult.SanctumLevel) : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look));
             StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
             buildings[site.Id] = thing;
             if (site.Kind == SiteKind.Headquarters)
@@ -50,35 +57,30 @@ internal sealed class SceneryView
             }
         }
 
-        Texture2D glow = Glow();
         foreach (Prop prop in session.Town.Props)
         {
-            Texture2D texture = livery.Prop(prop.Kind);
-            Vector2 anchor = projection.FootprintAnchor(prop.Cell, prop.Kind.Width, prop.Kind.Depth);
-            if (prop.Kind == PropKind.RitualCircle)
-            {
-                floor.AddChild(new Sprite2D { Texture = texture, Centered = false, Position = anchor - new Vector2(prop.Kind.Width * 16, texture.GetHeight()) });
-                continue;
-            }
-
-            int owner = prop.Kind == PropKind.Billboard ? session.Town.SiteAt(prop.Cell)?.Id ?? -1 : -1;
-            StandingThing thing = Stand(owner, texture, prop.Cell, prop.Kind.Width, prop.Kind.Depth);
-            if (owner >= 0)
-            {
-                billboards[owner] = thing;
-            }
-
-            if (prop.Kind == PropKind.StreetLight)
-            {
-                Sprite2D light = new() { Texture = glow, Position = anchor - new Vector2(0, 8), Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }, Visible = false };
-                floor.AddChild(light);
-                glows.Add(light);
-            }
+            Place(prop);
         }
     }
 
+    /// <summary>Gets the sheet the plain props are drawn from.</summary>
+    public PropSheet Sheet { get; }
+
     /// <summary>Gets the material that lights windows.</summary>
     public ShaderMaterial Glass { get; }
+
+    /// <summary>
+    /// Stands a street lamp, which lights up after dark.
+    /// </summary>
+    /// <param name="cell">Where.</param>
+    public void Light(GridCell cell)
+    {
+        Vector2 anchor = projection.FootprintAnchor(cell, 1, 1);
+        Single(PropKind.StreetLight, anchor);
+        Sprite2D light = new() { Texture = glow, Position = anchor - new Vector2(0, 8), Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }, Visible = false };
+        floor.AddChild(light);
+        glows.Add(light);
+    }
 
     /// <summary>
     /// Keeps the town up to date with the cult and the hour.
@@ -91,10 +93,10 @@ internal sealed class SceneryView
         Glass.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
         // The night tint darkens everything drawn, lamplight included, so the light is divided by it.
         Color lamplight = new(1f / Math.Max(tint.R, 0.25f), 0.82f / Math.Max(tint.G, 0.25f), 0.45f / Math.Max(tint.B, 0.25f), darkness * 0.45f);
-        foreach (Sprite2D glow in glows)
+        foreach (Sprite2D light in glows)
         {
-            glow.Visible = darkness > 0.05f;
-            glow.Modulate = lamplight;
+            light.Visible = darkness > 0.05f;
+            light.Modulate = lamplight;
         }
 
         if (session.State.Cult.SanctumLevel != sanctumLevel)
@@ -116,9 +118,10 @@ internal sealed class SceneryView
     /// </summary>
     public void Restyle()
     {
-        foreach (StandingThing thing in things.Where(thing => thing.Strips.Count > 0 && thing.Strips[0].Texture is ImageTexture))
+        foreach (StandingThing thing in things.Where(thing => thing.Strips.Count > 0 && thing.Strips[0].Texture is ImageTexture && thing.Strips[0].Texture != Sheet.Texture))
         {
             thing.Pixels = thing.Strips[0].Texture.GetImage();
+            pixels[thing.Strips[0].Texture] = thing.Pixels;
         }
     }
 
@@ -144,7 +147,7 @@ internal sealed class SceneryView
         foreach (Vector2 point in feet)
         {
             Vector2 chest = point - new Vector2(0, 10);
-            now.UnionWith(things.Where(thing => thing.Front > point.Y && thing.Covers(chest) && thing.Strips.Any(strip => strip.Position.Y > point.Y && chest.X >= strip.Position.X && chest.X < strip.Position.X + 16)));
+            now.UnionWith(things.Where(thing => thing.Front > point.Y && thing.Covers(chest) && thing.Strips.Any(strip => strip.Position.Y > point.Y && chest.X >= strip.Position.X && chest.X < strip.Position.X + strip.RegionRect.Size.X)));
         }
 
         foreach (StandingThing thing in faded.Except(now))
@@ -188,15 +191,90 @@ internal sealed class SceneryView
         return things.Where(thing => thing.Site >= 0 && thing.Front > wanted.Front && thing.Bounds.Intersects(wanted.Bounds) && seen.Count(thing.Covers) * 5 >= seen.Count);
     }
 
-    private StandingThing Stand(int site, Texture2D texture, GridCell origin, int width, int depth)
+    private void Place(Prop prop)
+    {
+        if (prop.Kind.Parked)
+        {
+            Park(prop);
+            return;
+        }
+
+        Texture2D texture = livery.Prop(prop.Kind, prop.Look);
+        Vector2 anchor = projection.FootprintAnchor(prop.Cell, prop.Kind.Width, prop.Kind.Depth);
+        Rect2? area = Sheet.Area(prop.Kind, prop.Look);
+        if (prop.Kind == PropKind.RitualCircle || prop.Kind.Low)
+        {
+            floor.AddChild(new Sprite2D
+            {
+                Texture = area is null ? texture : Sheet.Texture,
+                RegionEnabled = area is not null,
+                RegionRect = area ?? default,
+                Centered = false,
+                Position = anchor - new Vector2(prop.Kind.Width * 16, texture.GetHeight()),
+                Material = Glass,
+            });
+            return;
+        }
+
+        if (prop.Kind == PropKind.StreetLight)
+        {
+            Light(prop.Cell);
+            return;
+        }
+
+        int owner = prop.Kind == PropKind.Billboard ? session.Town.SiteAt(prop.Cell)?.Id ?? -1 : -1;
+        bool small = prop.Kind.Width == 1 && prop.Kind.Depth == 1;
+        // Only what is tall enough to hide somebody is ever seen through.
+        if (small && area is not null && texture.GetHeight() <= 28)
+        {
+            Single(prop.Kind, anchor);
+            return;
+        }
+
+        StandingThing thing = Stand(owner, texture, prop.Cell, prop.Kind.Width, prop.Kind.Depth, area);
+        if (owner >= 0)
+        {
+            billboards[owner] = thing;
+        }
+    }
+
+    /// <summary>
+    /// Makes the sprite of a plain prop on one cell, which needs no strips: one sorts as both halves would.
+    /// </summary>
+    /// <param name="kind">The prop.</param>
+    /// <param name="anchor">The world pixel of its cell's bottom vertex.</param>
+    public void Single(PropKind kind, Vector2 anchor)
+    {
+        Rect2 area = Sheet.Area(kind) ?? default;
+        entities.AddChild(new Sprite2D { Texture = Sheet.Texture, RegionEnabled = true, RegionRect = area, Centered = false, Position = anchor - new Vector2(16, 4), Offset = new Vector2(0, 4 - area.Size.Y), Material = Glass });
+    }
+
+    private void Park(Prop prop)
+    {
+        Vector2 middle = prop.Cell.Center + (new Vector2(prop.Kind.Width - 1, prop.Kind.Depth - 1) / 2f);
+        entities.AddChild(new Sprite2D
+        {
+            Texture = shelf.Get<Texture2D>(TextureKeys.Cars),
+            RegionEnabled = true,
+            RegionRect = new Rect2((prop.Look / 8) * 64, (prop.Look % 8) * 48, 64, 48),
+            Centered = false,
+            Offset = new Vector2(-32, -34),
+            Position = projection.ToScreen(middle).Round(),
+        });
+    }
+
+    private Image PixelsOf(Texture2D texture)
+        => pixels.TryGetValue(texture, out Image? known) ? known : pixels[texture] = texture.GetImage();
+
+    private StandingThing Stand(int site, Texture2D texture, GridCell origin, int width, int depth, Rect2? area = null)
     {
         Vector2 anchor = projection.FootprintAnchor(origin, width, depth);
         StandingThing thing = new()
         {
             Site = site,
             Bounds = new Rect2(anchor - new Vector2(width * 16, texture.GetHeight()), texture.GetSize()),
-            Pixels = texture.GetImage(),
-            Strips = Strips.Add(entities, texture, anchor, width, Glass),
+            Pixels = PixelsOf(texture),
+            Strips = Strips.Add(entities, area is null ? texture : Sheet.Texture, anchor, width, Glass, area),
             Front = anchor.Y,
         };
         things.Add(thing);
@@ -217,7 +295,7 @@ internal sealed class SceneryView
 
         thing.Strips = Strips.Add(entities, texture, anchor, width, Glass);
         thing.Bounds = new Rect2(anchor - new Vector2(width * 16, texture.GetHeight()), texture.GetSize());
-        thing.Pixels = texture.GetImage();
+        thing.Pixels = PixelsOf(texture);
     }
 
     private void Fade(StandingThing thing, float alpha)

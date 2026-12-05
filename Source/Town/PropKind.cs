@@ -100,4 +100,160 @@ internal enum PropKind
 
     /// <summary>Stacked crates.</summary>
     Crates,
+
+    /// <summary>A garden shed.</summary>
+    Shed,
+
+    /// <summary>A back yard pool.</summary>
+    Pool,
+
+    /// <summary>A bed of vegetables.</summary>
+    VegetableBed,
+
+    /// <summary>Washing on a line.</summary>
+    Clothesline,
+
+    /// <summary>A table under an umbrella with chairs.</summary>
+    PatioSet,
+
+    /// <summary>A barbecue.</summary>
+    Grill,
+
+    /// <summary>Stacked firewood.</summary>
+    WoodPile,
+
+    /// <summary>A kennel.</summary>
+    Doghouse,
+
+    /// <summary>A bird bath.</summary>
+    Birdbath,
+
+    /// <summary>A folding chair.</summary>
+    LawnChair,
+
+    /// <summary>Hedge running along X.</summary>
+    HedgeX,
+
+    /// <summary>Hedge running along Y.</summary>
+    HedgeY,
+
+    /// <summary>A planter.</summary>
+    Planter,
+
+    /// <summary>A bed of red flowers.</summary>
+    FlowersRed,
+
+    /// <summary>A bed of blue flowers.</summary>
+    FlowersBlue,
+
+    /// <summary>A clipped bush.</summary>
+    BushRound,
+
+    /// <summary>A plastic flamingo.</summary>
+    Flamingo,
+
+    /// <summary>A propane tank.</summary>
+    PropaneTank,
+
+    /// <summary>A maple.</summary>
+    TreeMaple,
+
+    /// <summary>A young tree.</summary>
+    TreeSapling,
+
+    /// <summary>A stump.</summary>
+    Stump,
+
+    /// <summary>A fallen log.</summary>
+    Log,
+
+    /// <summary>Long grass.</summary>
+    TallGrass,
+
+    /// <summary>Reeds by water.</summary>
+    Reeds,
+
+    /// <summary>A stone statue.</summary>
+    Statue,
+
+    /// <summary>A memorial obelisk.</summary>
+    Obelisk,
+
+    /// <summary>A grave angel.</summary>
+    AngelStatue,
+
+    /// <summary>A family crypt.</summary>
+    Crypt,
+
+    /// <summary>A parking meter.</summary>
+    ParkingMeter,
+
+    /// <summary>A bus shelter.</summary>
+    BusShelter,
+
+    /// <summary>A phone booth.</summary>
+    PhoneBooth,
+
+    /// <summary>A pavement table with a parasol.</summary>
+    CafeTable,
+
+    /// <summary>A vending machine.</summary>
+    VendingMachine,
+
+    /// <summary>A bollard.</summary>
+    Bollard,
+
+    /// <summary>A bicycle rack.</summary>
+    BikeRack,
+
+    /// <summary>A stop sign.</summary>
+    StopSign,
+
+    /// <summary>A traffic cone.</summary>
+    TrafficCone,
+
+    /// <summary>A planter on the pavement.</summary>
+    StreetPlanter,
+
+    /// <summary>A cash machine.</summary>
+    Atm,
+
+    /// <summary>A pavement sign.</summary>
+    SandwichBoard,
+
+    /// <summary>Stacked pallets.</summary>
+    Pallets,
+
+    /// <summary>A stack of pipes.</summary>
+    Pipes,
+
+    /// <summary>A shipping container.</summary>
+    Container,
+
+    /// <summary>A storage tank.</summary>
+    StorageTank,
+
+    /// <summary>A pile of tyres.</summary>
+    TyrePile,
+
+    /// <summary>A campfire.</summary>
+    Campfire,
+
+    /// <summary>A lean-to under a tarp.</summary>
+    Tarp,
+
+    /// <summary>A stray shopping cart.</summary>
+    ShoppingCart,
+
+    /// <summary>Flattened boxes and bags.</summary>
+    Cardboard,
+
+    /// <summary>A car left standing along X. It is drawn from the car sheet.</summary>
+    ParkedAlongX,
+
+    /// <summary>A car left standing along Y. It is drawn from the car sheet.</summary>
+    ParkedAlongY,
+
+    /// <summary>A car in a parking stall. It is drawn from the car sheet.</summary>
+    ParkedInStall,
 }

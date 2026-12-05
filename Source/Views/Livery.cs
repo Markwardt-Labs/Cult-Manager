@@ -36,8 +36,9 @@ internal interface ILivery
     /// Gets the picture of a prop.
     /// </summary>
     /// <param name="kind">The prop.</param>
+    /// <param name="look">Which of its pictures.</param>
     /// <returns>The picture, in the cult's colours if it is one of the cult's.</returns>
-    Texture2D Prop(PropKind kind);
+    Texture2D Prop(PropKind kind, int look = 0);
 
     /// <summary>
     /// Gets the cult's hanging banner.
@@ -95,10 +96,10 @@ internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
         };
 
     /// <inheritdoc />
-    public Texture2D Prop(PropKind kind)
+    public Texture2D Prop(PropKind kind, int look = 0)
         => kind is PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox
             ? Marked(kind.ToString())
-            : shelf.Get<Texture2D>(TextureKeys.Prop(kind));
+            : shelf.Get<Texture2D>(TextureKeys.Prop(kind, look));
 
     /// <inheritdoc />
     public AtlasTexture Banner()

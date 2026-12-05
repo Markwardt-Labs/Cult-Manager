@@ -8,6 +8,9 @@ namespace Markwardt.CultManager;
 internal sealed partial class WorldView : TextureRect
 {
     private readonly float panSpeed = 360f;
+    // The country drawn past the town, and the most of the world a window may show at once, which keeps within it.
+    private readonly int margin = 96;
+    private readonly Vector2 widest = new(2560, 1440);
     private readonly float ceiling = 125f;
     private readonly float covered = 348f;
     private SubViewport world = null!;
@@ -178,22 +181,24 @@ internal sealed partial class WorldView : TextureRect
         town.AddChild(ground);
         Node2D floor = new() { Name = "Floor" };
         town.AddChild(floor);
+        // Woods too far out for anybody to pass behind, drawn once under everything that moves.
+        Node2D far = new() { Name = "Far" };
+        town.AddChild(far);
         Node2D entities = new() { Name = "Entities", YSortEnabled = true };
         town.AddChild(entities);
 
         TownMap map = Session.Town;
-        int margin = 32;
         for (int y = -margin; y < map.Height + margin; y += 16)
         {
             for (int x = -margin; x < map.Width + margin; x += 16)
             {
-                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), map, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
+                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), Shelf.Get<Texture2D>(TextureKeys.Decals), map, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
             }
         }
 
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
-        Surround(entities, margin);
+        _ = new Outskirts(map, Planner.Streets, Session.State.Seed, margin, Projection, scenery, far);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery, Wardrobe);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery, PublicWorks);
@@ -216,8 +221,8 @@ internal sealed partial class WorldView : TextureRect
         world.AddChild(camera);
         camera.MakeCurrent();
 
-        zoom = Fitting(GetWindow().Size);
-        focus = Projection.ToScreen(Session.State.Prophet.Position);
+        zoom = Clamped(Fitting(GetWindow().Size));
+        focus = Within(Projection.ToScreen(Session.State.Prophet.Position));
         Viewpoint.Reset();
         Attention.Looked += Look;
         Attention.Homed += GoHome;
@@ -259,8 +264,7 @@ internal sealed partial class WorldView : TextureRect
 
         veil.Color = veil.Color with { A = Math.Max(0, veil.Color.A - ((float)delta * 4f)) };
         Pan((float)delta);
-        Rect2 bounds = Bounds();
-        focus = focus.Clamp(bounds.Position, bounds.End);
+        focus = Within(focus);
         camera.Position = focus.Round();
 
         GameState state = Session.State;
@@ -695,7 +699,10 @@ internal sealed partial class WorldView : TextureRect
 
     // Tall windows start further in, so they may go further in too.
     private int Clamped(int wanted)
-        => Math.Clamp(wanted, 1, Math.Max(5, Fitting(GetWindow().Size) * 5 / 2));
+        => Math.Clamp(wanted, Furthest(GetWindow().Size), Math.Max(5, Fitting(GetWindow().Size) * 5 / 2));
+
+    private int Furthest(Vector2I window)
+        => Math.Max(1, (int)MathF.Ceiling(Math.Max(window.X / widest.X, window.Y / widest.Y)));
 
     private void Layout()
     {
@@ -715,11 +722,9 @@ internal sealed partial class WorldView : TextureRect
     private Vector2 ToWorld(Vector2 pointer)
         => camera.Position + (pointer * Stretch() / Closeness()) - (new Vector2(world.Size.X, world.Size.Y) / 2f);
 
-    private Rect2 Bounds()
-    {
-        TownMap map = Session.Town;
-        return new Rect2(-map.Height * 14, 0, (map.Width + map.Height) * 14, (map.Width + map.Height) * 8);
-    }
+    // The town is a diamond on screen, so the camera is held to it on the grid rather than in a box about it.
+    private Vector2 Within(Vector2 point)
+        => Projection.ToScreen(Projection.ToGrid(point).Clamp(Vector2.Zero, new Vector2(Session.Town.Width - 1, Session.Town.Height - 1)));
 
     private void Pan(float delta)
     {
@@ -834,23 +839,4 @@ internal sealed partial class WorldView : TextureRect
 
     private void Watch(Skirmish skirmish)
         => Look(-1, Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3));
-
-    private void Surround(Node entities, int margin)
-    {
-        // Woods past the edge of town, so the world does not simply stop.
-        Random random = new(Session.State.Seed + 9);
-        PropKind[] kinds = [PropKind.TreePine, PropKind.TreePine, PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeAutumn];
-        TownMap map = Session.Town;
-        for (int i = 0; i < 2600; i++)
-        {
-            GridCell cell = new(random.Next(-margin, map.Width + margin), random.Next(-margin, map.Height + margin));
-            if (map.Has(cell) || Planner.Streets.Any(street => (street.AlongX ? cell.Y : cell.X) >= street.Start - 1 && (street.AlongX ? cell.Y : cell.X) <= street.End))
-            {
-                continue;
-            }
-
-            Texture2D texture = Shelf.Get<Texture2D>(TextureKeys.Prop(kinds[random.Next(kinds.Length)]));
-            Strips.Add(entities, texture, Projection.FootprintAnchor(cell, 1, 1), 1);
-        }
-    }
 }

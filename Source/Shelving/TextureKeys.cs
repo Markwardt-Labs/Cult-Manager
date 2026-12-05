@@ -20,14 +20,16 @@ internal static class TextureKeys
     internal const string Floors = nameof(Floors);
     internal const string Walls = nameof(Walls);
     internal const string Furniture = nameof(Furniture);
+    internal const string Decals = nameof(Decals);
 
     /// <summary>
     /// Gets the name of a building's picture.
     /// </summary>
     /// <param name="kind">The building.</param>
+    /// <param name="look">Which of its pictures.</param>
     /// <returns>The key.</returns>
-    internal static string Site(SiteKind kind)
-        => $"Site.{kind}";
+    internal static string Site(SiteKind kind, int look = 0)
+        => look == 0 ? $"Site.{kind}" : $"Site.{kind}.{look}";
 
     /// <summary>
     /// Gets the name of a picture that bears one of the cult's symbols.
@@ -42,7 +44,8 @@ internal static class TextureKeys
     /// Gets the name of a prop's picture.
     /// </summary>
     /// <param name="kind">The prop.</param>
+    /// <param name="look">Which of its pictures.</param>
     /// <returns>The key.</returns>
-    internal static string Prop(PropKind kind)
-        => $"Prop.{kind}";
+    internal static string Prop(PropKind kind, int look = 0)
+        => look == 0 ? $"Prop.{kind}" : $"Prop.{kind}.{look}";
 }

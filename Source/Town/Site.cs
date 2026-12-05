@@ -14,6 +14,9 @@ internal sealed record Site
     /// <summary>Gets the footprint cell with the lowest column and row.</summary>
     public required GridCell Origin { get; init; }
 
+    /// <summary>Gets which of its kind's pictures it wears.</summary>
+    public int Look { get; init; }
+
     /// <summary>Gets the name shown to the player.</summary>
     public required string Name { get; init; }
 

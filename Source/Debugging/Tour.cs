@@ -411,7 +411,7 @@ internal sealed partial class Tour : Node
         await Wheel(MouseButton.WheelDown, 3);
         await Shot("17-wide");
         // Where the two avenues cross, to see the traffic keep to the painted lanes.
-        Attention.Watch(new Vector2(81.5f, 73.5f));
+        Attention.Watch(new Vector2(75.5f, 67.5f));
         await Wheel(MouseButton.WheelUp, 1);
         await Wait(1.5);
         await Shot("17b-avenues");
@@ -930,7 +930,7 @@ internal sealed partial class Tour : Node
         }
 
         Session.State.Minutes = (Session.State.Day * 1440) + (12 * 60);
-        foreach ((string name, Vector2 spot) in new (string, Vector2)[] { ("mansions", new(186, 48)), ("trailers", new(57, 172)), ("tents", new(18, 173)), ("south-businesses", new(112, 168)), ("east-streets", new(184, 112)) })
+        foreach ((string name, Vector2 spot) in new (string, Vector2)[] { ("mansions", new(170, 40)), ("trailers", new(53, 153)), ("tents", new(14, 155)), ("south-businesses", new(98, 150)), ("east-streets", new(168, 100)) })
         {
             Attention.Watch(spot);
             await Wait(1.2);

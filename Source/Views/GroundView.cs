@@ -1,10 +1,10 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One square of ground tiles, drawn once. Ground past the edge of town continues the streets.
+/// One square of ground tiles, drawn once. Past the edge of town it is the same turf, with the streets running on.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed partial class GroundView(Texture2D atlas, TownMap town, IReadOnlyList<Street> streets, IIsometricProjection projection, Rect2I cells) : Node2D
+internal sealed partial class GroundView(Texture2D atlas, Texture2D decals, TownMap town, IReadOnlyList<Street> streets, IIsometricProjection projection, Rect2I cells) : Node2D
 {
     /// <inheritdoc />
     public override void _Draw()
@@ -14,9 +14,14 @@ internal sealed partial class GroundView(Texture2D atlas, TownMap town, IReadOnl
             for (int x = cells.Position.X; x < cells.End.X; x++)
             {
                 Ground ground = At(new GridCell(x, y));
-                int variant = (int)((((uint)x * 374761393u) ^ ((uint)y * 668265263u)) >> 7) & 3;
+                uint hash = (((uint)x * 374761393u) ^ ((uint)y * 668265263u)) >> 7;
                 Vector2 corner = projection.ToScreen(new Vector2(x, y)) - new Vector2(16, 8);
-                DrawTextureRectRegion(atlas, new Rect2(corner, new Vector2(32, 16)), new Rect2(variant * 32, (int)ground * 16, 32, 16));
+                DrawTextureRectRegion(atlas, new Rect2(corner, new Vector2(32, 16)), new Rect2((int)(hash & 3) * 32, (int)ground * 16, 32, 16));
+                // Tufts, daisies and pebbles keep open turf from looking like a carpet.
+                if (ground is Ground.Lawn or Ground.Grass && (hash >> 2) % 5 == 0)
+                {
+                    DrawTextureRectRegion(decals, new Rect2(corner, new Vector2(32, 16)), new Rect2((int)((hash >> 6) & 7) * 32, 0, 32, 16));
+                }
             }
         }
     }
@@ -38,6 +43,6 @@ internal sealed partial class GroundView(Texture2D atlas, TownMap town, IReadOnl
             }
         }
 
-        return Ground.Grass;
+        return Ground.Lawn;
     }
 }

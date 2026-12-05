@@ -60,8 +60,11 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
 
     // Nothing is allowed to jam the town for ever: after this long a car squeezes by.
     private readonly float patience = 4f;
+    // Cars come and go this far past the edge of town, further out than the camera can see.
+    private readonly float beyond = 96f;
     private TownMap? town;
     private double driven;
+    private bool settled;
 
     /// <inheritdoc />
     public IReadOnlyList<Car> Cars => cars;
@@ -73,6 +76,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
         {
             town = session.Town;
             driven = 0;
+            settled = false;
             cars.Clear();
         }
 
@@ -80,11 +84,16 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
         walkers.Clear();
         walkers.AddRange(session.State.People.Where(person => crowds.Visible(person) && OnRoad(person.Position)).Select(person => person.Position));
 
-        int wanted = session.State.IsNight ? quiet : busy;
-        while (cars.Count < wanted)
+        // The counts are for the town itself; the road out of it carries its share besides.
+        float reach = (session.Town.Width + session.Town.Height) / 2f;
+        int wanted = (int)MathF.Round((session.State.IsNight ? quiet : busy) * (reach + (2 * beyond)) / reach);
+        // A town is first seen with its traffic already about; any that joins later drives in from out of sight.
+        while (cars.Count < wanted && Spawn(cars.Count, settled) is Car added)
         {
-            cars.Add(Spawn(cars.Count, false));
+            cars.Add(added);
         }
+
+        settled = true;
 
         for (int i = cars.Count - 1; i >= 0; i--)
         {
@@ -96,9 +105,9 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
                 {
                     cars.RemoveAt(i);
                 }
-                else
+                else if (Spawn(i, true) is Car next)
                 {
-                    cars[i] = Spawn(i, true);
+                    cars[i] = next;
                 }
             }
         }
@@ -136,8 +145,8 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
             or Ground.DashSouth or Ground.DashEast or Ground.CrossingX or Ground.CrossingY;
     }
 
-    // A new car, either anywhere on the roads or just coming into town, and never on top of another.
-    private Car Spawn(int index, bool entering)
+    // A new car, anywhere on the roads or driving in from far out; null when there is no room to come in.
+    private Car? Spawn(int index, bool entering)
     {
         Car car = Place(index, entering);
         for (int attempt = 0; attempt < 30 && !Clear(car, car); attempt++)
@@ -145,7 +154,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
             car = Place(index, entering);
         }
 
-        return car;
+        return entering && !Clear(car, car) ? null : car;
     }
 
     private Car Place(int index, bool entering)
@@ -161,13 +170,15 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
 
         Car car = new()
         {
-            Kind = index < 2 ? 7 : random.Next(7),
+            // Two cruisers and a single school bus; the rest are anybody's.
+            Kind = index < 2 ? 7 : index == 2 ? 6 : random.Next(6),
             Street = street,
             Lane = lane,
             Direction = random.Next(2) == 0 ? 1 : -1,
             Speed = 4.5f + (float)(random.NextDouble() * 1.5),
         };
-        car.Along = entering ? car.Direction > 0 ? -2 : Length(car) + 2 : random.Next((int)Length(car));
+        float away = beyond - random.Next(12);
+        car.Along = entering ? car.Direction > 0 ? -away : Length(car) + away : random.Next((int)(Length(car) + (2 * beyond))) - beyond;
         return car;
     }
 
@@ -184,7 +195,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
         => planner.Streets[car.Street].AlongX ? session.Town.Width : session.Town.Height;
 
     private bool Left(Car car)
-        => car.Along < -3 || car.Along > Length(car) + 3;
+        => car.Direction > 0 ? car.Along > Length(car) + beyond : car.Along < -beyond;
 
     private bool SameLane(Car car, Car other)
         => other.Street == car.Street && other.Direction == car.Direction && other.Lane == car.Lane;

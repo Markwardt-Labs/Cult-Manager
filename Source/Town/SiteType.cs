@@ -26,6 +26,9 @@ internal sealed record SiteType
     /// <summary>Gets whether the public may walk in.</summary>
     public bool Public { get; init; }
 
+    /// <summary>Gets how many pictures buildings of this kind are drawn from.</summary>
+    public int Looks { get; init; } = 1;
+
     /// <summary>Gets how many people live here.</summary>
     public int Residents { get; init; }
 

@@ -50,7 +50,10 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.MenuBackdrop, "res://Assets/Ui/MenuBackdrop.png");
         foreach (SiteType site in new SiteCatalog().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
         {
-            Shelve<Texture2D>(TextureKeys.Site(site.Kind), $"res://Assets/Buildings/{site.Kind}.png");
+            for (int look = 0; look < site.Looks; look++)
+            {
+                Shelve<Texture2D>(TextureKeys.Site(site.Kind, look), $"res://Assets/Buildings/{site.Kind}{(look == 0 ? string.Empty : $"_{look}")}.png");
+            }
         }
 
         // The empty lot stands until the shack, the third rung of the prophet's homes.
@@ -60,6 +63,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Floors, "res://Assets/Interior/Floors.png");
         Shelve<Texture2D>(TextureKeys.Walls, "res://Assets/Interior/Walls.png");
         Shelve<Texture2D>(TextureKeys.Furniture, "res://Assets/Interior/Furniture.png");
+        Shelve<Texture2D>(TextureKeys.Decals, "res://Assets/Tiles/Decals.png");
         // Whatever bears the cult's symbol is drawn once for each symbol.
         string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];
         foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())
@@ -70,9 +74,12 @@ internal sealed partial class GameServices : ServiceManager
             }
         }
 
-        foreach (PropKind prop in Enum.GetValues<PropKind>().Where(prop => prop is not (PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox)))
+        foreach (PropKind prop in Enum.GetValues<PropKind>().Where(prop => !prop.Parked && prop is not (PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox)))
         {
-            Shelve<Texture2D>(TextureKeys.Prop(prop), $"res://Assets/Props/{prop}.png");
+            for (int look = 0; look < prop.Looks; look++)
+            {
+                Shelve<Texture2D>(TextureKeys.Prop(prop, look), $"res://Assets/Props/{prop}{(look == 0 ? string.Empty : $"{look + 1}")}.png");
+            }
         }
 
         Shelve<Shader>(OtherKeys.Windows, "res://Assets/Shaders/Windows.gdshader");

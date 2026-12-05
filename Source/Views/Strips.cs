@@ -15,12 +15,14 @@ internal static class Strips
     /// <param name="anchor">The world pixel of the footprint's bottom vertex.</param>
     /// <param name="width">The footprint size along X.</param>
     /// <param name="material">The material, or null.</param>
+    /// <param name="area">Where the picture lies on the texture, or null for the whole of it.</param>
     /// <returns>The strips.</returns>
-    public static List<Sprite2D> Add(Node parent, Texture2D texture, Vector2 anchor, int width, Material? material = null)
+    public static List<Sprite2D> Add(Node parent, Texture2D texture, Vector2 anchor, int width, Material? material = null, Rect2? area = null)
     {
         List<Sprite2D> strips = [];
-        int span = texture.GetWidth();
-        int height = texture.GetHeight();
+        Rect2 picture = area ?? new Rect2(Vector2.Zero, texture.GetSize());
+        int span = (int)picture.Size.X;
+        int height = (int)picture.Size.Y;
         int apex = width * 16;
         for (int left = 0; left < span; left += 16)
         {
@@ -33,7 +35,7 @@ internal static class Strips
                 Texture = texture,
                 Centered = false,
                 RegionEnabled = true,
-                RegionRect = new Rect2(left, 0, size, height),
+                RegionRect = new Rect2(picture.Position.X + left, picture.Position.Y, size, height),
                 Position = new Vector2(anchor.X - apex + left, sort),
                 Offset = new Vector2(0, anchor.Y - height - sort),
                 Material = material,

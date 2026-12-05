@@ -6,7 +6,11 @@ Rules are plain classes with no nodes, so tests (including a bot that plays the 
 
 ## Town from a seed
 
-Only the seed is saved for the town; `TownPlanner` lays out the same streets, buildings and props from it. The layout is hand-placed with seeded variety, which keeps wide roads and large buildings readable where a free generator would not.
+Only the seed is saved for the town; `TownPlanner` lays out the same streets, buildings and props from it. The layout is hand-placed with seeded variety, which keeps wide roads and large buildings readable where a free generator would not. Sites are known to saves by their place in the layout's list, so its entries are moved, never reordered.
+
+Buildings that come in several pictures have them dealt round, so a kind shows all it has before repeating. Every door but a tent's gets a path to a street's pavement, then open ground is furnished to suit what it belongs to; nothing solid goes where it would block a way. The thousands of plain props are drawn from one sheet packed at run time, since only things sharing a texture are batched.
+
+Past the town's edge the same turf, streets and lamps run on into woods, further than the camera can see. None of it is part of the game: the camera's centre is held to the town on the grid, not to a box on screen, and the widest zoom is limited to what the country covers.
 
 ## Preferences apart from the game
 

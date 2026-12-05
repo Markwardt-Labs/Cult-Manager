@@ -32,6 +32,8 @@ void Save(string relative, Canvas image)
 
 Canvas ground = GroundArt.Atlas();
 Save("Tiles/Ground.png", ground);
+Canvas decals = GroundArt.Decals();
+Save("Tiles/Decals.png", decals);
 Save("Interior/Floors.png", Interiors.Floors());
 Save("Interior/Walls.png", Interiors.Walls());
 Save("Interior/Furniture.png", Interiors.Furniture());
@@ -90,6 +92,7 @@ if (previewDir is not null)
     Directory.CreateDirectory(previewDir);
     Preview.Sheets(previewDir, ground, buildings, props);
     Preview.Emblems(previewDir, banners, symbols);
+    Preview.Decals(previewDir, decals);
 }
 
 Console.WriteLine($"Done. Clipped pixels: {totalClipped}");
@@ -969,6 +972,7 @@ static class Font
         ['&'] = ".#.|#.#|.#.|#.#|.##",
         ['.'] = ".|.|.|.|#",
         ['!'] = "#|#|#|.|#",
+        ['?'] = "##.|..#|.#.|...|.#.",
         ['-'] = "..|..|##|..|..",
         ['\''] = "#|#|.|.|.",
         [' '] = "..|..|..|..|..",
@@ -2284,6 +2288,27 @@ static class Plans
         new("HqHouse", 14, 14, Headquarters.House),
         new("HqCompound", 14, 14, Headquarters.Compound),
         new("HqTemple", 14, 14, Headquarters.Temple),
+        new("House1_1", 7, 6, Homes.House1Variant(1)),
+        new("House1_2", 7, 6, Homes.House1Variant(2)),
+        new("House1_3", 7, 6, Homes.House1Variant(3)),
+        new("House2_1", 6, 6, Homes.House2Variant(1)),
+        new("House2_2", 6, 6, Homes.House2Variant(2)),
+        new("House2_3", 6, 6, Homes.House2Variant(3)),
+        new("House3_1", 6, 5, Homes.House3Variant(1)),
+        new("House3_2", 6, 5, Homes.House3Variant(2)),
+        new("House3_3", 6, 5, Homes.House3Variant(3)),
+        new("House4_1", 8, 6, Homes.House4Variant(1)),
+        new("House4_2", 8, 6, Homes.House4Variant(2)),
+        new("House4_3", 8, 6, Homes.House4Variant(3)),
+        new("Mansion_1", 12, 9, Homes.Mansion1),
+        new("Mansion_2", 12, 9, Homes.Mansion2),
+        new("Trailer_1", 6, 4, Homes.Trailer1),
+        new("Trailer_2", 6, 4, Homes.Trailer2),
+        new("Trailer_3", 6, 4, Homes.Trailer3),
+        new("Tent_1", 3, 3, Homes.Tent1),
+        new("Tent_2", 3, 3, Homes.Tent2),
+        new("Tent_3", 3, 3, Homes.Tent3),
+        new("Apartments_1", 12, 8, Homes.CedarFlats),
     ];
 
     public static IEnumerable<Plan> Props() =>
@@ -2320,6 +2345,58 @@ static class Plans
         new("Candles", 1, 1, PropArt.Candles),
         new("Barrel", 1, 1, PropArt.Barrel),
         new("Crates", 1, 1, PropArt.Crates),
+        new("Billboard2", 4, 1, AdArt.UsedCars),
+        new("Billboard3", 4, 1, AdArt.Lawyer),
+        new("Billboard4", 4, 1, AdArt.Lake),
+        new("Shed", 2, 2, YardArt.Shed),
+        new("Pool", 3, 2, YardArt.Pool),
+        new("VegetableBed", 2, 1, YardArt.VegetableBed),
+        new("Clothesline", 2, 1, YardArt.Clothesline),
+        new("PatioSet", 2, 2, YardArt.PatioSet),
+        new("Grill", 1, 1, YardArt.Grill),
+        new("WoodPile", 1, 1, YardArt.WoodPile),
+        new("Doghouse", 1, 1, YardArt.Doghouse),
+        new("Birdbath", 1, 1, YardArt.Birdbath),
+        new("LawnChair", 1, 1, YardArt.LawnChair),
+        new("HedgeX", 1, 1, YardArt.HedgeX),
+        new("HedgeY", 1, 1, YardArt.HedgeY),
+        new("Planter", 1, 1, YardArt.Planter),
+        new("FlowersRed", 1, 1, YardArt.FlowersRed),
+        new("FlowersBlue", 1, 1, YardArt.FlowersBlue),
+        new("BushRound", 1, 1, YardArt.BushRound),
+        new("Flamingo", 1, 1, YardArt.Flamingo),
+        new("PropaneTank", 1, 1, YardArt.PropaneTank),
+        new("TreeMaple", 1, 1, YardArt.TreeMaple),
+        new("TreeSapling", 1, 1, YardArt.TreeSapling),
+        new("Stump", 1, 1, YardArt.Stump),
+        new("Log", 2, 1, YardArt.Log),
+        new("TallGrass", 1, 1, YardArt.TallGrass),
+        new("Reeds", 1, 1, YardArt.Reeds),
+        new("Statue", 2, 2, YardArt.Statue),
+        new("Obelisk", 1, 1, YardArt.Obelisk),
+        new("AngelStatue", 1, 1, YardArt.AngelStatue),
+        new("Crypt", 3, 2, YardArt.Crypt),
+        new("ParkingMeter", 1, 1, YardArt.ParkingMeter),
+        new("BusShelter", 3, 1, YardArt.BusShelter),
+        new("PhoneBooth", 1, 1, YardArt.PhoneBooth),
+        new("CafeTable", 1, 1, YardArt.CafeTable),
+        new("VendingMachine", 1, 1, YardArt.VendingMachine),
+        new("Bollard", 1, 1, YardArt.Bollard),
+        new("BikeRack", 1, 1, YardArt.BikeRack),
+        new("StopSign", 1, 1, YardArt.StopSign),
+        new("TrafficCone", 1, 1, YardArt.TrafficCone),
+        new("StreetPlanter", 1, 1, YardArt.StreetPlanter),
+        new("Atm", 1, 1, YardArt.Atm),
+        new("SandwichBoard", 1, 1, YardArt.SandwichBoard),
+        new("Pallets", 1, 1, YardArt.Pallets),
+        new("Pipes", 2, 1, YardArt.Pipes),
+        new("Container", 3, 2, YardArt.Container),
+        new("StorageTank", 2, 2, YardArt.StorageTank),
+        new("TyrePile", 1, 1, YardArt.TyrePile),
+        new("Campfire", 1, 1, YardArt.Campfire),
+        new("Tarp", 2, 2, YardArt.Tarp),
+        new("ShoppingCart", 1, 1, YardArt.ShoppingCart),
+        new("Cardboard", 1, 1, YardArt.Cardboard),
     ];
 }
 /// <summary>The ground tiles: four looks of each kind, every one an exact 32x16 diamond.</summary>
@@ -2346,6 +2423,121 @@ static class GroundArt
                 }
 
                 Details(atlas, kind, variant, variant * 32, kind * 16);
+            }
+        }
+
+        return atlas;
+    }
+
+    /// <summary>Small things scattered over lawn and wild grass, one to a 32x16 cell.</summary>
+    public static Canvas Decals()
+    {
+        Canvas atlas = new(8 * 32, 16);
+        for (int kind = 0; kind < 8; kind++)
+        {
+            int left = kind * 32;
+            Random rng = new(900 + kind);
+            void Dot(int x, int y, Rgb color)
+            {
+                if (Inside(x, y))
+                {
+                    atlas.Set(left + x, y, color);
+                }
+            }
+
+            void Tuft(int x, int y)
+            {
+                Dot(x, y, Pal.Lawn[0]);
+                Dot(x, y - 1, Pal.Lawn[1]);
+                Dot(x - 1, y - 2, Pal.Lawn[4]);
+                Dot(x + 1, y, Pal.Lawn[0]);
+                Dot(x + 2, y - 1, Pal.Lawn[1]);
+                Dot(x + 2, y - 2, Pal.Lawn[4]);
+                Dot(x + 3, y - 3, Pal.Lawn[4]);
+            }
+
+            (int X, int Y) Spot() => (rng.Next(7, 24), rng.Next(5, 12));
+
+            void Scatter(int count, Action<int, int, int> paint)
+            {
+                for (int n = 0; n < count; n++)
+                {
+                    (int x, int y) = Spot();
+                    paint(n, x, y);
+                }
+            }
+
+            switch (kind)
+            {
+                case 0:
+                    Tuft(14, 10);
+                    break;
+                case 1:
+                    Tuft(8, 9);
+                    Tuft(15, 6);
+                    Tuft(21, 9);
+                    Tuft(14, 12);
+                    break;
+                case 2:
+                case 3:
+                    Rgb petal = kind == 2 ? Rgb.Of(228, 224, 206) : Rgb.Of(226, 196, 82);
+                    Scatter(5, (_, x, y) =>
+                    {
+                        Dot(x, y + 1, Pal.Lawn[0]);
+                        Dot(x, y, petal);
+                        Dot(x + 1, y, petal.Darker(0.15));
+                        if (kind == 2)
+                        {
+                            Dot(x - 1, y, petal);
+                            Dot(x, y - 1, petal);
+                            Dot(x, y, Pal.Yellow);
+                        }
+                    });
+                    break;
+                case 4:
+                    Scatter(6, (n, x, y) =>
+                    {
+                        Dot(x, y, Pal.Gravel[3 + (n % 2)]);
+                        Dot(x + 1, y, Pal.Gravel[1 + (n % 2)]);
+                        Dot(x, y + 1, Pal.Lawn[0]);
+                        Dot(x + 1, y + 1, Pal.Lawn[0]);
+                    });
+                    break;
+                case 5:
+                    Rgb[] leaves = [Rgb.Of(184, 108, 52), Rgb.Of(206, 156, 66), Rgb.Of(150, 70, 42)];
+                    Scatter(9, (n, x, y) =>
+                    {
+                        Rgb leaf = leaves[n % 3];
+                        Dot(x, y, leaf);
+                        Dot(x + 1, y, leaf.Darker(0.2));
+                        Dot(x + (n % 2), y - 1, leaf);
+                    });
+                    break;
+                case 6:
+                    for (int y = 0; y < 16; y++)
+                    {
+                        for (int x = 0; x < 32; x++)
+                        {
+                            double r = Math.Pow((x - 15.5) / 10.0, 2) + Math.Pow((y - 7.5) / 4.5, 2) + ((Dither.Hash01(x / 2, y, 901) - 0.5) * 0.7);
+                            if (r < 0.55 || (r < 1.0 && Dither.Threshold(x, y) > 0.6))
+                            {
+                                Dot(x, y, Dither.Pick(Pal.Dirt, 2.4 + ((Dither.Hash01(x, y, 902) - 0.5) * 1.4), x, y).Mix(Pal.Lawn[2], 0.35));
+                            }
+                        }
+                    }
+
+                    break;
+                default:
+                    Scatter(11, (n, _, _) =>
+                    {
+                        int x = rng.Next(10, 21);
+                        int y = rng.Next(5, 11);
+                        Dot(x, y, Pal.Lawn[0]);
+                        Dot(x - 1, y - 1, Pal.Lawn[4].Lighter(0.08));
+                        Dot(x + 1, y - 1, Pal.Lawn[4]);
+                        Dot(x, y - 2, n % 5 == 0 ? Rgb.Of(214, 216, 186) : Pal.Lawn[1]);
+                    });
+                    break;
             }
         }
 
@@ -4289,6 +4481,8 @@ static class Preview
         Write(dir, "props.png", Scale(Sheet(props, 420), 3, null));
     }
 
+    public static void Decals(string dir, Canvas decals) => Write(dir, "decals.png", Scale(decals, 5, Rgb.Of(120, 140, 72)));
+
     public static void Emblems(string dir, Canvas banners, Canvas symbols)
     {
         Write(dir, "banners.png", Scale(banners, 6, Rgb.Of(106, 125, 74)));
@@ -4569,7 +4763,7 @@ static class Parts
     }
 }
 
-static class Homes
+static partial class Homes
 {
     public static void House1(Lot lot)
     {
@@ -8847,7 +9041,7 @@ static class PropArt
 
     public static void GraveCross(Lot lot) => lot.S.Gravestone(0.5, 0.5, 2);
 
-    private static Face BillboardFrame(Lot lot, Rgb back)
+    public static Face BillboardFrame(Lot lot, Rgb back)
     {
         Scene s = lot.S;
         foreach (double x in new[] { 0.625, 3.375 })
@@ -9070,5 +9264,1584 @@ static class PropArt
         s.Crate(0.5, 0.125, 0, 0.4375, Pal.Wood[3]);
         s.Crate(0.25, 0.5, 0, 0.4375, Pal.Wood[3]);
         s.Crate(0.25, 0.1875, 7, 0.4375);
+    }
+}
+
+enum RoofShape
+{
+    GableX,
+    GableY,
+    Hip,
+}
+
+enum Entry
+{
+    Porch,
+    Hood,
+    Awning,
+}
+
+/// <summary>What tells one house from another of the same kind. The door stands over the same column as in the first.</summary>
+sealed record HouseLook(
+    Material Wall,
+    Rgb[] Roof,
+    RoofShape Shape,
+    int Rise,
+    Rgb Door,
+    Entry Entry,
+    Shader Path,
+    Action<Lot> Back,
+    Action<Lot> Front)
+{
+    public Rgb Trim { get; init; } = Parts.Trim;
+
+    public Rgb? Shutter { get; init; }
+
+    public Rgb[]? Chimney { get; init; }
+
+    public double ChimneyAt { get; init; } = 1.5;
+
+    public Material? Foot { get; init; }
+
+    public bool Boxes { get; init; }
+
+    public bool FlatGarage { get; init; }
+}
+
+static partial class Homes
+{
+    private static readonly Rgb[] Rose = [Rgb.Of(112, 70, 70), Rgb.Of(142, 92, 90), Rgb.Of(170, 116, 110), Rgb.Of(196, 142, 134), Rgb.Of(214, 168, 158), Rgb.Of(230, 194, 182)];
+
+    private static void Row(Face f, int from, int to, int v, int high, HouseLook look)
+    {
+        int span = to - from;
+        if (span < 10)
+        {
+            return;
+        }
+
+        int count = span >= 40 ? 2 : 1;
+        int slot = span / count;
+        int pad = look.Shutter is null ? 6 : 12;
+        int w = Math.Clamp(slot - pad, 6, 13);
+        for (int n = 0; n < count; n++)
+        {
+            int u = from + (n * slot) + ((slot - w) / 2);
+            f.Window(u, v, w, high, look.Trim, shutter: slot >= w + 10 ? look.Shutter : null);
+            if (look.Boxes && v < 20)
+            {
+                f.FlowerBox(u, v - 4, w);
+            }
+        }
+    }
+
+    /// <summary>The body of a house: walls, windows, roof, chimney and the way in.</summary>
+    private static void Body(Scene s, double x0, double y0, double x1, double y1, int h, double door, HouseLook look)
+    {
+        (Face front, Face side) = s.Block(x0, y0, x1, y1, 0, h, look.Wall);
+        foreach (Face f in new[] { front, side })
+        {
+            if (look.Foot is Material foot)
+            {
+                f.Part(0, 0, f.Length, h > 36 ? 22 : 9, foot);
+            }
+            else
+            {
+                f.Rect(0, 0, f.Length, 3, Pal.Concrete[2]);
+            }
+
+            f.Rect(0, 3, 2, h - 3, look.Trim);
+            f.Rect(f.Length - 2, 3, 2, h - 3, look.Trim);
+            if (h > 36)
+            {
+                f.Rect(0, 23, f.Length, 2, look.Trim);
+            }
+        }
+
+        int du = front.U(door);
+        Row(front, 2, du - 7, 9, 11, look);
+        Row(front, du + 7, front.Length - 2, 9, 11, look);
+        Row(side, 4, side.Length - 4, 9, 11, look);
+        if (h > 36)
+        {
+            Row(front, 3, front.Length / 2, 30, 11, look);
+            Row(front, front.Length / 2, front.Length - 3, 30, 11, look);
+            Row(side, 4, side.Length - 4, 30, 11, look);
+        }
+
+        front.Door(du, look.Door, look.Trim, 10, 18);
+
+        Rgb[] brick = look.Chimney ?? Pal.Brick;
+        double cx = x0 + look.ChimneyAt;
+        switch (look.Shape)
+        {
+            case RoofShape.GableX:
+                s.GableX(x0, y0, x1, y1, h, look.Rise, 0.3, look.Roof, look.Wall, () => s.Chimney(cx, y0 + 0.65, h + 6, h + look.Rise + 10, brick));
+                s.SideFace(x1, y0, y1).Round((int)((y1 - y0) * 8), h + (look.Rise / 3) + 2, 3, d => d > 2 ? look.Trim : Pal.Window);
+                break;
+            case RoofShape.GableY:
+                s.GableY(x0, y0, x1, y1, h, look.Rise, 0.25, look.Roof, look.Wall);
+                s.Chimney(x1 - 1.0, y0 + 0.65, h + 8, h + look.Rise + 3, brick);
+                s.Front(y1, x0, x1).Round((int)((x1 - x0) * 8), h + (look.Rise / 2), 4, d => d > 3 ? look.Trim : Pal.Window);
+                break;
+            default:
+                s.Hip(x0, y0, x1, y1, h, look.Rise, 0.3, look.Roof);
+                s.Chimney(cx + 1.0, y0 + 0.6, h + (look.Rise / 2), h + look.Rise + 7, brick);
+                break;
+        }
+
+        switch (look.Entry)
+        {
+            case Entry.Porch:
+                double a = Math.Max(x0, door - 1.375);
+                double b = Math.Min(x1, door + 1.625);
+                s.Porch(a, b, y1, [a + 0.0625, door - 0.5, door + 0.5, b - 0.0625], 27, look.Roof, look.Trim);
+                s.Steps(door - 0.375, door + 0.375, y1 + 0.75, 1);
+                break;
+            case Entry.Hood:
+                s.Hood(door - 0.625, door + 0.625, y1, 21, look.Roof);
+                s.Steps(door - 0.375, door + 0.375, y1, 2);
+                break;
+            default:
+                s.Awning(door - 0.6875, door + 0.6875, y1, 0.5, 25, 4, look.Roof[3], Pal.Cream[5], 3);
+                s.Steps(door - 0.375, door + 0.375, y1, 2);
+                break;
+        }
+    }
+
+    private static Action<Lot> Detached(HouseLook look, double x0, double y0, double x1, double y1, int h, double door, double pathFrom) => lot =>
+    {
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(look.Path, door - 0.375, pathFrom, door + 0.375, lot.D);
+        look.Back(lot);
+        Body(lot.S, x0, y0, x1, y1, h, door, look);
+        look.Front(lot);
+    };
+
+    private static Action<Lot> Garaged(HouseLook look) => lot =>
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Concrete, 0.625, 4.75, 3.125, 6.0);
+        lot.Patch(look.Path, 4.125, 4.25, 4.875, 6.0);
+        look.Back(lot);
+        (Face garage, Face garageSide) = s.Block(0.5, 0.75, 3.25, 4.75, 0, 26, look.Wall);
+        garage.Rect(0, 0, 2, 26, look.Trim);
+        garage.Rect(garage.Length - 2, 0, 2, 26, look.Trim);
+        garage.RollDoor(6, 0, 32, 20, look.Door.Lighter(0.35), lights: true);
+        garageSide.Window(24, 10, 8, 9, look.Trim);
+        if (look.FlatGarage)
+        {
+            s.FlatRoof(0.5, 0.75, 3.25, 4.75, 26, 0, look.Wall, look.Trim, Pal.Asphalt);
+            s.Box(0.4375, 0.6875, 26, 3.3125, 4.8125, 29, look.Trim);
+            s.Quad(0.625, 0.875, 3.125, 4.625, 29, Pal.Asphalt[2]);
+        }
+        else
+        {
+            s.GableY(0.5, 0.75, 3.25, 4.75, 26, 17, 0.2, look.Roof, look.Wall);
+        }
+
+        Body(s, 3.25, 0.75, 7.5, 4.25, 28, 4.5, look);
+        look.Front(lot);
+    };
+
+    private static void Picketed(Lot lot, double door, double y, Rgb color, int height = 7)
+    {
+        lot.S.Fence(0.25, y, door - 0.5, y, color, height, 0.25, [3, height - 1]);
+        lot.S.Fence(door + 0.5, y, lot.W - 0.1875, y, color, height, 0.25, [3, height - 1]);
+    }
+
+    public static Action<Lot> House1Variant(int n) => Detached(
+        n switch
+        {
+            1 => new HouseLook(Mats.Brick(Pal.Brick), Pal.Slate, RoofShape.Hip, 24, Pal.Whitewash[3], Entry.Hood, Paving.Sidewalk,
+                lot => lot.Pine(0.6, 0.7, 0.9, false),
+                lot =>
+                {
+                    Hedge(lot.S, 0.25, 5.375, 2.75, 5.75, 8);
+                    Hedge(lot.S, 4.25, 5.375, 6.75, 5.75, 8);
+                    lot.Bush(1.2, 4.7, 0.7);
+                    lot.Bush(5.7, 4.7, 0.7);
+                    lot.S.Mailbox(2.8, 5.6, Pal.Red);
+                }) { ChimneyAt = 0.8, Chimney = Pal.DimBrick },
+            2 => new HouseLook(Mats.Stucco(Pal.Whitewash), Pal.Terracotta, RoofShape.GableY, 30, Pal.Teal, Entry.Awning, Paving.Pavers,
+                lot => lot.Tree(6.3, 0.7, Nature.Autumn, 1.0, false),
+                lot =>
+                {
+                    lot.Flowers(1.4, 4.8, 14);
+                    lot.Flowers(2.4, 5.4, 9);
+                    lot.Flowers(5.3, 4.9, 14);
+                    lot.Bush(0.5, 4.2, 0.8);
+                    lot.Bush(6.5, 4.4, 0.9);
+                    YardArt.FlamingoAt(lot.S, 5.0, 5.5);
+                    YardArt.FlamingoAt(lot.S, 5.8, 5.3);
+                }) { Shutter = Pal.Teal.Darker(0.2), Trim = Pal.Wood[2] },
+            _ => new HouseLook(Mats.Siding(Pal.Butter), Pal.Copper, RoofShape.GableX, 17, Pal.Wood[2], Entry.Porch, Paving.Gravel,
+                lot =>
+                {
+                    lot.Tree(0.5, 0.6, Nature.Oak, 0.9, false);
+                    lot.Pine(6.5, 0.6, 0.8, false);
+                },
+                lot =>
+                {
+                    Picketed(lot, 3.5, 5.8125, Pal.Wood[3], 8);
+                    lot.S.Barrel(0.55, 4.6);
+                    lot.S.Bench(5.2, 4.85, 0.9);
+                    lot.Bush(1.6, 5.1, 0.8);
+                    lot.S.Mailbox(2.75, 5.55, Pal.Green);
+                }) { ChimneyAt = 3.9, Boxes = true },
+        },
+        0.75, 0.75, 6.25, 4.25, 28, 3.5, 4.25);
+
+    public static Action<Lot> House2Variant(int n) => Detached(
+        n switch
+        {
+            1 => new HouseLook(Mats.Siding(Pal.Whitewash), Pal.RedRoof, RoofShape.GableX, 24, Pal.Green, Entry.Porch, Paving.Pavers,
+                lot => lot.Tree(0.4, 0.6, Nature.Oak, 0.9, false),
+                lot =>
+                {
+                    Picketed(lot, 2.5, 5.8125, Pal.Iron[3]);
+                    lot.Bush(0.7, 5.2, 0.8);
+                    lot.Bush(4.9, 5.2, 0.9);
+                    lot.S.Mailbox(3.4, 5.6, Pal.Iron[3]);
+                }) { Shutter = Pal.Green.Darker(0.15), Trim = Pal.Wood[3] },
+            2 => new HouseLook(Mats.Brick(Pal.TanBrick), Pal.Shingle, RoofShape.Hip, 24, Pal.Black.Lighter(0.1), Entry.Hood, Paving.Sidewalk,
+                lot => lot.Pine(5.5, 0.6, 1.0, false),
+                lot =>
+                {
+                    Hedge(lot.S, 5.25, 1.0, 5.625, 5.0, 10);
+                    Hedge(lot.S, 0.375, 5.25, 1.75, 5.625, 9);
+                    lot.Flowers(3.8, 5.2, 14);
+                    lot.Bush(4.8, 5.35, 0.8);
+                    lot.S.TrashCan(0.4, 4.7);
+                }) { Chimney = Pal.DimBrick, ChimneyAt = 0.6 },
+            _ => new HouseLook(Mats.Siding(Pal.BlueSiding), Pal.Copper, RoofShape.GableY, 24, Pal.Gold, Entry.Awning, Paving.Gravel,
+                lot => lot.Bush(5.4, 1.0, 1.0, false),
+                lot =>
+                {
+                    lot.Tree(5.3, 4.6, Nature.Birch, 0.8);
+                    lot.Flowers(1.0, 5.2, 11);
+                    lot.Flowers(4.0, 5.4, 11);
+                    lot.Bush(0.5, 3.0, 0.8);
+                    lot.S.Mailbox(1.7, 5.65, Pal.Gold);
+                    lot.S.Bench(3.3, 5.0, 0.9);
+                }) { Boxes = true },
+        },
+        0.75, 0.75, 5.0, 4.75, 46, 2.5, 4.75);
+
+    public static Action<Lot> House3Variant(int n) => Detached(
+        n switch
+        {
+            1 => new HouseLook(Mats.Siding(Pal.Sage), Pal.RedRoof, RoofShape.GableX, 18, Pal.Cream[3], Entry.Porch, Paving.Sidewalk,
+                lot => lot.Tree(5.4, 0.5, Nature.Oak, 0.8, false),
+                lot =>
+                {
+                    lot.Bush(0.6, 4.4, 0.9);
+                    lot.Bush(4.8, 4.4, 0.8);
+                    lot.Bush(5.5, 4.0, 0.7);
+                    lot.S.Mailbox(3.4, 4.7, Pal.Red);
+                }) { ChimneyAt = 3.2, Shutter = Pal.BarnRed[2] },
+            2 => new HouseLook(Mats.Brick(Pal.Brick), Pal.Slate, RoofShape.GableY, 26, Pal.Green, Entry.Hood, Paving.Pavers,
+                lot => lot.Pine(0.4, 0.5, 0.8, false),
+                lot =>
+                {
+                    Hedge(lot.S, 0.25, 4.375, 1.75, 4.75, 8);
+                    Hedge(lot.S, 3.25, 4.375, 5.5, 4.75, 8);
+                    lot.Flowers(5.5, 3.9, 6);
+                }) { Chimney = Pal.TanBrick },
+            _ => new HouseLook(Mats.Siding(Pal.BlueSiding), Pal.Terracotta, RoofShape.Hip, 20, Pal.BarnRed[3], Entry.Awning, Paving.Concrete,
+                lot => lot.Tree(0.4, 0.5, Nature.Autumn, 0.8, false),
+                lot =>
+                {
+                    lot.Flowers(1.0, 4.4, 13);
+                    lot.Flowers(4.0, 4.4, 10);
+                    lot.S.Tyres(5.45, 4.2, 2);
+                    lot.Weeds(5.2, 4.7);
+                    lot.Weeds(0.4, 4.7);
+                    lot.S.Mailbox(3.35, 4.65, Pal.Iron[3]);
+                    lot.S.Fence(5.8125, 0.5, 5.8125, 3.5, Pal.Wood[3], 8, 0.25, [3, 7]);
+                }) { ChimneyAt = 0.6 },
+        },
+        0.625, 0.5, 5.25, 3.75, 27, 2.5, 3.75);
+
+    public static Action<Lot> House4Variant(int n) => Garaged(n switch
+    {
+        1 => new HouseLook(Mats.Siding(Pal.BlueSiding), Pal.Slate, RoofShape.Hip, 21, Pal.Whitewash[2], Entry.Hood, Paving.Pavers,
+            lot => lot.Pine(7.4, 0.6, 0.9, false),
+            lot =>
+            {
+                Hedge(lot.S, 5.25, 5.25, 7.5, 5.625, 8);
+                lot.Bush(3.65, 4.65, 0.7);
+                lot.Flowers(6.2, 4.7, 14);
+                lot.S.Mailbox(3.55, 5.6, Pal.Blue);
+            }) { Shutter = Pal.Slate[1] },
+        2 => new HouseLook(Mats.Brick(Pal.Brick), Pal.Shingle, RoofShape.GableX, 20, Pal.Cream[3], Entry.Porch, Paving.Concrete,
+            lot => lot.Tree(7.4, 0.6, Nature.Autumn, 0.9, false),
+            lot =>
+            {
+                lot.S.Fence(5.25, 5.8125, 7.8125, 5.8125, Parts.Trim, 7, 0.25, [3, 6]);
+                lot.Bush(6.6, 4.8, 0.8);
+                lot.Bush(7.3, 4.8, 0.9);
+                lot.S.Barrel(0.35, 5.2);
+                lot.S.Mailbox(5.2, 5.5, Pal.BarnRed[3]);
+            }) { ChimneyAt = 3.1, Chimney = Pal.DimBrick },
+        _ => new HouseLook(Mats.Stucco(Rose), Pal.Terracotta, RoofShape.Hip, 17, Pal.Teal, Entry.Awning, Paving.Gravel,
+            lot => lot.Tree(0.4, 0.5, Nature.Light, 0.8, false),
+            lot =>
+            {
+                lot.Tree(7.1, 5.0, Nature.Birch, 0.75);
+                lot.Flowers(5.6, 5.3, 12);
+                lot.Bush(3.65, 4.65, 0.8);
+                lot.Bush(5.7, 4.6, 0.7);
+                lot.S.Crate(0.25, 5.0, 0, 0.4);
+                lot.S.Mailbox(3.55, 5.6, Pal.Teal);
+            }) { FlatGarage = true, Boxes = true },
+    });
+
+    public static void Mansion1(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Pavers, 3.75, 6.0, 7.25, 7.5);
+        lot.Patch(Paving.Pavers, 5.0, 7.5, 6.0, 9.0);
+        lot.Pine(0.5, 0.7, 1.1, false);
+        lot.Tree(11.2, 0.8, Nature.Autumn, 1.0, false);
+
+        Material wall = Mats.Brick(Pal.Brick);
+        const int h = 56;
+        (Face front, Face side) = s.Block(1.0, 1.0, 9.25, 6.0, 0, h, wall);
+        foreach (Face f in new[] { front, side })
+        {
+            f.Part(0, 0, f.Length, 6, Mats.Ashlar(Pal.Stone, 81));
+            f.Rect(0, 29, f.Length, 3, Pal.Stone[4]);
+            f.Rect(0, h - 4, f.Length, 4, Pal.Stone[4]);
+        }
+
+        foreach (int u in new[] { 8, 28, 48, 90, 112 })
+        {
+            front.Arch(u, 10, 9, 15, Pal.Stone[5]);
+            front.Window(u, 36, 9, 13, Pal.Stone[5]);
+        }
+
+        front.Window(66, 36, 12, 13, Pal.Stone[5]);
+        front.Door(front.U(5.5), Pal.Wood[2], Pal.Stone[5], 16, 22, twin: true, sill: 4);
+        foreach (int u in new[] { 10, 36, 60 })
+        {
+            side.Window(u, 10, 10, 14, Pal.Stone[5]);
+            side.Window(u, 36, 10, 13, Pal.Stone[5]);
+        }
+
+        s.Hip(1.0, 1.0, 9.25, 6.0, h, 30, 0.25, Pal.Copper);
+        s.Chimney(2.4, 2.2, h + 18, h + 42);
+        s.Chimney(6.8, 2.2, h + 18, h + 42);
+
+        // The round turret at the east corner.
+        Func<CylHit, Rgb?> round = hit => Dither.Pick(Pal.Brick, 3.0 - (hit.Sin * 1.6) - (((int)Math.Floor(hit.Z) % 3) == 0 ? 0.8 : 0), hit.X, hit.Y);
+        s.Cylinder(9.75, 5.0, 24, 0, 78, round, null);
+        foreach (int z in new[] { 10, 36, 58 })
+        {
+            foreach ((int dx, int dy) in new[] { (-13, 0), (3, 1), (15, -3) })
+            {
+                Pt p = s.P(9.75, 5.0, z);
+                for (int i = 0; i < 6; i++)
+                {
+                    for (int j = -1; j < 13; j++)
+                    {
+                        s.Canvas.Set((int)p.X + dx + i - 3, (int)p.Y + 10 + dy - j, i is 0 or 5 || j is -1 or 12 or 6 ? Pal.Stone[5] : Pal.Window);
+                    }
+                }
+            }
+        }
+
+        s.Cylinder(9.75, 5.0, 26, 75, 79, hit => Dither.Pick(Pal.Stone, 4.0 - (hit.Sin * 1.5), hit.X, hit.Y), null);
+        s.Cone(9.75, 5.0, 28, 79, 40, Pal.Copper, 5);
+        s.Post(9.75, 5.0, 116, 128, Pal.Gold, 1);
+
+        s.Porch(3.75, 7.25, 6.0, [3.8125, 4.875, 6.125, 7.1875], 31, Pal.Copper, Pal.Stone[5]);
+        s.Steps(5.0, 6.0, 6.75, 2, 2, Pal.Stone[4]);
+
+        // An iron fence on a stone footing, and a rose garden.
+        foreach (double x in new[] { 1.3, 2.6, 3.9, 7.3, 8.6, 9.9 })
+        {
+            lot.Bush(x, 6.7, 0.7);
+        }
+
+        lot.Flowers(2.0, 7.6, 14);
+        lot.Flowers(3.7, 7.7, 12);
+        lot.Flowers(7.5, 7.7, 12);
+        lot.Flowers(9.4, 7.5, 14);
+        lot.Tree(11.1, 7.4, Nature.Oak, 0.8);
+        s.Fence(0.25, 8.625, 4.875, 8.625, Pal.Iron[2], 12, 0.1875, [3, 10]);
+        s.Fence(6.125, 8.625, 11.75, 8.625, Pal.Iron[2], 12, 0.1875, [3, 10]);
+        s.Box(4.625, 8.5, 0, 4.9375, 8.75, 17, Pal.Brick[3]);
+        s.Box(6.0625, 8.5, 0, 6.375, 8.75, 17, Pal.Brick[3]);
+    }
+
+    public static void Mansion2(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Gravel, 3.0, 5.5, 8.0, 8.0);
+        lot.Patch(Paving.Pavers, 5.0, 5.5, 6.0, 9.0);
+        lot.Tree(0.5, 0.6, Nature.Light, 1.0, false);
+        lot.Tree(11.3, 0.6, Nature.Oak, 0.9, false);
+
+        Material wall = Mats.Ashlar(Pal.GreyStone, 82, 3.6, 11, 6);
+        const int h = 50;
+        Material trim = Mats.Plain(Pal.Whitewash[3]);
+
+        (Face front, Face side) = s.Block(3.5, 1.0, 8.0, 5.5, 0, h, wall);
+        front.Door(front.U(5.5), Pal.BarnRed[2], Pal.Whitewash[4], 16, 22, twin: true, sill: 4);
+        front.Window(front.U(5.5) - 14, 34, 28, 13, Pal.Whitewash[4]);
+        front.Window(6, 12, 8, 14, Pal.Whitewash[4]);
+        front.Window(58, 12, 8, 14, Pal.Whitewash[4]);
+        s.GableX(3.5, 1.0, 8.0, 5.5, h, 30, 0.1, Pal.BlackStone, wall, () =>
+        {
+            s.Chimney(4.2, 2.0, h + 12, h + 44, Pal.DimBrick);
+            s.Chimney(6.8, 2.0, h + 12, h + 44, Pal.DimBrick);
+        });
+
+        // Two gabled wings stand forward of the middle.
+        foreach (double x in new[] { 0.75, 8.0 })
+        {
+            (Face wing, Face wingSide) = s.Block(x, 1.5, x + 3.0, 6.75, 0, h, wall);
+            wing.Arch(8, 9, 12, 17, Pal.Whitewash[4]);
+            wing.Arch(28, 9, 12, 17, Pal.Whitewash[4]);
+            wing.Window(9, 34, 10, 12, Pal.Whitewash[4]);
+            wing.Window(29, 34, 10, 12, Pal.Whitewash[4]);
+            foreach (int u in new[] { 10, 36, 62 })
+            {
+                wingSide.Window(u, 10, 10, 14, Pal.Whitewash[4]);
+                wingSide.Window(u, 34, 10, 12, Pal.Whitewash[4]);
+            }
+
+            s.GableY(x, 1.5, x + 3.0, 6.75, h, 34, 0.15, Pal.BlackStone, wall);
+            s.Front(6.75, x, x + 3.0).Round(24, h + 12, 5, d => d > 4 ? Pal.Whitewash[4] : Pal.Window);
+        }
+
+        s.Hood(4.75, 6.25, 5.5, 30, Pal.BlackStone);
+        s.Steps(4.75, 6.25, 5.5, 3, 2, Pal.Stone[4]);
+
+        // A pond to one side, a clipped garden to the other.
+        lot.Floor.Disc(2.2, 7.8, 0, 17, (x, y, r) => r > 0.8 ? Pal.GreyStone[3] : Dither.Pick(Pal.Water, 2.3 + (Math.Sin(r * 11) * 0.8), x, y));
+        Topiary(s, 4.4, 7.2);
+        Topiary(s, 6.6, 7.2);
+        Topiary(s, 8.0, 8.0);
+        Topiary(s, 9.5, 8.0);
+        Topiary(s, 11.0, 8.0);
+        lot.Flowers(8.8, 7.4, 12);
+        lot.Flowers(10.3, 7.4, 12);
+        s.Lantern(4.7, 8.6, 18);
+        s.Lantern(6.3, 8.6, 18);
+        Hedge(s, 0.25, 8.5, 4.25, 8.875, 7);
+        Hedge(s, 6.75, 8.5, 11.75, 8.875, 7);
+    }
+
+    private sealed record TrailerLook(Material Skin, Rgb Stripe, Rgb[] Roof, Rgb Awning, Rgb Door);
+
+    private static void Caravan(Lot lot, TrailerLook look, double xa, double xb, int top)
+    {
+        Scene s = lot.S;
+        const double y0 = 0.6;
+        const double y1 = 2.7;
+        const int floor = 6;
+        s.Block(xa + 0.0625, y0, xb - 0.0625, y1 - 0.0625, 0, floor, Mats.Planks(Pal.Weathered, 83, 1.8));
+        (Face front, Face side) = s.Block(xa, y0, xb, y1, floor, top, look.Skin);
+        foreach (Face f in new[] { front, side })
+        {
+            f.Rect(0, floor, f.Length, 1, Pal.Iron[2]);
+            f.Rect(0, floor + 4, f.Length, 4, look.Stripe);
+            f.Rect(0, floor + 10, f.Length, 1, look.Stripe);
+            f.Rect(0, top - 2, f.Length, 2, look.Roof[1]);
+        }
+
+        int door = front.U(2.5);
+        front.Window(6, 17, 12, 8, Pal.Metal[3]);
+        front.Window(door + 14, 17, 18, 8, Pal.Metal[3]);
+        side.Window(10, 17, 12, 8, Pal.Metal[3]);
+        front.Door(door, look.Door, Pal.Metal[2], 10, 17, sill: floor);
+        s.Quad(xa, y0, xb, y1, top, hit => Dither.Pick(look.Roof, 3.2 - (((int)Math.Floor(hit.U + 800) % 14) == 0 ? 1.0 : 0), hit.X, hit.Y));
+        s.Line(xa, y1, top, xb, y1, top, look.Roof[^1]);
+        s.Line(xb, y0, top, xb, y1, top, look.Roof[^2]);
+        s.Line(xb, 1.2, floor - 2, 5.9, 1.65, 2, Pal.Iron[2]);
+        s.Line(xb, 2.1, floor - 2, 5.9, 1.65, 2, Pal.Iron[3]);
+        s.Awning(2.0, 3.0, y1, 0.4375, 30, 3, look.Awning, Pal.Cream[5], 4);
+        s.Steps(2.125, 2.875, y1, 2, 3, Pal.Wood[3]);
+    }
+
+    public static void Trailer1(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Gravel, 2.1, 2.7, 2.9, 4.0);
+        lot.Weeds(0.3, 0.4, false);
+
+        // A silver caravan with rounded ends.
+        s.Capsule(0.5, 0.6, 1.65, 18, 11, Pal.Chrome[3]);
+        Caravan(lot, new TrailerLook(Mats.Chrome(), Pal.Orange, Pal.Chrome, Pal.Orange, Pal.Chrome[4]), 0.625, 5.25, 30);
+        s.Capsule(1.0, 4.9, 1.65, 31, 4, Pal.Chrome[4]);
+        s.Dish(4.4, 1.2, 33, 5);
+
+        s.Bench(3.7, 3.5, 0.9);
+        YardArt.FlamingoAt(s, 1.2, 3.4);
+        s.Mailbox(1.75, 3.75, Pal.Chrome[3]);
+        lot.Flowers(0.6, 3.4, 8);
+        lot.Flowers(5.2, 3.5, 8);
+    }
+
+    public static void Trailer2(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Pavers, 2.1, 2.7, 2.9, 4.0);
+        lot.Bush(5.8, 0.6, 0.9, false);
+
+        Caravan(lot, new TrailerLook(Mats.Siding(Pal.Sage), Pal.Wood[2], Pal.RedRoof, Pal.Green, Pal.Wood[3]), 0.25, 5.5, 31);
+        s.GableX(0.25, 0.6, 5.5, 2.7, 31, 9, 0.15, Pal.RedRoof, Mats.Siding(Pal.Sage));
+
+        s.Box(0.3, 2.95, 0, 1.8, 3.3, 5, Pal.Wood[3]);
+        lot.Flowers(0.7, 3.0, 7);
+        lot.Flowers(1.4, 3.0, 7);
+        s.Fence(0.2, 3.8125, 1.875, 3.8125, Parts.Trim, 7, 0.25, [3, 6]);
+        s.Fence(3.125, 3.8125, 5.8125, 3.8125, Parts.Trim, 7, 0.25, [3, 6]);
+        s.Barrel(5.6, 2.9);
+        lot.Bush(4.0, 3.2, 0.8);
+        s.Mailbox(3.3, 3.55, Pal.Green);
+    }
+
+    public static void Trailer3(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Dirt, true);
+        lot.Patch(Paving.Gravel, 2.1, 2.7, 2.9, 4.0, true);
+        lot.Weeds(0.3, 0.4, false);
+        lot.Weeds(5.8, 0.5, false);
+
+        Caravan(lot, new TrailerLook(Mats.Corrugated(Pal.Butter, 84, 3.0, Pal.Rust), Pal.BarnRed[2], Pal.Rust, Pal.Blue, Pal.Rust[2]), 0.25, 5.0, 28);
+
+        // A blue tarp covers the leak, held by tyres.
+        s.Quad(0.5, 0.7, 2.6, 2.6, 29, hit => Dither.Pick(Pal.BlueSiding, 2.6 + ((Dither.Hash01(hit.X / 3, hit.Y / 2, 85) - 0.5) * 2.0), hit.X, hit.Y));
+        s.Drum(1.0, 1.3, 5.5, 29, 32, Rgb.Of(40, 36, 38), Rgb.Of(62, 56, 56));
+        s.Drum(2.1, 2.0, 5.5, 29, 32, Rgb.Of(40, 36, 38), Rgb.Of(62, 56, 56));
+
+        s.Tyres(5.45, 0.9, 4);
+        s.Tyres(5.5, 2.4, 2);
+        s.Crate(0.2, 3.0, 0, 0.55, Pal.Weathered[3]);
+        s.Crate(0.85, 3.2, 0, 0.4);
+        s.Barrel(3.6, 3.3, 0, Pal.Rust[3]);
+        s.Cart(4.3, 3.45);
+        s.TrashCan(5.3, 3.4);
+        lot.Weeds(1.6, 3.7);
+        lot.Weeds(5.0, 3.8);
+        lot.Weeds(3.2, 2.95);
+    }
+
+    public static void Tent1(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Patch(Paving.Dirt, 0.2, 0.2, 2.8, 2.8, true);
+        lot.Weeds(0.3, 0.5, false);
+
+        // An orange dome, sewn in six panels.
+        Rgb[] cloth = [Rgb.Of(112, 52, 32), Rgb.Of(152, 72, 36), Rgb.Of(190, 96, 42), Rgb.Of(218, 124, 52), Rgb.Of(236, 156, 74), Rgb.Of(244, 186, 108)];
+        for (int z = 0; z < 20; z++)
+        {
+            double rx = 21 * Math.Sqrt(1 - Math.Pow(z / 20.0, 2));
+            Pt c = s.P(1.45, 1.35, z);
+            s.Disc(1.45, 1.35, z, rx, (x, y, _) =>
+            {
+                double side = (x + 0.5 - c.X) / Math.Max(rx, 1);
+                bool seam = Math.Abs(Math.Abs(side) - 0.55) < 0.06 || Math.Abs(side) < 0.03;
+                return Dither.Pick(cloth, 3.1 - (side * 1.6) + (z / 20.0 * 1.4) - (seam ? 1.1 : 0), x, y);
+            });
+        }
+
+        Pt d = s.P(1.45, 1.35, 0);
+        for (int i = -6; i <= 6; i++)
+        {
+            for (int j = 0; j <= 12; j++)
+            {
+                double r = Math.Pow(i / 6.0, 2) + Math.Pow(j / 12.0, 2);
+                if (r <= 1)
+                {
+                    s.Canvas.Set((int)d.X - 8 + i, (int)d.Y + 7 - j + (i / 2), r > 0.7 ? cloth[5] : Pal.Black);
+                }
+            }
+        }
+
+        s.Crate(2.4, 0.5, 0, 0.35, Pal.Weathered[3]);
+        s.Capsule(0.3, 0.8, 2.55, 3, 3, Pal.Green);
+        s.Drum(2.5, 2.3, 3, 0, 7, Pal.Blue);
+        s.Dot(2.5, 2.3, 8, 0, 0, Pal.Glow);
+        lot.Weeds(2.75, 1.2);
+    }
+
+    public static void Tent2(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Patch(Paving.Soil, 0.3, 0.3, 2.7, 2.6, true);
+        lot.Weeds(0.2, 0.4, false);
+        lot.Weeds(2.8, 0.3, false);
+
+        // A blue tarp tied between two poles and pegged down behind.
+        s.Post(0.5, 2.0, 0, 22, Pal.Wood[2], 2);
+        s.Box(0.7, 0.6, 0, 2.1, 1.5, 3, Pal.BarnRed[3]);
+        s.Box(0.7, 0.65, 3, 1.1, 1.45, 6, Pal.Cream[4]);
+        s.Slope([new V3(0.35, 0.3, 4), new V3(2.55, 0.3, 4), new V3(2.55, 2.0, 22), new V3(0.35, 2.0, 22)], 4 - (18 / 1.7 * 0.3), 0, 18 / 1.7, hit =>
+        {
+            double idx = 3.4 + ((Dither.Hash01((int)(hit.U / 7), (int)(hit.V / 5), 94) - 0.5) * 1.3) - (((int)Math.Floor(hit.U + 800) % 12) == 0 ? 1.2 : 0);
+            return Dither.Pick(Pal.BlueSiding, idx, hit.X, hit.Y).Mix(Pal.Blue, 0.45);
+        });
+        s.Line(0.35, 2.0, 22, 2.55, 2.0, 22, Pal.Sky);
+        s.Post(2.4, 2.0, 0, 22, Pal.Wood[3], 2);
+        s.Line(2.55, 2.0, 22, 2.9, 2.6, 0, Pal.Cream[3]);
+        s.Line(0.35, 2.0, 22, 0.1, 2.6, 0, Pal.Cream[3]);
+
+        s.Barrel(2.55, 0.9, 0, Pal.Rust[3]);
+        s.Crate(1.1, 2.3, 0, 0.4, Pal.Wood[3]);
+        s.Drum(1.7, 2.6, 2, 0, 5, Pal.Metal[3]);
+        lot.Weeds(0.4, 2.7);
+    }
+
+    public static void Tent3(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Patch(Paving.Lawn, 0.1, 0.1, 2.9, 2.9, true);
+
+        // A low pup tent with its ridge running along X.
+        Rgb[] cloth = [Rgb.Of(32, 54, 44), Rgb.Of(44, 74, 56), Rgb.Of(60, 96, 70), Rgb.Of(78, 118, 84), Rgb.Of(100, 140, 100), Rgb.Of(128, 164, 118)];
+        const double x0 = 0.4;
+        const double x1 = 2.4;
+        const double ym = 1.35;
+        const double half = 0.8;
+        const int ridge = 15;
+        double k = ridge / half;
+        s.Slope([new V3(x0, ym - half, 0), new V3(x1, ym - half, 0), new V3(x1, ym, ridge), new V3(x0, ym, ridge)], -k * (ym - half), 0, k, hit => Dither.Pick(cloth, 1.6, hit.X, hit.Y));
+        s.RightFace(x1, [(ym - half, 0), (ym + half, 0), (ym, ridge)], hit =>
+            Math.Abs(hit.Gy - ym) < 0.42 * (1 - (hit.Z / 12.0)) ? Pal.Black : Dither.Pick(cloth, 2.2, hit.X, hit.Y));
+        s.Slope([new V3(x0, ym, ridge), new V3(x1, ym, ridge), new V3(x1, ym + half, 0), new V3(x0, ym + half, 0)], ridge + (k * ym), 0, -k, hit =>
+            Dither.Pick(cloth, 3.9 - (((int)Math.Floor(hit.U + 800) % 16) == 0 ? 1.2 : 0) - (hit.Gy - ym > 0.65 ? 0.9 : 0), hit.X, hit.Y));
+        s.Line(x0, ym, ridge, x1, ym, ridge, cloth[5]);
+        s.Line(x0, ym + half, 0, x1, ym + half, 0, cloth[0]);
+        s.Line(x1, ym, ridge, 2.85, ym, 0, Pal.Cream[4]);
+        s.Line(x0, ym, ridge, 0.1, ym, 0, Pal.Cream[4]);
+
+        s.Capsule(0.5, 1.0, 2.5, 3, 3, Pal.Gold.Darker(0.2));
+        s.Box(1.6, 2.3, 0, 2.0, 2.6, 8, Pal.Rust[3]);
+        s.Drum(2.5, 2.4, 3, 0, 4, Pal.GreyStone[2], Pal.Black);
+        lot.Weeds(0.3, 2.0);
+        lot.Weeds(2.7, 0.5);
+    }
+
+    public static void CedarFlats(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        const int h = 66;
+        Material wall = Mats.Brick(Pal.TanBrick, 85);
+        Material foot = Mats.Stucco(Pal.Sage);
+        (Face front, Face side) = s.Block(0.5, 0.5, 11.375, 6.875, 0, h + 5, wall);
+        s.FlatRoof(0.5, 0.5, 11.375, 6.875, h, 5, wall, Pal.Sage[4], Pal.Gravel, () =>
+        {
+            s.StairHut(7.5, 0.9, h, wall, Pal.Asphalt);
+            s.Skylight(1.5, 1.2, h, 1.5, 1.0);
+            s.Skylight(3.75, 1.2, h, 1.5, 1.0);
+            s.Dish(10.2, 2.0, h, 7);
+            foreach (double x in new[] { 1.5, 3.0, 4.5 })
+            {
+                s.Box(x, 4.0, h, x + 1.0, 4.5, h + 4, Pal.Wood[3]);
+                s.Drum(x + 0.3, 4.25, 5, h + 4, h + 7, Nature.Oak[1], Nature.Oak[2]);
+                s.Drum(x + 0.75, 4.25, 4, h + 4, h + 8, Nature.Oak[2], Nature.Oak[3]);
+            }
+
+            s.AcUnit(8.5, 4.0, h);
+        });
+        foreach (Face f in new[] { front, side })
+        {
+            f.Part(0, 0, f.Length, 25, foot);
+            f.Rect(0, 25, f.Length, 2, Pal.Whitewash[4]);
+            f.Rect(0, h - 2, f.Length, 2, Pal.Sage[2]);
+        }
+
+        foreach (int u in new[] { 8, 36, 116, 148 })
+        {
+            front.Window(u, 7, 16, 13, Pal.Whitewash[4]);
+        }
+
+        foreach (int v in new[] { 31, 50 })
+        {
+            foreach (int u in new[] { 8, 36, 66, 90, 118, 148 })
+            {
+                front.Window(u, v, 12, 12, Pal.Whitewash[4]);
+            }
+
+            foreach (int u in new[] { 10, 38, 66, 84 })
+            {
+                side.Window(u, v, 11, 12, Pal.Whitewash[4], shutter: Pal.Sage[1]);
+            }
+        }
+
+        side.Window(14, 7, 11, 12, Pal.Whitewash[4]);
+        side.Window(68, 7, 11, 12, Pal.Whitewash[4]);
+
+        // Balconies, each with its rail and a pot or two.
+        foreach (int v in new[] { 28, 47 })
+        {
+            foreach (double x in new[] { 0.875, 2.625, 7.625, 9.5 })
+            {
+                s.Box(x, 6.875, v, x + 1.25, 7.25, v + 2, Pal.Concrete[4]);
+                s.Line(x, 7.25, v + 8, x + 1.25, 7.25, v + 8, Pal.Iron[3]);
+                for (double bar = x; bar <= x + 1.25; bar += 0.25)
+                {
+                    s.Line(bar, 7.25, v + 2, bar, 7.25, v + 8, Pal.Iron[2]);
+                }
+
+                s.Dot(x + 0.4, 7.1, v + 4, 0, 0, Nature.Oak[2]);
+                s.Dot(x + 0.4, 7.1, v + 3, 0, 0, Pal.Terracotta[3]);
+            }
+        }
+
+        front.Rect(66, 0, 29, 24, Pal.Whitewash[4]);
+        front.Door(80, Pal.BarnRed[2], Pal.Wood[2], 18, 20, glass: true, twin: true);
+        s.Awning(4.375, 6.625, 6.875, 0.5625, 33, 5, Pal.BarnRed[3], Pal.Cream[5]);
+        s.Front(6.875, 0.5, 11.375).Sign(80, 35, "CEDAR FLATS", Pal.Sage[1], Pal.Cream[5], 1, Pal.Gold);
+        s.Steps(5.0, 6.0, 6.875, 3);
+
+        lot.S.Bench(2.0, 7.4, 1.0);
+        lot.Tree(0.8, 7.5, Nature.Light, 0.65);
+        lot.Tree(10.8, 7.5, Nature.Light, 0.65);
+        lot.Bush(7.2, 7.4, 0.8);
+        lot.Bush(8.2, 7.4, 0.8);
+        s.Mailbox(4.4, 7.6, Pal.Blue);
+    }
+}
+
+/// <summary>The advertising boards besides the pop drink.</summary>
+static class AdArt
+{
+    public static void UsedCars(Lot lot)
+    {
+        Face panel = PropArt.BillboardFrame(lot, Rgb.Of(58, 104, 140));
+        panel.Rect(2, 40, 56, 8, Pal.Yellow);
+        panel.TextCentred(30, 46, "HONEST AL'S", Pal.Black);
+
+        // A red saloon on a strip of road.
+        panel.Rect(2, 18, 56, 5, Pal.Asphalt[2]);
+        panel.Rect(5, 23, 28, 6, Pal.Red);
+        panel.Fill(11, 29, 16, 6, (i, j) => i < j / 2 || i > 15 - j ? null : j < 5 && i is > 2 and < 13 && i != 8 ? Pal.Sky.Lighter(0.3) : Pal.Red);
+        panel.Round(11, 23, 3, d => d > 1.5 ? Pal.Black : Pal.Chrome[4]);
+        panel.Round(27, 23, 3, d => d > 1.5 ? Pal.Black : Pal.Chrome[4]);
+        panel.Rect(32, 26, 1, 2, Pal.Yellow);
+        panel.TextCentred(46, 37, "USED", Pal.White);
+        panel.TextCentred(46, 31, "CARS", Pal.White);
+        panel.TextCentred(46, 24, "$99", Pal.Yellow);
+    }
+
+    public static void Lawyer(Lot lot)
+    {
+        Face panel = PropArt.BillboardFrame(lot, Pal.Whitewash[5]);
+        panel.Rect(2, 18, 17, 30, Pal.Green.Darker(0.25));
+
+        // A grinning lawyer in a suit.
+        panel.Rect(5, 18, 12, 11, Pal.Slate[1]);
+        panel.Rect(10, 22, 2, 7, Pal.White);
+        panel.Rect(10, 22, 2, 5, Pal.Red);
+        panel.Rect(7, 30, 8, 9, Rgb.Of(214, 164, 128));
+        panel.Rect(6, 38, 10, 3, Pal.Wood[1]);
+        panel.Rect(6, 34, 1, 5, Pal.Wood[1]);
+        panel.Set(9, 35, Pal.Black);
+        panel.Set(12, 35, Pal.Black);
+        panel.Rect(9, 32, 4, 1, Pal.White);
+        panel.TextCentred(39, 46, "HURT?", Pal.Red, 2);
+        panel.TextCentred(39, 33, "CALL DUKE", Pal.Black);
+        panel.Rect(21, 20, 36, 8, Pal.Black);
+        panel.TextCentred(39, 26, "555-0199", Pal.Yellow);
+    }
+
+    public static void Lake(Lot lot)
+    {
+        Face panel = PropArt.BillboardFrame(lot, Rgb.Of(236, 170, 130));
+        panel.Rect(2, 36, 56, 12, Rgb.Of(246, 196, 140));
+        panel.Round(42, 36, 6, _ => Pal.Yellow.Lighter(0.35));
+        panel.Fill(2, 28, 56, 12, (i, j) => j < 5 + (int)(Math.Abs(((i + 6) % 26) - 13) * -0.5) + 4 ? Nature.Pine[2] : null);
+        panel.Rect(2, 18, 56, 12, Pal.Water[2]);
+        panel.Fill(2, 18, 56, 11, (i, j) => (j % 3 == 1) && ((i + (j * 5)) % 11) < 4 ? Pal.Water[4] : null);
+        panel.Rect(36, 28, 13, 1, Pal.Yellow);
+
+        // A sailing boat.
+        panel.Rect(44, 22, 10, 2, Pal.Wood[1]);
+        panel.Fill(45, 24, 8, 10, (i, j) => i <= 4 && i >= j / 2 ? Pal.White : null);
+        panel.TextCentred(22, 46, "VISIT", Pal.Blood);
+        panel.Rect(3, 19, 42, 14, Pal.Blue.Darker(0.4));
+        panel.TextCentred(24, 31, "LAKE", Pal.Yellow);
+        panel.TextCentred(24, 24, "MIRROR", Pal.White);
+    }
+}
+
+/// <summary>Things for back yards, wild ground, streets and camps.</summary>
+static class YardArt
+{
+    private static void Sprite(Canvas c, int cx, int foot, string[] rows, Func<char, Rgb> color)
+    {
+        for (int r = 0; r < rows.Length; r++)
+        {
+            for (int i = 0; i < rows[r].Length; i++)
+            {
+                if (rows[r][i] != '.')
+                {
+                    c.Set(cx - (rows[r].Length / 2) + i, foot - rows.Length + 1 + r, color(rows[r][i]));
+                }
+            }
+        }
+    }
+
+    private static (int X, int Y) At(Scene s, double gx, double gy, double z = 0)
+    {
+        Pt p = s.P(gx, gy, z);
+        return ((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
+    }
+
+    /// <summary>An upright oval wall with a top, such as a pool or a round planter.</summary>
+    private static void Oval(Scene s, double cx, double cy, double a, double b, double z0, double z1, Rgb wall, Shader top)
+    {
+        const int n = 32;
+        V3 Point(int i, double z) => new(cx + (a * Math.Cos(i * Math.Tau / n)), cy + (b * Math.Sin(i * Math.Tau / n)), z);
+        Pt Screen(V3 v) => s.P(v.X, v.Y, v.Z);
+        for (int i = 0; i < n; i++)
+        {
+            double mid = (i + 0.5) * Math.Tau / n;
+            double nx = Math.Cos(mid) / a;
+            double ny = Math.Sin(mid) / b;
+            if (nx + ny <= 0)
+            {
+                continue;
+            }
+
+            double turn = (nx - ny) / Math.Sqrt((nx * nx) + (ny * ny));
+            Rgb tone = turn < -0.5 ? wall.Lighter(0.2) : turn > 0.5 ? wall.Darker(0.3) : wall;
+            Rgb shade = i % 4 == 0 ? tone.Darker(0.2) : tone;
+            s.Canvas.FillPolygon([Screen(Point(i, z0)), Screen(Point(i + 1, z0)), Screen(Point(i + 1, z1)), Screen(Point(i, z1))], (_, _) => shade);
+        }
+
+        s.Slope([.. Enumerable.Range(0, n).Select(i => Point(i, z1))], z1, 0, 0, top);
+    }
+
+    public static void Shed(Lot lot)
+    {
+        Scene s = lot.S;
+        Material wall = Mats.Planks(Pal.Wood, 86, 3.2);
+        (Face front, Face side) = s.Block(0.25, 0.25, 1.75, 1.625, 0, 20, wall);
+        front.Door(front.U(0.875), Pal.Wood[1], Pal.Wood[4], 10, 16);
+        front.Window(16, 9, 5, 5, Pal.Wood[4]);
+        side.Window(7, 9, 7, 6, Pal.Wood[4]);
+        s.GableY(0.25, 0.25, 1.75, 1.625, 20, 11, 0.15, Pal.Slate, wall);
+    }
+
+    public static void Pool(Lot lot)
+    {
+        Scene s = lot.S;
+        Oval(s, 1.5, 1.0, 1.25, 0.88, 0, 8, Pal.Sky, _ => Pal.Whitewash[5]);
+        s.Slope([.. Enumerable.Range(0, 32).Select(i => new V3(1.5 + (1.11 * Math.Cos(i * Math.Tau / 32)), 1.0 + (0.75 * Math.Sin(i * Math.Tau / 32)), 8))], 8, 0, 0, hit =>
+            ((hit.X + (hit.Y * 3)) % 13) < 2 ? Rgb.Of(176, 220, 224) : Dither.Pick([Rgb.Of(70, 142, 176), Rgb.Of(92, 166, 194), Rgb.Of(116, 188, 208)], 1 + ((Dither.Hash01(hit.X / 4, hit.Y / 2, 87) - 0.5) * 1.6), hit.X, hit.Y));
+        s.Line(1.9, 1.95, 0, 1.9, 1.85, 11, Pal.Metal[4]);
+        s.Line(2.15, 1.9, 0, 2.15, 1.8, 11, Pal.Metal[4]);
+        foreach (int z in new[] { 3, 6, 9 })
+        {
+            s.Line(1.9, 1.9, z, 2.15, 1.85, z, Pal.Metal[5]);
+        }
+
+        s.Drum(1.1, 0.85, 4, 8, 10, Pal.Pink, Pal.Pink.Lighter(0.3));
+    }
+
+    public static void VegetableBed(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.0625, 0.1875, 0, 1.9375, 0.8125, 4, Pal.Wood[3]);
+        s.Quad(0.125, 0.25, 1.875, 0.75, 4, Paving.Soil);
+        for (int n = 0; n < 6; n++)
+        {
+            double x = 0.3 + (n * 0.28);
+            foreach (double y in new[] { 0.36, 0.64 })
+            {
+                (int px, int py) = At(s, x, y, 4);
+                Rgb leaf = Nature.Light[1 + ((n / 2) % 3)];
+                s.Canvas.Set(px, py - 1, leaf);
+                s.Canvas.Set(px - 1, py - 2, leaf);
+                s.Canvas.Set(px + 1, py - 2, leaf.Lighter(0.15));
+                s.Canvas.Set(px, py - 3, n is 2 or 3 ? Pal.Red : n > 3 ? Pal.Orange : leaf.Lighter(0.25));
+            }
+        }
+    }
+
+    public static void Clothesline(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Post(0.15, 0.5, 0, 22, Pal.Weathered[3], 2);
+        s.Line(0.15, 0.5, 20, 1.85, 0.5, 20, Pal.Whitewash[5]);
+        Face cloth = s.Front(0.5, 0.15, 1.85);
+        cloth.Rect(3, 10, 7, 10, Pal.Whitewash[4]);
+        cloth.Rect(3, 10, 7, 1, Pal.Whitewash[2]);
+        cloth.Rect(12, 13, 5, 7, Pal.Red);
+        cloth.Rect(11, 17, 7, 3, Pal.Red);
+        cloth.Rect(20, 9, 5, 11, Pal.Blue);
+        cloth.Rect(22, 9, 1, 7, Pal.Blue.Darker(0.4));
+        s.Post(1.85, 0.5, 0, 22, Pal.Weathered[4], 2);
+    }
+
+    private static void Chair(Scene s, double x, double y, Rgb color, bool backAlongX)
+    {
+        s.Post(x - 0.15, y + 0.15, 0, 5, Pal.Metal[2]);
+        s.Post(x + 0.15, y - 0.15, 0, 5, Pal.Metal[2]);
+        s.Post(x + 0.15, y + 0.15, 0, 5, Pal.Metal[3]);
+        if (backAlongX)
+        {
+            s.Box(x - 0.18, y - 0.2, 5, x + 0.18, y - 0.12, 13, color);
+            s.Box(x - 0.18, y - 0.18, 5, x + 0.18, y + 0.18, 6, color);
+        }
+        else
+        {
+            s.Box(x - 0.2, y - 0.18, 5, x - 0.12, y + 0.18, 13, color);
+            s.Box(x - 0.18, y - 0.18, 5, x + 0.18, y + 0.18, 6, color);
+        }
+    }
+
+    private static void Parasol(Scene s, double x, double y, int z, double rx, Rgb a, Rgb b)
+    {
+        s.Post(x, y, 0, z + 5, Pal.Metal[4]);
+        Pt c = s.P(x, y, z);
+        double rise = rx * 0.45;
+        for (int py = (int)(c.Y - rise); py <= (int)(c.Y + (rx / 2)); py++)
+        {
+            for (int px = (int)(c.X - rx); px <= (int)(c.X + rx); px++)
+            {
+                double dx = (px + 0.5 - c.X) / rx;
+                double dy = py + 0.5 - c.Y;
+                if (Math.Abs(dx) > 1 || dy < -rise * (1 - Math.Abs(dx)) || dy > rx / 2 * Math.Sqrt(1 - (dx * dx)))
+                {
+                    continue;
+                }
+
+                double angle = Math.Atan2(dy + (rise * 0.8), px + 0.5 - c.X);
+                Rgb color = ((int)Math.Floor((angle + 4) * 2.6) & 1) == 0 ? a : b;
+                s.Canvas.Set(px, py, dx > 0.35 ? color.Darker(0.22) : color);
+            }
+        }
+
+        s.Post(x, y, z + (int)rise - 1, z + (int)rise + 2, Pal.Metal[4]);
+    }
+
+    public static void PatioSet(Lot lot)
+    {
+        Scene s = lot.S;
+        Chair(s, 0.45, 1.0, Pal.Wood[4], false);
+        Chair(s, 1.0, 0.45, Pal.Wood[4], true);
+        s.Post(1.0, 1.0, 0, 9, Pal.Metal[3], 2);
+        s.Drum(1.0, 1.0, 11, 9, 11, Pal.Whitewash[3], Pal.Whitewash[5]);
+        Parasol(s, 1.0, 1.0, 25, 20, Pal.Teal, Pal.Cream[5]);
+        Chair(s, 1.55, 1.1, Pal.Wood[4], false);
+        Chair(s, 1.05, 1.6, Pal.Wood[4], true);
+    }
+
+    public static void Grill(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Line(0.35, 0.6, 0, 0.5, 0.5, 9, Pal.Metal[2]);
+        s.Line(0.65, 0.4, 0, 0.5, 0.5, 9, Pal.Metal[2]);
+        s.Line(0.65, 0.65, 0, 0.5, 0.5, 9, Pal.Metal[3]);
+        s.Drum(0.5, 0.5, 7, 9, 13, Pal.Black.Lighter(0.1));
+        s.Drum(0.5, 0.5, 6, 13, 15, Pal.Red.Darker(0.15));
+        s.Drum(0.5, 0.5, 3.5, 15, 17, Pal.Red.Darker(0.15));
+        s.Dot(0.5, 0.5, 18, 0, 0, Pal.Metal[4]);
+    }
+
+    public static void WoodPile(Lot lot)
+    {
+        Scene s = lot.S;
+        for (int row = 0; row < 3; row++)
+        {
+            for (int n = 0; n < 4 - row; n++)
+            {
+                double x = 0.22 + (n * 0.19) + (row * 0.095);
+                (int px, int py) = At(s, x, 0.7, 3 + (row * 4));
+                s.Capsule(x - 0.02, x + 0.02, 0.45, 3 + (row * 4), 2, Pal.Wood[2]);
+                s.Line(x, 0.2, 5 + (row * 4), x, 0.7, 5 + (row * 4), Pal.Wood[3]);
+                Sprite(s.Canvas, px, py + 2, [".oo.", "oxxo", "oxxo", ".oo."], ch => ch == 'o' ? Pal.Wood[1] : Pal.Wood[5]);
+            }
+        }
+    }
+
+    public static void Doghouse(Lot lot)
+    {
+        Scene s = lot.S;
+        Material wall = Mats.Planks(Pal.BarnRed, 88, 3.2);
+        (Face front, Face _) = s.Block(0.2, 0.2, 0.8, 0.8, 0, 10, wall);
+        s.GableY(0.2, 0.2, 0.8, 0.8, 10, 7, 0.08, Pal.Shingle, wall);
+        Face door = s.Front(0.8, 0.2, 0.8);
+        door.Rect(2, 0, 6, 7, Pal.Black);
+        door.Rect(3, 7, 4, 1, Pal.Black);
+        s.Dot(0.8, 0.9, 0, 2, 0, Pal.Metal[4]);
+        s.Dot(0.8, 0.9, 0, 3, 0, Pal.Metal[3]);
+    }
+
+    public static void Birdbath(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Drum(0.5, 0.5, 5, 0, 2, Pal.GreyStone[3]);
+        s.Drum(0.5, 0.5, 2.5, 2, 11, Pal.GreyStone[4]);
+        s.Drum(0.5, 0.5, 8, 11, 14, Pal.GreyStone[4], Pal.GreyStone[5]);
+        s.Disc(0.5, 0.5, 14, 6, (_, _, _) => Pal.Water[3]);
+        (int x, int y) = At(s, 0.5, 0.5, 14);
+        Sprite(s.Canvas, x + 4, y - 1, [".bb.", "obbb", "..bd"], ch => ch == 'o' ? Pal.Orange : ch == 'd' ? Pal.Slate[1] : Pal.Blue);
+    }
+
+    public static void LawnChair(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Post(0.3, 0.7, 0, 5, Pal.Metal[3]);
+        s.Post(0.7, 0.7, 0, 5, Pal.Metal[2]);
+        s.Post(0.7, 0.35, 0, 5, Pal.Metal[2]);
+        s.Slope([new V3(0.3, 0.15, 15), new V3(0.7, 0.15, 15), new V3(0.7, 0.4, 5), new V3(0.3, 0.4, 5)], 5 + (40 * 0.4), 0, -40, hit => ((hit.X / 2) & 1) == 0 ? Pal.Yellow : Pal.White);
+        s.Quad(0.3, 0.4, 0.7, 0.75, 5, hit => ((hit.X / 2) & 1) == 0 ? Pal.Yellow : Pal.White);
+        s.Line(0.3, 0.75, 5, 0.7, 0.75, 5, Pal.Metal[4]);
+        s.Line(0.7, 0.4, 9, 0.7, 0.75, 9, Pal.Metal[4]);
+    }
+
+    private static void HedgeRun(Lot lot, bool alongX)
+    {
+        lot.Outlined = false;
+        double x0 = alongX ? 0 : 0.3125;
+        double x1 = alongX ? 1 : 0.6875;
+        double y0 = alongX ? 0.3125 : 0;
+        double y1 = alongX ? 0.6875 : 1;
+        Scene s = lot.S;
+        Material leaves = (shade, u, v, x, y) => Dither.Pick(Nature.Pine, 2.2 + shade + ((Dither.Hash01(x, y, 71) - 0.5) * 1.8), x, y);
+        s.Block(x0, y0, x1, y1, 0, 10, leaves);
+        s.Quad(x0, y0, x1, y1, 10, hit => Dither.Pick(Nature.Oak, 2.1 + ((Dither.Hash01(hit.X, hit.Y, 72) - 0.5) * 1.8), hit.X, hit.Y));
+    }
+
+    public static void HedgeX(Lot lot) => HedgeRun(lot, true);
+
+    public static void HedgeY(Lot lot) => HedgeRun(lot, false);
+
+    public static void Planter(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.2, 0.2, 0, 0.8, 0.8, 7, Pal.Terracotta[3]);
+        s.Quad(0.25, 0.25, 0.75, 0.75, 7, Paving.Soil);
+        (int x, int y) = At(s, 0.5, 0.5, 7);
+        Nature.Bush(lot.Before.Canvas, x, y - 1, 120, 0.75, Nature.Light);
+    }
+
+    private static void Bed(Lot lot, Rgb petal, int seed)
+    {
+        lot.Outlined = false;
+        (int cx, int cy) = At(lot.Before, 0.5, 0.5);
+        for (int n = 0; n < 22; n++)
+        {
+            int dx = (int)(Dither.Hash(n, seed, 1) % 21) - 10;
+            int room = Math.Max(1, (11 - Math.Abs(dx)) / 2);
+            int dy = (int)(Dither.Hash(n, seed, 2) % (uint)((room * 2) + 1)) - room;
+            int x = cx + dx;
+            int y = cy + dy;
+            lot.Before.Canvas.Set(x, y, Nature.Oak[1]);
+            lot.Before.Canvas.Set(x + 1, y, Nature.Oak[2]);
+            lot.Before.Canvas.Set(x, y - 1, Nature.Oak[2]);
+            lot.Before.Canvas.Set(x, y - 2, petal);
+            lot.Before.Canvas.Set(x + 1, y - 2, petal.Darker(0.18));
+            lot.Before.Canvas.Set(x, y - 3, petal.Lighter(0.28));
+        }
+    }
+
+    public static void FlowersRed(Lot lot) => Bed(lot, Rgb.Of(204, 62, 56), 121);
+
+    public static void FlowersBlue(Lot lot) => Bed(lot, Rgb.Of(96, 120, 200), 122);
+
+    public static void BushRound(Lot lot)
+    {
+        (int x, int y) = At(lot.Before, 0.5, 0.5);
+        Nature.Blobs(lot.Before.Canvas, x, y + 2, [(0, 8, 8, 8)], Nature.Light, 123);
+        foreach ((int dx, int up) in new[] { (-4, 9), (2, 12), (4, 6), (-1, 5), (-2, 13) })
+        {
+            lot.Before.Canvas.Set(x + dx, y + 2 - up, Pal.Pink);
+        }
+    }
+
+    public static void FlamingoAt(Scene s, double x, double y)
+    {
+        (int px, int py) = At(s, x, y);
+        Sprite(
+            s.Canvas,
+            px,
+            py,
+            [".pp......", "kpp......", "..p......", "..p......", "..pp.....", "...ppppp.", "..ppPPPpp", "...pppppp", "....pp...", "....l....", "....l....", "....ll...", "....l....", "....l...."],
+            ch => ch switch { 'p' => Pal.Pink, 'P' => Pal.Pink.Darker(0.2), 'k' => Pal.Black, _ => Pal.Iron[3] });
+    }
+
+    public static void Flamingo(Lot lot) => FlamingoAt(lot.S, 0.5, 0.5);
+
+    public static void PropaneTank(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.2, 0.35, 0, 0.3, 0.65, 3, Pal.Concrete[2]);
+        s.Box(0.7, 0.35, 0, 0.8, 0.65, 3, Pal.Concrete[2]);
+        s.Capsule(0.2, 0.8, 0.5, 8, 5, Pal.Whitewash[3]);
+        s.Post(0.5, 0.5, 12, 15, Pal.Metal[2], 2);
+    }
+
+    public static void TreeMaple(Lot lot)
+    {
+        Rgb[] maple = [Rgb.Hex(0x5E2424), Rgb.Hex(0x8C3428), Rgb.Hex(0xB84C2E), Rgb.Hex(0xDA7638)];
+        (int x, int y) = At(lot.Before, 0.5, 0.5);
+        Nature.Broadleaf(lot.Before.Canvas, x, y + 1, maple, 124, 1.05);
+    }
+
+    public static void TreeSapling(Lot lot)
+    {
+        (int x, int y) = At(lot.Before, 0.5, 0.5);
+        Nature.Broadleaf(lot.Before.Canvas, x, y + 1, Nature.Light, 125, 0.55);
+        lot.Before.Canvas.Line(new Pt(x + 4, y + 1), new Pt(x + 4, y - 10), Pal.Wood[4]);
+    }
+
+    public static void Stump(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Cylinder(0.5, 0.5, 7, 0, 7, h => Dither.Pick(Pal.Wood, 2.0 - (h.Sin * 1.4) - (((int)Math.Floor(h.Arc + 40) % 4) == 0 ? 0.9 : 0), h.X, h.Y), null);
+        s.Disc(0.5, 0.5, 7, 7, (_, _, r) => r > 0.82 ? Pal.Wood[2] : r is > 0.45 and < 0.62 or < 0.18 ? Pal.Wood[3] : Pal.Wood[5]);
+        s.Dot(0.5, 0.5, 1, -8, 1, Pal.Wood[2]);
+        s.Dot(0.5, 0.5, 1, 7, 1, Pal.Wood[1]);
+    }
+
+    public static void Log(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Capsule(0.3, 1.7, 0.5, 5, 5, Pal.Wood[2]);
+        s.Line(0.4, 0.5, 8, 1.5, 0.5, 8, Pal.Wood[1]);
+        s.Line(0.9, 0.5, 9, 1.1, 0.3, 15, Pal.Wood[2]);
+        (int x, int y) = At(s, 1.72, 0.5, 5);
+        Sprite(s.Canvas, x, y + 5, ["..ooo..", ".oxxxo.", "oxxxxxo", "oxxoxxo", "oxxxxxo", "oxxxxxo", ".oxxxo.", "..ooo.."], ch => ch == 'o' ? Pal.Wood[1] : Pal.Wood[5]);
+        Nature.Weeds(lot.Before.Canvas, x - 22, y + 2, 126);
+    }
+
+    private static void Blades(Lot lot, int count, int tall, bool heads, int seed)
+    {
+        lot.Outlined = false;
+        (int cx, int cy) = At(lot.Before, 0.5, 0.5);
+        for (int n = 0; n < count; n++)
+        {
+            int dx = (int)(Dither.Hash(n, seed, 1) % 21) - 10;
+            int room = Math.Max(1, (11 - Math.Abs(dx)) / 2);
+            int foot = cy - room + (n * room * 2 / count);
+            int high = (tall / 2) + (int)(Dither.Hash(n, seed, 3) % (uint)(tall / 2));
+            int lean = (int)(Dither.Hash(n, seed, 4) % 3) - 1;
+            for (int up = 0; up < high; up++)
+            {
+                Rgb color = up > high - 3 ? Nature.Dry[3] : Nature.Light[1 + (n % 2)];
+                lot.Before.Canvas.Set(cx + dx + (up > high * 2 / 3 ? lean : 0), foot - up, color);
+            }
+
+            if (heads && n % 4 == 0)
+            {
+                for (int up = high - 1; up < high + 4; up++)
+                {
+                    lot.Before.Canvas.Set(cx + dx + lean, foot - up, Pal.Wood[2]);
+                }
+            }
+        }
+    }
+
+    public static void TallGrass(Lot lot) => Blades(lot, 28, 12, false, 127);
+
+    public static void Reeds(Lot lot) => Blades(lot, 20, 22, true, 128);
+
+    private static Rgb Carved(char ch) => ch switch { '#' => Pal.GreyStone[4], 'l' => Pal.GreyStone[5], 'd' => Pal.GreyStone[2], _ => Pal.GreyStone[3] };
+
+    public static void Statue(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.35, 0.35, 0, 1.65, 1.65, 4, Pal.GreyStone[2]);
+        s.Box(0.6, 0.6, 4, 1.4, 1.4, 18, Pal.GreyStone[3]);
+        s.Box(0.52, 0.52, 18, 1.48, 1.48, 21, Pal.GreyStone[4]);
+        s.Front(1.4, 0.6, 1.4).Rect(3, 8, 7, 5, Pal.Brass);
+        (int x, int y) = At(s, 1.0, 1.0, 21);
+        Sprite(
+            s.Canvas,
+            x,
+            y,
+            [
+                "..........ld", "....lll...#d", "...llll#..#d", "...ll###..#d", "....###...#d", ".....#...##d", "..ll###d##d.", ".lll####dd..", ".l#l###d....", ".l#l###d....",
+                ".l#.###d....", ".ll.###d....", "...l####d...", "...ll###d...", "...ll###d...", "..lll#d##...", "..ll#d.##d..", "..ll#d.##d..", "..l##d.##d..", "..l#d..#dd..", "..l#d..#d...", "..###..###..",
+            ],
+            Carved);
+    }
+
+    public static void Obelisk(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.2, 0.2, 0, 0.8, 0.8, 5, Pal.GreyStone[2]);
+        s.Box(0.35, 0.35, 5, 0.65, 0.65, 33, Pal.GreyStone[4]);
+        s.Pyramid(0.35, 0.35, 0.65, 0.65, 33, 8, Pal.GreyStone);
+        Face f = s.Front(0.65, 0.35, 0.65);
+        f.Rect(1, 22, 2, 1, Pal.GreyStone[1]);
+        f.Rect(1, 19, 2, 1, Pal.GreyStone[1]);
+        f.Rect(1, 16, 2, 1, Pal.GreyStone[1]);
+    }
+
+    public static void AngelStatue(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.2, 0.2, 0, 0.8, 0.8, 4, Pal.GreyStone[2]);
+        s.Box(0.3, 0.3, 4, 0.7, 0.7, 10, Pal.GreyStone[3]);
+        (int x, int y) = At(s, 0.5, 0.5, 10);
+        Sprite(
+            s.Canvas,
+            x,
+            y,
+            [
+                "......lll......", "ll...lllll...dd", "lll..ll###..ddd", "llll..###..dddd", "lllll..#..ddddd", "llll.l###d.dddd", ".llll#####dddd.", ".lll.#l#d#.ddd.",
+                "..ll.##l##.dd..", "..l..l###d..d..", ".....l###d.....", ".....l###d.....", "....ll###dd....", "....ll#d#dd....", "...lll#d##dd...", "...lll#d##dd...",
+            ],
+            Carved);
+    }
+
+    public static void Crypt(Lot lot)
+    {
+        Scene s = lot.S;
+        Material wall = Mats.Ashlar(Pal.GreyStone, 129);
+        s.Box(0.15, 0.15, 0, 2.85, 1.85, 3, Pal.GreyStone[2]);
+        (Face front, Face side) = s.Block(0.35, 0.3, 2.65, 1.6, 3, 24, wall);
+        front.Arch(front.U(1.5) - 6, 3, 12, 17, Pal.GreyStone[5], Pal.Black, mullion: false);
+        side.Arch(8, 10, 5, 9, Pal.GreyStone[5]);
+        s.GableY(0.35, 0.3, 2.65, 1.6, 24, 13, 0.1, Pal.Slate, wall);
+        s.Cross(1.5, 1.6, 37, Pal.GreyStone[5], 9);
+        foreach (double x in new[] { 0.55, 1.0, 2.0, 2.45 })
+        {
+            s.Drum(x, 1.72, 2.6, 3, 21, Pal.GreyStone[4]);
+        }
+    }
+
+    public static void ParkingMeter(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Post(0.5, 0.5, 0, 13, Pal.Metal[2], 2);
+        s.Drum(0.5, 0.5, 3.5, 12, 18, Pal.Iron[3]);
+        s.Drum(0.5, 0.5, 2.5, 18, 20, Pal.Metal[3]);
+        (int x, int y) = At(s, 0.5, 0.5, 15);
+        Sprite(s.Canvas, x, y + 1, ["www", "wrw"], ch => ch == 'r' ? Pal.Red : Pal.Whitewash[5]);
+    }
+
+    public static void BusShelter(Lot lot)
+    {
+        Scene s = lot.S;
+        foreach (double x in new[] { 0.2, 1.5, 2.8 })
+        {
+            s.Post(x, 0.2, 0, 26, Pal.Iron[3], 2);
+        }
+
+        Face back = s.Front(0.2, 0.2, 2.8);
+        back.Fill(0, 6, back.Length, 17, (i, j) => i % 10 == 0 || j is 0 or 16 ? Pal.Iron[3] : (i + j) % 9 == 0 ? Pal.Sky.Lighter(0.35) : (j % 2 == 0 ? Pal.Reflect : null));
+        back.Rect(24, 9, 13, 12, Pal.Cream[5]);
+        back.Rect(26, 11, 9, 5, Pal.Orange);
+        back.Rect(26, 18, 9, 1, Pal.Black);
+        s.Bench(0.5, 0.45, 1.8);
+        s.Post(0.2, 0.85, 0, 26, Pal.Iron[3], 2);
+        s.Post(2.8, 0.85, 0, 26, Pal.Iron[3], 2);
+        s.Box(0.08, 0.08, 26, 2.92, 0.95, 29, Pal.Teal);
+    }
+
+    public static void PhoneBooth(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb red = Pal.Red;
+        (Face front, Face side) = s.Block(0.28, 0.28, 0.72, 0.72, 0, 30, Mats.Plain(red));
+        foreach (Face f in new[] { front, side })
+        {
+            f.Rect(1, 4, f.Length - 2, 20, Pal.Window);
+            f.Rect(f.Length / 2, 4, 1, 20, red);
+            f.Rect(1, 11, f.Length - 2, 1, red);
+            f.Rect(1, 17, f.Length - 2, 1, red);
+            f.Rect(1, 26, f.Length - 2, 2, Pal.Glow);
+        }
+
+        s.Box(0.25, 0.25, 30, 0.75, 0.75, 33, red);
+    }
+
+    public static void CafeTable(Lot lot)
+    {
+        Scene s = lot.S;
+        Chair(s, 0.22, 0.5, Pal.Iron[3], false);
+        s.Post(0.55, 0.55, 0, 9, Pal.Metal[3], 2);
+        s.Drum(0.55, 0.55, 6, 9, 11, Pal.Whitewash[3], Pal.Whitewash[5]);
+        s.Drum(0.45, 0.55, 1.5, 11, 14, Pal.Red);
+        Parasol(s, 0.55, 0.55, 24, 12, Pal.Red, Pal.Cream[5]);
+    }
+
+    public static void VendingMachine(Lot lot)
+    {
+        Scene s = lot.S;
+        (Face front, Face side) = s.Block(0.15, 0.25, 0.85, 0.7, 0, 27, Mats.Plain(Pal.Blue));
+        front.Rect(1, 8, 7, 15, Pal.Glow);
+        for (int v = 10; v < 22; v += 4)
+        {
+            for (int u = 2; u < 7; u += 2)
+            {
+                front.Rect(u, v, 1, 3, u == 2 ? Pal.Red : u == 4 ? Pal.Green : Pal.Orange);
+            }
+        }
+
+        front.Rect(9, 12, 1, 6, Pal.Chrome[4]);
+        front.Rect(2, 3, 6, 3, Pal.Black);
+        front.Rect(1, 24, 9, 2, Pal.Red);
+        side.Rect(1, 4, 5, 18, Pal.Blue.Darker(0.15));
+        s.Quad(0.15, 0.25, 0.85, 0.7, 27, Pal.Blue.Lighter(0.2));
+    }
+
+    public static void Bollard(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Drum(0.5, 0.5, 3, 0, 11, Pal.Iron[2]);
+        s.Drum(0.5, 0.5, 3, 7, 9, Pal.Yellow);
+        s.Drum(0.5, 0.5, 2, 11, 13, Pal.Iron[3]);
+    }
+
+    public static void BikeRack(Lot lot)
+    {
+        Scene s = lot.S;
+        foreach (double end in new[] { 0.2, 0.8 })
+        {
+            s.Post(0.5, end, 0, 8, Pal.Metal[3]);
+        }
+
+        s.Line(0.5, 0.2, 8, 0.5, 0.8, 8, Pal.Metal[4]);
+        s.Line(0.5, 0.2, 4, 0.5, 0.8, 4, Pal.Metal[2]);
+
+        // One bicycle stands in it.
+        (int x, int y) = At(s, 0.5, 0.55);
+        Rgb frame = Pal.Red;
+        foreach (int hub in new[] { x - 7, x + 7 })
+        {
+            for (int i = -5; i <= 5; i++)
+            {
+                for (int j = -5; j <= 5; j++)
+                {
+                    double r = Math.Sqrt((i * i) + (j * j));
+                    if (r is > 3.8 and <= 5.3)
+                    {
+                        s.Canvas.Set(hub + i, y - 3 + j, Pal.Black);
+                    }
+                }
+            }
+
+            s.Canvas.Set(hub, y - 3, Pal.Chrome[4]);
+        }
+
+        Pt rear = new(x - 7, y - 3);
+        Pt pedal = new(x - 1, y - 3);
+        Pt seat = new(x - 3, y - 11);
+        Pt head = new(x + 4, y - 10);
+        foreach ((Pt from, Pt to) in new[] { (rear, pedal), (rear, seat), (pedal, seat), (seat, head), (pedal, head), (head, new Pt(x + 7, y - 3)), (head, new Pt(x + 3, y - 13)) })
+        {
+            s.Canvas.Line(from, to, frame);
+        }
+
+        s.Canvas.Line(new Pt(x - 5, y - 12), new Pt(x - 2, y - 12), Pal.Black);
+        s.Canvas.Line(new Pt(x + 2, y - 13), new Pt(x + 5, y - 13), Pal.Black);
+    }
+
+    public static void StopSign(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Post(0.5, 0.5, 0, 22, Pal.Metal[3], 2);
+        (int x, int y) = At(s, 0.5, 0.5, 20);
+        for (int j = -7; j <= 7; j++)
+        {
+            for (int i = -9; i <= 9; i++)
+            {
+                if (Math.Abs(i) + Math.Abs(j) <= 12)
+                {
+                    bool rim = Math.Abs(i) == 9 || Math.Abs(j) == 7 || Math.Abs(i) + Math.Abs(j) == 12;
+                    s.Canvas.Set(x + i, y - 7 + j, rim ? Pal.White : Pal.Red);
+                }
+            }
+        }
+
+        Font.Each("STOP", 1, (_, i, j) => s.Canvas.Set(x - 7 + i, y - 9 + j, Pal.White));
+    }
+
+    public static void TrafficCone(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.32, 0.32, 0, 0.68, 0.68, 2, Pal.Orange.Darker(0.2));
+        (int x, int y) = At(s, 0.5, 0.5, 2);
+        Sprite(s.Canvas, x, y + 1, ["....od....", "....od....", "...oodd...", "...wwww...", "...wwww...", "..oooodd..", "..oooodd..", "..wwwwww..", ".oooooodd.", ".oooooodd."], ch => ch switch { 'o' => Pal.Orange.Lighter(0.08), 'd' => Pal.Orange.Darker(0.25), _ => Pal.White });
+    }
+
+    public static void StreetPlanter(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Drum(0.5, 0.5, 9, 0, 8, Pal.Concrete[3], Pal.Soil[2]);
+        (int x, int y) = At(s, 0.5, 0.5, 8);
+        Nature.Bush(lot.Before.Canvas, x, y - 1, 130, 0.85);
+        foreach ((int dx, int dy) in new[] { (-5, -3), (-1, -8), (4, -5), (2, -1) })
+        {
+            lot.Before.Canvas.Set(x + dx, y + dy, Pal.Yellow);
+        }
+    }
+
+    public static void Atm(Lot lot)
+    {
+        Scene s = lot.S;
+        (Face front, Face side) = s.Block(0.2, 0.3, 0.8, 0.65, 0, 25, Mats.Plain(Pal.Metal[3]));
+        front.Rect(1, 20, 8, 4, Pal.Green);
+        front.TextCentred(5, 24, "$", Pal.White);
+        front.Rect(2, 12, 6, 6, Pal.Glow);
+        front.Rect(2, 8, 4, 3, Pal.Iron[1]);
+        front.Rect(7, 8, 1, 3, Pal.Black);
+        side.Rect(1, 20, 4, 4, Pal.Green);
+        s.Quad(0.2, 0.3, 0.8, 0.65, 25, Pal.Metal[5]);
+    }
+
+    public static void SandwichBoard(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Line(0.2, 0.35, 0, 0.2, 0.55, 15, Pal.Wood[2]);
+        s.Line(0.8, 0.35, 0, 0.8, 0.55, 15, Pal.Wood[2]);
+        s.Slope([new V3(0.2, 0.5, 15), new V3(0.8, 0.5, 15), new V3(0.8, 0.72, 1), new V3(0.2, 0.72, 1)], 15 + (14 / 0.22 * 0.5), 0, -14 / 0.22, hit =>
+            hit.Z > 13.5 || hit.Z < 3 || hit.Gx < 0.27 || hit.Gx > 0.73 ? Pal.Wood[4] : ((int)hit.Z % 3 == 0 && Dither.Hash01(hit.X, hit.Y, 131) > 0.4) ? Pal.Whitewash[4] : Pal.Black);
+    }
+
+    public static void Pallets(Lot lot)
+    {
+        Scene s = lot.S;
+        for (int n = 0; n < 4; n++)
+        {
+            s.Pallet(0.05 + (n % 2 * 0.04), 0.15, n * 4);
+        }
+    }
+
+    public static void Pipes(Lot lot)
+    {
+        Scene s = lot.S;
+        foreach ((double y, int z) in new[] { (0.25, 5), (0.55, 5), (0.82, 5), (0.4, 13), (0.69, 13) })
+        {
+            s.Capsule(0.25, 1.7, y, z, 4, Pal.Concrete[3]);
+            (int x, int py) = At(s, 1.72, y, z);
+            Sprite(s.Canvas, x, py + 4, ["..ooo..", ".ooooo.", "ookkkoo", "ookkkoo", "ookkkoo", ".ooooo.", "..ooo.."], ch => ch == 'o' ? Pal.Concrete[4] : Pal.Black);
+        }
+    }
+
+    public static void Container(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb[] paint = [Rgb.Of(60, 34, 32), Rgb.Of(94, 46, 38), Rgb.Of(128, 62, 44), Rgb.Of(156, 80, 52), Rgb.Of(178, 102, 66), Rgb.Of(196, 128, 88)];
+        (Face front, Face side) = s.Block(0.15, 0.35, 2.85, 1.65, 0, 27, Mats.Corrugated(paint, 132, 3.2, Pal.Rust));
+        front.Rect(0, 0, front.Length, 2, paint[0]);
+        front.Rect(0, 25, front.Length, 2, paint[4]);
+        front.TextCentred(22, 19, "ACME", Pal.Whitewash[4]);
+        side.Rect(1, 2, side.Length - 2, 23, paint[2]);
+        foreach (int u in new[] { 5, 9, 12, 16 })
+        {
+            side.Rect(u, 2, 1, 23, Pal.Metal[3]);
+        }
+
+        side.Rect(side.Length / 2, 2, 1, 23, paint[0]);
+        s.Quad(0.15, 0.35, 2.85, 1.65, 27, hit => Dither.Pick(paint, 4.0 - (((int)Math.Floor(hit.U + 800) % 4) == 0 ? 1.0 : 0), hit.X, hit.Y));
+    }
+
+    public static void StorageTank(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Drum(1, 1, 20, 0, 3, Pal.Concrete[2]);
+        s.Cylinder(1, 1, 18, 3, 38, h => Dither.Pick(Pal.Metal, 3.4 - (h.Sin * 1.9) - (((int)h.Z % 12) == 0 ? 0.9 : 0), h.X, h.Y), h => Dither.Pick(Pal.Metal, 4.4, h.X, h.Y));
+        s.Disc(1, 1, 38, 8, (_, _, r) => r > 0.7 ? Pal.Metal[2] : Pal.Metal[4]);
+        (int x, int y) = At(s, 1, 1);
+        for (int up = 0; up < 40; up++)
+        {
+            s.Canvas.Set(x - 3, y + 7 - up, Pal.Iron[2]);
+            s.Canvas.Set(x + 1, y + 7 - up, Pal.Iron[2]);
+            if (up % 3 == 0)
+            {
+                for (int i = -2; i <= 0; i++)
+                {
+                    s.Canvas.Set(x + i, y + 7 - up, Pal.Iron[3]);
+                }
+            }
+        }
+    }
+
+    public static void TyrePile(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Tyres(0.32, 0.35, 4);
+        s.Tyres(0.68, 0.35, 2);
+        s.Tyres(0.35, 0.68, 2);
+        s.Tyres(0.68, 0.68, 1);
+    }
+
+    public static void Campfire(Lot lot)
+    {
+        lot.Outlined = false;
+        Scene s = lot.S;
+        lot.Floor.Disc(0.5, 0.5, 0, 11, (x, y, r) => r < 0.8 || Dither.Threshold(x, y) > 0.5 ? Pal.Soil[1] : null);
+        for (int n = 0; n < 8; n++)
+        {
+            double a = n * Math.Tau / 8;
+            if (Math.Sin(a) + Math.Cos(a) <= 0)
+            {
+                s.Drum(0.5 + (0.28 * Math.Cos(a)), 0.5 + (0.28 * Math.Sin(a)), 2.5, 0, 3, Pal.GreyStone[3]);
+            }
+        }
+
+        s.Line(0.3, 0.5, 1, 0.7, 0.5, 3, Pal.Wood[1]);
+        s.Line(0.5, 0.3, 1, 0.5, 0.7, 3, Pal.Wood[2]);
+        (int x, int y) = At(s, 0.5, 0.5, 2);
+        Sprite(s.Canvas, x, y + 1, ["....o....", "...o.....", "...oo.o..", "..ooGoo..", ".ooGGGoo.", ".oGGGGGo.", "..oGGGo.."], ch => ch == 'G' ? Pal.Glow : Pal.Orange);
+        for (int n = 0; n < 8; n++)
+        {
+            double a = n * Math.Tau / 8;
+            if (Math.Sin(a) + Math.Cos(a) > 0)
+            {
+                s.Drum(0.5 + (0.28 * Math.Cos(a)), 0.5 + (0.28 * Math.Sin(a)), 2.5, 0, 3, Pal.GreyStone[3]);
+            }
+        }
+    }
+
+    public static void Tarp(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Post(0.3, 1.6, 0, 22, Pal.Wood[2], 2);
+        s.Box(0.5, 0.6, 0, 1.4, 1.1, 3, Pal.Weathered[3]);
+        s.Crate(1.4, 0.7, 0, 0.35, Pal.Wood[3]);
+        s.Slope([new V3(0.2, 0.2, 5), new V3(1.8, 0.2, 5), new V3(1.8, 1.6, 22), new V3(0.2, 1.6, 22)], 5 - (17 / 1.4 * 0.2), 0, 17 / 1.4, hit =>
+            Dither.Pick(Pal.Sage, 2.9 + ((Dither.Hash01((int)(hit.U / 6), (int)(hit.V / 5), 133) - 0.5) * 1.5) - (((int)Math.Floor(hit.U + 800) % 11) == 0 ? 1.1 : 0), hit.X, hit.Y));
+        s.Line(0.2, 1.6, 22, 1.8, 1.6, 22, Pal.Sage[5]);
+        s.Post(1.7, 1.6, 0, 22, Pal.Wood[3], 2);
+        s.Line(1.8, 1.6, 22, 1.95, 1.95, 0, Pal.Cream[3]);
+    }
+
+    public static void ShoppingCart(Lot lot)
+    {
+        (int x, int y) = At(lot.S, 0.5, 0.5);
+        Sprite(
+            lot.S.Canvas,
+            x,
+            y + 3,
+            [
+                "rr..............", ".rmmmmmmmmmmmmmm", "..m.m.m.m.m.m.m.", "..mmmmmmmmmmmmm.", "..m.m.m.m.m.m.m.", "...mmmmmmmmmmm..", "...m.m.m.m.m.m..",
+                "...mmmmmmmmmm...", "....d.......d...", "....d.......d...", "....dddddddddd..", "...kk.......kk..", "...kk.......kk..",
+            ],
+            ch => ch switch { 'r' => Pal.Red, 'm' => Pal.Chrome[4], 'd' => Pal.Chrome[2], _ => Pal.Black });
+    }
+
+    public static void Cardboard(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb card = Rgb.Of(166, 132, 88);
+        s.Box(0.1, 0.2, 0, 0.7, 0.65, 2, card);
+        s.Box(0.2, 0.3, 2, 0.75, 0.75, 3, card.Darker(0.12));
+        s.Line(0.45, 0.3, 3, 0.45, 0.75, 3, card.Darker(0.35));
+        s.Drum(0.7, 0.35, 5.5, 0, 7, Rgb.Of(54, 52, 60));
+        s.Drum(0.7, 0.35, 2, 7, 10, Rgb.Of(54, 52, 60));
+        s.Drum(0.35, 0.8, 4, 0, 5, Rgb.Of(72, 70, 80));
+        s.Dot(0.8, 0.8, 0, 0, 0, Pal.White);
     }
 }

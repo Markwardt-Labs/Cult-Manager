@@ -112,10 +112,11 @@ internal sealed class TownMap
     /// <param name="type">Its kind.</param>
     /// <param name="origin">Its lowest cell.</param>
     /// <param name="name">Its name.</param>
+    /// <param name="look">Which of its kind's pictures it wears.</param>
     /// <returns>The new place.</returns>
-    public Site Add(SiteType type, GridCell origin, string name)
+    public Site Add(SiteType type, GridCell origin, string name, int look = 0)
     {
-        Site site = new() { Id = sites.Count, Type = type, Origin = origin, Name = name };
+        Site site = new() { Id = sites.Count, Type = type, Origin = origin, Name = name, Look = look };
         sites.Add(site);
         firsts.TryAdd(site.Kind, site);
         for (int y = 0; y < type.Depth; y++)

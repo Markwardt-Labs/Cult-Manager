@@ -1,8 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Lays out the small town: three streets each way, with every building and open space in the blocks
-/// between them.
+/// Lays out the small town: its streets, with every building and open space in the blocks between them.
 /// </summary>
 internal interface ITownPlanner
 {
@@ -14,7 +13,7 @@ internal interface ITownPlanner
     /// <summary>
     /// Builds the town for a seed. The same seed always gives the same town.
     /// </summary>
-    /// <param name="seed">The seed, which scatters the trees and names.</param>
+    /// <param name="seed">The seed, which scatters the decorations, looks and names.</param>
     /// <returns>The town.</returns>
     TownMap Plan(int seed);
 }
@@ -22,53 +21,56 @@ internal interface ITownPlanner
 /// <inheritdoc />
 internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 {
-    private readonly int width = 212;
-    private readonly int height = 196;
+    private readonly int width = 188;
+    private readonly int height = 172;
+    // The rows of the car sheet anybody might own: all but the bus and the police cruiser.
+    private readonly int parkable = 6;
 
+    // Saves name places by position in this list: move entries, never reorder them. Strays and unevenness are meant.
     private readonly (SiteKind Kind, int X, int Y)[] layout =
     [
-        (SiteKind.RadioStation, 10, 16), (SiteKind.House3, 22, 20),
-        (SiteKind.House1, 42, 19), (SiteKind.House2, 51, 19), (SiteKind.House4, 59, 19), (SiteKind.House3, 69, 20),
-        (SiteKind.House2, 43, 8), (SiteKind.House3, 52, 9), (SiteKind.House1, 61, 8),
-        (SiteKind.House4, 90, 19), (SiteKind.House1, 101, 19), (SiteKind.House2, 112, 19),
-        (SiteKind.House3, 91, 9), (SiteKind.House2, 101, 8), (SiteKind.House1, 111, 8),
-        (SiteKind.Church, 133, 12), (SiteKind.Cemetery, 144, 12),
-        (SiteKind.Nightclub, 10, 40), (SiteKind.House3, 22, 41), (SiteKind.Motel, 10, 51), (SiteKind.Apartments, 12, 59),
-        (SiteKind.Convenience, 42, 42), (SiteKind.PawnShop, 53, 42), (SiteKind.Hardware, 63, 41),
-        (SiteKind.Diner, 41, 59), (SiteKind.Laundromat, 54, 59), (SiteKind.Bar, 65, 59),
-        (SiteKind.TownHall, 98, 39), (SiteKind.TownSquare, 91, 49),
-        (SiteKind.FireStation, 134, 41), (SiteKind.PoliceStation, 134, 55),
-        (SiteKind.GasStation, 17, 82), (SiteKind.House4, 9, 92), (SiteKind.AutoShop, 10, 101),
-        (SiteKind.Bank, 42, 82), (SiteKind.Supermarket, 57, 82), (SiteKind.PrintShop, 43, 101), (SiteKind.House1, 55, 102), (SiteKind.House2, 66, 102),
-        (SiteKind.Library, 90, 82), (SiteKind.PostOffice, 107, 83), (SiteKind.Newspaper, 90, 101), (SiteKind.Clinic, 107, 101),
-        (SiteKind.School, 134, 83), (SiteKind.Warehouse, 135, 99),
-        (SiteKind.Headquarters, 11, 125),
-        (SiteKind.House1, 42, 124), (SiteKind.House2, 52, 124), (SiteKind.House3, 60, 125), (SiteKind.House4, 67, 124),
-        (SiteKind.House3, 43, 136), (SiteKind.House2, 52, 135), (SiteKind.House1, 61, 135),
-        (SiteKind.Park, 90, 123),
-        (SiteKind.Factory, 135, 126),
-        (SiteKind.Billboard, 1, 65), (SiteKind.Billboard, 206, 65), (SiteKind.Billboard, 206, 108), (SiteKind.Billboard, 1, 108),
+        (SiteKind.RadioStation, 4, 12), (SiteKind.House3, 18, 15),
+        (SiteKind.House1, 39, 14), (SiteKind.House2, 48, 13), (SiteKind.House4, 55, 15), (SiteKind.House3, 64, 14),
+        (SiteKind.House2, 40, 4), (SiteKind.House3, 49, 3), (SiteKind.House1, 58, 5),
+        (SiteKind.House4, 83, 14), (SiteKind.House1, 94, 15), (SiteKind.House2, 104, 13),
+        (SiteKind.House3, 83, 4), (SiteKind.House2, 91, 3), (SiteKind.House1, 157, 13),
+        (SiteKind.Church, 125, 7), (SiteKind.Cemetery, 136, 6),
+        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Motel, 5, 46), (SiteKind.Apartments, 11, 53),
+        (SiteKind.Convenience, 39, 33), (SiteKind.PawnShop, 49, 34), (SiteKind.Hardware, 58, 33),
+        (SiteKind.Diner, 39, 53), (SiteKind.Laundromat, 51, 54), (SiteKind.Bar, 61, 53),
+        (SiteKind.TownHall, 91, 32), (SiteKind.TownSquare, 84, 43),
+        (SiteKind.FireStation, 126, 34), (SiteKind.PoliceStation, 129, 50),
+        (SiteKind.GasStation, 15, 76), (SiteKind.House4, 4, 80), (SiteKind.AutoShop, 5, 90),
+        (SiteKind.Bank, 39, 76), (SiteKind.Supermarket, 52, 74), (SiteKind.PrintShop, 39, 91), (SiteKind.House1, 51, 92), (SiteKind.House2, 61, 92),
+        (SiteKind.Library, 83, 76), (SiteKind.PostOffice, 99, 78), (SiteKind.Newspaper, 85, 90), (SiteKind.Clinic, 100, 90),
+        (SiteKind.School, 125, 76), (SiteKind.Warehouse, 127, 88),
+        (SiteKind.Headquarters, 8, 114),
+        (SiteKind.House1, 39, 123), (SiteKind.House2, 48, 124), (SiteKind.House3, 55, 125), (SiteKind.House4, 62, 123),
+        (SiteKind.House3, 40, 113), (SiteKind.House2, 50, 111), (SiteKind.House1, 58, 112),
+        (SiteKind.Park, 83, 111),
+        (SiteKind.Factory, 126, 118),
+        (SiteKind.Billboard, 0, 58), (SiteKind.Billboard, 184, 58), (SiteKind.Billboard, 184, 96), (SiteKind.Billboard, 0, 96),
 
-        // Hillcrest, where the money lives.
-        (SiteKind.Mansion, 173, 12), (SiteKind.Mansion, 190, 12), (SiteKind.Mansion, 173, 43), (SiteKind.Mansion, 190, 43), (SiteKind.Mansion, 173, 56), (SiteKind.Mansion, 190, 56),
+        // Hillcrest, where the money lives, and one old family that never moved there.
+        (SiteKind.Mansion, 100, 2), (SiteKind.Mansion, 171, 9), (SiteKind.Mansion, 157, 35), (SiteKind.Mansion, 171, 33), (SiteKind.Mansion, 157, 50), (SiteKind.Mansion, 171, 49),
 
         // The newer streets east and south of the old town.
-        (SiteKind.Cafe, 173, 83), (SiteKind.House1, 185, 83), (SiteKind.House3, 196, 84), (SiteKind.House2, 173, 100), (SiteKind.House4, 184, 101), (SiteKind.House3, 196, 101),
-        (SiteKind.House1, 173, 124), (SiteKind.House2, 184, 124), (SiteKind.House4, 194, 124), (SiteKind.House3, 173, 138), (SiteKind.House1, 184, 138), (SiteKind.House2, 195, 138),
-        (SiteKind.House4, 173, 161), (SiteKind.House1, 185, 161), (SiteKind.House2, 196, 161), (SiteKind.House2, 173, 178), (SiteKind.House3, 184, 178), (SiteKind.House1, 195, 178),
-        (SiteKind.Cinema, 92, 161), (SiteKind.BurgerBar, 108, 162), (SiteKind.House1, 91, 178), (SiteKind.House3, 101, 178), (SiteKind.House2, 111, 178),
-        (SiteKind.Gym, 135, 161), (SiteKind.Apartments, 137, 176),
+        (SiteKind.Cafe, 157, 76), (SiteKind.House1, 167, 78), (SiteKind.House3, 177, 76), (SiteKind.House2, 157, 90), (SiteKind.House4, 166, 91), (SiteKind.House3, 177, 89),
+        (SiteKind.House1, 157, 112), (SiteKind.House2, 168, 111), (SiteKind.House4, 176, 113), (SiteKind.House3, 157, 123), (SiteKind.House1, 167, 124), (SiteKind.House2, 177, 122),
+        (SiteKind.House4, 157, 145), (SiteKind.House1, 168, 143), (SiteKind.House2, 178, 146), (SiteKind.House2, 158, 160), (SiteKind.House3, 168, 161), (SiteKind.House1, 176, 159),
+        (SiteKind.Cinema, 84, 144), (SiteKind.BurgerBar, 101, 146), (SiteKind.House1, 83, 161), (SiteKind.House3, 93, 162), (SiteKind.House2, 103, 160),
+        (SiteKind.Gym, 127, 144), (SiteKind.Apartments, 129, 158),
 
-        // The trailer park.
-        (SiteKind.Trailer, 42, 162), (SiteKind.Trailer, 50, 162), (SiteKind.Trailer, 58, 162), (SiteKind.Trailer, 66, 162),
-        (SiteKind.Trailer, 42, 171), (SiteKind.Trailer, 50, 171), (SiteKind.Trailer, 58, 171), (SiteKind.Trailer, 66, 171),
-        (SiteKind.Trailer, 42, 180), (SiteKind.Trailer, 50, 180), (SiteKind.Trailer, 58, 180), (SiteKind.Trailer, 66, 180),
+        // The trailer park, one of whose trailers sits out by the radio mast.
+        (SiteKind.Trailer, 17, 3), (SiteKind.Trailer, 39, 144), (SiteKind.Trailer, 47, 146), (SiteKind.Trailer, 55, 143),
+        (SiteKind.Trailer, 63, 145), (SiteKind.Trailer, 40, 153), (SiteKind.Trailer, 48, 152), (SiteKind.Trailer, 56, 155),
+        (SiteKind.Trailer, 63, 152), (SiteKind.Trailer, 39, 162), (SiteKind.Trailer, 47, 163), (SiteKind.Trailer, 57, 161),
 
-        // The tent camp.
-        (SiteKind.Tent, 9, 163), (SiteKind.Tent, 15, 163), (SiteKind.Tent, 21, 163), (SiteKind.Tent, 26, 164),
-        (SiteKind.Tent, 10, 170), (SiteKind.Tent, 16, 169), (SiteKind.Tent, 22, 170),
-        (SiteKind.Tent, 8, 177), (SiteKind.Tent, 14, 176), (SiteKind.Tent, 20, 177), (SiteKind.Tent, 26, 176),
-        (SiteKind.Tent, 11, 183), (SiteKind.Tent, 18, 184), (SiteKind.Tent, 24, 183),
+        // The tent camp, and one tent pitched behind the gas station.
+        (SiteKind.Tent, 4, 145), (SiteKind.Tent, 10, 143), (SiteKind.Tent, 16, 146), (SiteKind.Tent, 23, 144),
+        (SiteKind.Tent, 6, 151), (SiteKind.Tent, 13, 150), (SiteKind.Tent, 20, 152),
+        (SiteKind.Tent, 3, 158), (SiteKind.Tent, 10, 157), (SiteKind.Tent, 17, 159), (SiteKind.Tent, 23, 157),
+        (SiteKind.Tent, 7, 164), (SiteKind.Tent, 18, 165), (SiteKind.Tent, 23, 88),
     ];
 
     private readonly string[] families =
@@ -83,9 +85,9 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     /// <inheritdoc />
     public IReadOnlyList<Street> Streets { get; } =
     [
-        new(true, 28, 6), new(true, 68, 8), new(true, 112, 6),
-        new(false, 30, 6), new(false, 76, 8), new(false, 122, 6),
-        new(true, 148, 6), new(false, 160, 6),
+        new(true, 22, 6), new(true, 62, 8), new(true, 100, 6),
+        new(false, 28, 6), new(false, 70, 8), new(false, 114, 6),
+        new(true, 132, 6), new(false, 146, 6),
     ];
 
     /// <inheritdoc />
@@ -96,6 +98,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         PaveYards(map);
         PaveStreets(map);
         int house = random.Next(families.Length);
+        Dictionary<SiteKind, int> built = [];
         foreach ((SiteKind kind, int x, int y) in layout)
         {
             SiteType type = sites.Get(kind);
@@ -106,7 +109,11 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                 SiteKind.Apartments when map.AllOf(kind).Any() => "Cedar Flats",
                 _ => type.Name,
             };
-            map.Add(type, new GridCell(x, y), name);
+            int count = built.GetValueOrDefault(kind);
+            built[kind] = count + 1;
+            // Looks are dealt round, so a kind shows all it has before repeating. The first flats keep their sign.
+            int offset = kind == SiteKind.Apartments ? 0 : seed & 3;
+            map.Add(type, new GridCell(x, y), name, (count + offset) % type.Looks);
         }
 
         PaveSquare(map);
@@ -119,24 +126,26 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 
     private void PaveYards(TownMap map)
     {
-        // Lots behind the houses are mown; the far margins stay wild.
-        map.Pave(7, 6, width - 13, height - 12, Ground.Lawn);
-        // Bare earth at the tent camp and the trailer park, concrete about the new businesses.
-        map.Pave(7, 159, 23, 31, Ground.Dirt);
-        map.Pave(40, 159, 36, 29, Ground.Dirt);
-        map.Pave(88, 159, 34, 14, Ground.Concrete);
-        map.Pave(132, 159, 28, 12, Ground.Concrete);
-        PaveParking(map, 40, 49, 36, 10, [1, 6]);
-        PaveParking(map, 55, 94, 21, 7, [1, 5]);
-        map.Pave(8, 80, 22, 11, Ground.Concrete);
-        map.Pave(8, 99, 22, 13, Ground.Concrete);
-        map.Pave(8, 38, 22, 12, Ground.Concrete);
-        map.Pave(132, 38, 22, 30, Ground.Concrete);
-        map.Pave(132, 96, 22, 16, Ground.Concrete);
-        map.Pave(132, 122, 22, 22, Ground.Concrete);
-        map.Pave(88, 38, 34, 12, Ground.Sidewalk);
-        map.Pave(40, 80, 16, 14, Ground.Sidewalk);
-        map.Pave(8, 122, 22, 22, Ground.Dirt);
+        map.Pave(0, 0, width, height, Ground.Lawn);
+        // Bare earth at the tent camp, the trailer park and the cult's lot, concrete about the works.
+        map.Pave(3, 142, 24, 28, Ground.Dirt);
+        map.Pave(38, 142, 32, 28, Ground.Dirt);
+        map.Pave(5, 111, 21, 20, Ground.Dirt);
+        map.Pave(124, 142, 21, 28, Ground.Concrete);
+        PaveParking(map, 39, 42, 29, 9, [0, 6]);
+        // A planted strip down the middle of the big lot.
+        map.Pave(42, 45, 23, 2, Ground.Lawn);
+        PaveParking(map, 52, 87, 18, 4, [1]);
+        PaveParking(map, 96, 154, 16, 4, [1]);
+        PaveParking(map, 4, 99, 22, 1, []);
+        map.Pave(13, 76, 14, 11, Ground.Concrete);
+        map.Pave(4, 87, 16, 13, Ground.Concrete);
+        map.Pave(4, 43, 20, 3, Ground.Concrete);
+        map.Pave(124, 32, 22, 30, Ground.Concrete);
+        map.Pave(124, 86, 22, 14, Ground.Concrete);
+        map.Pave(124, 110, 22, 22, Ground.Concrete);
+        map.Pave(82, 32, 32, 11, Ground.Sidewalk);
+        map.Pave(38, 85, 14, 2, Ground.Sidewalk);
     }
 
     // Each stall tile paints one line, so stalls two cells wide and deep need unpainted tiles between and around them.
@@ -210,7 +219,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     {
         Site park = map.First(SiteKind.Park);
         (int x, int y) = (park.Origin.X, park.Origin.Y);
-        map.Pave(x, y, park.Type.Width, park.Type.Depth, Ground.Grass);
+        map.Pave(x, y, park.Type.Width, park.Type.Depth, Ground.Lawn);
         map.Pave(x + 13, y, 3, park.Type.Depth + 1, Ground.Path);
         map.Pave(x, y + 13, park.Type.Width, 2, Ground.Path);
         map.Pave(x + 3, y + 3, 7, 6, Ground.Water);
@@ -221,207 +230,520 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     private void PaveCemetery(TownMap map)
     {
         Site cemetery = map.First(SiteKind.Cemetery);
-        map.Pave(cemetery.Origin.X, cemetery.Origin.Y, cemetery.Type.Width, cemetery.Type.Depth, Ground.Grass);
+        map.Pave(cemetery.Origin.X, cemetery.Origin.Y, cemetery.Type.Width, cemetery.Type.Depth, Ground.Lawn);
         map.Pave(cemetery.Origin.X + 4, cemetery.Origin.Y, 1, cemetery.Type.Depth + 3, Ground.Path);
     }
 
+    // Every door but a tent's has a path to the pavement of a street, round whatever stands between.
     private void PavePaths(TownMap map)
     {
-        foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor))
+        foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent))
         {
-            for (int step = 0; step < 8; step++)
+            Ground paving = site.Kind is SiteKind.House1 or SiteKind.House3 or SiteKind.Trailer ? Ground.Path : Ground.Sidewalk;
+            foreach (GridCell cell in WayToStreet(map, site.Entrance))
             {
-                GridCell cell = site.Entrance.Offset(0, step);
-                if (!map.Walkable(cell) || map.GroundAt(cell) is not (Ground.Lawn or Ground.Grass or Ground.Dirt))
+                if (map.GroundAt(cell) is Ground.Lawn or Ground.Grass or Ground.Dirt)
                 {
-                    break;
+                    map.Pave(cell.X, cell.Y, 1, 1, paving);
                 }
-
-                map.Pave(cell.X, cell.Y, 1, 1, Ground.Path);
             }
         }
     }
 
-    private void Furnish(TownMap map, Random random)
+    // Straight out of the door where it can be, and with few corners otherwise.
+    private IEnumerable<GridCell> WayToStreet(TownMap map, GridCell door)
     {
-        HashSet<GridCell> taken = [.. map.Sites.Select(site => site.Entrance)];
-        foreach (Site billboard in map.AllOf(SiteKind.Billboard))
+        (int X, int Y)[] steps = [(0, 1), (1, 0), (-1, 0), (0, -1)];
+        float[] effort = [1f, 1.3f, 1.3f, 1.8f];
+        PriorityQueue<(GridCell Cell, int Way), float> open = new();
+        Dictionary<(GridCell Cell, int Way), (float Cost, (GridCell Cell, int Way) From)> best = new() { [(door, 0)] = (0, (door, 0)) };
+        open.Enqueue((door, 0), 0);
+        while (open.TryDequeue(out (GridCell Cell, int Way) here, out float cost))
         {
-            Put(PropKind.Billboard, billboard.Origin.X, billboard.Origin.Y);
-        }
-
-        Site square = map.First(SiteKind.TownSquare);
-        (int sx, int sy) = (square.Origin.X, square.Origin.Y);
-        Put(PropKind.Fountain, sx + 12, sy + 6);
-        Put(PropKind.Soapbox, sx + 18, sy + 13);
-        Put(PropKind.NewsStand, sx + 24, sy + 16);
-        foreach ((int dx, int dy) in new[] { (3, 3), (6, 5), (21, 3), (24, 5) })
-        {
-            Put(PropKind.TreeOak, sx + dx, sy + dy);
-        }
-
-        foreach ((int dx, int dy) in new[] { (9, 5), (18, 5), (9, 11), (18, 11), (3, 13), (24, 10), (6, 16), (21, 16) })
-        {
-            Put(PropKind.Bench, sx + dx, sy + dy);
-        }
-
-        foreach ((int dx, int dy) in new[] { (1, 8), (26, 8), (4, 8), (23, 8) })
-        {
-            Put(PropKind.Flowers, sx + dx, sy + dy);
-        }
-
-        Site park = map.First(SiteKind.Park);
-        (int px, int py) = (park.Origin.X, park.Origin.Y);
-        Put(PropKind.Gazebo, px + 20, py + 5);
-        Put(PropKind.PicnicTable, px + 18, py + 16);
-        Put(PropKind.PicnicTable, px + 24, py + 16);
-        Put(PropKind.PicnicTable, px + 5, py + 16);
-        Put(PropKind.Bench, px + 11, py + 6);
-        Put(PropKind.Bench, px + 17, py + 11);
-        Scatter(px, py, park.Type.Width, park.Type.Depth, 55, [PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeAutumn, PropKind.Bush, PropKind.Flowers]);
-
-        Site cemetery = map.First(SiteKind.Cemetery);
-        for (int y = 1; y < cemetery.Type.Depth - 1; y += 3)
-        {
-            for (int x = 0; x < cemetery.Type.Width; x += 2)
+            if (cost > best[here].Cost)
             {
-                if (x != 4)
+                continue;
+            }
+
+            if (Pavement(map, here.Cell))
+            {
+                List<GridCell> way = [];
+                for ((GridCell Cell, int Way) step = here; step.Cell != door; step = best[step].From)
                 {
-                    Put((PropKind)((int)PropKind.Gravestone1 + random.Next(3)), cemetery.Origin.X + x, cemetery.Origin.Y + y);
+                    way.Add(step.Cell);
+                }
+
+                way.Add(door);
+                return way;
+            }
+
+            for (int turn = 0; turn < steps.Length; turn++)
+            {
+                GridCell next = here.Cell.Offset(steps[turn].X, steps[turn].Y);
+                if (!map.Walkable(next) || map.SiteAt(next) is not null)
+                {
+                    continue;
+                }
+
+                // Ground already trodden is shared rather than doubled.
+                float share = map.GroundAt(next) is Ground.Path or Ground.Sidewalk ? 0.7f : 1f;
+                float total = cost + (effort[turn] * share) + (turn == here.Way ? 0f : 0.8f);
+                if (!best.TryGetValue((next, turn), out (float Cost, (GridCell Cell, int Way) From) known) || total < known.Cost)
+                {
+                    best[(next, turn)] = (total, here);
+                    open.Enqueue((next, turn), total);
                 }
             }
         }
 
-        Put(PropKind.TreeDead, cemetery.Origin.X + 8, cemetery.Origin.Y);
-        Put(PropKind.TreeDead, cemetery.Origin.X, cemetery.Origin.Y + 12);
+        return [];
+    }
 
-        foreach (Site site in map.Sites.ToList())
+    private bool Pavement(TownMap map, GridCell cell)
+        => map.Has(cell) && map.GroundAt(cell) == Ground.Sidewalk && Streets.Any(street =>
+        {
+            int across = street.AlongX ? cell.Y : cell.X;
+            return across >= street.Start && across < street.End;
+        });
+
+    private void Furnish(TownMap map, Random random)
+    {
+        HashSet<GridCell> taken = [];
+        // Kept wholly clear before a door, and clear of anything solid further out, where crowds and fights gather.
+        HashSet<GridCell> doorstep = [];
+        HashSet<GridCell> forecourt = [];
+        foreach (Site site in map.Sites)
+        {
+            taken.Add(site.Entrance);
+            if (site.Type.Outdoor)
+            {
+                continue;
+            }
+
+            doorstep.UnionWith(Area(site.Entrance.X - 1, site.Entrance.Y, 3, 2));
+            forecourt.UnionWith(Area(site.Entrance.X - 2, site.Entrance.Y, 5, 5));
+        }
+
+        // The ways from the doors, which nothing is set down on.
+        HashSet<GridCell> ways = [.. map.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent).SelectMany(site => WayToStreet(map, site.Entrance)).Where(cell => !Pavement(map, cell))];
+
+        int billboards = 0;
+        foreach (Site billboard in map.AllOf(SiteKind.Billboard))
+        {
+            Put(PropKind.Billboard, billboard.Origin.X, billboard.Origin.Y, billboards++ % PropKind.Billboard.Looks);
+        }
+
+        FurnishSquare();
+        FurnishPark();
+        FurnishCemetery();
+        Traffic();
+        Streetside();
+        ParkCars();
+        foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor).ToList())
+        {
+            Yard(site);
+        }
+
+        Fill();
+
+        void FurnishSquare()
+        {
+            Site square = map.First(SiteKind.TownSquare);
+            (int x, int y) = (square.Origin.X, square.Origin.Y);
+            Put(PropKind.Fountain, x + 12, y + 6);
+            Put(PropKind.Soapbox, x + 18, y + 13);
+            Put(PropKind.NewsStand, x + 24, y + 16);
+            Put(PropKind.Statue, x + 4, y + 11);
+            Put(PropKind.Obelisk, x + 23, y + 12);
+            Set(PropKind.TreeOak, x, y, (3, 3), (6, 5), (21, 3), (24, 5));
+            Set(PropKind.TreeMaple, x, y, (5, 2), (22, 5));
+            Set(PropKind.Bench, x, y, (9, 5), (18, 5), (9, 11), (18, 11), (3, 13), (24, 10), (6, 16), (21, 16), (12, 3), (15, 3), (12, 12), (15, 12), (1, 16), (26, 16));
+            Set(PropKind.Flowers, x, y, (1, 8), (26, 8), (4, 8), (23, 8));
+            Set(PropKind.FlowersRed, x, y, (2, 4), (7, 3), (20, 4), (25, 3), (11, 7), (16, 7));
+            Set(PropKind.FlowersBlue, x, y, (4, 6), (7, 6), (20, 6), (23, 3), (11, 9), (16, 9));
+            Set(PropKind.Planter, x, y, (0, 0), (9, 0), (18, 0), (27, 0), (0, 12), (27, 12), (10, 16), (17, 16));
+            Set(PropKind.StreetLight, x, y, (8, 3), (19, 3), (8, 14), (19, 14), (0, 6), (27, 6));
+            Set(PropKind.CafeTable, x, y, (2, 1), (5, 1), (22, 1), (25, 1), (2, 11), (25, 13));
+            Set(PropKind.TrashCan, x, y, (10, 3), (17, 14), (1, 13));
+            Set(PropKind.BushRound, x, y, (2, 7), (7, 7), (20, 7), (25, 7));
+            Set(PropKind.VendingMachine, x, y, (27, 2));
+            Set(PropKind.StreetPlanter, x, y, (8, 1), (11, 1), (16, 1), (19, 1), (9, 8), (18, 8), (8, 17), (13, 17), (19, 17), (1, 4), (26, 4), (1, 15), (26, 12));
+            Set(PropKind.CafeTable, x, y, (5, 9), (3, 10), (22, 9), (24, 11), (5, 14), (23, 15));
+            Set(PropKind.Bench, x, y, (6, 10), (21, 10), (3, 16), (24, 14));
+            Set(PropKind.BushRound, x, y, (10, 14), (17, 5), (10, 5), (14, 1), (7, 11), (20, 11));
+            Set(PropKind.Bollard, x, y, (12, 17), (14, 17), (16, 17));
+            Set(PropKind.PhoneBooth, x, y, (0, 2));
+        }
+
+        void FurnishPark()
+        {
+            Site park = map.First(SiteKind.Park);
+            (int x, int y) = (park.Origin.X, park.Origin.Y);
+            Put(PropKind.Gazebo, x + 20, y + 5);
+            Set(PropKind.PicnicTable, x, y, (18, 16), (24, 16), (5, 16), (9, 17), (20, 1));
+            Set(PropKind.Bench, x, y, (11, 6), (17, 11), (11, 3), (17, 4), (6, 12), (23, 12), (11, 17));
+            Set(PropKind.Reeds, x, y, (2, 3), (2, 7), (10, 4), (10, 7), (4, 1), (7, 10), (3, 9), (9, 2));
+            Set(PropKind.StreetLight, x, y, (12, 2), (17, 8), (12, 12), (17, 16), (2, 12), (27, 12));
+            Set(PropKind.FlowersRed, x, y, (18, 4), (19, 9), (24, 4), (23, 10), (11, 11), (17, 12));
+            Set(PropKind.FlowersBlue, x, y, (19, 4), (18, 8), (25, 8), (22, 10), (12, 11), (16, 17));
+            Set(PropKind.Statue, x, y, (26, 2));
+            Set(PropKind.Birdbath, x, y, (17, 2));
+            Set(PropKind.Log, x, y, (1, 17));
+            Set(PropKind.Stump, x, y, (27, 18));
+            Set(PropKind.TrashCan, x, y, (12, 15), (17, 15));
+            Scatter(x, y, park.Type.Width, park.Type.Depth, 150, [PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeAutumn, PropKind.TreeMaple, PropKind.TreeSapling, PropKind.Bush, PropKind.BushRound, PropKind.Flowers, PropKind.TallGrass, PropKind.Rock], [Ground.Lawn]);
+        }
+
+        void FurnishCemetery()
+        {
+            Site cemetery = map.First(SiteKind.Cemetery);
+            (int x, int y) = (cemetery.Origin.X, cemetery.Origin.Y);
+            Put(PropKind.TreeDead, x + 8, y);
+            Put(PropKind.TreeDead, x, y + 12);
+            Put(PropKind.Crypt, x, y);
+            Set(PropKind.AngelStatue, x, y, (6, 0), (7, 12));
+            Set(PropKind.Obelisk, x, y, (3, 0), (8, 6));
+            for (int row = 3; row < cemetery.Type.Depth - 1; row += 2)
+            {
+                for (int column = 0; column < cemetery.Type.Width; column += 2)
+                {
+                    if (column != 4)
+                    {
+                        Put((PropKind)((int)PropKind.Gravestone1 + random.Next(3)), x + column, y + row);
+                    }
+                }
+            }
+
+            Scatter(x, y, cemetery.Type.Width, cemetery.Type.Depth, 14, [PropKind.Flowers, PropKind.TallGrass, PropKind.FlowersRed], [Ground.Lawn]);
+        }
+
+        void Traffic()
+        {
+            foreach (Street east in Streets.Where(street => street.AlongX))
+            {
+                foreach (Street south in Streets.Where(street => !street.AlongX))
+                {
+                    Put(PropKind.TrafficLight, south.Start, east.Start);
+                    Put(PropKind.TrafficLight, south.End - 1, east.End - 1);
+                }
+            }
+        }
+
+        // Lamps, poles and what else lines a pavement. Everything stands by the curb or against the lots.
+        void Streetside()
+        {
+            PropKind[] curb = [PropKind.TrashCan, PropKind.ParkingMeter, PropKind.ParkingMeter, PropKind.Bench, PropKind.StreetPlanter, PropKind.StreetPlanter, PropKind.Bollard, PropKind.Bollard, PropKind.BikeRack, PropKind.Hydrant];
+            PropKind[] inner = [PropKind.StreetPlanter, PropKind.SandwichBoard, PropKind.VendingMachine, PropKind.PhoneBooth, PropKind.Atm, PropKind.Planter, PropKind.CafeTable];
+            foreach ((Street street, int index) in Streets.Select((street, index) => (street, index)))
+            {
+                int length = street.AlongX ? width : height;
+                List<Street> crossings = [.. Streets.Where(other => other.AlongX != street.AlongX)];
+                bool Crossing(int along)
+                    => crossings.Any(other => along >= other.Start - 1 && along <= other.End);
+
+                for (int along = 4; along < length - 3; along += 12)
+                {
+                    if (Crossing(along))
+                    {
+                        continue;
+                    }
+
+                    bool near = along / 12 % 2 == 0;
+                    PutAt(PropKind.StreetLight, street.AlongX, along, near ? street.Start : street.End - 1);
+                    if (index is 0 or 2)
+                    {
+                        PutAt(PropKind.PowerPole, street.AlongX, along + 6, near ? street.End - 1 : street.Start);
+                    }
+                }
+
+                foreach (bool near in new[] { true, false })
+                {
+                    for (int along = 6 + random.Next(4); along < length - 3; along += 3 + random.Next(4))
+                    {
+                        if (Crossing(along))
+                        {
+                            continue;
+                        }
+
+                        PutAt(curb[random.Next(curb.Length)], street.AlongX, along, near ? street.Road - 1 : street.Road + street.Asphalt);
+                    }
+
+                    for (int along = 9 + random.Next(9); along < length - 3; along += 11 + random.Next(12))
+                    {
+                        if (!Crossing(along))
+                        {
+                            PutAt(inner[random.Next(inner.Length)], street.AlongX, along, near ? street.Start : street.End - 1);
+                        }
+                    }
+                }
+            }
+
+            Set(PropKind.BusShelter, 0, 0, (50, 61), (91, 61), (160, 61), (50, 99), (91, 131), (160, 99));
+            Set(PropKind.NewsStand, 0, 0, (45, 61), (97, 61), (131, 62), (60, 100));
+            Set(PropKind.Mailbox, 0, 0, (67, 61), (88, 99), (139, 99), (43, 131));
+            foreach (Street east in Streets.Where(street => street.AlongX))
+            {
+                foreach (Street south in Streets.Where(street => !street.AlongX))
+                {
+                    Put(PropKind.StopSign, south.End, east.Start - 1);
+                }
+            }
+        }
+
+        void ParkCars()
+        {
+            // Stalls are two cells wide, the painted line along the far edge of every other column.
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    GridCell cell = new(x, y);
+                    if (map.GroundAt(cell) == Ground.Parking && map.Has(cell.Offset(0, 1)) && map.GroundAt(cell.Offset(0, 1)) == Ground.Parking
+                        && map.GroundAt(cell.Offset(0, -1)) != Ground.Parking && random.Next(5) < 3)
+                    {
+                        Put(PropKind.ParkedInStall, x + 1, y, random.Next(parkable) + (8 * (int)(random.Next(2) == 0 ? Facing.NorthEast : Facing.SouthWest)));
+                    }
+                }
+            }
+
+            Site police = map.First(SiteKind.PoliceStation);
+            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 2, 7 + (8 * (int)Facing.SouthEast));
+            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (8 * (int)Facing.SouthEast));
+
+            // Cars drawn up beside some of the homes.
+            foreach (Site home in map.Sites.Where(site => site.Type.Residents > 0 && site.Kind is not (SiteKind.Tent or SiteKind.Apartments or SiteKind.Motel)))
+            {
+                if (random.Next(2) == 0)
+                {
+                    int side = random.Next(2) == 0 ? -1 : home.Type.Width;
+                    Put(PropKind.ParkedAlongY, home.Origin.X + side, home.Origin.Y + home.Type.Depth - 2, random.Next(parkable) + (8 * (int)Facing.SouthWest));
+                }
+            }
+        }
+
+        // What belongs to each building, set about its sides and back.
+        void Yard(Site site)
         {
             (int x, int y, int w, int d) = (site.Origin.X, site.Origin.Y, site.Type.Width, site.Type.Depth);
             switch (site.Kind)
             {
                 case SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4:
-                    Put(PropKind.Mailbox, x + site.Type.Door + 2, y + d + 1);
-                    Put(random.Next(2) == 0 ? PropKind.TreeOak : PropKind.TreeBirch, x - 1, y + random.Next(d));
-                    Put(PropKind.Bush, x + w, y + d - 1);
+                    Put(PropKind.Mailbox, x + site.Type.Door + 2, y + d);
                     Put(PropKind.TrashCan, x + w, y + 1);
-                    break;
-                case SiteKind.Mansion:
-                    Put(PropKind.Mailbox, x + site.Type.Door + 3, y + d + 1);
-                    Put(PropKind.TreeOak, x - 1, y + random.Next(d - 1));
-                    Put(PropKind.TreeBirch, x + w, y + random.Next(d - 3));
-                    foreach (int along in new[] { 0, 2, w - 3, w - 1 })
+                    Behind(site, 4, [PropKind.Shed, PropKind.Pool, PropKind.PatioSet, PropKind.VegetableBed, PropKind.Clothesline, PropKind.Grill, PropKind.WoodPile, PropKind.Doghouse, PropKind.LawnChair]);
+                    Around(site, 5, [PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeMaple, PropKind.TreeSapling, PropKind.Bush, PropKind.BushRound, PropKind.FlowersRed, PropKind.FlowersBlue, PropKind.Flowers]);
+                    // The other houses come with fences of their own.
+                    if (site.Kind is SiteKind.House2 or SiteKind.House4)
                     {
-                        Put(PropKind.Bush, x + along, y + d);
+                        Border(site, random.Next(3) switch { 0 => PropKind.FenceX, 1 => PropKind.HedgeX, _ => null });
                     }
 
-                    Put(PropKind.Flowers, x + 1, y + d);
-                    Put(PropKind.Flowers, x + w - 2, y + d);
-                    Put(PropKind.TrashCan, x + w, y + d - 2);
+                    break;
+                case SiteKind.Mansion:
+                    Put(PropKind.Mailbox, x + site.Type.Door + 3, y + d);
+                    Set(PropKind.BushRound, x, y, (0, d), (2, d), (w - 3, d), (w - 1, d));
+                    Set(PropKind.FlowersRed, x, y, (1, d), (w - 2, d));
+                    Behind(site, 3, [PropKind.Pool, PropKind.Statue, PropKind.PatioSet]);
+                    Around(site, 8, [PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeMaple, PropKind.BushRound, PropKind.Planter, PropKind.FlowersBlue, PropKind.Birdbath]);
                     break;
                 case SiteKind.Trailer:
-                    Put(random.Next(2) == 0 ? PropKind.Barrel : PropKind.Rock, x - 1, y + 1);
+                    Around(site, random.Next(3) == 0 ? 1 : 0, [PropKind.TyrePile]);
+                    Around(site, 5, [PropKind.PropaneTank, PropKind.Flamingo, PropKind.LawnChair, PropKind.Clothesline, PropKind.Grill, PropKind.Barrel, PropKind.WoodPile, PropKind.Doghouse, PropKind.Rock]);
                     Put(PropKind.TrashCan, x + w, y + 1);
                     break;
                 case SiteKind.Tent:
-                    Put(random.Next(3) switch { 0 => PropKind.Barrel, 1 => PropKind.Crates, _ => PropKind.TrashCan }, x + w, y + 1);
+                    Around(site, 4, [PropKind.Campfire, PropKind.Cardboard, PropKind.ShoppingCart, PropKind.Crates, PropKind.Barrel, PropKind.TrashCan, PropKind.LawnChair]);
+                    Around(site, random.Next(4) == 0 ? 1 : 0, [PropKind.Tarp]);
                     break;
-                case SiteKind.Supermarket or SiteKind.Diner or SiteKind.Factory or SiteKind.Apartments or SiteKind.BurgerBar or SiteKind.Cafe or SiteKind.Cinema or SiteKind.Gym:
-                    Put(PropKind.Dumpster, x + w, y + 1);
-                    Put(PropKind.TrashCan, x + w, y + d - 1);
+                case SiteKind.Supermarket:
+                    Around(site, 8, [PropKind.ShoppingCart, PropKind.Pallets, PropKind.Dumpster, PropKind.VendingMachine, PropKind.TrashCan]);
+                    Set(PropKind.ShoppingCart, x, y, (w, d - 1), (w, d - 2), (-1, d - 1));
                     break;
-                case SiteKind.Warehouse or SiteKind.Hardware or SiteKind.AutoShop:
-                    Put(PropKind.Crates, x + w, y + 2);
-                    Put(PropKind.Barrel, x + w, y + 4);
-                    Put(PropKind.Crates, x - 1, y + d - 2);
+                case SiteKind.Diner or SiteKind.Cafe or SiteKind.BurgerBar:
+                    Set(PropKind.CafeTable, x, y, (0, d), (2, d), (w - 1, d), (w - 3, d));
+                    Set(PropKind.SandwichBoard, x, y, (site.Type.Door + 2, d));
+                    Around(site, 4, [PropKind.Dumpster, PropKind.TrashCan, PropKind.Crates, PropKind.Planter]);
                     break;
-                case SiteKind.PostOffice:
-                    Put(PropKind.Mailbox, x + w, y + d);
+                case SiteKind.Bar or SiteKind.Nightclub or SiteKind.Cinema or SiteKind.Gym or SiteKind.Apartments or SiteKind.Motel or SiteKind.Laundromat or SiteKind.Convenience or SiteKind.PawnShop or SiteKind.PrintShop:
+                    Around(site, 6, [PropKind.Dumpster, PropKind.TrashCan, PropKind.Crates, PropKind.VendingMachine, PropKind.Planter, PropKind.BikeRack, PropKind.Bench, PropKind.BushRound]);
+                    break;
+                case SiteKind.Warehouse or SiteKind.Hardware or SiteKind.AutoShop or SiteKind.Factory or SiteKind.GasStation:
+                    Set(PropKind.Crates, x, y, (w, 2), (-1, d - 2));
+                    Set(PropKind.Barrel, x, y, (w, 4));
+                    Around(site, 14, [PropKind.Pallets, PropKind.Pipes, PropKind.Container, PropKind.StorageTank, PropKind.TyrePile, PropKind.Barrel, PropKind.Crates, PropKind.TrafficCone, PropKind.Dumpster]);
+                    break;
+                case SiteKind.RadioStation:
+                    Around(site, 6, [PropKind.StorageTank, PropKind.Pipes, PropKind.TrashCan, PropKind.Bush, PropKind.Bench]);
                     break;
                 case SiteKind.Church:
-                    Put(PropKind.Flowers, x, y + d);
-                    Put(PropKind.Flowers, x + w - 1, y + d);
+                    Set(PropKind.Flowers, x, y, (0, d), (w - 1, d), (1, d), (w - 2, d));
+                    Around(site, 8, [PropKind.TreeBirch, PropKind.BushRound, PropKind.Bench, PropKind.FlowersBlue, PropKind.AngelStatue]);
                     break;
-                case SiteKind.Bank or SiteKind.Library or SiteKind.TownHall or SiteKind.Clinic:
-                    Put(PropKind.Bush, x, y + d);
-                    Put(PropKind.Bush, x + w - 1, y + d);
-                    Put(PropKind.NewsStand, x + w, y + d - 1);
+                case SiteKind.Bank or SiteKind.Library or SiteKind.TownHall or SiteKind.Clinic or SiteKind.PostOffice or SiteKind.Newspaper or SiteKind.School or SiteKind.FireStation or SiteKind.PoliceStation:
+                    Set(PropKind.Bush, x, y, (0, d), (w - 1, d));
+                    Around(site, 8, [PropKind.Planter, PropKind.Bench, PropKind.BushRound, PropKind.TreeSapling, PropKind.FlowersRed, PropKind.BikeRack, PropKind.Mailbox, PropKind.TrashCan]);
                     break;
                 default:
                     break;
             }
         }
 
-        foreach (Street street in Streets)
+        // Fence or hedge along the front of a lot, left open where the path is.
+        void Border(Site site, PropKind? kind)
         {
-            int length = street.AlongX ? width : height;
-            for (int along = 5; along < length - 3; along += 12)
-            {
-                if (Streets.Any(other => other.AlongX != street.AlongX && along >= other.Start - 1 && along <= other.End))
-                {
-                    continue;
-                }
-
-                bool near = along / 12 % 2 == 0;
-                int across = near ? street.Start : street.End - 1;
-                PutAt(PropKind.StreetLight, street.AlongX, along, across);
-                if (along % 36 == 5)
-                {
-                    PutAt(PropKind.Hydrant, street.AlongX, along + 3, across);
-                }
-
-                if (street.Start is 28 or 112)
-                {
-                    PutAt(PropKind.PowerPole, street.AlongX, along + 6, near ? street.End - 1 : street.Start);
-                }
-            }
-        }
-
-        foreach (Street east in Streets.Where(street => street.AlongX))
-        {
-            foreach (Street south in Streets.Where(street => !street.AlongX))
-            {
-                Put(PropKind.TrafficLight, south.Start, east.Start);
-                Put(PropKind.TrafficLight, south.End - 1, east.End - 1);
-            }
-        }
-
-        Scatter(0, 0, width, 5, 190, [PropKind.TreePine, PropKind.TreePine, PropKind.TreeOak, PropKind.Bush, PropKind.Rock]);
-        Scatter(0, height - 5, width, 5, 190, [PropKind.TreePine, PropKind.TreeOak, PropKind.TreeAutumn, PropKind.Bush]);
-        Scatter(0, 0, 6, height, 190, [PropKind.TreePine, PropKind.TreeOak, PropKind.TreeBirch, PropKind.Bush]);
-        Scatter(width - 5, 0, 5, height, 170, [PropKind.TreePine, PropKind.TreePine, PropKind.TreeAutumn, PropKind.Rock]);
-        Scatter(7, 6, width - 14, height - 12, 420, [PropKind.TreeOak, PropKind.Bush, PropKind.Bush, PropKind.Flowers], [Ground.Lawn]);
-
-        void PutAt(PropKind kind, bool alongX, int along, int across)
-            => Put(kind, alongX ? along : across, alongX ? across : along);
-
-        void Put(PropKind kind, int x, int y)
-        {
-            List<GridCell> cells = [.. from dy in Enumerable.Range(0, kind.Depth) from dx in Enumerable.Range(0, kind.Width) select new GridCell(x + dx, y + dy)];
-            bool billboard = kind == PropKind.Billboard;
-            if (cells.Any(cell => !map.Has(cell) || taken.Contains(cell) || map.GroundAt(cell) == Ground.Water || (!billboard && map.SiteAt(cell) is { Type.Outdoor: false })))
+            if (kind is not PropKind border)
             {
                 return;
             }
 
-            taken.UnionWith(cells);
-            map.Add(new Prop(kind, new GridCell(x, y)));
+            for (int column = 0; column < site.Type.Width; column++)
+            {
+                if (Math.Abs(column - site.Type.Door) > 1)
+                {
+                    GridCell cell = site.Origin.Offset(column, site.Type.Depth);
+                    Put(border, cell.X, cell.Y);
+                }
+            }
         }
 
-        void Scatter(int x, int y, int w, int h, int count, PropKind[] kinds, Ground[]? only = null)
+        // What a yard keeps out of sight of the street goes beside and behind the house.
+        void Behind(Site site, int count, PropKind[] kinds)
         {
-            Ground[] open = only ?? [Ground.Grass, Ground.Lawn];
+            for (int placed = 0, attempt = 0; placed < count && attempt < count * 8; attempt++)
+            {
+                PropKind kind = kinds[random.Next(kinds.Length)];
+                int x = site.Origin.X - 3 + random.Next(site.Type.Width + 6);
+                int y = site.Origin.Y - 4 + random.Next(site.Type.Depth + 2);
+                placed += Put(kind, x, y) ? 1 : 0;
+            }
+        }
+
+        // Tries to set a number of things down in the ring about a building.
+        void Around(Site site, int count, PropKind[] kinds)
+        {
+            for (int placed = 0, attempt = 0; placed < count && attempt < count * 6; attempt++)
+            {
+                PropKind kind = kinds[random.Next(kinds.Length)];
+                int x = site.Origin.X - 3 + random.Next(site.Type.Width + 6);
+                int y = site.Origin.Y - 3 + random.Next(site.Type.Depth + 4);
+                placed += Put(kind, x, y) ? 1 : 0;
+            }
+        }
+
+        // Whatever ground is still bare gets something that suits it, thickly enough that no lot looks forgotten.
+        void Fill()
+        {
+            PropKind[] green = [PropKind.TreeOak, PropKind.TreeBirch, PropKind.TreeMaple, PropKind.TreeAutumn, PropKind.TreePine, PropKind.TreeSapling, PropKind.Bush, PropKind.Bush, PropKind.BushRound, PropKind.Flowers, PropKind.FlowersRed, PropKind.FlowersBlue, PropKind.TallGrass, PropKind.Rock];
+            PropKind[] wild = [PropKind.TreePine, PropKind.TreePine, PropKind.TreeOak, PropKind.TreeBirch, PropKind.Bush, PropKind.TallGrass, PropKind.Rock, PropKind.Stump, PropKind.Log];
+            PropKind[] camp = [PropKind.Crates, PropKind.Barrel, PropKind.Cardboard, PropKind.Campfire, PropKind.ShoppingCart, PropKind.TallGrass, PropKind.TallGrass, PropKind.Rock, PropKind.TrashCan, PropKind.Stump, PropKind.Log, PropKind.WoodPile, PropKind.Clothesline];
+            PropKind[] yard = [PropKind.Pallets, PropKind.Barrel, PropKind.Crates, PropKind.Pipes, PropKind.TrafficCone, PropKind.Dumpster, PropKind.Container, PropKind.StorageTank, PropKind.TyrePile, PropKind.Bollard];
+            PropKind[] paved = [PropKind.Planter, PropKind.Bench, PropKind.BushRound, PropKind.CafeTable, PropKind.Bollard, PropKind.StreetPlanter, PropKind.FlowersRed];
+            for (int y = 0; y < height; y += 2)
+            {
+                for (int x = 0; x < width; x += 2)
+                {
+                    GridCell cell = new(x + random.Next(2), y + random.Next(2));
+                    if (!map.Has(cell) || map.SiteAt(cell) is not null || Pavement(map, cell))
+                    {
+                        continue;
+                    }
+
+                    PropKind[]? kinds = map.GroundAt(cell) switch
+                    {
+                        Ground.Lawn or Ground.Grass => random.Next(5) < 4 ? cell.X < 3 || cell.Y < 3 || cell.X >= width - 3 || cell.Y >= height - 3 ? wild : green : null,
+                        Ground.Dirt => random.Next(5) < 2 ? camp : null,
+                        Ground.Concrete => random.Next(4) == 0 ? yard : null,
+                        Ground.Sidewalk => random.Next(6) == 0 ? paved : null,
+                        _ => null,
+                    };
+                    if (kinds is not null)
+                    {
+                        Put(kinds[random.Next(kinds.Length)], cell.X, cell.Y);
+                    }
+                }
+            }
+        }
+
+        void Set(PropKind kind, int x, int y, params ReadOnlySpan<(int X, int Y)> offsets)
+        {
+            foreach ((int dx, int dy) in offsets)
+            {
+                Put(kind, x + dx, y + dy);
+            }
+        }
+
+        void PutAt(PropKind kind, bool alongX, int along, int across)
+            => Put(kind, alongX ? along : across, alongX ? across : along);
+
+        bool Put(PropKind kind, int x, int y, int look = 0)
+        {
+            List<GridCell> cells = [.. Area(x, y, kind.Width, kind.Depth)];
+            bool billboard = kind == PropKind.Billboard;
+            if (cells.Any(cell => !map.Has(cell) || taken.Contains(cell) || doorstep.Contains(cell) || ways.Contains(cell) || Road(map.GroundAt(cell))
+                || map.GroundAt(cell) == Ground.Water || (!billboard && map.SiteAt(cell) is { Type.Outdoor: false })))
+            {
+                return false;
+            }
+
+            // Nothing solid in a forecourt or where it would part the open ground; stall cars have aisles beside them.
+            if (kind.Blocks && !billboard && kind != PropKind.ParkedInStall && (cells.Any(forecourt.Contains) || Parts(x, y, kind.Width, kind.Depth)))
+            {
+                return false;
+            }
+
+            if (Tall(kind) && Screens(x, y))
+            {
+                return false;
+            }
+
+            taken.UnionWith(cells);
+            map.Add(new Prop(kind, new GridCell(x, y), look));
+            return true;
+        }
+
+        // What can be walked round it must be one unbroken stretch, or whatever stands here could cut a way off.
+        bool Parts(int x, int y, int w, int d)
+        {
+            GridCell[] round =
+            [
+                .. Enumerable.Range(x - 1, w + 1).Select(column => new GridCell(column, y - 1)),
+                .. Enumerable.Range(y - 1, d + 1).Select(row => new GridCell(x + w, row)),
+                .. Enumerable.Range(0, w + 1).Select(step => new GridCell(x + w - step, y + d)),
+                .. Enumerable.Range(0, d + 1).Select(step => new GridCell(x - 1, y + d - step)),
+            ];
+            int stretches = Enumerable.Range(0, round.Length).Count(i => map.Walkable(round[i]) && !map.Walkable(round[(i + round.Length - 1) % round.Length]));
+            return stretches > 1;
+        }
+
+        bool Road(Ground ground)
+            => ground is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast or Ground.CrossingX or Ground.CrossingY;
+
+        bool Tall(PropKind kind)
+            => kind is PropKind.TreeOak or PropKind.TreePine or PropKind.TreeBirch or PropKind.TreeAutumn or PropKind.TreeMaple or PropKind.TreeDead
+                or PropKind.Container or PropKind.StorageTank or PropKind.Crypt;
+
+        // Whether something tall here would stand between the eye and a building behind it.
+        bool Screens(int x, int y)
+            => Enumerable.Range(1, 3).Any(step => Building(x - step, y - step) || Building(x - step, y - step + 1) || Building(x - step + 1, y - step));
+
+        bool Building(int x, int y)
+            => map.SiteAt(new GridCell(x, y)) is { Type.Outdoor: false };
+
+        void Scatter(int x, int y, int w, int h, int count, PropKind[] kinds, Ground[] open)
+        {
             for (int i = 0; i < count; i++)
             {
                 GridCell cell = new(x + random.Next(w), y + random.Next(h));
                 PropKind kind = kinds[random.Next(kinds.Length)];
-                // Nothing stands right beside a door or a path, where it would hide whoever walks there.
-                if (map.Has(cell) && open.Contains(map.GroundAt(cell)) && !taken.Contains(cell.Offset(0, 1)) && !taken.Contains(cell.Offset(1, 0))
-                    && (map.SiteAt(cell) is null || map.SiteAt(cell)!.Kind == SiteKind.Park))
+                // Nothing stands right beside a path, where it would hide whoever walks there.
+                if (map.Has(cell) && open.Contains(map.GroundAt(cell)) && !taken.Contains(cell.Offset(0, 1)) && !taken.Contains(cell.Offset(1, 0)))
                 {
                     Put(kind, cell.X, cell.Y);
                 }
             }
         }
     }
+
+    private IEnumerable<GridCell> Area(int x, int y, int w, int h)
+        => from dy in Enumerable.Range(0, h) from dx in Enumerable.Range(0, w) select new GridCell(x + dx, y + dy);
 }
