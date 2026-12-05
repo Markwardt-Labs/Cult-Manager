@@ -44,12 +44,12 @@ Progress is made in steps of a few game minutes, so money, goods, trust and brai
 
 ## The list
 
-Winning somebody takes several steps, and for most of the campaign only the prophet can take them, so ordering each by hand would be most of the play. `Courtship` keeps an ordered list of prospects instead. Whoever works down it (the prophet or an Acolyte) takes the first listed person who can be seen now, chooses the step they are ready for, and goes on until they join.
+Early on, winning people over is the game: the player chooses who to see and takes each step by hand. Only once a follower is raised high enough to win people over can it be delegated. `Courtship` then keeps an ordered list of prospects, and an Acolyte or High Priest sent down it takes the first listed person who can be seen now, chooses the step they are ready for, and goes on until they join. The prophet never works the list. Until there is somebody to work it, neither the list nor anything of it is shown, and it is forgotten if the last of them is gone.
 
 - Someone on a mission, in a cell, laid up or held by another recruiter is passed over, not waited for. Work under way is not dropped for someone higher up the list, nor for being reordered or taken off it.
 - The step is talk or a treat, then rites. What the person lacks comes first, then whatever goes furthest of what the money beyond tonight's bills can bear a few hours of. Presents are only for those who want to be noticed and lavish gifts for important heads, or the list would empty the purse.
 - With nobody to see, they go back to the general duty they had, or beg, and leave it again once someone is free.
-- An order given by hand, stopping them or walking the prophet somewhere ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them, and whoever was being seen to is left for another recruiter. Arrested while filling time with a crime, they beg from then on.
+- An order given by hand or stopping them ends the rounds, so the player's word is never overridden. Missions, jail and injury only pause them, and whoever was being seen to is left for another recruiter. Arrested while filling time with a crime, they beg from then on.
 - Rounds end by themselves when the list is empty. Only then is the player called back from a fast forward, since a single step needs nothing from them.
 
 ## Pausing and ending

@@ -5,6 +5,7 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     private GameRig rig = null!;
     private ICourtship courtship = null!;
     private Person prophet = null!;
+    private Person acolyte = null!;
     private HashSet<int> taken = null!;
 
     [Setup]
@@ -20,6 +21,42 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         rig.Cult.Money = 300;
         rig.State.Minutes = 9 * 60;
         rig.State.NextHappening = 1e12;
+        // Only somebody raised can work down a list.
+        acolyte = Follower();
+        acolyte.Rank = Rank.Acolyte;
+        acolyte.Skills[(int)Skill.Charm] = 5;
+    }
+
+    [Test]
+    public void ThereIsNoListUntilSomebodyIsRaised()
+    {
+        Person subject = Drifter();
+        acolyte.Rank = Rank.Follower;
+
+        courtship.Open.ShouldBeFalse();
+        courtship.Refusal(subject).ShouldBe("Nobody of yours can work down a list yet.");
+        courtship.Add(subject);
+        rig.Cult.Listed.ShouldBeEmpty();
+
+        acolyte.Rank = Rank.Acolyte;
+        courtship.Add(subject);
+        courtship.Begin(acolyte).ShouldBeNull();
+        rig.Get<IFlock>().Lose(acolyte, "Gone.");
+        courtship.Update();
+
+        rig.Cult.Listed.ShouldBeEmpty();
+        acolyte.Rounds.ShouldBeFalse();
+    }
+
+    [Test]
+    public void AStrangerCannotBeListed()
+    {
+        Person stranger = Drifter();
+        stranger.Known = false;
+
+        courtship.Add(stranger);
+
+        rig.Cult.Listed.ShouldBeEmpty();
     }
 
     [Test]
@@ -32,17 +69,17 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         courtship.Add(first);
         courtship.Add(second);
 
-        courtship.Begin(prophet).ShouldBeNull();
-        prophet.Doing.ShouldBe(DutyKind.Rite);
+        courtship.Begin(acolyte).ShouldBeNull();
+        acolyte.Doing.ShouldBe(DutyKind.Rite);
         rig.Run(12 * 60);
 
         (first.IsFollower, second.IsFollower).ShouldBe((true, true));
         courtship.Listed.ShouldBeEmpty();
         rig.Cult.Listed.ShouldBeEmpty();
         // Back to filling their time, with nothing more to go round.
-        prophet.Rounds.ShouldBeFalse();
-        prophet.Doing.ShouldBe(DutyKind.Beg);
-        rig.State.Journal.ShouldContain(entry => entry.Text == "There is nobody left on your list.");
+        acolyte.Rounds.ShouldBeFalse();
+        acolyte.Doing.ShouldBe(DutyKind.Beg);
+        rig.State.Journal.ShouldContain(entry => entry.Text == $"{acolyte.Name} finds nobody left on the list.");
     }
 
     [Test]
@@ -54,25 +91,25 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         Person free = Drifter();
         courtship.Add(busy);
         courtship.Add(free);
-        rig.Get<IDuties>().Assign(prophet, DutyKind.Dig).ShouldBeNull();
+        rig.Get<IDuties>().Assign(acolyte, DutyKind.Dig).ShouldBeNull();
 
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
-        prophet.Subject.ShouldBe(busy.Id);
+        acolyte.Subject.ShouldBe(busy.Id);
 
         rig.Get<IFlock>().Hurt(busy, 48);
         rig.Get<IFlock>().Jail(free, 1);
         courtship.Update();
 
-        prophet.Doing.ShouldBe(DutyKind.Dig);
-        prophet.Rounds.ShouldBeTrue();
-        courtship.Words(prophet).ShouldBe("Working down your list: nobody on it can be seen just now. Between visits: searching the trash.");
+        acolyte.Doing.ShouldBe(DutyKind.Dig);
+        acolyte.Rounds.ShouldBeTrue();
+        courtship.Words(acolyte).ShouldBe("Working down the list: nobody on it can be seen just now. Between visits: searching the trash.");
 
         free.JailedUntil = 0;
         courtship.Update();
 
-        prophet.Doing.ShouldBe(DutyKind.Befriend);
-        prophet.Subject.ShouldBe(free.Id);
+        acolyte.Doing.ShouldBe(DutyKind.Befriend);
+        acolyte.Subject.ShouldBe(free.Id);
     }
 
     [Test]
@@ -83,14 +120,14 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         courtship.Add(hungry);
         rig.Cult.Money = 0;
 
-        courtship.Begin(prophet).ShouldBeNull();
-        prophet.Approach.ShouldBe(Approach.Talk);
+        courtship.Begin(acolyte).ShouldBeNull();
+        acolyte.Approach.ShouldBe(Approach.Talk);
 
-        rig.Get<IDuties>().Stop(prophet);
+        rig.Get<IDuties>().Stop(acolyte);
         rig.Cult.Money = 300;
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
-        prophet.Approach.ShouldBe(Approach.Meal);
+        acolyte.Approach.ShouldBe(Approach.Meal);
     }
 
     [Test]
@@ -100,28 +137,28 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         (lonely.Known, lonely.Confidence) = (true, 10);
         courtship.Add(lonely);
 
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
-        prophet.Approach.ShouldBe(Approach.Talk);
+        acolyte.Approach.ShouldBe(Approach.Talk);
     }
 
     [Test]
     public void AnOrderGivenByHandEndsTheRounds()
     {
         courtship.Add(Drifter());
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
-        rig.Get<IDuties>().Assign(prophet, DutyKind.Beg).ShouldBeNull();
+        rig.Get<IDuties>().Assign(acolyte, DutyKind.Beg).ShouldBeNull();
         courtship.Update();
 
-        prophet.Rounds.ShouldBeFalse();
-        prophet.Doing.ShouldBe(DutyKind.Beg);
+        acolyte.Rounds.ShouldBeFalse();
+        acolyte.Doing.ShouldBe(DutyKind.Beg);
 
         // Even an order for the very thing they are about.
-        courtship.Begin(prophet).ShouldBeNull();
-        rig.Get<IDuties>().Assign(prophet, prophet.Doing!.Value, prophet.Subject, prophet.Approach).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
+        rig.Get<IDuties>().Assign(acolyte, acolyte.Doing!.Value, acolyte.Subject, acolyte.Approach).ShouldBeNull();
 
-        prophet.Rounds.ShouldBeFalse();
+        acolyte.Rounds.ShouldBeFalse();
     }
 
     [Test]
@@ -131,33 +168,32 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
         Person second = Drifter();
         courtship.Add(first);
         courtship.Add(second);
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
         rig.Get<IFlock>().Hurt(first, 48);
         courtship.Update();
 
-        prophet.Subject.ShouldBe(second.Id);
+        acolyte.Subject.ShouldBe(second.Id);
         courtship.Standing(first).ShouldBe("They are laid up.");
-        rig.Get<IDuties>().Refusal(prophet, DutyKind.Befriend, first.Id).ShouldBe("They are laid up.");
+        rig.Get<IDuties>().Refusal(acolyte, DutyKind.Befriend, first.Id).ShouldBe("They are laid up.");
     }
 
     [Test]
     public void ARecruiterLockedUpLeavesTheirVisitToAnother()
     {
-        Person follower = rig.State.People.First(person => person.Role == Role.Student);
-        rig.Get<IFlock>().Join(follower);
-        follower.Rank = Rank.Acolyte;
+        Person other = Follower();
+        other.Rank = Rank.Acolyte;
         Person subject = Drifter();
         courtship.Add(subject);
-        courtship.Begin(follower).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
-        rig.Get<IFlock>().Jail(follower, 1);
+        rig.Get<IFlock>().Jail(acolyte, 1);
         courtship.Update();
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(other).ShouldBeNull();
 
-        follower.Rounds.ShouldBeTrue();
-        courtship.Words(follower).ShouldBe("Will go on down the list once free.");
-        prophet.Subject.ShouldBe(subject.Id);
+        acolyte.Rounds.ShouldBeTrue();
+        courtship.Words(acolyte).ShouldBe("Will go on down the list once free.");
+        other.Subject.ShouldBe(subject.Id);
     }
 
     [Test]
@@ -165,17 +201,17 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     {
         Person subject = Drifter();
         courtship.Add(subject);
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
 
         courtship.Remove(subject);
         courtship.Update();
 
-        (prophet.Rounds, prophet.Subject).ShouldBe((true, subject.Id));
+        (acolyte.Rounds, acolyte.Subject).ShouldBe((true, subject.Id));
 
-        rig.Get<IDuties>().Conclude(prophet);
+        rig.Get<IDuties>().Conclude(acolyte);
         courtship.Update();
 
-        prophet.Rounds.ShouldBeFalse();
+        acolyte.Rounds.ShouldBeFalse();
     }
 
     [Test]
@@ -196,26 +232,34 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void OnlyTheTrustedWorkDownTheListAndNeverTheSamePerson()
+    public void TheProphetNeverWorksTheListAndNoTwoOfTheTrustedSeeTheSamePerson()
     {
         Person first = Drifter();
         Person second = Drifter();
-        Person follower = rig.State.People.First(person => person.Role == Role.Student);
-        rig.Get<IFlock>().Join(follower);
-        courtship.RoundsRefusal(prophet).ShouldBe("Your list is empty.");
+        Person follower = Follower();
+        courtship.RoundsRefusal(acolyte).ShouldBe("The list is empty.");
         courtship.Add(first);
         courtship.Add(second);
         courtship.Add(follower);
 
         courtship.Listed.ShouldBe([first, second]);
+        courtship.Begin(prophet).ShouldBe("You win people over yourself, one at a time.");
+        prophet.Rounds.ShouldBeFalse();
         courtship.RoundsRefusal(follower).ShouldBe("Only you can win people over, until followers can be raised.");
 
         follower.Rank = Rank.Acolyte;
-        courtship.Begin(prophet).ShouldBeNull();
+        courtship.Begin(acolyte).ShouldBeNull();
         courtship.Begin(follower).ShouldBeNull();
 
-        new[] { prophet.Subject, follower.Subject }.ShouldBe([first.Id, second.Id]);
+        new[] { acolyte.Subject, follower.Subject }.ShouldBe([first.Id, second.Id]);
         rig.Get<IDuties>().Idle.ShouldBe(0);
+    }
+
+    private Person Follower()
+    {
+        Person person = rig.State.People.First(person => person.Role == Role.Student && !person.IsFollower);
+        rig.Get<IFlock>().Join(person);
+        return person;
     }
 
     // Free all day, and nobody the cult knows yet.

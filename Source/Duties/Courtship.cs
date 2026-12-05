@@ -1,11 +1,17 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// The list of people lined up to be won over, and those who work down it: each is seen to with whatever step
-/// they are ready for, passing over whoever cannot be seen just now.
+/// The list of people lined up to be won over, and the followers who work down it: each is seen to with whatever
+/// step they are ready for, passing over whoever cannot be seen just now. It is there only once somebody has been
+/// raised high enough to win people over; the prophet always does so by hand.
 /// </summary>
 internal interface ICourtship
 {
+    /// <summary>
+    /// Gets whether any follower may work down a list, without which there is none.
+    /// </summary>
+    bool Open { get; }
+
     /// <summary>
     /// Gets those on the list, in the order they are to be seen to.
     /// </summary>
@@ -47,14 +53,14 @@ internal interface ICourtship
     /// <summary>
     /// Tells why somebody cannot work down the list.
     /// </summary>
-    /// <param name="worker">The prophet or a follower.</param>
+    /// <param name="worker">Who.</param>
     /// <returns>The reason, or null.</returns>
     string? RoundsRefusal(Person worker);
 
     /// <summary>
     /// Sends somebody down the list. Whatever general duty they had, or begging, fills the time between visits.
     /// </summary>
-    /// <param name="worker">The prophet or an Acolyte.</param>
+    /// <param name="worker">An Acolyte or High Priest.</param>
     /// <returns>Why not, or null if they have set about it.</returns>
     string? Begin(Person worker);
 
@@ -95,12 +101,16 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
     private readonly int grand = 3;
 
     /// <inheritdoc />
+    public bool Open => session.State.Followers.Any(rules.Trusted);
+
+    /// <inheritdoc />
     public IReadOnlyList<Person> Listed
         => [.. session.State.Cult.Listed.Select(id => session.State.People[id]).Where(person => !person.IsFollower && !person.Gone)];
 
     /// <inheritdoc />
     public string? Refusal(Person subject)
-        => subject.IsProphet || subject.IsFollower ? "Already yours."
+        => !Open ? "Nobody of yours can work down a list yet."
+            : subject.IsProphet || subject.IsFollower ? "Already yours."
             : subject.Gone ? "They are gone."
             : !subject.Known ? "You know nothing about them yet."
             : null;
@@ -152,10 +162,10 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     /// <inheritdoc />
     public string? RoundsRefusal(Person worker)
-        => !worker.IsProphet && !worker.IsFollower ? "Not one of yours."
-            : session.State.Cult.ReputationLevel < catalog.Get(DutyKind.Befriend).ReputationLevel ? "Not yet learned."
+        => worker.IsProphet ? "You win people over yourself, one at a time."
+            : !worker.IsFollower ? "Not one of yours."
             : !rules.Trusted(worker) ? rules.Unfit(worker, DutyKind.Befriend)
-            : Listed.Count == 0 ? "Your list is empty."
+            : Listed.Count == 0 ? "The list is empty."
             : null;
 
     /// <inheritdoc />
@@ -208,23 +218,23 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
             return null;
         }
 
-        string who = worker.IsProphet ? "your" : "the";
         if (!flock.Free(worker))
         {
-            return $"Will go on down {who} list once free.";
+            return "Will go on down the list once free.";
         }
 
         string between = worker.Fallback is DutyKind fallback ? $" Between visits: {catalog.Get(fallback).Doing.ToLowerInvariant()}." : string.Empty;
         bool visiting = worker.Doing is DutyKind kind && catalog.Get(kind).ForPerson;
-        return visiting ? $"Working down {who} list.{between}" : $"Working down {who} list: nobody on it can be seen just now.{between}";
+        return visiting ? $"Working down the list.{between}" : $"Working down the list: nobody on it can be seen just now.{between}";
     }
 
     /// <inheritdoc />
     public void Update()
     {
         List<int> listed = session.State.Cult.Listed;
-        // Those who have joined, or are no more, have had all there is to give them.
-        listed.RemoveAll(id => session.State.People[id] is { IsFollower: true } or { Gone: true });
+        // The joined and the gone are done with, and with nobody left to work it the list is not kept out of sight.
+        bool open = Open;
+        listed.RemoveAll(id => !open || session.State.People[id] is { IsFollower: true } or { Gone: true });
         foreach (Person worker in session.State.People.Where(person => person.Rounds).ToList())
         {
             Advance(worker);
@@ -233,7 +243,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     private void Advance(Person worker)
     {
-        if (!worker.IsProphet && !(worker.IsFollower && rules.Trusted(worker)))
+        if (!(worker.IsFollower && rules.Trusted(worker)))
         {
             worker.Rounds = false;
             return;
@@ -318,7 +328,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
         }
 
         worker.Rounds = false;
-        journal.Write(worker.IsProphet ? "There is nobody left on your list." : $"{worker.Name} finds nobody left on the list.", Tone.Plain, worker.Id);
+        journal.Write($"{worker.Name} finds nobody left on the list.", Tone.Plain, worker.Id);
         signals.Complete();
     }
 

@@ -281,8 +281,6 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Refusal(prophet, DutyKind.Befriend, drifter.Id).ShouldBe(refusal);
         duties.Refusal(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBe(refusal);
         duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBe(refusal);
-        rig.Get<ICourtship>().Add(drifter);
-        rig.Cult.Listed.ShouldBeEmpty();
 
         rig.Get<IRecruiting>().Reveal(drifter);
 
@@ -589,6 +587,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(follower, DutyKind.Beg);
         rig.Run(90);
         Person prophet = rig.State.Prophet;
+        follower.Rank = Rank.Acolyte;
         rig.Get<ICourtship>().Add(Found());
         (prophet.Rounds, prophet.Fallback) = (true, DutyKind.Dig);
 

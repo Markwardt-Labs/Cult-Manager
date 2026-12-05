@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, IUnlocks unlocks, ICourtship courtship) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int shown = 25;
@@ -23,7 +23,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         // Only what adds, removes or reorders anything: what merely reads differently is updated in place.
         IReadOnlyList<Person> listed = courtship.Listed;
         string recruiters = string.Join(',', Recruiters().Select(person => $"{person.Id}{person.Rounds}"));
-        return $"{unlocks.Has(Feature.Faithful)}|{Known().Any()}|{string.Join(',', listed.Select(person => person.Id))}|{recruiters}|{string.Join(',', Shown(listed).Select(person => $"{person.Id}.{person.Look}"))}";
+        return $"{courtship.Open}|{Known().Any()}|{string.Join(',', listed.Select(person => person.Id))}|{recruiters}|{string.Join(',', Shown(listed).Select(person => $"{person.Id}.{person.Look}"))}";
     }
 
     /// <inheritdoc />
@@ -52,9 +52,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             into.Text("Nobody yet. Only an investigation finds anybody: press \"Search the Trash\" at the bottom left.", "Faint");
         }
 
-        // The list only means something once it can take somebody all the way.
-        bool listing = unlocks.Has(Feature.Faithful);
-        IReadOnlyList<Person> listed = courtship.Listed;
+        // Until somebody of theirs can work a list, each step is the player's own to order.
+        bool listing = courtship.Open;
+        IReadOnlyList<Person> listed = listing ? courtship.Listed : [];
         if (listing)
         {
             List(into, listed);
@@ -118,11 +118,11 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         {
             actions.Action("Up", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
             actions.Action("Down", () => courtship.Move(person, 1), place == listed - 1 ? "Already last." : null, "See to them later.");
-            actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off your list. Whoever is seeing to them finishes first.");
+            actions.Action("Unlist", () => courtship.Remove(person), tooltip: "Take them off the list. Whoever is seeing to them finishes first.");
         }
         else if (listing)
         {
-            actions.Action("List", () => courtship.Add(person), tooltip: "Put them at the end of your list.");
+            actions.Action("List", () => courtship.Add(person), tooltip: "Put them at the end of the list.");
         }
 
         Keep(() =>
@@ -155,9 +155,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private void List(VBoxContainer into, IReadOnlyList<Person> listed)
     {
         VBoxContainer card = into.Card();
-        card.Text("Your list", "Heading");
+        card.Text("The list", "Heading");
         card.Text(listed.Count == 0
-            ? "Line people up and they are seen to one after another: talk, treats and rites."
+            ? "Line people up and your Acolytes see to them one after another: talk, treats and rites."
             : $"{listed.Count} lined up, each to be taken all the way to joining.", "Faint");
         foreach (Person recruiter in Recruiters())
         {
@@ -166,12 +166,12 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             {
                 Label words = card.Text(string.Empty, "Faint");
                 words.AddThemeColorOverride("font_color", Palette.Gold);
-                Keep(() => words.Text = recruiter.IsProphet ? courtship.Words(recruiter) ?? string.Empty : $"{recruiter.Name}: {courtship.Words(recruiter)}");
-                card.Action(recruiter.IsProphet ? "Leave your list" : $"Call {first} off the list", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
+                Keep(() => words.Text = $"{recruiter.Name}: {courtship.Words(recruiter)}");
+                card.Action($"Call {first} off the list", () => courtship.End(recruiter), tooltip: "Whatever is under way is finished first.").ClipText = true;
             }
             else if (listed.Count > 0)
             {
-                Button begin = card.Action(recruiter.IsProphet ? "Work down it yourself" : $"Send {first} down it", () => courtship.Begin(recruiter));
+                Button begin = card.Action($"Send {first} down it", () => courtship.Begin(recruiter));
                 begin.ClipText = true;
                 Keep(() => Gate(begin, courtship.RoundsRefusal(recruiter), "Between visits they go on with what they were doing, or beg."));
             }
@@ -218,7 +218,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     }
 
     private IEnumerable<Person> Recruiters()
-        => session.State.People.Where(person => (person.IsProphet || person.IsFollower) && rules.Trusted(person));
+        => session.State.Followers.Where(rules.Trusted);
 
     // The listed come first and in their order; the rest by how far along they are.
     private IEnumerable<Person> Shown(IReadOnlyList<Person> listed)

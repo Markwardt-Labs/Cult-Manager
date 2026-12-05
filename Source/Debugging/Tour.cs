@@ -330,22 +330,6 @@ internal sealed partial class Tour : Node
         await Shot("09c-rite");
         await Page(PageKind.Prospects, "09d-prospects-rite");
         Duties.Stop(prophet2);
-        // Prospects are lined up and worked down with no further orders.
-        await Press("Add the likeliest");
-        Expect(Session.State.Cult.Listed.Count > 0, "the likeliest can be listed");
-        await Press("Work down it yourself");
-        Expect(prophet2 is { Rounds: true, Doing: not null }, "the prophet works down the list");
-        await Wait(0.6);
-        await Shot("09e-list");
-        Attention.Close();
-        Attention.PickPerson(Session.State.Cult.Listed[0]);
-        await Wait(0.6);
-        await Shot("09f-listed-person");
-        await Press("Leave your list");
-        Expect(!prophet2.Rounds, "the list can be left off");
-        await Press("Take off your list");
-        Session.State.Cult.Listed.Clear();
-        Duties.Stop(prophet2);
         Attention.Close();
     }
 
@@ -1227,6 +1211,32 @@ internal sealed partial class Tour : Node
         await Shot("23b-cast-out");
         await Press("Keep them");
         Expect(raised.IsFollower, "nobody is cast out by one click");
+        // Once somebody is raised, prospects can be lined up and worked down with no further orders.
+        raised.Rank = Rank.Acolyte;
+        foreach (Person person in Session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone).Take(8))
+        {
+            person.Known = true;
+        }
+
+        await Page(PageKind.Prospects, "23c-prospects-list");
+        await Press("Add the likeliest");
+        Expect(Session.State.Cult.Listed.Count > 0, "the likeliest can be listed");
+        await Press($"Send {raised.Name.Split(' ')[0]} down it");
+        Expect(raised.Rounds, "an Acolyte works down the list");
+        await Wait(0.6);
+        await Shot("23d-list");
+        Attention.Close();
+        Attention.PickPerson(Session.State.Cult.Listed[0]);
+        await Wait(0.6);
+        await Shot("23e-listed-person");
+        Attention.Close();
+        Attention.PickPerson(raised.Id);
+        await Press("Stop working the list");
+        Expect(!raised.Rounds, "the list can be left off");
+        Session.State.Cult.Listed.Clear();
+        Duties.Stop(raised);
+        raised.Rank = Rank.Follower;
+        Attention.Close();
         await Page(PageKind.Town, "24-town");
         await Page(PageKind.Spells, "25-dark-arts");
         await Page(PageKind.Missions, "26-late-missions");

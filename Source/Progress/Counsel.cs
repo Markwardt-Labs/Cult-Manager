@@ -13,7 +13,7 @@ internal interface ICounsel
 }
 
 /// <inheritdoc />
-internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, ICourtship courtship, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
+internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties duties, IDutyRules rules, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IUnlocks unlocks, IPreferenceStore preferences) : ICounsel
 {
     private readonly int lastLevel = 5;
     private readonly int watched = 50;
@@ -31,11 +31,11 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         return held && clock.Speed < clock.Fastest ? "Press 3 to hurry the time away." : null;
     }
 
-    // Rounds look after themselves; an order given by hand waits for its money until somebody earns it.
+    // An order waits for its money until somebody earns it.
     private string? Unpaid()
     {
         Person prophet = session.State.Prophet;
-        return prophet is { Doing: DutyKind kind, Rounds: false } && rules.Obstacle(prophet) is not null
+        return prophet is { Doing: DutyKind kind } && rules.Obstacle(prophet) is not null
             && rules.Uses(kind, prophet.Approach).ContainsKey(Goods.Money) && rules.Short(kind, prophet.Approach) is not null
             ? "No money to spare for this. Press Beg, then take it up again."
             : null;
@@ -50,7 +50,7 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
     private string? Idle()
     {
         Person prophet = session.State.Prophet;
-        if (prophet.Doing is not null || prophet.Rounds || prophet.IsMoving || !flock.Free(prophet))
+        if (prophet.Doing is not null || prophet.IsMoving || !flock.Free(prophet))
         {
             return null;
         }
@@ -61,7 +61,7 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
             return "Press Beg or Search the Trash below: both build your reputation.";
         }
 
-        if (duties.Ready is [Person ready, ..] && courtship.Listed.Count == 0)
+        if (duties.Ready is [Person ready, ..])
         {
             return rules.Short(DutyKind.Rite) is null
                 ? $"{ready.Name} is ready for rites: see Prospects (P)."
@@ -106,7 +106,7 @@ internal sealed class Counsel(IGameSession session, IGameClock clock, IDuties du
         }
 
         // Only what time alone will mend.
-        if (prophet.Labor.Idle is not null && !prophet.Rounds)
+        if (prophet.Labor.Idle is not null)
         {
             return clock.Speed < clock.Fastest ? "Press 3 to hurry the wait along." : null;
         }

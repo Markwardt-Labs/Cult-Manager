@@ -1037,12 +1037,10 @@ internal sealed partial class Hud : CanvasLayer
         List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).ReputationLevel <= Session.State.Cult.ReputationLevel)];
         string? words = Duties.Words(prophet);
         string? waiting = Duties.Waiting(prophet);
-        int listed = Unlocks.Has(Feature.Faithful) ? Courtship.Listed.Count : 0;
-        string? rounds = Courtship.Words(prophet);
         double minutes = Session.State.Minutes;
         bool jailed = prophet.JailedUntil > minutes;
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
-        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{listed}|{rounds}|{confined}";
+        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{confined}";
         if (signature == actionSignature)
         {
             return;
@@ -1074,16 +1072,6 @@ internal sealed partial class Hud : CanvasLayer
             {
                 actionList.Action("Stop", () => Duties.Stop(prophet), tooltip: prophet.Stopping);
             }
-        }
-
-        if (rounds is not null)
-        {
-            actionList.Text(rounds, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            actionList.Action("Leave your list", () => Courtship.End(prophet), tooltip: "Whatever is under way is finished first.");
-        }
-        else if (listed > 0)
-        {
-            actionList.Action($"Work your list ({listed})", () => Courtship.Begin(prophet), Courtship.RoundsRefusal(prophet), "One after another, from talk to joining. See Prospects.");
         }
 
         foreach (DutyKind kind in errands)
@@ -1562,7 +1550,7 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Heat => "Police attention.",
             Feature.Town => "The town (T): businesses you control.",
             Feature.DarkArts => "Dark Arts (G) and essence.",
-            Feature.Ranks => "Followers can be raised in rank, from their own page. Acolytes can win people over.",
+            Feature.Ranks => "Followers can be raised in rank, from their own page. Acolytes can win people over, and work down a list of prospects on their own.",
             Feature.Support => "Town support.",
             _ => string.Empty,
         };
@@ -1622,9 +1610,9 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add($"Hover over {watched} heading.");
         }
 
-        if (Unlocks.Has(Feature.Faithful))
+        if (Courtship.Open)
         {
-            lines.Add("Put people on your list from their page or Prospects, then work down it: each is taken from talk to joining by itself.");
+            lines.Add("Put people on the list from their page or Prospects, then send an Acolyte down it: each is taken from talk to joining without further orders.");
         }
 
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the money tonight's bills need.");

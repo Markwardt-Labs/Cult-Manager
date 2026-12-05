@@ -44,7 +44,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         string status = person.Status(session.State.Minutes, duties.Words(person));
         string looks = $"{string.Join(',', Looks(person).Select(look => $"{look.Place}{look.Refusal ?? "ok"}{look.Worker?.Id}"))}{string.Join(',', Looking(person).Select(by => $"{by.Id}{duties.Words(by)}"))}";
         string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
-        return $"{rounds}|{looks}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.ReputationLevel}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}";
+        return $"{courtship.Open}|{rounds}|{looks}|{flock.Count > 0}|{duty}|{doubted}|{chosen}|{person.Id}|{person.Known}|{(int)person.Confidence}|{(int)person.Brainwash}|{person.IsFollower}|{person.Gone}|{(int)person.Loyalty}|{person.Rank}|{status}|{person.At}|{string.Join(',', person.Skills)}|{session.State.Cult.ReputationLevel}|{actions}|{(unlocks.Has(Feature.Ranks) && person.IsFollower ? arts.PromoteRefusal(person) : null)}|{(person.IsFollower ? daily.Spirits().Change : 0)}";
     }
 
     /// <inheritdoc />
@@ -136,7 +136,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
         Standing(card, person);
         Winning(into, person);
-        if (unlocks.Has(Feature.Faithful))
+        if (courtship.Open)
         {
             Listing(into, person);
         }
@@ -210,25 +210,25 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         int place = courtship.Listed.ToList().IndexOf(person);
         if (place >= 0)
         {
-            into.Action($"Take off your list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
+            into.Action($"Take off the list (now number {place + 1})", () => courtship.Remove(person)).ClipText = true;
         }
         else
         {
-            into.Action("Add to your list", () => courtship.Add(person), courtship.Refusal(person), "The list is worked down one after another, from talk to joining: see Prospects.");
+            into.Action("Add to the list", () => courtship.Add(person), courtship.Refusal(person), "Acolytes work down it one after another, from talk to joining: see Prospects.");
         }
     }
 
-    // Offered to whoever is fit to win people over, once there is a list or they are on their rounds.
+    // Offered to followers fit to win people over, once there is a list or they are on their rounds.
     private void Rounds(VBoxContainer card, Person person)
     {
         if (courtship.Words(person) is string words)
         {
             card.Text(words, "Faint").AddThemeColorOverride("font_color", Palette.Gold);
-            card.Action(person.IsProphet ? "Leave your list" : "Stop working the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
+            card.Action("Stop working the list", () => courtship.End(person), tooltip: "Whatever is under way is finished first.");
         }
-        else if (courtship.Listed.Count > 0 && rules.Trusted(person))
+        else if (person.IsFollower && courtship.Listed.Count > 0 && rules.Trusted(person))
         {
-            card.Action($"Work down your list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
+            card.Action($"Work down the list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
         }
     }
 
@@ -342,7 +342,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             (int money, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
-            string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.";
+            string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
             into.Action($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains);
             if (refusal is not null)
             {
