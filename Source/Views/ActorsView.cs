@@ -7,6 +7,8 @@ namespace Markwardt.CultManager;
 internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
+    // Looking a child up by name costs a new string for the engine each time, for everybody on every frame.
+    private readonly Dictionary<Sprite2D, (ColorRect Pip, Sprite2D? Marker)> badges = [];
     private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
     private readonly Dictionary<int, Vector2> asides = [];
     private double time;
@@ -67,7 +69,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
             int column = person.IsMoving ? Pose.Walking(walked, 4.5f) : person.Pose.Column(time, person.Id, person.Partner, person.Seated);
 
             sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)person.Facing) * 20, 12, 20);
-            sprite.GetNode<ColorRect>("Pip").Visible = person.IsFollower;
+            badges[sprite].Pip.Visible = person.IsFollower;
         }
     }
 
@@ -88,8 +90,9 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
         float drop = feet.Y - lift - depth;
         sprite.Position = new Vector2(feet.X, depth);
         sprite.Offset = new Vector2(-6, drop - 19);
-        sprite.GetNode<ColorRect>("Pip").Position = new Vector2(-1, drop - 23);
-        if (sprite.GetNodeOrNull<Sprite2D>("Marker") is Sprite2D marker)
+        (ColorRect pip, Sprite2D? marker) = badges[sprite];
+        pip.Position = new Vector2(-1, drop - 23);
+        if (marker is not null)
         {
             marker.Position = new Vector2(0, feet.Y - depth);
         }
@@ -116,12 +119,15 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     private Sprite2D Make(Person person)
     {
         Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false };
-        if (person.IsProphet)
+        Sprite2D? marker = person.IsProphet ? new Sprite2D { Name = "Marker", Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) } : null;
+        if (marker is not null)
         {
-            sprite.AddChild(new Sprite2D { Name = "Marker", Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) });
+            sprite.AddChild(marker);
         }
 
-        sprite.AddChild(new ColorRect { Name = "Pip", Size = new Vector2(2, 3), Color = new Color(0.95f, 0.2f, 0.25f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore });
+        ColorRect pip = new() { Name = "Pip", Size = new Vector2(2, 3), Color = new Color(0.95f, 0.2f, 0.25f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        sprite.AddChild(pip);
+        badges[sprite] = (pip, marker);
         entities.AddChild(sprite);
         return sprite;
     }

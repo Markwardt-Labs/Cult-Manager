@@ -55,13 +55,14 @@
 - Chance in the rules goes through `IDice`, so a test can repeat a game.
 - Every person in the game is an adult.
 - Art and sound are generated: change the generator in `Scripts/`, run it with `dotnet run --file Scripts/<Name>.cs` from the root and commit the output, never hand-edit the files.
-- After changing numbers, missions, duties, stages or the economy, run `CampaignTests` (by far the slowest suite, so not otherwise): it must still finish all stages.
-- Check visual changes with the screenshot tour on a virtual display: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -- --tour=<folder>`.
+- After changing numbers, missions, duties, stages or the economy, run `CampaignTests` once (by far the slowest suite, so not otherwise, and not again on other seeds): it must still finish all stages.
+- Check visual changes on a virtual display: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -- --tour=<folder>`. The whole tour takes over five minutes: for one screen, temporarily send it straight there and restore `Tour.cs` afterwards; run all of it only when a change reaches many screens, and once.
 
 ## Verification
 
-- Keep a verification pass quick: check what the change touched, no more. Before reporting it done, run from the repository root, in order, and fix whatever fails: `dotnet format CultManager.sln`; `dotnet build CultManager.csproj`; `godot --headless --import`; then each relevant suite with `godot --headless --path . --run-tests=<Suite> --quit-on-finish`.
+- Keep a verification pass quick: check what the change touched, no more. Before reporting it done, run from the repository root, in order, and fix whatever fails: `dotnet format CultManager.sln`; `dotnet build CultManager.csproj -p:Optimize=true` (the suites run about a third faster, with the same results); `godot --headless --import`; then each relevant suite with `godot --headless --path . --run-tests=<Suite> --quit-on-finish`.
 - Relevant suites are changed ones and those exercising changed code (`grep -l <Type> Tests/*Tests.cs`). Run everything (`--run-tests`) only when a change reaches everything, such as `GameState`, `Simulation`, `GameRig`, dependencies or the Godot version.
+- Delegated work keeps to the same limits: one narrow question each, about fifteen minutes, only its relevant suites, with the full suite run once after merging. No open-ended fuzzing or profiling unless asked.
 - Tests must be worth their time: set up state close to the outcome instead of simulating days to reach it, and delete tests that duplicate another, only restate a constant or table, or cost more time than what they protect.
 - No coverage run as part of verification: it needs every test and is several times slower. Only when asked to refresh the badge: `dotnet tool restore`; `dotnet tool run coverlet .godot/mono/temp/bin/Debug --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --output .coverage/coverage.cobertura.xml --format cobertura --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs"`; `dotnet tool run reportgenerator -reports:.coverage/coverage.cobertura.xml -targetdir:.github/badges -reporttypes:Badges`; then delete `.coverage/`.
 - Leave formatting and badge changes for the user to review and commit. CI (`build.yml`) runs the whole suite plus the formatting and export build checks, and never fixes or commits.

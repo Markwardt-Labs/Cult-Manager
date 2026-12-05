@@ -178,8 +178,9 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             words = words.EndsWith(')') ? $"{words[..^1]}, {odds})" : $"{words} ({odds})";
         }
 
-        string cost = answer.Money > 0 ? $" ({answer.Money.Dollars})" : answer.Supplies > 0 ? $" ({answer.Supplies} supplies)" : string.Empty;
-        return words + cost;
+        string[] costs = [answer.Money > 0 ? answer.Money.Dollars : string.Empty, answer.Supplies > 0 ? $"{answer.Supplies} supplies" : string.Empty];
+        string cost = string.Join(", ", costs.Where(part => part.Length > 0));
+        return cost.Length > 0 ? $"{words} ({cost})" : words;
     }
 
     /// <inheritdoc />

@@ -54,6 +54,53 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AGuestStruckDownOnTheWayIsLeftOutOfTheGathering()
+    {
+        GameRig rig = Settled(8);
+        Person guest = rig.State.People[1];
+        Mission meeting = new() { Id = 1, Kind = MissionKind.Meeting, Site = rig.Get<IHeadquarters>().Base.Id, Members = [0], Guests = [guest.Id] };
+        rig.State.Missions.Add(meeting);
+        rig.State.Prophet.Mission = meeting.Id;
+        guest.Mission = meeting.Id;
+        rig.Get<IFlock>().Hurt(guest, 48);
+
+        rig.Get<IMissionBoard>().Update(0.1);
+
+        meeting.Guests.ShouldBeEmpty();
+        guest.Mission.ShouldBe(0);
+    }
+
+    [Test]
+    public void WhoeverDropsOutOfAMissionPutsTheirHoodDown()
+    {
+        GameRig rig = Settled(18);
+        rig.Cult.Relics.Add(Relic.BlackCodex);
+        Person member = Follower(rig);
+        member.Look = 19;
+        member.Mission = 1;
+        rig.State.Missions.Add(new Mission { Id = 1, Kind = MissionKind.Collection, Site = 0, Members = [member.Id] });
+        rig.Get<IFlock>().Jail(member, 1);
+
+        rig.Get<IMissionBoard>().Update(0.1);
+
+        member.Look.ShouldBe(20);
+    }
+
+    [Test]
+    public void MovingHomeDoesNotGetAProphetUpFromTheirSickbed()
+    {
+        GameRig rig = Settled(10);
+        rig.Cult.Money = 100000;
+        rig.Cult.Supplies = 1000;
+        rig.Get<IFlock>().Hurt(rig.State.Prophet, 24);
+        rig.State.Prophet.Activity = Activity.Recovering;
+
+        rig.Get<IHeadquarters>().Expand().ShouldBeTrue();
+
+        rig.State.Prophet.Activity.ShouldBe(Activity.Recovering);
+    }
+
+    [Test]
     public void OnlyOneFightCanBeUnderWay()
     {
         GameRig rig = Settled(26);

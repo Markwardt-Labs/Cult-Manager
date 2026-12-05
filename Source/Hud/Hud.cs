@@ -1579,7 +1579,7 @@ internal sealed partial class Hud : CanvasLayer
         ];
         if (Unlocks.Has(Feature.Prospects))
         {
-            lines.Add("The small square over a head: grey is somebody you have met, green one open to you, red one ready for a rite, purple one of the faithful.");
+            lines.Add("The small square over a head: gray is somebody you have met, green one open to you, red one ready for a rite, purple one of the faithful.");
         }
         if (Unlocks.Has(Feature.Speed))
         {

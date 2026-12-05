@@ -111,7 +111,8 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         cult.SanctumLevel = next.Level;
         Person prophet = session.State.Prophet;
         prophet.Home = Base.Id;
-        if (prophet.Mission == 0)
+        // Held or laid up, they go nowhere; the sickbed moves with the home by itself.
+        if (prophet.Mission == 0 && prophet.JailedUntil <= session.State.Minutes && prophet.HurtUntil <= session.State.Minutes)
         {
             life.Send(prophet, Base.Id, Activity.Waiting);
         }

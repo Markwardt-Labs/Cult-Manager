@@ -18,7 +18,7 @@ internal interface ISanctumCatalog
     /// <summary>
     /// Gets one size.
     /// </summary>
-    /// <param name="level">The level, 1 to 4.</param>
+    /// <param name="level">The level, 0 to 6.</param>
     /// <returns>Its facts.</returns>
     SanctumLevel Get(int level);
 }
@@ -46,7 +46,7 @@ internal sealed class SanctumCatalog : ISanctumCatalog
         new() { Upgrade = Upgrade.Dormitory, Name = "Dormitory", Effect = "Room for 8 more followers; loyalty grows faster.", Money = 350, Supplies = 15, Stage = 13, Level = 4 },
         new() { Upgrade = Upgrade.Safehouse, Name = "Safehouse", Effect = "Police attention cools 6 more a day.", Money = 500, Supplies = 20, Stage = 13, Level = 4 },
         new() { Upgrade = Upgrade.TrainingYard, Name = "Training Yard", Effect = "Followers learn faster and fight harder.", Money = 500, Supplies = 20, Stage = 14, Level = 4 },
-        new() { Upgrade = Upgrade.RitualChamber, Name = "Ritual Chamber", Effect = "Rites take hold faster; 5 essence a day.", Money = 1200, Supplies = 40, Stage = 20, Level = 5 },
+        new() { Upgrade = Upgrade.RitualChamber, Name = "Ritual Chamber", Effect = "Rites take hold faster and the Midnight Rite yields half as much again; 5 essence a day.", Money = 1200, Supplies = 40, Stage = 20, Level = 5 },
         new() { Upgrade = Upgrade.Armory, Name = "Armory", Effect = "Followers strike a third harder.", Money = 1500, Supplies = 40, Stage = 20, Level = 5 },
         new() { Upgrade = Upgrade.BroadcastBooth, Name = "Broadcast Booth", Effect = "Propaganda is a third stronger.", Money = 2000, Supplies = 40, Stage = 23, Level = 5 },
     ];

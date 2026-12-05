@@ -291,7 +291,9 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             (int money, int essence) = arts.Cost(rank);
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
-            into.Action($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.");
+            string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do." : "They kept the talents of this rank, and will fight, lead and win people over again.";
+            string gathers = rank == Rank.HighPriest ? " A High Priest also gathers 4 essence each night." : string.Empty;
+            into.Action($"Raise to {title} ({money.Dollars}, {essence} essence)", () => arts.Promote(person), refusal, gains + gathers);
             if (refusal is not null)
             {
                 into.Text(refusal, "Faint");

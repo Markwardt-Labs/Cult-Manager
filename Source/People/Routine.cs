@@ -25,6 +25,8 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
     private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner, SiteKind.Cinema, SiteKind.BurgerBar, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Tent];
     // How long somebody stays with one pastime before thinking of another.
     private readonly double spell = 120;
+    // Kept from one call to the next, since everybody with time to themselves is asked on every tick.
+    private readonly List<(ScheduleStep Step, int Weight)> choices = [];
 
     /// <inheritdoc />
     public ScheduleStep Next(Person person, TownMap town, double minutes, int gathering, Sky sky)
@@ -88,17 +90,25 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
             return new ScheduleStep(town.First(SiteKind.TownSquare).Id, Activity.Shopping);
         }
 
-        List<(ScheduleStep Step, int Weight)> choices = [.. Pastimes(person, day, (int)hour)
-            .Where(pastime => pastime.Weight > 0)
-            .Select(pastime => (Site: town.First(pastime.Kind), pastime.Activity, pastime.Weight))
+        choices.Clear();
+        int total = 0;
+        foreach ((SiteKind kind, Activity activity, int weight) in Pastimes(person, day, (int)hour))
+        {
             // Nobody idles out of doors in the rain, and nobody goes where the door is locked.
-            .Where(pastime => pastime.Site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !pastime.Site.Type.Outdoor))
-            .Select(pastime => (new ScheduleStep(pastime.Site.Id, pastime.Activity), pastime.Weight))];
-        choices.Add((new ScheduleStep(person.Home, Activity.AtHome), hour is >= 23 or < 7 ? 6 : 8));
+            if (weight > 0 && town.First(kind) is Site site && site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !site.Type.Outdoor))
+            {
+                choices.Add((new ScheduleStep(site.Id, activity), weight));
+                total += weight;
+            }
+        }
+
+        int home = hour is >= 23 or < 7 ? 6 : 8;
+        choices.Add((new ScheduleStep(person.Home, Activity.AtHome), home));
+        total += home;
 
         // Each changes their mind at their own moments, so the town does not move all at once.
         int turn = (int)((minutes + (Hash(person.Id, 0, 15) % 120)) / spell);
-        int roll = (int)(Hash(person.Id, turn, 16) % (uint)choices.Sum(choice => choice.Weight));
+        int roll = (int)(Hash(person.Id, turn, 16) % (uint)total);
         foreach ((ScheduleStep step, int weight) in choices)
         {
             roll -= weight;

@@ -112,6 +112,7 @@ internal sealed partial class GameServices : ServiceManager
         AddChild(new SoundPlayer(Provider.GetRequiredService<ISignals>(), Provider.GetRequiredService<IShelf>(), Provider.GetRequiredService<IPreferenceStore>(), Provider.GetRequiredService<IGameSession>(), Provider.GetRequiredService<IWeather>(), Provider.GetRequiredService<IViewpoint>(), Provider.GetRequiredService<IBattlefield>()));
         ApplyPreferences(Provider.GetRequiredService<IPreferenceStore>());
         simulation = Provider.GetRequiredService<ISimulation>();
+        _ = Provider.GetRequiredService<ISaveStore>().Prepare();
         // The game is saved every two game hours, and as each new day dawns.
         IGameSession session = Provider.GetRequiredService<IGameSession>();
         ISaveStore saves = Provider.GetRequiredService<ISaveStore>();

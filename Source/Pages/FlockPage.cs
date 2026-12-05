@@ -10,6 +10,8 @@ internal interface IFlockPage : ISidePage;
 internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts) : IFlockPage
 {
     private readonly List<Action> live = [];
+    private readonly int sortable = 5;
+    private FlockOrder order;
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Flock;
@@ -20,7 +22,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         Mood mood = daily.Spirits();
         double change = mood.Change;
         // Loyalty and what each is about change by the minute, and are updated in place.
-        return $"{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
+        return $"{order}|{flock.Capacity}|{session.State.Cult.Stage}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
     }
 
     /// <inheritdoc />
@@ -53,6 +55,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         }
 
         Orders(into);
+        Sorting(into);
 
         foreach (Person person in Members())
         {
@@ -127,6 +130,35 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         card.Action("Open duties", () => attention.Toggle(PageKind.Duties));
     }
 
+    // A handful can be taken in at a glance.
+    private void Sorting(VBoxContainer into)
+    {
+        if (flock.Count < sortable)
+        {
+            return;
+        }
+
+        VBoxContainer card = into.Card();
+        card.Text("Sort by", "Faint");
+        GridContainer choices = new() { Columns = 3 };
+        card.AddChild(choices);
+        foreach (FlockOrder choice in Enum.GetValues<FlockOrder>().Where(choice => choice < FlockOrder.Charm || unlocks.Has(Feature.Skills)))
+        {
+            FlockOrder wanted = choice;
+            Button button = choices.Action(wanted.ToString(), () => order = wanted, tooltip: Meaning(wanted));
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            button.ThemeTypeVariation = order == wanted ? "Chosen" : string.Empty;
+        }
+    }
+
+    private string Meaning(FlockOrder choice)
+        => choice switch
+        {
+            FlockOrder.Standing => "The wavering first, then by rank.",
+            FlockOrder.Loyalty => "The least loyal first.",
+            _ => $"The best at {choice.ToString().ToLowerInvariant()} first."
+        };
+
     private void Keep(Action refresh)
     {
         refresh();
@@ -141,6 +173,24 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     private string Raising(Person person)
         => unlocks.Has(Feature.Ranks) && person.IsFollower && person.Rank != Rank.HighPriest ? arts.PromoteRefusal(person) ?? "ready" : string.Empty;
 
+    // The prophet always heads the list.
     private IEnumerable<Person> Members()
-        => session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank);
+    {
+        IOrderedEnumerable<Person> members = session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet);
+        return order switch
+        {
+            FlockOrder.Standing => members.ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank),
+            FlockOrder.Loyalty => members.ThenBy(person => (int)person.Loyalty),
+            _ => members.ThenByDescending(person => person.Level(Talent(order))).ThenByDescending(person => person.Rank)
+        };
+    }
+
+    private Skill Talent(FlockOrder choice)
+        => choice switch
+        {
+            FlockOrder.Charm => Skill.Charm,
+            FlockOrder.Stealth => Skill.Stealth,
+            FlockOrder.Muscle => Skill.Muscle,
+            _ => Skill.Occult
+        };
 }

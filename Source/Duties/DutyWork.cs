@@ -503,7 +503,9 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         // The first whisper lets the prophet read a whole knot of people at once.
         if (state.Cult.DarkLevel >= 1)
         {
-            foreach (Person other in state.People.Where(other => !other.IsProphet && crowds.Visible(other) && other.Position.DistanceTo(subject.Position) <= 6))
+            // Under a roof nobody is in view, so those beside them are whoever else is in the building.
+            IEnumerable<Person> within = crowds.Visible(subject) || subject.At < 0 ? [] : crowds.Inside(subject.At);
+            foreach (Person other in state.People.Where(other => crowds.Visible(other) && other.Position.DistanceTo(subject.Position) <= 6).Concat(within).Where(other => !other.IsProphet))
             {
                 recruiting.Reveal(other);
             }

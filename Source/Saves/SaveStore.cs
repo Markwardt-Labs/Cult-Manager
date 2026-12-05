@@ -11,6 +11,14 @@ internal interface ISaveStore
     bool Exists { get; }
 
     /// <summary>
+    /// Works out ahead of time, away from the game's own thread, how a game is written down. The first write would
+    /// otherwise stop the game while it did.
+    /// </summary>
+    /// <param name="cancellation">Stops it before it starts.</param>
+    /// <returns>Completes when ready.</returns>
+    Task Prepare(CancellationToken cancellation = default);
+
+    /// <summary>
     /// Writes a game.
     /// </summary>
     /// <param name="state">The game.</param>
@@ -34,6 +42,25 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
 
     /// <inheritdoc />
     public bool Exists => File.Exists(options.Path);
+
+    /// <inheritdoc />
+    public Task Prepare(CancellationToken cancellation = default)
+        => Task.Run(
+            () =>
+            {
+                // One of everything a game holds a list of, so that each kind is met.
+                GameState sample = new()
+                {
+                    People = [new()],
+                    Missions = [new()],
+                    Skirmishes = [new() { Fighters = { new() } }],
+                    Journal = [new() { Text = string.Empty, Minutes = 0, Tone = Tone.Plain }],
+                    Outings = { [MissionKind.Rally] = new() { Site = 0, Members = [] } },
+                    Happening = new() { Kind = default, Person = 0 },
+                };
+                JsonSerializer.Serialize(sample, format);
+            },
+            cancellation);
 
     /// <inheritdoc />
     public async Task Write(GameState state, CancellationToken cancellation = default)

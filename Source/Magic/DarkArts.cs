@@ -84,7 +84,7 @@ internal sealed class DarkArts(IGameSession session, IJournal journal, ISignals 
     /// <inheritdoc />
     public IReadOnlyList<DarkDepth> Depths { get; } =
     [
-        new() { Level = 1, Name = "The First Whisper", Offerings = 1, Boon = "New spells: Whisper and Veil. Talking to one person reveals everybody beside them. The prophet grows in every skill." },
+        new() { Level = 1, Name = "The First Whisper", Offerings = 1, Boon = "New spells: Whisper and Veil. Getting to know a stranger reveals everybody beside them. The prophet grows in every skill." },
         new() { Level = 2, Name = "The Lidless Gaze", Offerings = 2, Boon = "New spells: Hex and Mend. Silver Tongue: trust is won half as fast again. Followers can be raised to Acolyte, who can win people over as you do." },
         new() { Level = 3, Name = "The Hungry Dark", Offerings = 3, Acolytes = 1, Boon = "New spell: Dread. Iron Will: rites take hold half as fast again. Acolytes can be raised to High Priest." },
         new() { Level = 4, Name = "The Herald", Offerings = 5, Acolytes = 2, Boon = "New spell: Call the Shade. The prophet is made terrible, and the stars can be called down." },

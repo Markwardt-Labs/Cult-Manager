@@ -111,7 +111,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
         get
         {
             CultState cult = session.State.Cult;
-            List<string> lines = ["Dark essence", "Spells and promotions use it."];
+            List<string> lines = ["Dark essence", "Spells, promotions and some missions use it."];
             int nightly = daily.Forecast().EssenceGained;
             if (nightly > 0)
             {

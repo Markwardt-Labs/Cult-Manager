@@ -405,5 +405,5 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     // What is in hand beyond tonight's bills.
     private double Spare()
-        => session.State.Cult.Money - daily.Forecast().Upkeep;
+        => session.State.Cult.Money - daily.Upkeep;
 }

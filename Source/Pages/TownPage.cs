@@ -95,11 +95,15 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         if (voices > 0 || cult.Billboards.Count > 0)
         {
             hearts.Text($"Voices owned: {voices} of 2. Billboards: {cult.Billboards.Count} of 4.", "Faint");
+            if (voices < 2)
+            {
+                hearts.Text("With both the radio and the paper, campaigns work much harder.", "Faint");
+            }
         }
 
         if (cult.ElectionWon)
         {
-            hearts.Text("The mayor is one of yours.", "Faint");
+            hearts.Text("The mayor is one of yours: police attention fades faster.", "Faint");
         }
 
         if (voices > 0)

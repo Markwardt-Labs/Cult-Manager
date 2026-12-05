@@ -22,7 +22,7 @@ At first only the prophet can win trust or brainwash. Much later, followers rais
 
 ## Learning curve
 
-A new game shows only money, one objective, one button and the time controls. Each early stage adds one thing: an action, a resource or a panel. Nothing is shown before it can be used, and an objective can be clicked to go to where it is worked on, so being told to do something never means hunting for it.
+A new game shows only money, the first objectives, one button and the time controls. Each early stage adds a thing or two: an action, a resource or a panel. Nothing is shown before it can be used, and an objective can be clicked to go to where it is worked on, so being told to do something never means hunting for it.
 
 ## Acts and stages
 
@@ -61,7 +61,7 @@ Homes cost money (the later ones supplies too) and rent. Rooms and a controlled 
 
 Some two hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. They can only be asked anywhere when up and off work, so catching somebody is part of winning them.
 
-The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers want a prophet with a roof; business owners, police, officials and above all the mayor and the police chief need a far grander home and far more effort. Winning whoever heads a business or office hands it to the cult: daily income and an ability of its own, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
+The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers want a prophet with a roof; business owners, police, officials and above all the mayor and the police chief need a far grander home and far more effort. Winning whoever heads a business or office hands it to the cult: an ability of its own and, for most, daily income, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
 
 ## Dark magic
 
@@ -72,7 +72,7 @@ The Codex's four depths are each bought by sacrificing followers, who are gone f
 - **Money** pays for treats, duties, missions, homes, upkeep and, late on, good works that last.
 - **Followers** have loyalty and four skills (charm, stealth, muscle, occult) that improve with use.
 - **Supplies** feed the faithful and build things. **Pamphlets** are spent on street recruiting.
-- **Essence** pays for spells and promotions.
+- **Essence** pays for spells, promotions and some missions.
 - **Heat** is police attention: it brings arrests, then raids, and cools daily.
 - **Support** is how far the whole town leans toward the cult.
 
@@ -90,7 +90,7 @@ The town's hours, week and weather move its people about, so the best place and 
 
 ## Happenings
 
-From the sixth stage, something happens to the cult every ten to twenty game hours: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, goes on after the town is taken, and nothing touches what the player has not yet been shown.
+From the sixth stage, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade money, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. What can happen widens with the stage, goes on after the town is taken, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 

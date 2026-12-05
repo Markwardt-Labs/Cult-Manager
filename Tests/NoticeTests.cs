@@ -154,6 +154,21 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
         happenings.Story.ShouldEndWith($"{follower.Name}'s loyalty: 62%.");
     }
 
+    [Test]
+    public void AnAnswerShowsEverythingItCosts()
+    {
+        IHappenings happenings = rig.Get<IHappenings>();
+        rig.Cult.Stage = 20;
+        for (int i = 0; i < 4; i++)
+        {
+            Follower();
+        }
+
+        happenings.Raise(HappeningKind.Murmurs).ShouldBeTrue();
+
+        happenings.Words(0).ShouldBe("Lay on a feast ($300, 15 supplies)");
+    }
+
     private Person Follower()
     {
         Person person = rig.State.People.First(person => !person.IsFollower && person.Role is Role.Drifter or Role.Student);

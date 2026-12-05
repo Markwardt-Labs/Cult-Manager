@@ -11,6 +11,11 @@ internal interface IDailyRound
     int Breaking { get; }
 
     /// <summary>
+    /// Gets the rent and upkeep due at midnight, as in the forecast but without working the rest of it out.
+    /// </summary>
+    int Upkeep { get; }
+
+    /// <summary>
     /// Works out what the next midnight will bring.
     /// </summary>
     /// <returns>The accounts.</returns>
@@ -40,6 +45,9 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
 
     /// <inheritdoc />
     public int Breaking { get; } = 15;
+
+    /// <inheritdoc />
+    public int Upkeep => sanctums.Get(session.State.Cult.SanctumLevel).Upkeep + (session.State.Cult.Campaign == Campaign.None && !session.State.Cult.CampaignOwed ? 0 : campaignCost);
 
     /// <inheritdoc />
     public Accounts Forecast()
@@ -154,7 +162,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             // A business whose head has joined is owned outright, and pays nothing on top.
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
             Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(500, cult.Money / 20) : 0),
-            Upkeep = sanctums.Get(cult.SanctumLevel).Upkeep + (cult.Campaign == Campaign.None && !cult.CampaignOwed ? 0 : campaignCost),
+            Upkeep = Upkeep,
             SuppliesUsed = unlocks.Has(Feature.Supplies) && !cult.Works.Contains(PublicWork.SoupKitchen) ? followers.Count / 5 : 0,
             Cooling = cooling,
             SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),

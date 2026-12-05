@@ -172,6 +172,17 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void AMayorVotedOutIsNotBlackmailed()
+    {
+        GameRig rig = new();
+        rig.State.NextOfficial.ShouldNotBeNull().Role.ShouldBe(Role.Mayor);
+
+        rig.Cult.ElectionWon = true;
+
+        rig.State.NextOfficial.ShouldNotBeNull().Role.ShouldBe(Role.Councillor);
+    }
+
+    [Test]
     public void TakingTheTownKeepsHowManyWereThere()
     {
         GameRig rig = new();

@@ -220,7 +220,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         {
             Goods.Money when cult.Money < 1 => "There is no money for it.",
             // Something that runs by itself must never spend what the cult would miss.
-            Goods.Money when cult.Money - 1 < daily.Forecast().Upkeep => "The money is being kept for the rent.",
+            Goods.Money when cult.Money - 1 < daily.Upkeep => "The money is being kept for the rent.",
             Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
             Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
             Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",

@@ -105,9 +105,11 @@ internal sealed class GameState
     [JsonIgnore]
     public int OfficialsHeld => People.Count(person => person.Role is Role.Mayor or Role.Councillor && (person.IsFollower || Cult.Blackmailed.Contains(person.Id)));
 
-    /// <summary>Gets the official whom blackmail would reach next, or null once none is left.</summary>
+    /// <summary>
+    /// Gets the official whom blackmail would reach next, or null once none is left. A mayor voted out is not worth it.
+    /// </summary>
     [JsonIgnore]
-    public Person? NextOfficial => People.FirstOrDefault(person => person.Role is Role.Mayor or Role.Councillor && !Cult.Blackmailed.Contains(person.Id) && !person.IsFollower && !person.Gone);
+    public Person? NextOfficial => People.FirstOrDefault(person => (person.Role == Role.Councillor || (person.Role == Role.Mayor && !Cult.ElectionWon)) && !Cult.Blackmailed.Contains(person.Id) && !person.IsFollower && !person.Gone);
 
     /// <summary>
     /// Gets the businesses and organizations whose heads have joined the cult.

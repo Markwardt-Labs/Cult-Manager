@@ -313,7 +313,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know who still needs persuading is free to come just now.",
             MissionKind.Election when cult.ElectionWon => "Your mayor already sits.",
             MissionKind.BankJob when state.Day < cult.VaultDay => $"The vault is not full again until day {cult.VaultDay}.",
-            MissionKind.Blackmail when state.OfficialsHeld >= state.People.Count(person => person.Role is Role.Mayor or Role.Councillor) => "Every official is yours.",
+            MissionKind.Blackmail when state.NextOfficial is null => "Every official is yours.",
             _ => state.Missions.Any(mission => mission.Kind == kind && Single(kind)) ? "Already under way." : null,
         };
     }
@@ -618,9 +618,18 @@ internal sealed class MissionBoard : IMissionBoard
         // Whoever was arrested or laid up on the way, or has left the cult, drops out.
         foreach (int id in mission.Members.Where(id => state.People[id] is { IsFollower: false, IsProphet: false } || state.People[id].JailedUntil > state.Minutes || state.People[id].HurtUntil > state.Minutes).ToList())
         {
+            Robe(state.People[id], false);
             state.People[id].Mission = 0;
             state.People[id].Goal = -1;
             mission.Members.Remove(id);
+        }
+
+        // Nor is a guest struck down on the way brought along from their sickbed.
+        foreach (int id in mission.Guests.Where(id => state.People[id].HurtUntil > state.Minutes).ToList())
+        {
+            state.People[id].Mission = 0;
+            state.People[id].Goal = -1;
+            mission.Guests.Remove(id);
         }
 
         if (mission.Members.Count == 0)

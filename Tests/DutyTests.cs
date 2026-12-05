@@ -294,6 +294,28 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheFirstDepthReadsWhoeverShareTheRoom()
+    {
+        rig.Cult.DarkLevel = 1;
+        Person drifter = Stranger();
+        Person prophet = rig.State.Prophet;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id).ShouldBeNull();
+        Site cafe = rig.Session.Town.First(SiteKind.Cafe);
+        prophet.Labor.Site = cafe.Id;
+        rig.Meet(prophet, drifter);
+        prophet.At.ShouldBe(cafe.Id);
+        Person other = rig.State.People.First(person => person != drifter && !person.IsProphet && !person.Known);
+        other.At = other.Goal = cafe.Id;
+        other.Path.Clear();
+        other.Outside = false;
+        other.Position = cafe.Entrance.Center + new Vector2(40, 0);
+
+        rig.Get<IDutyWork>().Update(25);
+
+        other.Known.ShouldBeTrue();
+    }
+
+    [Test]
     public void BeforeTrustCanBeBuiltTalkingOnlyFindsOut()
     {
         rig.Cult.Stage = 2;
