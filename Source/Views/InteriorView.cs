@@ -299,10 +299,14 @@ internal sealed class InteriorView
             }
         }
 
+        // The cult's colours hang on the back wall of its own room, with the wall left bare behind them.
+        Rect2I own = building.At(building.Heart).Area;
+        float[] hung = building.Seat && building.Heart.Floor == level ? Hangings(plan, own) : [];
         for (int x = 0; x < plan.Width; x++)
         {
             WallStyle style = Of(x, 0).Walls;
-            Sheet(floor, TextureKeys.Walls, new Rect2(Look(x, style) * 16, (int)style * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
+            int look = hung.Any(middle => Math.Abs(x + 0.5f - middle) < 1.15f) ? 0 : Look(x, style);
+            Sheet(floor, TextureKeys.Walls, new Rect2(look * 16, (int)style * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
         }
 
         for (int y = 0; y < plan.Depth; y++)
@@ -311,14 +315,9 @@ internal sealed class InteriorView
             Sheet(floor, TextureKeys.Walls, new Rect2((3 + Look(y, style)) * 16, (int)style * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
         }
 
-        // The cult's colours hang on the wall of its own room.
-        if (building.Seat && building.Heart.Floor == level)
+        foreach (float middle in hung)
         {
-            Rect2I own = building.At(building.Heart).Area;
-            foreach (float x in new[] { own.Position.X + 0.5f, own.End.X - 0.9f }.Distinct())
-            {
-                floor.AddChild(new Sprite2D { Texture = livery.Banner(), Centered = false, Position = (Screen(new(x, own.Position.Y)) - new Vector2(10, 34)).Round() });
-            }
+            Hang(Screen(new(middle, own.Position.Y)).Round());
         }
 
         Room Of(int x, int y)
@@ -327,6 +326,44 @@ internal sealed class InteriorView
         // Windows and pictures take turns along each wall.
         int Look(int cell, WallStyle style)
             => (cell % 4) switch { 1 => 1, 3 => style is WallStyle.Concrete or WallStyle.Brick ? 0 : 2, _ => 0 };
+    }
+
+    // Toward either end of the back wall, but clear of whatever stands tall enough before it to hide them; one in the
+    // middle of the clear stretch where two would crowd each other.
+    private float[] Hangings(FloorPlan plan, Rect2I room)
+    {
+        float left = room.Position.X + 0.75f;
+        float right = room.End.X - 0.75f;
+        // The wall each hides, which from this viewpoint begins a cell before where it stands.
+        List<(float From, float To)> hidden = [.. plan.Furnishings
+            .Where(piece => piece.Kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp && piece.Cell.Y == room.Position.Y)
+            .Select(piece => ((float)piece.Cell.X - 1, (float)(piece.Cell.X + piece.Size.X)))];
+        List<float> clear = [.. Enumerable.Range(0, (int)((right - left) * 4) + 1)
+            .Select(step => left + (step * 0.25f))
+            .Where(middle => hidden.All(span => Math.Min(middle + 0.65f, span.To) - Math.Max(middle - 0.65f, span.From) <= 0.2f))];
+        return clear.Count == 0 ? [left, right]
+            : clear[^1] - clear[0] >= 1.4f ? [clear[0], clear[^1]]
+            : [(clear[0] + clear[^1]) / 2];
+    }
+
+    // A banner lies flat against the wall that falls away to the right, one pixel down for every two across, so it
+    // is put up a column at a time.
+    private void Hang(Vector2 foot)
+    {
+        AtlasTexture banner = livery.Banner();
+        Rect2 cloth = banner.Region;
+        int half = (int)cloth.Size.X / 2;
+        for (int column = 0; column < (int)cloth.Size.X; column++)
+        {
+            floor.AddChild(new Sprite2D
+            {
+                Texture = banner.Atlas,
+                Centered = false,
+                RegionEnabled = true,
+                RegionRect = new Rect2(cloth.Position.X + column, cloth.Position.Y, 1, cloth.Size.Y),
+                Position = foot + new Vector2(column - half, MathF.Floor((column - half) / 2f) - 34),
+            });
+        }
     }
 
     // Low walls part the rooms, so that every one can be seen into.
