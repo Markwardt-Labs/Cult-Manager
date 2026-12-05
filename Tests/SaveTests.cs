@@ -101,7 +101,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         File.Delete(rig.Get<SaveOptions>().Path);
         rig.Get<IDutyWork>().Update(0.1);
 
-        rig.State.People[1].Goal.ShouldBe(rig.State.People[1].Home);
+        rig.State.People[1].Goal.ShouldBe(rig.Session.Town.Base(rig.Cult.SanctumLevel).Id);
     }
 
     [Test]

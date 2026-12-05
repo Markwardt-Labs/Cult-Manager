@@ -72,7 +72,7 @@ internal sealed class Wardrobe(IGameSession session, ITimetable timetable) : IWa
 
         // Home clothes, pyjamas and gym kit are for being indoors there, never for the way to it.
         Site? inside = person.At >= 0 && !person.IsMoving ? session.Town.Sites[person.At] : null;
-        if (inside is not null && person.At == person.Home && !inside.Type.Outdoor)
+        if (inside is not null && person.At == session.Town.Lodging(person, session.State.Cult.SanctumLevel) && !inside.Type.Outdoor && !person.Outside)
         {
             if (person.Activity is Activity.Sleeping or Activity.Recovering)
             {

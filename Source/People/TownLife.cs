@@ -84,6 +84,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             person.Pose = Pose.None;
             person.Partner = null;
             person.Seated = false;
+            bool outside = person.Outside;
             person.Outside = false;
             if (person.Gone)
             {
@@ -133,22 +134,38 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             {
                 if (person.HurtUntil > state.Minutes)
                 {
-                    if (person.Goal != person.Home)
+                    int bed = town.Lodging(person, state.Cult.SanctumLevel);
+                    if (person.Goal != bed)
                     {
-                        Send(person, person.Home, Activity.Recovering);
+                        Send(person, bed, Activity.Recovering);
                     }
                 }
                 else if (!person.IsProphet && person.Doing is null && !person.Attending && !person.Engaged)
                 {
                     ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
-                    if (step.Site == person.Goal)
+                    // Stepping out, going back in or moving to another job outside takes a walk as going elsewhere does.
+                    if (step.Site == person.Goal && step.Outside == outside && (!step.Outside || step.Activity == person.Activity))
                     {
                         person.Activity = step.Activity;
+                        person.Outside = step.Outside;
                     }
                     else if (departures > 0)
                     {
                         departures--;
-                        Send(person, step.Site, step.Activity);
+                        if (step.Outside)
+                        {
+                            Send(person, step.Site, spots.Yard(person, town.Sites[step.Site], step.Activity), step.Activity);
+                        }
+                        else
+                        {
+                            Send(person, step.Site, step.Activity);
+                        }
+
+                        person.Outside = step.Outside;
+                    }
+                    else
+                    {
+                        person.Outside = outside;
                     }
                 }
                 else if (person.Activity is Activity.Jailed or Activity.Recovering)
@@ -281,7 +298,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     private void PassTheTime()
     {
         List<Person> still = [.. session.State.People.Where(person => !person.Gone && !person.IsProphet && person.Mission == 0 && person.Doing is null && !person.Engaged
-            && !person.IsMoving && person.At >= 0 && person.JailedUntil <= session.State.Minutes && session.Town.Sites[person.At].Type.Outdoor)];
+            && !person.IsMoving && person.At >= 0 && person.JailedUntil <= session.State.Minutes && (person.Outside || session.Town.Sites[person.At].Type.Outdoor))];
         HashSet<int> sought = [.. session.State.People.Select(person => person.Subject)];
         foreach (Person person in still.Where(person => person.Activity is Activity.Praying or Activity.Gathering))
         {
@@ -322,6 +339,13 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             Activity.Drinking => Pose.Drink,
             Activity.Studying => Pose.Read,
             Activity.Working => Pose.Work,
+            // Sweeping, weeding or mending.
+            Activity.Chores => (person.Id % 3) switch
+            {
+                0 => Pose.Sweep,
+                1 => Pose.Search,
+                _ => Pose.Hammer,
+            },
             Activity.Shopping => person.Id % 4 == 0 ? Pose.Phone : Pose.None,
             Activity.Relaxing => (person.Id % 5) switch
             {

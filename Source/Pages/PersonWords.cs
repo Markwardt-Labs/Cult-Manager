@@ -68,6 +68,7 @@ internal static class PersonWords
             {
                 Activity.AtHome => "At home",
                 Activity.Waiting => "Idle",
+                Activity.Chores => "Doing chores",
                 _ => person.Activity.ToString(),
             };
             // Somebody on the way with nothing to do there is just walking.

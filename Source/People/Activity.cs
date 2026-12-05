@@ -49,4 +49,7 @@ internal enum Activity
 
     /// <summary>Waiting for orders.</summary>
     Waiting,
+
+    /// <summary>Keeping up the cult's home.</summary>
+    Chores,
 }

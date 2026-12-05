@@ -474,7 +474,8 @@ internal sealed class MissionBoard : IMissionBoard
         }
 
         MissionDefinition definition = catalog.Get(kind);
-        int site = last.AtHome ? Home.Id : last.Site;
+        // What was once held in public for want of a roof comes home.
+        int site = last.AtHome || (definition.AtHome && !Home.Type.Outdoor) ? Home.Id : last.Site;
         if (TargetRefusal(kind, site) is not null)
         {
             // The nearest place that will still do.
@@ -917,7 +918,7 @@ internal sealed class MissionBoard : IMissionBoard
     private Site Home => session.Town.Base(session.State.Cult.SanctumLevel);
 
     private bool Fits(MissionDefinition definition, Site site)
-        => (definition.AtHome && site.Id == Home.Id) || definition.Targets.Contains(site.Kind);
+        => definition.Fits(site, Home);
 
     private bool Trusted(Person person)
         => person.IsProphet || person.Rank >= Rank.Acolyte;

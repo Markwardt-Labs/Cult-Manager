@@ -107,7 +107,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         if (!worker.IsProphet && worker.At < 0 && !worker.IsMoving && !worker.Led)
         {
             worker.Outside = false;
-            life.Send(worker, worker.Home, Activity.Waiting);
+            life.Send(worker, session.Town.Lodging(worker, session.State.Cult.SanctumLevel), Activity.Waiting);
         }
     }
 

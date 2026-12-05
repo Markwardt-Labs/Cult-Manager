@@ -172,5 +172,5 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
     private IEnumerable<MissionDefinition> Here()
         => catalog.All.Where(mission => !mission.Hidden && mission.ReputationLevel <= session.State.Cult.ReputationLevel
-            && (mission.Targets.Contains(session.Town.Sites[attention.Site].Kind) || (mission.AtHome && attention.Site == headquarters.Base.Id)));
+            && mission.Fits(session.Town.Sites[attention.Site], headquarters.Base));
 }

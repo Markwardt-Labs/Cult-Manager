@@ -17,6 +17,10 @@ internal sealed class InteriorView
     private readonly IRoomStage stage;
     private readonly IViewpoint viewpoint;
     private readonly IWardrobe wardrobe;
+    private readonly ICeremonies ceremonies;
+    private readonly Dictionary<int, Polygon2D> bedrolls = [];
+    private CeremonyDressing? dressing;
+    private Ceremony dressed;
     private readonly int seatHeight = 3;
     private readonly int partition = 9;
     private readonly int bars = 20;
@@ -51,8 +55,9 @@ internal sealed class InteriorView
     /// <param name="stage">Where the people of the building are.</param>
     /// <param name="viewpoint">Which floor is looked at.</param>
     /// <param name="wardrobe">What people have on.</param>
+    /// <param name="ceremonies">Where something is being observed.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -64,6 +69,7 @@ internal sealed class InteriorView
         this.stage = stage;
         this.viewpoint = viewpoint;
         this.wardrobe = wardrobe;
+        this.ceremonies = ceremonies;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -124,6 +130,15 @@ internal sealed class InteriorView
     private void Lay(BuildingPlan building, int storey)
     {
         level = storey;
+        dressing?.Remove();
+        dressing = null;
+        dressed = Ceremony.None;
+        bedrolls.Clear();
+        foreach (Node child in underfoot.GetChildren().Where(child => child is Polygon2D))
+        {
+            child.QueueFree();
+        }
+
         foreach (Node child in floor.GetChildren().Concat(things.GetChildren()))
         {
             child.QueueFree();
@@ -228,6 +243,14 @@ internal sealed class InteriorView
             sprites[gone].QueueFree();
             sprites.Remove(gone);
         }
+
+        foreach (int risen in bedrolls.Keys.Where(id => !stage.Actors.Any(actor => actor.Person == id && actor.Floor == level && actor.Lying)).ToList())
+        {
+            bedrolls[risen].QueueFree();
+            bedrolls.Remove(risen);
+        }
+
+        Solemnize(building, delta);
 
         Place(hoverRing, HoveredPerson == attention.Person ? -1 : HoveredPerson);
         Place(pickRing, attention.Person);
@@ -414,6 +437,11 @@ internal sealed class InteriorView
         }
 
         Spot? spot = actor.Walking ? null : actor.Spot;
+        if (actor.Lying && spot is { Rolled: true } && !bedrolls.ContainsKey(person.Id))
+        {
+            bedrolls[person.Id] = Bedroll(spot.Position);
+        }
+
         int column = actor.Walking ? Pose.Walking(actor.Walked, 3)
             : actor.Lying ? Pose.Lying(time, person.Id)
             : actor.Pose.Column(time, person.Id, actor.Companion, actor.Seated);
@@ -436,6 +464,48 @@ internal sealed class InteriorView
         // The sheet draws a seat a little above the floor already, so a chair lifts by the rest.
         sprite.Offset = new Vector2(-6, stood.Y - depth - 19 + (actor.Seated ? seatHeight : 0));
         feet[person.Id] = stood;
+    }
+
+    private Polygon2D Bedroll(Vector2 at)
+    {
+        Polygon2D roll = new()
+        {
+            Polygon = [Screen(at + new Vector2(-0.45f, -1f)), Screen(at + new Vector2(0.45f, -1f)), Screen(at + new Vector2(0.45f, 0.7f)), Screen(at + new Vector2(-0.45f, 0.7f))],
+            Color = new Color(0.42f, 0.2f, 0.24f),
+        };
+        underfoot.AddChild(roll);
+        underfoot.MoveChild(roll, 0);
+        return roll;
+    }
+
+    // The cult's room is dressed while something is held there.
+    private void Solemnize(BuildingPlan building, double delta)
+    {
+        Ceremony held = building.Seat && building.Heart.Floor == level ? ceremonies.Current().GetValueOrDefault(site) : Ceremony.None;
+        if (held != dressed)
+        {
+            dressing?.Remove();
+            dressing = held == Ceremony.None ? null : Dress(building, held);
+            dressed = held;
+        }
+
+        dressing?.Update(delta, Colors.White);
+    }
+
+    private CeremonyDressing Dress(BuildingPlan building, Ceremony held)
+    {
+        FloorPlan plan = building.Floors[level];
+        Rect2I room = building.At(building.Heart).Area;
+        bool painted = plan.Circle is Vector2I circle && room.HasPoint(circle);
+        Vector2 middle = painted ? plan.Circle!.Value + new Vector2(2, 2) : building.At(building.Heart).Middle;
+        float reach = Math.Min(2.8f, Math.Min(room.Size.X, room.Size.Y) / 2f);
+        // About the circle wherever the floor is clear, and in the room's corners.
+        List<Vector2> candles = [.. Enumerable.Range(0, 8)
+            .Select(place => middle + (Vector2.FromAngle(place * Mathf.Tau / 8) * reach))
+            .Concat([room.Position + new Vector2(0.5f, 0.5f), new Vector2(room.End.X - 0.5f, room.Position.Y + 0.5f), new Vector2(room.Position.X + 0.5f, room.End.Y - 0.5f), (Vector2)room.End - new Vector2(0.5f, 0.5f)])
+            .Where(at => room.HasPoint((Vector2I)at.Floor()) && plan.Free((Vector2I)at.Floor()))
+            .Select(Screen)];
+        return new CeremonyDressing(livery, held, floor, things, above, Screen(middle), candles, [], reach * 18, !painted && held >= Ceremony.Rite);
     }
 
     private Sprite2D Ring(Color color)

@@ -149,7 +149,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         }
 
         duties.Ready.Count.ShouldBe(2);
-        rig.Cult.ReputationLevel = 2;
+        rig.Cult.ReputationLevel = 1;
         duties.Ready.ShouldBeEmpty();
     }
 }

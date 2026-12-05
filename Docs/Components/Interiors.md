@@ -28,9 +28,11 @@ Each floor is shared out exactly into rooms, parted by low walls so that nothing
 
 Every motel guest and flat tenant has a room to themselves, and each member of a household a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. One motel room and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
 
+Followers who had no bed there take a free one in a dormitory, and once those run out lay bedrolls in the dormitories, the cult's room and then the halls. Nobody else's bed is taken or moved for them.
+
 ## Places and walking
 
-Rooms list spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. Somebody takes a spot in their own room first, then in a room open to all; other people's rooms and beds are left alone. The cult's rites crowd into the cult's room. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a building is opened is already settled. Later comers walk from the door, and goers walk out, through the doorways, around the furniture and by the stairs. Two who meet take seats together, at a table where one is free. Otherwise, and for rites, whoever has come to somebody goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
+Rooms list spots to work, sit, sleep, browse, stand in the ritual circle or be locked up. Somebody takes a spot in their own room first, then in a room open to all; other people's rooms and beds are left alone. The cult's rites and gatherings crowd into the cult's room, guests and all, which is dressed for as long as they last. What somebody is doing picks the kind of spot; when none is free they stand somewhere they can walk to. Whoever is there when a building is opened is already settled. Later comers walk from the door, and goers walk out, through the doorways, around the furniture and by the stairs. Two who meet take seats together, at a table where one is free. Otherwise, and for rites, whoever has come to somebody goes to stand next to them and the two face each other; the other stays put, though a sleeper leaves their bed. Walking stops with time and is at most three times as fast, however fast time runs.
 
 ## Gestures
 

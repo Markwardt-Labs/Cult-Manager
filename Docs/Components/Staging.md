@@ -1,6 +1,6 @@
 # Staging
 
-`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Meetings`, `Encounters`, `Pose` and `Wardrobe`: where people stand, which way they face, what they are seen doing and what they have on.
+`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Meetings`, `Encounters`, `Ceremonies`, `Pose` and `Wardrobe`: where people stand, which way they face, what they are seen doing and what they have on.
 
 ## Why it is part of the rules
 
@@ -36,6 +36,10 @@ The sheet's generator draws every face in every outfit it can be seen in, and `W
 
 - A team of two or more with far to go comes together, then walks as a column, the leader ahead and the rest two abreast, at the pace of the slowest. Stragglers are not waited for indefinitely.
 - The work decides the shape: a ring around the leader for rites, helpers behind a speaker and the guests in rows before them, a line side by side for manual work, a line for a fight.
+
+## Ceremonies
+
+`Ceremonies` tells where something is being observed: the faithful gathered of an evening, a meeting or collection, rites or a vigil, or a dark ritual, the weightiest winning where several meet. It holds only once people have arrived. Views dress those places accordingly, a ring of candles around it in the open, candles and banners before the doors of a building, and the cult's room inside, so a ceremony behind walls can still be seen from the street.
 
 ## Meeting somebody
 

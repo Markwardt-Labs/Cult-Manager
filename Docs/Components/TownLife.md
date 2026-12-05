@@ -16,6 +16,10 @@ Each day is divided into sleep, time at home, work and time of one's own, hung f
 
 Within free time people change their mind every couple of hours, choosing among places then open that suit the hour, the day and who they are, or staying in. All of it is a function of the person and the time, so only their hours are saved. When many plans change at once, as on the hour, people set out over the next few steps, since finding every route in one frame would stall it. People on a duty or mission, sitting through rites, jailed or hurt are taken out of their day.
 
+## The faithful at home
+
+Once the cult has a roof, followers sleep under it and spend home and free time there instead of about town, indoors or on the ground out front, the latter only by day and in dry weather. Jobs and studies go on as before, and duties still fill the whole day. Where somebody sleeps is worked out from whether they follow and the cult's home, never stored, so whoever is cast out goes back to their own bed.
+
 ## Drawing on free time
 
 Nobody is invented to make an activity work. Whatever needs people takes townsfolk who have time of their own and are close enough to come by, indoors or out, and turns them aside from their day for a while. How many there are matters to jobs; duties only show them.

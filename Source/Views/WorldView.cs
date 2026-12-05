@@ -14,6 +14,7 @@ internal sealed partial class WorldView : TextureRect
     private Camera2D camera = null!;
     private CanvasModulate tint = null!;
     private SceneryView scenery = null!;
+    private CeremonyView ceremonial = null!;
     private ActorsView actors = null!;
     private TrafficView traffic = null!;
     private OverlayView overlay = null!;
@@ -143,6 +144,14 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IGameClock Clock { get; init; }
 
+    /// <summary>Gets where something is being observed.</summary>
+    [Inject]
+    public required ICeremonies Ceremonies { get; init; }
+
+    /// <summary>Gets where people stand.</summary>
+    [Inject]
+    public required ISpots Spots { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -184,8 +193,12 @@ internal sealed partial class WorldView : TextureRect
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery, Wardrobe);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery, PublicWorks);
+        // Under the marks of the interface but over whatever stands.
+        Node2D rising = new() { Name = "Rising" };
+        town.AddChild(rising);
+        ceremonial = new CeremonyView(Ceremonies, Session, Spots, Projection, Livery, floor, entities, rising);
         town.AddChild(overlay);
-        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, world);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, Ceremonies, world);
         // A layer of its own keeps the weather still as the camera moves.
         air = new CanvasLayer();
         world.AddChild(air);
@@ -261,6 +274,7 @@ internal sealed partial class WorldView : TextureRect
         // Marks are there to find people by, so the night does not dim them.
         overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
         actors.Update(delta);
+        ceremonial.Update(delta, light);
         // Drivers put their headlights on in rain and fog as well as after dark.
         traffic.Update(delta, light, Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f));
         List<Vector2> keepSeen = [];

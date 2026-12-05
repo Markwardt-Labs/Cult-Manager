@@ -110,7 +110,7 @@ internal sealed class MissionStaging(IGameSession session, IMissionCatalog catal
         => kind switch
         {
             MissionKind.Meeting => leading ? Pose.Talk : Pose.None,
-            MissionKind.Vigil or MissionKind.Offering or MissionKind.MidnightRite => leading ? Pose.Cheer : Pose.Pray,
+            MissionKind.Vigil or MissionKind.Offering or MissionKind.MidnightRite or MissionKind.FinalRite => leading ? Pose.Cheer : Pose.Pray,
             MissionKind.Collection => Pose.Offer,
             MissionKind.Bail or MissionKind.Blackmail or MissionKind.Racket => leading && !guest ? Pose.Talk : Pose.None,
             MissionKind.Burglary or MissionKind.Smuggling or MissionKind.StealCodex => Pose.Search,

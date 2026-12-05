@@ -246,7 +246,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
 
         rig.Run(1);
 
-        follower.Goal.ShouldBe(follower.Home);
+        follower.Goal.ShouldBe(rig.Session.Town.Lodging(follower, rig.Cult.SanctumLevel));
     }
 
     [Test]

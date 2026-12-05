@@ -32,6 +32,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     private readonly float pace = 1.8f;
     private readonly float company = 1.1f;
     private readonly float table = 1.5f;
+    private readonly float bedding = 1.4f;
     private readonly Dictionary<int, RoomActor> actors = [];
     private BuildingPlan? building;
     private bool fresh;
@@ -161,6 +162,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             Activity.Drinking => spot.Pose == Pose.Dance ? Pose.Dance : companion is not null ? Pose.Talk : Pose.Drink,
             Activity.Studying => Pose.Read,
             Activity.Praying => Pose.Pray,
+            Activity.Chores => person.Id % 2 == 0 ? Pose.Sweep : Pose.Work,
             // The cult at its ordinary gathering kneels; a mission says for itself what its people do.
             Activity.Gathering => spot.Use == SpotUse.Circle && person.Mission == 0 ? Pose.Pray : Pose.None,
             Activity.Shopping => spot.Use == SpotUse.Browse ? spot.Pose == Pose.None ? Pose.Browse : spot.Pose : Pose.None,
@@ -375,11 +377,12 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         // Nobody lies down while they are being spoken to.
         Activity activity = person.Partner is not null && person.Activity is Activity.Sleeping or Activity.Recovering ? Activity.AtHome : person.Activity;
         bool faithful = building.Seat && (person.IsFollower || person.IsProphet);
-        // The faithful at their rites crowd into the cult's room, wherever else they may live in the house.
-        bool gathered = faithful && activity is Activity.Gathering or Activity.Mission;
+        bool abed = activity is Activity.Sleeping or Activity.Recovering;
+        // Rites and meetings crowd into the cult's room, guests and all, wherever else anybody may live in the house.
+        bool gathered = building.Seat && (activity == Activity.Gathering || (faithful && activity == Activity.Mission));
         RoomAddress? mine = gathered ? building.Heart
             : building.Lodgings.TryGetValue(person.Id, out RoomAddress home) ? home
-            : faithful && activity is not (Activity.Sleeping or Activity.Recovering) ? building.Heart
+            : faithful && !abed ? building.Heart
             : null;
         List<Spot> spots = [.. building.Floors.SelectMany(floor => floor.Spots).Where(spot => !taken.Contains((spot.Floor, spot.Position)))];
         if (mine is RoomAddress own)
@@ -395,10 +398,43 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             }
         }
 
+        // Whoever of the faithful has no bed of their own here takes a free one or lays out a bedroll.
+        if (faithful && abed && mine is null)
+        {
+            return spots.FirstOrDefault(spot => spot.Use == SpotUse.Bed && Open(building, spot)) ?? Bedroll(building, person.Id, taken);
+        }
+
         // Others' beds are left to them.
-        return Pick(spots.Where(spot => !building.At(Address(building, spot)).Private && !(spot.Use == SpotUse.Bed && building.Lodgings.ContainsValue(Address(building, spot)))), activity, person.Id)
+        return Pick(spots.Where(spot => Open(building, spot)), activity, person.Id)
             ?? Spare(building, person.Id, taken, null)
             ?? new Spot { Use = SpotUse.Stand, Position = building.DoorCell + new Vector2(0.5f, 0.5f) };
+    }
+
+    private bool Open(BuildingPlan building, Spot spot)
+        => !building.At(Address(building, spot)).Private && !(spot.Use == SpotUse.Bed && building.Lodgings.ContainsValue(Address(building, spot)));
+
+    // In a dormitory before the cult's room, and in its halls only once both are full; apart from each other while
+    // there is room for that.
+    private Spot Bedroll(BuildingPlan building, int person, HashSet<(int, Vector2)> taken)
+    {
+        List<(int Floor, Vector2 Position)> places = [.. building.Floors
+            .SelectMany((storey, level) => Enumerable.Range(0, storey.Width * storey.Depth)
+                .Select(index => new Vector2I(index % storey.Width, index / storey.Width))
+                .Where(cell => storey.Free(cell) && !(level == 0 && cell == building.DoorCell))
+                .Select(cell => (Floor: level, Position: new Vector2(cell.X + 0.5f, cell.Y + 0.5f), Address: new RoomAddress(level, storey.RoomAt(cell)))))
+            .Where(place => place.Address == building.Heart || !building.At(place.Address).Private)
+            .OrderBy(place => building.At(place.Address).Use == RoomUse.Dorm ? 0 : place.Address == building.Heart ? 1 : 2)
+            .Select(place => (place.Floor, place.Position))
+            .Where(place => !taken.Contains(place))];
+        List<Spot> others = [.. actors.Values.Where(actor => actor.Person != person && actor.Spot is not null).Select(actor => actor.Spot!)];
+        (int Floor, Vector2 Position) chosen = places
+            .Where(place => others.All(other => other.Floor != place.Floor || other.Position.DistanceTo(place.Position) >= bedding))
+            .Concat(places)
+            // Last, and only until one will do, since finding a way is the dear part.
+            .Where(place => routes.Find(building.Floors[place.Floor], place.Floor == 0 ? building.Doorstep : building.HeadOfStairs, place.Position) is not null)
+            .DefaultIfEmpty((0, building.DoorCell + new Vector2(0.5f, 0.5f)))
+            .First();
+        return new Spot { Floor = chosen.Floor, Use = SpotUse.Bed, Position = chosen.Position, Facing = Facing.SouthWest, Rolled = true };
     }
 
     private Spot? Pick(IEnumerable<Spot> spots, Activity activity, int person)
@@ -450,6 +486,8 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             Activity.Working => [SpotUse.Work, SpotUse.Stand],
             Activity.Sleeping or Activity.Recovering => [SpotUse.Bed, SpotUse.Seat],
             Activity.AtHome => [SpotUse.Seat, SpotUse.Stand],
+            Activity.Praying => [SpotUse.Circle, SpotUse.Seat, SpotUse.Stand],
+            Activity.Chores => [SpotUse.Stand],
             Activity.Shopping => [SpotUse.Browse, SpotUse.Stand],
             Activity.Jailed => [SpotUse.Cell],
             Activity.Gathering or Activity.Mission => [SpotUse.Circle, SpotUse.Stand],

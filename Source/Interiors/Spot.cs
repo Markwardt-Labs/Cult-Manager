@@ -28,4 +28,7 @@ internal sealed record Spot
 
     /// <summary>Gets how many pixels above the floor somebody is there, as on a chair or a bed.</summary>
     public int Raise { get; init; }
+
+    /// <summary>Gets whether it is a bedroll laid on the floor rather than a bed.</summary>
+    public bool Rolled { get; init; }
 }

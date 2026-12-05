@@ -42,6 +42,8 @@ Up to the fifth level, a gold line over the bottom left buttons says what to do 
 
 Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Gatherings invite only those who are free; talk, treats and rites do not wait. People change clothes with what they are doing: uniforms at work, their own in free time, comfortable ones at home, pyjamas in bed and gym kit at the gym.
 
+Once you have a roof, your followers sleep there, and when neither at their job nor on a duty they eat, rest, pray and do chores indoors or out front. Candles, banners and rising sparks show where a gathering, meeting, vigil, rite or dark ritual is under way; look inside to see the room dressed for it.
+
 ## What people lack
 
 From the second level a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too, and its button there picks that approach when it can.
@@ -116,6 +118,8 @@ A plan opens on the place likeliest to succeed. The plan page shows the chance a
 Once a mission has been planned, Again on the missions list (M) sends the same people to the same place, filling in for whoever or wherever is no longer able without changing the plan. Hover over it to see who would go where.
 
 ## Gatherings
+
+Meetings, vigils, the collection plate and offerings are held at your home. So are the Midnight Rite and the Final Rite, which can be held at the cemetery and the town square only while you have no roof.
 
 One meeting and one vigil can be held an evening. Calling one back before it starts does not count. A vigil only takes those rested since their last rite.
 

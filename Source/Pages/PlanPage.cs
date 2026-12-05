@@ -304,7 +304,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
     }
 
     private bool Fits(MissionDefinition mission, int site)
-        => site >= 0 && (mission.Targets.Contains(session.Town.Sites[site].Kind) || (mission.AtHome && site == headquarters.Base.Id));
+        => site >= 0 && mission.Fits(session.Town.Sites[site], headquarters.Base);
 
     private string? Refusal()
     {

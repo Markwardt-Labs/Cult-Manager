@@ -30,6 +30,15 @@ internal interface ISpots
     Place Arrive(Person person, Site site, Activity activity);
 
     /// <summary>
+    /// Chooses where somebody busy outside a building will stand.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="site">The building.</param>
+    /// <param name="activity">What for.</param>
+    /// <returns>A place on the ground before it, off the road.</returns>
+    Place Yard(Person person, Site site, Activity activity);
+
+    /// <summary>
     /// Gets where somebody sits on the bench in the cell they are in.
     /// </summary>
     /// <param name="position">Where they are.</param>
@@ -107,6 +116,25 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
     }
 
     /// <inheritdoc />
+    public Place Yard(Person person, Site site, Activity activity)
+    {
+        List<Vector2> taken = Taken(site.Id, person);
+        if (activity == Activity.Relaxing && Company(person, site, taken) is Place company)
+        {
+            return company;
+        }
+
+        // The doorstep is kept clear for those coming and going.
+        List<Vector2> ground = [.. Enumerable.Range(0, 3)
+            .SelectMany(row => Enumerable.Range(-1, site.Type.Width + 2).Where(column => row > 0 || Math.Abs(column - site.Type.Door) > 1).Select(column => site.Origin.Offset(column, site.Type.Depth + row)))
+            .Where(cell => session.Town.Walkable(cell) && !Road(session.Town.GroundAt(cell)))
+            .Select(cell => cell.Center)];
+        Vector2 wanted = ground.Count == 0 ? site.Entrance.Center : ground[(int)((uint)((person.Id * 31) + ((int)activity * 7)) % (uint)ground.Count)];
+        Facing facing = activity == Activity.Praying ? Facing.NorthEast : person.Id % 2 == 0 ? Facing.SouthWest : Facing.SouthEast;
+        return new Place(formations.Claim(wanted, taken), facing);
+    }
+
+    /// <inheritdoc />
     public Vector2? Seat(Vector2 position)
     {
         if (surveyed != session.Town)
@@ -129,6 +157,9 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
             .Where(seat => taken.All(spot => spot.DistanceTo(seat) >= 0.7f))];
         return free.Count == 0 ? null : new Place(free[person.Id * 7 % free.Count], Facing.SouthWest);
     }
+
+    private bool Road(Ground ground)
+        => ground is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast or Ground.CrossingX or Ground.CrossingY;
 
     private bool Shown(Person person, Site site)
         => site.Type.Outdoor || person.IsProphet || person.Outside || person.Activity == Activity.Patrolling;
@@ -161,7 +192,7 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
     // Beside somebody who is there on their own, to pass the time of day.
     private Place? Company(Person person, Site site, List<Vector2> taken)
     {
-        foreach (Person other in session.State.People.Where(other => other != person && !other.IsFollower && !other.IsProphet && !other.Gone && other.Goal == site.Id
+        foreach (Person other in session.State.People.Where(other => other != person && other.IsFollower == person.IsFollower && !other.IsProphet && !other.Gone && other.Goal == site.Id
             && other.Mission == 0 && other.Activity is Activity.Relaxing or Activity.Eating or Activity.Shopping))
         {
             Vector2 at = other.Path.Count > 0 ? other.Path.Last() : other.Position;

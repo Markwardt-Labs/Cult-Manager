@@ -79,12 +79,22 @@ internal sealed record MissionDefinition
 }
 
 /// <summary>
-/// Words about a mission.
+/// What follows from a mission's facts.
 /// </summary>
 internal static class MissionDefinitionExtensions
 {
     extension(MissionDefinition mission)
     {
+        /// <summary>
+        /// Tells whether it can be run at a place. What can be held under the cult's own roof is only held in
+        /// public while the cult has none.
+        /// </summary>
+        /// <param name="site">The place.</param>
+        /// <param name="home">The place the cult calls home.</param>
+        /// <returns>Whether it can.</returns>
+        public bool Fits(Site site, Site home)
+            => (mission.AtHome && site.Id == home.Id) || ((!mission.AtHome || home.Type.Outdoor) && mission.Targets.Contains(site.Kind));
+
         /// <summary>
         /// Spells out what a mission uses up.
         /// </summary>

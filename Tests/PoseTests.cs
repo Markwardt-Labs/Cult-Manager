@@ -17,7 +17,8 @@ internal sealed class PoseTests(Node testScene) : TestClass(testScene)
     {
         using Image sheet = GD.Load<Texture2D>("res://Assets/Characters/People.png").GetImage();
         int width = Pose.Columns;
-        sheet.GetWidth().ShouldBe(width * 12);
+        // Outfits are drawn in three blocks of columns, side by side.
+        sheet.GetWidth().ShouldBe(width * 12 * 3);
 
         foreach (Pose pose in Enum.GetValues<Pose>())
         {

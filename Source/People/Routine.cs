@@ -34,6 +34,9 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         int day = (int)Math.Floor(minutes / 1440);
         double hour = (minutes - (day * 1440)) / 60;
         Stretch stretch = timetable.At(person, minutes);
+        // A park bench is no roof to share, so until there is one the faithful keep to their own.
+        bool housed = person.IsFollower && !town.Sites[gathering].Type.Outdoor;
+        int home = housed ? gathering : person.Home;
         if (person.IsFollower && stretch.Block is TimeBlock.Free or TimeBlock.Home && hour is >= 19 and < 21.5 && Hash(person.Id, day, 3) % 3 == 0)
         {
             return new ScheduleStep(gathering, Activity.Gathering);
@@ -41,18 +44,19 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
 
         return stretch.Block switch
         {
-            TimeBlock.Sleep => new ScheduleStep(person.Home, Activity.Sleeping),
-            TimeBlock.Home => new ScheduleStep(person.Home, Activity.AtHome),
-            TimeBlock.Work => Job(person, town, stretch, day, hour),
+            TimeBlock.Sleep => new ScheduleStep(home, Activity.Sleeping),
+            TimeBlock.Home => new ScheduleStep(home, Activity.AtHome),
+            TimeBlock.Work => Job(person, town, stretch, day, hour, home),
+            _ when housed => HomeLife(person, home, minutes, hour, sky),
             _ => Leisure(person, town, minutes, day, hour, sky),
         };
     }
 
-    private ScheduleStep Job(Person person, TownMap town, Stretch stretch, int day, double hour)
+    private ScheduleStep Job(Person person, TownMap town, Stretch stretch, int day, double hour, int home)
     {
         if (person.Work < 0)
         {
-            return new ScheduleStep(person.Home, Activity.AtHome);
+            return new ScheduleStep(home, Activity.AtHome);
         }
 
         // Three officers in four walk the town while the rest hold the desk.
@@ -106,6 +110,32 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         choices.Add((new ScheduleStep(person.Home, Activity.AtHome), home));
         total += home;
 
+        return Choose(person, minutes, total);
+    }
+
+    // The faithful spend their own time under the cult's roof or just outside it.
+    private ScheduleStep HomeLife(Person person, int home, double minutes, double hour, Sky sky)
+    {
+        bool meal = hour is >= 7 and < 10 or >= 12 and < 14 or >= 18 and < 20;
+        // Nothing is done out of doors in the rain or the dark.
+        bool fair = sky != Sky.Rain && hour is >= 7 and < 20;
+        choices.Clear();
+        choices.Add((new ScheduleStep(home, Activity.AtHome), 3));
+        choices.Add((new ScheduleStep(home, Activity.Eating), meal ? 4 : 1));
+        choices.Add((new ScheduleStep(home, Activity.Praying), 2));
+        choices.Add((new ScheduleStep(home, Activity.Chores), 2));
+        if (fair)
+        {
+            choices.Add((new ScheduleStep(home, Activity.Chores, true), 5));
+            choices.Add((new ScheduleStep(home, Activity.Relaxing, true), 4));
+            choices.Add((new ScheduleStep(home, Activity.Praying, true), 2));
+        }
+
+        return Choose(person, minutes, choices.Sum(choice => choice.Weight));
+    }
+
+    private ScheduleStep Choose(Person person, double minutes, int total)
+    {
         // Each changes their mind at their own moments, so the town does not move all at once.
         int turn = (int)((minutes + (Hash(person.Id, 0, 15) % 120)) / spell);
         int roll = (int)(Hash(person.Id, turn, 16) % (uint)total);

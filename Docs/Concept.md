@@ -68,7 +68,9 @@ Prospects are found only by investigating: no talk, crowd, gift or stroke of luc
 | Compound | 32 |
 | Black Temple | 56 |
 
-A home is only room for followers. Homes cost money (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
+The park bench is no home. From the motel room on, followers sleep under the cult's roof and spend what time their jobs and duties leave them in the house or out front of it, and the cult's rites and gatherings are held there, dressed with candles, banners and a lit circle. Without a roof they keep to their own homes and the ceremonies are held in the open.
+
+A home otherwise is only room for followers. Homes cost money (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
 
 ## The town's people
 

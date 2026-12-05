@@ -20,5 +20,14 @@ internal static class BaseSites
                 2 => SiteKind.Apartments,
                 _ => SiteKind.Headquarters,
             });
+
+        /// <summary>
+        /// Gets where somebody sleeps: under the cult's roof for the faithful once it has one, otherwise their own.
+        /// </summary>
+        /// <param name="person">Who.</param>
+        /// <param name="level">The rung of the prophet's homes.</param>
+        /// <returns>The place.</returns>
+        public int Lodging(Person person, int level)
+            => person.IsFollower && level > 0 ? town.Base(level).Id : person.Home;
     }
 }
