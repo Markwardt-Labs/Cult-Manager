@@ -14,6 +14,10 @@ Only which happening is pending and whom it concerns are saved, so one left unan
 
 The journal cannot be read while one waits, so what an answer turns on is put in front of the player: the chance on the button where it is skill or loyalty, and a concerned follower's loyalty in the story. Gambles with no such footing are left unsaid.
 
+## Loyalty late on
+
+A fed and housed flock only grows surer, so by the last act nobody would ever waver. Some late happenings put loyalty, or a follower or two, back at stake.
+
 ## Choosing who
 
 Each happening finds its own subject and says when it cannot happen, such as one about doubt when nobody doubts. Heads of places and ranked followers are never the subject of one that could lose them, since the campaign needs them.

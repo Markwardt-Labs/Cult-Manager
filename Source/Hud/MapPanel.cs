@@ -13,11 +13,16 @@ internal sealed partial class MapPanel : Control
     private readonly ICrowds crowds;
     private readonly IHeadquarters headquarters;
     private readonly IUnlocks unlocks;
+    private readonly IMissionCatalog missions;
+    private readonly Func<Person, string> described;
     private readonly Func<Vector2[]> view;
     private readonly Action<Vector2> picked;
     private readonly Action<Vector2> sent;
     private readonly Action closed;
     private readonly float scale = 3f;
+    private readonly float reach = 8f;
+    private readonly Color police = new(0.35f, 0.6f, 1f);
+    private readonly Color tribute = new(0.95f, 0.5f, 0.1f);
     private Control canvas = null!;
     private Label named = null!;
     private ImageTexture picture = null!;
@@ -33,11 +38,13 @@ internal sealed partial class MapPanel : Control
     /// <param name="crowds">Who is in view.</param>
     /// <param name="headquarters">The cult's home.</param>
     /// <param name="unlocks">What is in view.</param>
+    /// <param name="missions">What missions are called.</param>
+    /// <param name="described">Gets what is said of somebody under the pointer.</param>
     /// <param name="view">Gets the corners of what the camera shows, in grid positions, going round.</param>
     /// <param name="picked">What a click on a grid position does.</param>
     /// <param name="sent">What a right-click on one does.</param>
     /// <param name="closed">What closing does.</param>
-    public MapPanel(IGameSession session, IMapProjection projection, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, Func<Vector2[]> view, Action<Vector2> picked, Action<Vector2> sent, Action closed)
+    public MapPanel(IGameSession session, IMapProjection projection, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Action<Vector2> picked, Action<Vector2> sent, Action closed)
     {
         this.session = session;
         this.projection = projection;
@@ -45,6 +52,8 @@ internal sealed partial class MapPanel : Control
         this.crowds = crowds;
         this.headquarters = headquarters;
         this.unlocks = unlocks;
+        this.missions = missions;
+        this.described = described;
         this.view = view;
         this.picked = picked;
         this.sent = sent;
@@ -79,6 +88,11 @@ internal sealed partial class MapPanel : Control
         HBoxContainer legend = column.Row(14);
         Key(legend, Colors.White, session.State.Prophet.Name);
         Key(legend, Colors.Gold, "Home and holdings");
+        if (session.State.Cult.Protected.Count > 0)
+        {
+            Key(legend, tribute, "Paying protection");
+        }
+
         if (unlocks.Has(Feature.Prospects))
         {
             Key(legend, Palette.Good, "People you know");
@@ -91,7 +105,7 @@ internal sealed partial class MapPanel : Control
 
         if (unlocks.Has(Feature.Heat))
         {
-            Key(legend, new Color(0.35f, 0.6f, 1f), "Police");
+            Key(legend, police, "Police");
         }
 
         Key(legend, Palette.Bad, "Errands and fights");
@@ -127,8 +141,7 @@ internal sealed partial class MapPanel : Control
         switch (@event)
         {
             case InputEventMouseMotion motion:
-                Vector2 under = projection.ToGrid(town, motion.Position / scale);
-                named.Text = town.SiteAt(GridCell.At(under)) is Site site ? headquarters.NameOf(site) : "Click to look there, right-click to walk there.";
+                named.Text = Under(town, motion.Position) ?? "Click to look there, right-click to walk there.";
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click:
                 Vector2 grid = projection.ToGrid(town, click.Position / scale);
@@ -142,6 +155,51 @@ internal sealed partial class MapPanel : Control
                 break;
         }
     }
+
+    // Marks lie over the ground, so whichever is drawn on top is named first.
+    private string? Under(TownMap town, Vector2 pointer)
+    {
+        GameState state = session.State;
+        bool Near(Vector2 grid)
+            => At(town, grid).DistanceTo(pointer) <= reach;
+
+        if (state.Skirmishes.FirstOrDefault(skirmish => Near(town.Sites[skirmish.Site].Entrance.Center)) is Skirmish fight)
+        {
+            return $"Fight at {headquarters.NameOf(town.Sites[fight.Site])}";
+        }
+
+        if (state.Missions.FirstOrDefault(mission => Near(town.Sites[mission.Site].Entrance.Center)) is Mission errand)
+        {
+            string here = Near(state.Prophet.Position) ? $", {state.Prophet.Name}" : string.Empty;
+            return $"{missions.Get(errand.Kind).Name} at {headquarters.NameOf(town.Sites[errand.Site])}{here}";
+        }
+
+        if (Near(state.Prophet.Position))
+        {
+            return described(state.Prophet);
+        }
+
+        Person? marked = state.People
+            .Where(person => Shade(person) is not null && Near(person.Position))
+            .MinBy(person => At(town, person.Position).DistanceSquaredTo(pointer));
+        if (marked is not null)
+        {
+            return described(marked);
+        }
+
+        return town.SiteAt(GridCell.At(projection.ToGrid(town, pointer / scale))) is Site site ? headquarters.NameOf(site) : null;
+    }
+
+    // The colour of somebody's mark, or null for those the map leaves out.
+    private Color? Shade(Person person)
+        => person.IsProphet || person.Gone ? null
+            : person.IsFollower ? Palette.Omen
+            : person.Role == Role.Officer && unlocks.Has(Feature.Heat) && crowds.Visible(person) ? police
+            : person.Known && unlocks.Has(Feature.Prospects) ? Palette.Good
+            : null;
+
+    private Vector2 At(TownMap town, Vector2 grid)
+        => projection.ToMap(town, grid) * scale;
 
     private ImageTexture Render()
     {
@@ -175,7 +233,7 @@ internal sealed partial class MapPanel : Control
             {
                 // The home wears the cult's colour inside a gold edge, so it can be told from what it holds.
                 bool edge = town.SiteAt(cell.Offset(1, 0)) != site || town.SiteAt(cell.Offset(-1, 0)) != site || town.SiteAt(cell.Offset(0, 1)) != site || town.SiteAt(cell.Offset(0, -1)) != site;
-                return home ? edge ? Colors.Gold : cloth.Lightened(0.15f) : held ? Colors.Gold.Darkened(edge ? 0f : 0.25f) : new Color(0.72f, 0.45f, 0.2f);
+                return home ? edge ? Colors.Gold : cloth.Lightened(0.15f) : held ? Colors.Gold.Darkened(edge ? 0f : 0.25f) : tribute;
             }
 
             if (!site.Type.Outdoor)
@@ -208,22 +266,21 @@ internal sealed partial class MapPanel : Control
 
         canvas.DrawTextureRect(picture, new Rect2(Vector2.Zero, canvas.CustomMinimumSize), false);
 
-        foreach (Person person in state.People.Where(person => !person.IsProphet && !person.Gone))
+        foreach (Person person in state.People)
         {
-            Color? color = person.IsFollower ? Palette.Omen
-                : person.Role == Role.Officer && unlocks.Has(Feature.Heat) && crowds.Visible(person) ? new Color(0.35f, 0.6f, 1f)
-                : person.Known && unlocks.Has(Feature.Prospects) ? Palette.Good
-                : null;
-            if (color is Color shown)
+            if (Shade(person) is Color shown)
             {
                 Dot(town, person.Position, shown, 3.5f);
             }
         }
 
+        Dot(town, state.Prophet.Position, Colors.White, 5.5f);
+
+        // Over the prophet, and wide enough there to ring their dot, since they often go along.
         foreach (Mission mission in state.Missions)
         {
-            Vector2 at = town.Sites[mission.Site].Entrance.Center;
-            Diamond(town, at, Palette.Bad, 6f);
+            Vector2 door = town.Sites[mission.Site].Entrance.Center;
+            Diamond(town, door, Palette.Bad, At(town, door).DistanceTo(At(town, state.Prophet.Position)) <= reach ? 11f : 6f);
         }
 
         foreach (Skirmish skirmish in state.Skirmishes)
@@ -231,22 +288,20 @@ internal sealed partial class MapPanel : Control
             Diamond(town, town.Sites[skirmish.Site].Entrance.Center, Palette.Bad, 8f + (3f * MathF.Abs(MathF.Sin((float)time * 4f))));
         }
 
-        Dot(town, state.Prophet.Position, Colors.White, 5.5f);
-
         Vector2[] corners = [.. view().Select(corner => (projection.ToMap(town, corner) * scale).Clamp(Vector2.Zero, canvas.CustomMinimumSize))];
         canvas.DrawPolyline([.. corners, corners[0]], new Color(1, 1, 1, 0.6f), 1f);
     }
 
     private void Dot(TownMap town, Vector2 grid, Color color, float radius)
     {
-        Vector2 at = projection.ToMap(town, grid) * scale;
+        Vector2 at = At(town, grid);
         canvas.DrawCircle(at, radius + 1.5f, new Color(0.05f, 0.03f, 0.07f));
         canvas.DrawCircle(at, radius, color);
     }
 
     private void Diamond(TownMap town, Vector2 grid, Color color, float size)
     {
-        Vector2 at = projection.ToMap(town, grid) * scale;
+        Vector2 at = At(town, grid);
         Vector2[] shape = [at + new Vector2(0, -size), at + new Vector2(size, 0), at + new Vector2(0, size), at + new Vector2(-size, 0), at + new Vector2(0, -size)];
         canvas.DrawPolyline(shape, new Color(0.05f, 0.03f, 0.07f), 4f);
         canvas.DrawPolyline(shape, color, 2f);

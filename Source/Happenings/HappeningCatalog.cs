@@ -27,6 +27,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     private readonly IUnlocks unlocks;
     private readonly IDice dice;
     private readonly int compound = 5;
+    private readonly int gathering = 4;
     private readonly Dictionary<HappeningKind, Happening> byKind;
 
     /// <summary>
@@ -1227,6 +1228,147 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     {
                         Text = "Put it with the others",
                         Outcome = _ => ("The drawer is getting full.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Splinter, Stage = 19, Title = "A Second Circle",
+                Story = "{name} has been holding meetings of their own once yours are over. The chairs are filling.",
+                Subject = () => flock.Count >= gathering ? Anyone(Ordinary) : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Answer them before everyone (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = rival =>
+                        {
+                            if (Persuades())
+                            {
+                                Devote(5);
+                                Devote(rival!, -20);
+                                return ($"The chairs empty, and {rival!.Name} is left to put them away.", Tone.Good);
+                            }
+
+                            Devote(-14);
+                            return ($"{rival!.Name} answers you better than you answered them. Faces are turned both ways.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Make them your steward", Money = 800,
+                        Outcome = rival =>
+                        {
+                            Devote(-3);
+                            Devote(rival!, 28);
+                            return ($"{rival!.Name} now keeps your circle instead of theirs. Some think it a poor reward for their own patience.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let them go, and whoever follows",
+                        Outcome = rival =>
+                        {
+                            List<Person> taken = [.. session.State.Followers.Where(person => person != rival && Ordinary(person)).OrderBy(person => person.Loyalty).Take(2)];
+                            flock.Lose(rival!, $"{rival!.Name} has gone to start a circle of their own.");
+                            foreach (Person person in taken)
+                            {
+                                flock.Lose(person, $"{person.Name} went with {rival.Name}.");
+                            }
+
+                            Devote(3);
+                            return ("Those who stay are the ones who meant it.", Tone.Omen);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Murmurs, Stage = 20, Title = "Murmurs at Supper",
+                Story = "Someone has been adding up what they all gave to be here: houses, trades, the people who used to call.",
+                Subject = () => flock.Count >= gathering ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Lay on a feast", Supplies = 15, Money = 300,
+                        Outcome = _ =>
+                        {
+                            Devote(8);
+                            return ("Nobody adds up anything with a full plate.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Remind them what is coming (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Devote(6);
+                                return ("By the end they are ashamed to have counted.", Tone.Omen);
+                            }
+
+                            Devote(-12);
+                            return ("They have heard it before, and now they notice that they have.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let them talk",
+                        Outcome = _ =>
+                        {
+                            Devote(-7);
+                            return ("The sums go round the table for a week.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.WhereTheyWent, Stage = 19, Title = "Where They Went",
+                Story = "{name} has been asking after the ones who went down the stairs and did not come up.",
+                Subject = () => session.State.People.Any(person => person.Gone) ? Anyone(Ordinary) : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Tell them the truth",
+                        Chance = member => member!.Loyalty / 100,
+                        Outcome = member =>
+                        {
+                            if (dice.Chance(member!.Loyalty / 100))
+                            {
+                                Devote(member, 20);
+                                Cult.Essence += 4;
+                                return ($"{member.Name} weeps, then asks to be considered. 4 essence.", Tone.Omen);
+                            }
+
+                            Heat(10);
+                            flock.Lose(member, $"{member.Name} ran in the night.");
+                            return ("Somebody is telling this story somewhere.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say they were sent ahead",
+                        Outcome = member =>
+                        {
+                            Devote(-4);
+                            Devote(member!, 14);
+                            return ($"{member!.Name} is comforted. The others have heard a different story, and compare them.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Forbid the question",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -25);
+                            return ($"{member!.Name} does not ask again.", Tone.Bad);
+                        },
                     },
                 ],
             },

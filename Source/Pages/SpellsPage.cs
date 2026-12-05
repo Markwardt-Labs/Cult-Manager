@@ -144,6 +144,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         chosen.RemoveWhere(id => id >= session.State.People.Count || !arts.Eligible(session.State.People[id]));
     }
 
+    // An officer is worth more to the cult alive than most, so is not first in line.
     private IEnumerable<Person> Eligible()
-        => session.State.People.Where(arts.Eligible).OrderBy(person => person.Rank).ThenBy(person => person.Loyalty);
+        => session.State.People.Where(arts.Eligible).OrderBy(person => person.Rank).ThenBy(person => person.Role == Role.Officer).ThenBy(person => person.Loyalty);
 }

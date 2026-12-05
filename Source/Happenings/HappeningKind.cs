@@ -100,4 +100,13 @@ internal enum HappeningKind
 
     /// <summary>The next town writes to ask for a visit.</summary>
     LetterFromAway,
+
+    /// <summary>A follower gathers others about them.</summary>
+    Splinter,
+
+    /// <summary>The faithful count what they have given up.</summary>
+    Murmurs,
+
+    /// <summary>A follower asks after those given to the dark.</summary>
+    WhereTheyWent,
 }

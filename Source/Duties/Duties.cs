@@ -584,6 +584,6 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return $"They must trust you completely first ({(int)target.Confidence} of {recruiting.Trust}%).";
         }
 
-        return flock.Count >= flock.Capacity ? "No room for another. Find a bigger home, or cast somebody out." : null;
+        return flock.Count >= flock.Capacity ? $"No room for another. {flock.Remedy}" : null;
     }
 }

@@ -539,6 +539,8 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Stage = 4;
         rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));
 
+        duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Cast somebody out, or wait until a bigger home opens to you.");
+        rig.Cult.Stage = 5;
         duties.Refusal(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBe("No room for another. Find a bigger home, or cast somebody out.");
         duties.Ready.ShouldBeEmpty();
     }

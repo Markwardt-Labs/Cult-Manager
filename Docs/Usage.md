@@ -81,7 +81,7 @@ The duties panel also shows what everything under way brings each hour, who is b
 
 ## Accounts
 
-Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way. The town panel (T) says when a raid could next come, offers good works once the town's opinion matters and lists the places still to be won, best paying first.
+Once the journal appears, hover over money to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. The town panel (T) says when a raid could next come, offers good works once the town's opinion matters and lists the places still to be won, best paying first.
 
 ## Planning
 
@@ -105,7 +105,7 @@ A number on the Prospects button counts those ready for a rite. Settings can dro
 
 ## Town map
 
-The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds and where errands and fights are. Click anywhere on it to look at that spot, or right-click to walk there.
+The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds, who pays it protection and where errands and fights are. Hover to have a mark or place named. Click anywhere on it to look at that spot, or right-click to walk there.
 
 ## Happenings
 
@@ -132,4 +132,4 @@ A pennant in the cult's color marks where the cult lives, and a square flag what
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is greyed out for one that cannot be read. A game saved during a fight opens looking at it.
+The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is greyed out for one that cannot be read. A game saved during a fight opens looking at it.

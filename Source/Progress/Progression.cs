@@ -50,6 +50,7 @@ internal sealed class Progression(IGameSession session, IStageCatalog stages, IJ
         if (state.Cult.Stage >= stages.All.Count)
         {
             state.Finished = true;
+            state.FinishedDay = state.Day;
             signals.Play(Cue.Stage);
             Won?.Invoke();
             return;

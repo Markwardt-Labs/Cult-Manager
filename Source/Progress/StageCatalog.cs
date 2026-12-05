@@ -110,7 +110,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [], new Objective("Convert a police officer", 1, state => state.People.Count(person => person.IsFollower && person.Role == Role.Officer)) with { Lead = new() { Role = Role.Officer, Hint = "Click to find an officer." } }),
             Make(17, 3, "The Black Codex",
                 "In your dreams a librarian turns a key. The book under Carnegie Library is calling.",
-                "Steal the Codex by night. A librarian on the team would help enormously.",
+                "Steal the Codex by night. A librarian on the team would help enormously: one of them runs Carnegie Library.",
                 [Feature.DarkArts], new Objective("Hold the Black Codex", 1, state => state.Cult.Relics.Count) with { Lead = Planning(MissionKind.StealCodex) }),
             Make(18, 3, "The First Offering",
                 "The book is clear. Nothing comes up from below until something goes down.",
@@ -126,7 +126,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [], Home("Build the Compound", 5) with { Lead = home }, Did("Win fights with the police", Counter.PoliceFightsWon, 2) with { Lead = Planning(MissionKind.Ambush) }),
             Make(21, 3, "Break the Precinct",
                 "Their files hold every name you have. Burn them, or own whoever guards them.",
-                "Make the third offering, which takes an Acolyte among others. Then storm the police station, or win over the police chief.",
+                "Make the third offering, which takes an Acolyte among others. Then storm the police station, or win over the police chief, who runs the Police Department (click it to find them).",
                 [], new Objective("Reach the third depth", 3, state => state.Cult.DarkLevel) with { Lead = dark },
                 new Objective("Storm the precinct or turn the chief", 1, state => state.Cult.Count(Counter.PrecinctStormed) + state.People.Count(person => person.IsFollower && person.Role == Role.Officer && person.Owns >= 0)) with { Lead = Planning(MissionKind.StormPrecinct) }),
             Make(22, 4, "Friends in High Places",
@@ -147,7 +147,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [], new Objective("Town support", 60, state => (int)state.Support) with { Lead = town, Unit = "%" }, Home("Raise the Black Temple", 6) with { Lead = home }),
             Make(26, 4, "The Town Is Ours",
                 "The stars stand where the book said they would. Beyond the valley the city lights are waiting.",
-                "Make the last offering: five of the faithful, two of them Acolytes. Gather essence and supplies, then lead the Final Rite in the town square after dark. It needs a circle of twelve, you among them, so keep your numbers up.",
+                "Make the last offering: five of the faithful, two of them Acolytes. Gather essence (the Midnight Rite, Gather Reagents) and supplies, then lead the Final Rite in the town square after dark. It needs a circle of twelve, you among them, so keep your numbers up.",
                 [], new Objective("Reach the fourth depth", 4, state => state.Cult.DarkLevel) with { Lead = dark }, Did("Perform the Final Rite", Counter.FinalRites, 1) with { Lead = Planning(MissionKind.FinalRite) }),
         ];
     }

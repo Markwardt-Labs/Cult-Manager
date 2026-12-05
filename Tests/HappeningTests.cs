@@ -209,6 +209,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         rig.Cult.Heat = 40;
         rig.Cult.Patron = Patron.HollowKing;
         rig.Cult.Campaign = Campaign.Hope;
+        rig.State.People[^1].Gone = true;
         rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4))
         {

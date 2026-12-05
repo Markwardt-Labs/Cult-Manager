@@ -53,7 +53,18 @@ internal sealed class GameClock(IGameSession session) : IGameClock
     public event Action<int>? DayPassed;
 
     /// <inheritdoc />
-    public int Speed { get; set; } = 1;
+    public int Speed
+    {
+        get;
+        set
+        {
+            field = value;
+            if (session.Active)
+            {
+                session.State.Paused = value == 0;
+            }
+        }
+    } = 1;
 
     /// <inheritdoc />
     public double Rate { get; } = 1440.0 / (2 * 60 * 60);

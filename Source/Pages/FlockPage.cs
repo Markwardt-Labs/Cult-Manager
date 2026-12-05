@@ -39,7 +39,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         into.Text("Followers keep their jobs and pay tithes each night, and keep at whatever duty you give them.", "Faint");
         if (flock.Count >= flock.Capacity)
         {
-            into.Text("No room for more. Find a bigger home, or cast somebody out from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
+            into.Text($"No room for more. {flock.Remedy} Casting out is done from their page.", "Faint").AddThemeColorOverride("font_color", Palette.Gold);
         }
 
         // Worked out once, as it is the same for everybody and takes some working out.

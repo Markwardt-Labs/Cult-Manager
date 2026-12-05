@@ -11,6 +11,11 @@ internal interface IFlock
     int Capacity { get; }
 
     /// <summary>
+    /// Gets what can be done now to make room for more.
+    /// </summary>
+    string Remedy { get; }
+
+    /// <summary>
     /// Gets how many followers there are.
     /// </summary>
     int Count { get; }
@@ -76,6 +81,26 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, IJou
     public int Capacity => sanctums.Get(session.State.Cult.SanctumLevel).Capacity
         + (session.State.Cult.Upgrades.Contains(Upgrade.Dormitory) ? 8 : 0)
         + (session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Motel) ? 4 : 0);
+
+    /// <inheritdoc />
+    public string Remedy
+    {
+        get
+        {
+            CultState cult = session.State.Cult;
+            bool further = cult.SanctumLevel + 1 < sanctums.Levels.Count;
+            bool larger = further && sanctums.Get(cult.SanctumLevel + 1).Stage <= cult.Stage;
+            UpgradeDefinition dormitory = sanctums.Upgrades.First(upgrade => upgrade.Upgrade == Upgrade.Dormitory);
+            bool bunks = !cult.Upgrades.Contains(Upgrade.Dormitory) && cult.Stage >= dormitory.Stage && cult.SanctumLevel >= dormitory.Level;
+            return (larger, bunks) switch
+            {
+                (true, true) => "Find a bigger home, fit a Dormitory, or cast somebody out.",
+                (true, false) => "Find a bigger home, or cast somebody out.",
+                (false, true) => "Fit a Dormitory, or cast somebody out.",
+                _ => further ? "Cast somebody out, or wait until a bigger home opens to you." : "Cast somebody out to make room."
+            };
+        }
+    }
 
     /// <inheritdoc />
     public int Count => session.State.Followers.Count();

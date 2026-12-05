@@ -21,6 +21,11 @@ internal interface ILedger
     string Heat { get; }
 
     /// <summary>
+    /// Gets what dark essence is for and where more comes from.
+    /// </summary>
+    string Essence { get; }
+
+    /// <summary>
     /// Gets what the next midnight will do to loyalty, and who is closest to leaving.
     /// </summary>
     string Loyalty { get; }
@@ -91,6 +96,33 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
                 // What arrives overnight is on the table before anybody eats.
                 int nights = stock / shortfall;
                 lines.Add(nights == 0 ? "Not enough for tonight." : $"Enough for {nights} {(nights == 1 ? "night" : "nights")}.");
+            }
+
+            return string.Join('\n', lines);
+        }
+    }
+
+    /// <inheritdoc />
+    public string Essence
+    {
+        get
+        {
+            CultState cult = session.State.Cult;
+            List<string> lines = ["Dark essence", "Spells and promotions use it."];
+            int nightly = daily.Forecast().EssenceGained;
+            if (nightly > 0)
+            {
+                lines.Add($"{nightly} gathers each night.");
+            }
+
+            // Neither the rite nor the reagents are spoken of before they can be had.
+            if (cult.DarkLevel < 1)
+            {
+                lines.Add("The first offering brings some.");
+            }
+            else
+            {
+                lines.Add(cult.Stage >= 19 ? "More from the Midnight Rite (Missions) and Gather Reagents (Duties)." : "More from the Midnight Rite (Missions).");
             }
 
             return string.Join('\n', lines);

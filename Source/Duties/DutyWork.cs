@@ -531,7 +531,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         if (flock.Count >= flock.Capacity)
         {
-            Finish(person, $"The rites for {subject.Name} stop: you have no room. Find a bigger home, or cast somebody out.", Tone.Bad);
+            Finish(person, $"The rites for {subject.Name} stop: you have no room. {flock.Remedy}", Tone.Bad);
             return;
         }
 

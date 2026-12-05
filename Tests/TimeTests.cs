@@ -30,6 +30,19 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void APausedGameIsRememberedAsSuch()
+    {
+        GameRig rig = new();
+        IGameClock clock = rig.Get<IGameClock>();
+
+        clock.Speed = 0;
+        rig.State.Paused.ShouldBeTrue();
+
+        clock.Speed = clock.Fast;
+        rig.State.Paused.ShouldBeFalse();
+    }
+
+    [Test]
     public void FastForwardHurriesWalkingAlongWithTheClock()
     {
         GameRig rig = new();

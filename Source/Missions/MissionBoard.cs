@@ -264,12 +264,12 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (definition.Leader == Leader.Prophet && !flock.Free(state.Prophet))
         {
-            return "The prophet is busy.";
+            return state.Prophet.JailedUntil > state.Minutes ? "The prophet is in jail." : state.Prophet.HurtUntil > state.Minutes ? "The prophet is laid up." : "The prophet is busy.";
         }
 
         if (definition.Leader == Leader.Trusted && !state.People.Any(person => Trusted(person) && flock.Free(person)))
         {
-            return "You are busy.";
+            return state.Prophet.JailedUntil > state.Minutes ? "You are in jail." : state.Prophet.HurtUntil > state.Minutes ? "You are laid up." : "You are busy.";
         }
 
         if (state.People.Count(flock.Free) < definition.MinTeam)

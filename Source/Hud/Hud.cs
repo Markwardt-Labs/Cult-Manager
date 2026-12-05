@@ -302,8 +302,8 @@ internal sealed partial class Hud : CanvasLayer
         dialogs = new Dialogs(Simulation);
         root.AddChild(dialogs);
 
-        // Time may have been left racing by the last game.
-        Clock.Speed = 1;
+        // Time may have been left racing by the last game. A game saved while stopped stays stopped.
+        Clock.Speed = Session.State.Paused ? 0 : 1;
         depthSeen = Session.State.Cult.DarkLevel;
         seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
         Journal.Written += Toast;
@@ -648,7 +648,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        map = new MapPanel(Session, MapProjection, Identities, Crowds, Headquarters, Unlocks, () => GetNode<WorldView>(World).Corners(), spot =>
+        map = new MapPanel(Session, MapProjection, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), spot =>
         {
             Attention.Watch(spot);
             CloseMap();
@@ -693,6 +693,7 @@ internal sealed partial class Hud : CanvasLayer
         Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
         Explain(Icon.Money, Ledger.Money);
         Explain(Icon.Supplies, Ledger.Supplies);
+        Explain(Icon.Essence, Ledger.Essence);
         Explain(Icon.Heat, Ledger.Heat);
         Explain(Icon.Followers, Ledger.Loyalty);
         cultButton.Text = state.Identity.Name;
@@ -1166,6 +1167,12 @@ internal sealed partial class Hud : CanvasLayer
             leave.Text = words;
         }
 
+        // The room moves aside for a page, and the ways out go with it.
+        float aside = side.Visible ? side.OffsetLeft / 2 : 0;
+        leave.OffsetLeft = aside;
+        leave.OffsetRight = aside;
+        storeys.OffsetLeft = aside;
+        storeys.OffsetRight = aside;
         leave.OffsetTop = battlePanel.Visible ? battlePanel.OffsetTop + battlePanel.Size.Y + 6 : battlePanel.OffsetTop;
         leave.OffsetBottom = leave.OffsetTop + leave.GetCombinedMinimumSize().Y;
         if (!storeys.Visible)
@@ -1434,7 +1441,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice("The Many-Eyed: stealth, and police attention that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"On day {Session.State.Day} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
+        => dialogs.Ask("The Town Is Ours", $"On day {(Session.State.FinishedDay > 0 ? Session.State.FinishedDay : Session.State.Day)} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {Flock.Count} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
             new Choice("Stay a while in your town", () => { }, Escape: true),
             new Choice("Return to the main menu", async () =>
             {

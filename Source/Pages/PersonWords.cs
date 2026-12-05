@@ -12,7 +12,7 @@ internal static class PersonWords
         {
             Role.Host => "Radio host",
             Role.Postal => "Mail carrier",
-            Role.Officer => "Police officer",
+            Role.Officer => person.Owns >= 0 ? "Police chief" : "Police officer",
             Role.Worker => "Plant worker",
             Role.Clerk => "Shop clerk",
             _ => person.Role.ToString(),

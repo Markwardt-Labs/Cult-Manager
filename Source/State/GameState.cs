@@ -50,8 +50,14 @@ internal sealed class GameState
     /// <summary>Gets or sets what duties have brought in since the last report.</summary>
     public DutyTake DutyTake { get; set; } = new();
 
+    /// <summary>Gets or sets whether the player had stopped time, so that it is still stopped after a load.</summary>
+    public bool Paused { get; set; }
+
     /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
     public bool Finished { get; set; }
+
+    /// <summary>Gets or sets the day on which the town was taken, 0 while it has not been or where that was not kept.</summary>
+    public int FinishedDay { get; set; }
 
     /// <summary>Gets the day, counted from 1.</summary>
     [JsonIgnore]

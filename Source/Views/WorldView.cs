@@ -9,6 +9,7 @@ internal sealed partial class WorldView : TextureRect
 {
     private readonly float panSpeed = 360f;
     private readonly float ceiling = 125f;
+    private readonly float covered = 348f;
     private SubViewport world = null!;
     private Camera2D camera = null!;
     private CanvasModulate tint = null!;
@@ -420,8 +421,8 @@ internal sealed partial class WorldView : TextureRect
             roomPan = roomPan.Lerp(feet - room.Extent.GetCenter(), Math.Min(1f, (float)delta * 8f));
         }
 
-        // The room stands a little to the left while a page covers the right.
-        Vector2 aside = Attention.Page == PageKind.None ? Vector2.Zero : new Vector2(80, 0) * Stretch() / roomZoom;
+        // While a page covers the right, the room is centred in what is left of the window.
+        Vector2 aside = Attention.Page == PageKind.None ? Vector2.Zero : new Vector2(covered / 2, 0) * Stretch() / roomZoom;
         // A tall building stands a little lower, out from under the ways out at the top.
         float top = (lastWindow.Y - (room.Extent.Size.Y * roomZoom)) / 2f;
         Vector2 below = new(0, Math.Clamp((ceiling * Stretch().Y) - top, 0, Math.Max(0, top)) / roomZoom);
@@ -481,7 +482,12 @@ internal sealed partial class WorldView : TextureRect
         return Interiors.Enterable(overlay.HoveredSite) ? $"{name} (double click to look inside)" : name;
     }
 
-    private string Describe(Person found)
+    /// <summary>
+    /// Gets what is said of somebody under the pointer.
+    /// </summary>
+    /// <param name="found">Who.</param>
+    /// <returns>Their name, what they are and how they stand with the cult.</returns>
+    public string Describe(Person found)
     {
         string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
         return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
@@ -650,9 +656,10 @@ internal sealed partial class WorldView : TextureRect
 
         Vector2 window = GetWindow().Size;
         int clear = (int)Math.Min(window.X * 0.62f / room.Extent.Size.X, window.Y * 0.7f / room.Extent.Size.Y);
-        // The largest buildings take more of the window rather than leave people too small to make out.
+        // The largest buildings take more of the window rather than leave people too small to make out, which
+        // takes more pixels on a taller window.
         int crowded = (int)Math.Min(window.X * 0.78f / room.Extent.Size.X, window.Y * 0.82f / room.Extent.Size.Y);
-        return Math.Max(1, Math.Max(clear, Math.Min(2, crowded)));
+        return Math.Max(1, Math.Max(clear, Math.Min(Math.Max(2, Fitting(GetWindow().Size)), crowded)));
     }
 
     private int Fitting(Vector2I window)
