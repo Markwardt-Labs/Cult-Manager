@@ -22,7 +22,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         Mood mood = daily.Spirits();
         double change = mood.Change;
         // Loyalty and what each is about change by the minute, and are updated in place.
-        return $"{order}|{flock.Capacity}|{session.State.Cult.ReputationLevel}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{duties.Idle}|{change}|{mood.Troubles}";
+        return $"{order}|{flock.Capacity}|{session.State.Cult.ReputationLevel}|{string.Join(',', Members().Select(person => $"{person.Id}{person.Rank}{string.Join('.', person.Skills)}{person.Loyalty < flock.Shaky}{Raising(person)}"))}|{change}|{mood.Troubles}";
     }
 
     /// <inheritdoc />
@@ -54,7 +54,6 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             into.Text($"Loyalty at midnight: {change:+0;-0;0} each.{why}", "Faint").AddThemeColorOverride("font_color", change < 0 ? Palette.Bad : Palette.Bone);
         }
 
-        Orders(into);
         Sorting(into);
 
         foreach (Person person in Members())
@@ -116,18 +115,6 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
                 attention.Watch(person.Id);
             });
         }
-    }
-
-    private void Orders(VBoxContainer into)
-    {
-        if (!unlocks.Has(Feature.Duties) || !session.State.Followers.Any())
-        {
-            return;
-        }
-
-        VBoxContainer card = into.Card();
-        card.Text(duties.Idle == 0 ? "Every follower has a duty." : $"Followers with no duty: {duties.Idle}.");
-        card.Action("Open duties", () => attention.Toggle(PageKind.Duties));
     }
 
     // A handful can be taken in at a glance.
