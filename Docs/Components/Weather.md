@@ -8,7 +8,7 @@ The sky is worked out from the town's seed and the six-hour spell the clock is i
 
 ## What rain changes
 
-Nobody spends their own time out of doors: idlers move to a diner, library or shop, or go home. Patrols, work and the cult's own business carry on, so open places become poor for crowds while indoor ones fill. Begging and bake sales bring a third less, theft gets a bonus (as it does in fog) and drivers use headlights.
+Nobody spends their own time out of doors: idlers move to a diner, library or shop, or go home. Patrols, work and the cult's own business carry on, so open places become poor for crowds while indoor ones fill. Those still passing give a third less to begging and bake sales, theft gets a bonus (as it does in fog) and drivers use headlights.
 
 ## The week
 

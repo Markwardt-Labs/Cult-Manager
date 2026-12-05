@@ -373,7 +373,7 @@ internal sealed class CultBot(GameRig rig)
             wanted.Add(DutyKind.Sermon);
         }
 
-        DutyKind earning = stage >= 9 && Cult.Supplies > 40 ? DutyKind.BakeSale : stage >= 7 ? DutyKind.OddJobs : stage >= 3 ? DutyKind.Dig : DutyKind.Beg;
+        DutyKind earning = stage >= 9 && Cult.Supplies > 40 ? DutyKind.BakeSale : stage >= 7 ? DutyKind.OddJobs : DutyKind.Beg;
         foreach (Person follower in hands)
         {
             DutyKind choice = wanted.FirstOrDefault(kind => Duties.Refusal(follower, kind) is null && (kind != DutyKind.Pamphlets || Cult.Pamphlets > 0), poor ? earning : DutyKind.Beg);

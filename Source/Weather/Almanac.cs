@@ -49,7 +49,7 @@ internal sealed class Almanac(IGameSession session, IWeather weather, IDutyCatal
             List<string> lines = [$"{state.Weekday}. {sky switch { Sky.Rain => $"Rain until {clear}.", Sky.Fog => $"Fog until {clear}.", _ => "Clear." }}"];
             if (sky == Sky.Rain)
             {
-                lines.Add($"Open places are nearly empty and {takings} {(baking ? "bring" : "brings")} a third less.{(thieving ? " Theft is easier." : string.Empty)}");
+                lines.Add($"Open places are nearly empty, and those who pass give a third less to {takings}.{(thieving ? " Theft is easier." : string.Empty)}");
             }
             else if (sky == Sky.Fog && thieving)
             {

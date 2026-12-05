@@ -13,6 +13,15 @@ A day is two real hours long, so everyday work that had to be re-ordered after e
 
 Rites bring the prospect to wherever the cult lives and keep them there. They are sent home if the work stops or the candles cannot be paid for.
 
+## Each has its own use
+
+No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
+
+- Begging pays by who can be seen passing, so a thronged square beats odd jobs and an empty doorstep falls short of them. Odd jobs pay the same wherever and whenever.
+- Searching the trash pays least in coin. It learns who lives or works at a place, one every half hour, whether or not they are about, and goes to bins that still have somebody to tell of. A building's panel chooses whose. It also turns up a few supplies.
+- Scavenging is the lawful bulk source of supplies, shoplifting adds cash for the risk, pickpocketing brings the most cash and reagents the only essence from a duty. Baking turns supplies into money.
+- Pamphlets reach a crowd out of doors, knocking reaches whoever is home for free and takes them further, the bar costs money and takes its drinkers furthest, and a sermon reaches the most at once but only the prophet or an Acolyte can give it.
+
 ## Gradual results
 
 Progress is made in steps of a few game minutes, so money, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one, and money taken by hand until somebody hands it over, which is lost if the duty stops first.

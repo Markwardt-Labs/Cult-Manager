@@ -16,6 +16,8 @@ internal interface IMissionOutcomes
 /// <inheritdoc />
 internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog catalog, IFlock flock, IPreaching preaching, IJournal journal, ISignals signals, IDice dice, IRecruiting recruiting, IHoldings holdings, IDarkArts arts, IUnlocks unlocks, INeeds needs) : IMissionOutcomes
 {
+    private readonly int rescued = 20;
+
     /// <inheritdoc />
     public void Apply(Mission mission, bool success)
     {
@@ -149,13 +151,27 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
 
             case MissionKind.Bail:
             case MissionKind.Jailbreak:
-                if (!success)
                 {
-                    return "The bars hold.";
+                    if (!success)
+                    {
+                        return "The bars hold.";
+                    }
+
+                    List<Person> freed = Release();
+                    string walk = freed.Count == 1 ? "1 walks free" : $"{freed.Count} walk free";
+                    if (mission.Kind == MissionKind.Bail)
+                    {
+                        return $"{walk}.";
+                    }
+
+                    foreach (Person follower in freed.Where(person => person.IsFollower))
+                    {
+                        follower.Loyalty = Math.Min(100, follower.Loyalty + rescued);
+                    }
+
+                    return $"{walk}, and will not forget who came for them.";
                 }
 
-                int freed = Release();
-                return freed == 1 ? "1 walks free." : $"{freed} walk free.";
             case MissionKind.Racket:
                 if (!success || site is null)
                 {
@@ -291,7 +307,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         return $"${money}.";
     }
 
-    private int Release()
+    private List<Person> Release()
     {
         List<Person> jailed = [.. session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > session.State.Minutes)];
         foreach (Person person in jailed)
@@ -300,6 +316,6 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
             person.Goal = -1;
         }
 
-        return jailed.Count;
+        return jailed;
     }
 }

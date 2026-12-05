@@ -80,6 +80,9 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 {
     private readonly int enoughPamphlets = 60;
     private readonly double arrests = 0.04;
+    private readonly double quiet = 0.8;
+    private readonly double thronged = 1.8;
+    private readonly double throng = 12;
 
     /// <inheritdoc />
     public IReadOnlyList<Site> Places(DutyKind kind)
@@ -118,6 +121,12 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
             if (kind is DutyKind.Beg or DutyKind.BakeSale)
             {
                 money *= almanac.Generosity(site);
+            }
+
+            // Only those who can be seen pass a beggar by.
+            if (kind == DutyKind.Beg)
+            {
+                money *= Math.Min(thronged, quiet + (crowds.Near(site).Count(person => crowds.Visible(person) && !person.IsFollower && !person.IsProphet) / throng));
             }
 
             if (kind == DutyKind.Pickpocket)
@@ -203,7 +212,8 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     /// <inheritdoc />
     public string Rate(DutyKind kind, Person? worker = null)
     {
-        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
+        // What begging brings depends on where and when, so it is told as a range.
+        List<string> parts = [.. Yields(kind, worker).Select(yield => kind == DutyKind.Beg ? $"{Amount(yield.Key, yield.Value * quiet)} to {Amount(yield.Key, yield.Value * thronged)}" : Amount(yield.Key, yield.Value))];
         List<string> costs = [.. Uses(kind).Select(use => Amount(use.Key, use.Value))];
         string brings = parts.Count > 0 ? $"About {string.Join(", ", parts)} an hour." : string.Empty;
         string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;

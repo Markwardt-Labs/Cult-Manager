@@ -19,6 +19,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly double meeting = 20;
     private readonly double shown = 15;
     private readonly double rite = 9;
+    private readonly double lead = 30;
     private readonly int trainingHours = 8;
     private readonly string nobody = "Nobody is about just now.";
 
@@ -136,6 +137,11 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             session.State.Cult.Heat = Math.Min(100, session.State.Cult.Heat + (duty.Heat * hours));
             bool hour = Advance(person);
             Tell(person, hour);
+            if (duty.Kind == DutyKind.Dig && person.Labor.Worked % lead < step)
+            {
+                Uncover(person, site);
+            }
+
             if (hour && !Hourly(person, duty, site))
             {
                 return;
@@ -158,6 +164,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         IEnumerable<Site> nearest = places.OrderBy(site => site.Entrance.Center.DistanceSquaredTo(person.Position));
+        // Bins are worth going through where there is still somebody to learn about.
+        if (duty.Kind == DutyKind.Dig)
+        {
+            return nearest.OrderByDescending(site => Strangers(site).Count > 0).FirstOrDefault();
+        }
+
         if (!duty.Crowded)
         {
             return nearest.FirstOrDefault();
@@ -165,6 +177,36 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         // Paper, sermons and light fingers go where the people are.
         return nearest.OrderByDescending(site => Listeners(duty, site)).FirstOrDefault();
+    }
+
+    private List<Person> Strangers(Site site)
+        => [.. session.State.People.Where(person => (person.Home == site.Id || person.Work == site.Id) && !person.Known && !person.IsFollower && !person.IsProphet && !person.Gone)];
+
+    // What is thrown away tells on whoever lives or works there, whether or not they are about.
+    private void Uncover(Person person, Site site)
+    {
+        List<Person> strangers = Strangers(site);
+        if (strangers.Count > 0)
+        {
+            Person found = strangers[dice.Range(0, strangers.Count - 1)];
+            recruiting.Reveal(found);
+            signals.Float(person, $"Learned of {found.Name}", Tone.Good);
+            journal.Write($"From the bins: {Impression(found)}", Tone.Good, found.Id);
+        }
+
+        // They move on only where there is somewhere to go, or they would wander for ever once all are known.
+        if (strangers.Count <= 1 && rules.Places(DutyKind.Dig).Any(other => other != site && Strangers(other).Count > 0))
+        {
+            person.Labor.Site = -1;
+        }
+    }
+
+    private string Impression(Person subject)
+    {
+        string openness = subject.Susceptibility >= 1.2 ? "lost and looking" : subject.Susceptibility >= 1 ? "open to it" : subject.Susceptibility >= 0.7 ? "wary" : "closed off";
+        string lack = needs.Read(subject) is Lack read ? $" {read.Story}" : string.Empty;
+        string held = recruiting.Reluctance(subject) is string reluctance ? $" {reluctance}" : string.Empty;
+        return $"{subject.Name} seems {openness}.{lack}{held}";
     }
 
     private int Listeners(DutyDefinition duty, Site site)
@@ -193,7 +235,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 preaching.Preach(preaching.Audience(site.Id, 6), 3 * charm * hours);
                 break;
             case DutyKind.NightRecruiting:
-                preaching.Preach(crowds.Inside(site.Id), 12 * charm * hours, null, 60);
+                preaching.Preach(crowds.Inside(site.Id), 12 * charm * hours, null, 80);
                 break;
             default:
                 break;
@@ -400,10 +442,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
         signals.Show(subject, Bubble.Question);
         Lesson(person, catalog.Get(DutyKind.Befriend));
-        string openness = subject.Susceptibility >= 1.2 ? "lost and looking" : subject.Susceptibility >= 1 ? "open to it" : subject.Susceptibility >= 0.7 ? "wary" : "closed off";
-        string lack = needs.Read(subject) is Lack read ? $" {read.Story}" : string.Empty;
-        string held = recruiting.Reluctance(subject) is string reluctance ? $" {reluctance}" : string.Empty;
-        journal.Write($"{subject.Name} seems {openness}.{lack}{held}", Tone.Good, subject.Id);
+        journal.Write(Impression(subject), Tone.Good, subject.Id);
         signals.Play(Cue.Success);
     }
 

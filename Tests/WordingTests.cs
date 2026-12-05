@@ -12,12 +12,12 @@ internal sealed class WordingTests(Node testScene) : TestClass(testScene)
         IAlmanac almanac = rig.Get<IAlmanac>();
 
         rig.Cult.Stage = 6;
-        almanac.Words.ShouldContain("begging brings a third less.");
+        almanac.Words.ShouldContain("those who pass give a third less to begging.");
         almanac.Words.ShouldNotContain("bake");
         almanac.Words.ShouldNotContain("Theft");
 
         rig.Cult.Stage = 11;
-        almanac.Words.ShouldContain("begging and bake sales bring a third less. Theft is easier.");
+        almanac.Words.ShouldContain("those who pass give a third less to begging and bake sales. Theft is easier.");
     }
 
     [Test]

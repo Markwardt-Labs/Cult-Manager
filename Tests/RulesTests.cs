@@ -3,6 +3,26 @@ namespace Markwardt.CultManager;
 internal sealed class RulesTests(Node testScene) : TestClass(testScene)
 {
     [Test]
+    public void OnlyThoseBrokenOutOfJailComeBackMoreDevoted()
+    {
+        GameRig rig = new();
+        Person follower = rig.State.People.First(person => person.Role == Role.Drifter);
+        rig.Get<IFlock>().Join(follower);
+
+        double Freed(MissionKind kind)
+        {
+            rig.Get<IFlock>().Jail(follower, 1);
+            follower.Loyalty = 50;
+            rig.Get<IMissionOutcomes>().Apply(new Mission { Id = 1, Kind = kind, Site = rig.Session.Town.First(SiteKind.PoliceStation).Id, Members = [0] }, true);
+            follower.JailedUntil.ShouldBe(0);
+            return follower.Loyalty;
+        }
+
+        Freed(MissionKind.Bail).ShouldBe(50);
+        Freed(MissionKind.Jailbreak).ShouldBe(70);
+    }
+
+    [Test]
     public void ThereAreTwentySixStagesInFourActs()
     {
         StageCatalog stages = new();

@@ -446,6 +446,57 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void SearchingTheTrashLearnsWhoLivesThereWithoutMeetingThem()
+    {
+        Person follower = Follower();
+        Person resident = rig.State.People.First(person => !person.IsFollower && !person.IsProphet && !person.Known
+            && rig.Session.Town.Sites[person.Home].Kind is SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4);
+
+        duties.Assign(follower, DutyKind.Dig, post: resident.Home).ShouldBeNull();
+        rig.Run(5 * 60);
+
+        resident.Known.ShouldBeTrue();
+        resident.Confidence.ShouldBe(0);
+        rig.State.Journal.ShouldContain(entry => entry.Text.StartsWith($"From the bins: {resident.Name} seems"));
+    }
+
+    [Test]
+    public void DiggersGoWhereSomebodyIsStillUnknown()
+    {
+        Person follower = Follower();
+        Person stranger = rig.State.People.First(person => !person.IsFollower && person.Role == Role.Worker);
+        foreach (Person person in rig.State.People)
+        {
+            person.Known = person != stranger;
+        }
+
+        duties.Assign(follower, DutyKind.Dig);
+        rig.Get<IDutyWork>().Update(5);
+
+        follower.Labor.Site.ShouldBeOneOf(stranger.Home, stranger.Work);
+    }
+
+    [Test]
+    public void ACrowdMakesBeggingPayBetterThanOddJobsAndAnEmptyPlaceWorse()
+    {
+        IDutyRules rules = rig.Get<IDutyRules>();
+        int square = rig.Session.Town.First(SiteKind.TownSquare).Id;
+        double jobs = rules.Yields(DutyKind.OddJobs)[Goods.Money];
+        List<Person> townsfolk = [.. rig.State.People.Skip(1)];
+        townsfolk.ForEach(person => person.Gone = true);
+        double quiet = rules.Yields(DutyKind.Beg, site: square)[Goods.Money];
+
+        foreach (Person person in townsfolk.Take(20))
+        {
+            (person.Gone, person.At) = (false, square);
+            person.Path.Clear();
+        }
+
+        quiet.ShouldBeLessThan(jobs);
+        rules.Yields(DutyKind.Beg, site: square)[Goods.Money].ShouldBeGreaterThan(jobs);
+    }
+
+    [Test]
     public void SellingKnockingAndTheBarEachDoTheirWork()
     {
         rig.Cult.Stage = 26;

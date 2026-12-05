@@ -52,7 +52,7 @@ internal sealed class StageCatalog : IStageCatalog
                 [Feature.Prospects], new Objective("Find someone vulnerable", 1, state => state.People.Count(person => person.IsFollower || (person.Known && person.Susceptibility >= 1))) with { Lead = new() { Stranger = true, Page = PageKind.Prospects, Hint = "Click to find somebody to talk to." } }),
             Make(3, 1, "Small Kindnesses",
                 "A coffee. A hot meal. Nobody has done as much for them in months.",
-                "Earn money by begging and searching the trash, then treat your prospect: coffee and meals build trust for as long as you can pay. Talk is free but only takes you so far. Everybody lacks something, and giving them that goes much further.",
+                "Earn money by begging, best where people pass, then treat your prospect: coffee and meals build trust for as long as you can pay. Talk is free but only takes you so far. Everybody lacks something, and giving them that goes much further. Searching the trash turns up who else is worth treating.",
                 [], Did("Treat somebody", Counter.Gifts, 1) with { Lead = prospects }, new Objective("Win somebody's trust (%)", 100, state => (int)state.People.Skip(1).Select(person => person.Confidence).DefaultIfEmpty(0).Max()) with { Lead = prospects }),
             Make(4, 1, "The First Rite",
                 "Candles under the bandstand. Words you do not remember learning. They listen without blinking.",

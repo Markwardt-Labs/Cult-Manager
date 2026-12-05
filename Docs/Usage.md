@@ -32,7 +32,7 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
+Follow the objectives at the top left; one ending in » can be clicked to go where it is worked on. The buttons at the bottom left find the nearest stranger and set the prophet begging or searching the trash. Begging pays by how many pass, so a busy park or square is worth walking to; searching the trash brings little money but learns who lives or works there. A person's own page holds everything that can be done with them: talk, treats and rites. A new panel button pulses gold until opened.
 
 ## What people lack
 
@@ -64,7 +64,7 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
-- At one place: Duties here on a building's panel.
+- At one place: Duties here on a building's panel, which is how to beg in a crowd or choose whose trash to search.
 - On a person: choose talk, a treat or rites on their page; Who picks the one to send. Rites and vigils need their trust at 100%.
 
 The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need.
