@@ -175,7 +175,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         foreach (Person person in free)
         {
             HBoxContainer row = card.Row();
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(18, 30)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(18, 30)));
             CheckBox box = new() { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true };
             int id = person.Id;
             box.Toggled += on =>

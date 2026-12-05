@@ -17,6 +17,15 @@ internal interface ILivery
     Texture2D People { get; }
 
     /// <summary>
+    /// Gets where on the sheet of people one picture of somebody is.
+    /// </summary>
+    /// <param name="look">Their appearance.</param>
+    /// <param name="facing">The way they face.</param>
+    /// <param name="column">The step or gesture.</param>
+    /// <returns>The part of the sheet.</returns>
+    Rect2 Frame(int look, Facing facing, int column = 0);
+
+    /// <summary>
     /// Gets the picture of the cult's own lot at a rung of the prophet's homes.
     /// </summary>
     /// <param name="level">The rung; below 3 the lot still stands empty.</param>
@@ -53,6 +62,8 @@ internal interface ILivery
 /// <inheritdoc />
 internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
 {
+    // The sheet of people is cut into blocks side by side, read down and then across, as its generator does.
+    private readonly int blocks = 3;
     private readonly Dictionary<string, ImageTexture> painted = [];
     private readonly Dictionary<string, Func<string>> sources = [];
     private AtlasTexture? banner;
@@ -62,6 +73,15 @@ internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
 
     /// <inheritdoc />
     public Texture2D People => Worn(TextureKeys.People, () => TextureKeys.People);
+
+    /// <inheritdoc />
+    public Rect2 Frame(int look, Facing facing, int column = 0)
+    {
+        Texture2D sheet = People;
+        int down = sheet.GetHeight() / 80;
+        int block = sheet.GetWidth() / blocks;
+        return new Rect2((look / down * block) + (column * 12), (look % down * 80) + ((int)facing * 20), 12, 20);
+    }
 
     /// <inheritdoc />
     public Texture2D Sanctum(int level)

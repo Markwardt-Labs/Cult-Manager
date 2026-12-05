@@ -165,7 +165,7 @@ internal static class UiExtensions
         /// <param name="look">Their appearance.</param>
         /// <returns>The picture.</returns>
         public AtlasTexture Likeness(int look)
-            => new() { Atlas = livery.People, Region = new Rect2(0, ((look * 4) + (int)Facing.SouthEast) * 20, 12, 20) };
+            => new() { Atlas = livery.People, Region = livery.Frame(look, Facing.SouthEast) };
     }
 
     /// <summary>

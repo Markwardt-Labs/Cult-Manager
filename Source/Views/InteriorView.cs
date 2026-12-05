@@ -16,6 +16,7 @@ internal sealed class InteriorView
     private readonly IInteriors interiors;
     private readonly IRoomStage stage;
     private readonly IViewpoint viewpoint;
+    private readonly IWardrobe wardrobe;
     private readonly int seatHeight = 3;
     private readonly int partition = 9;
     private readonly int bars = 20;
@@ -49,8 +50,9 @@ internal sealed class InteriorView
     /// <param name="interiors">Who is in which building.</param>
     /// <param name="stage">Where the people of the building are.</param>
     /// <param name="viewpoint">Which floor is looked at.</param>
+    /// <param name="wardrobe">What people have on.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -61,6 +63,7 @@ internal sealed class InteriorView
         this.interiors = interiors;
         this.stage = stage;
         this.viewpoint = viewpoint;
+        this.wardrobe = wardrobe;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -428,7 +431,7 @@ internal sealed class InteriorView
             }
         }
 
-        sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)actor.Facing) * 20, 12, 20);
+        sprite.RegionRect = livery.Frame(wardrobe.Look(person), actor.Facing, column);
         sprite.Position = new Vector2(ground.X, depth);
         // The sheet draws a seat a little above the floor already, so a chair lifts by the rest.
         sprite.Offset = new Vector2(-6, stood.Y - depth - 19 + (actor.Seated ? seatHeight : 0));

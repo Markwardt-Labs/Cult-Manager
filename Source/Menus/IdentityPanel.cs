@@ -189,7 +189,7 @@ internal sealed partial class IdentityPanel : Control
             AtlasTexture likeness = livery.Likeness(draft.Look(dress));
             figure.AddChild(UiExtensions.Picture(likeness, new Vector2(72, 120)));
             figure.Text(names[i], "Faint").HorizontalAlignment = HorizontalAlignment.Center;
-            refreshes.Add(() => likeness.Region = likeness.Region with { Position = new Vector2(0, ((draft.Look(dress) * 4) + (int)Facing.SouthEast) * 20) });
+            refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(dress), Facing.SouthEast));
         }
 
         into.AddChild(UiExtensions.Picture(livery.Banner(), new Vector2(105, 160)));

@@ -40,7 +40,7 @@ Up to the fifth level, a gold line over the bottom left buttons says what to do 
 
 ## People's days
 
-Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Gatherings invite only those who are free; talk, treats and rites do not wait.
+Everybody sleeps, spends time at home, works shifts and has time of their own. A known person's page says where they work, their hours and days off, and whether they are asleep or at work just now. Gatherings invite only those who are free; talk, treats and rites do not wait. People change clothes with what they are doing: uniforms at work, their own in free time, comfortable ones at home, pyjamas in bed and gym kit at the gym.
 
 ## What people lack
 

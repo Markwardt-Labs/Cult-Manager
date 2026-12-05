@@ -1,6 +1,6 @@
 # Staging
 
-`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Meetings`, `Encounters` and `Pose`: where people stand, which way they face and what they are seen doing.
+`Formations`, `Spots`, `Marches`, `DutyPosts`, `MissionStaging`, `Meetings`, `Encounters`, `Pose` and `Wardrobe`: where people stand, which way they face, what they are seen doing and what they have on.
 
 ## Why it is part of the rules
 
@@ -11,6 +11,17 @@ Positions, facing, partners and poses are decided with everything else and views
 Anybody staying put has a pose, and may be sitting. The rules say which: a duty, a mission or a conversation sets it, and idlers out of doors take to a pastime that suits what they are there for, the same one each time for the same person. Visits to somebody being won over alternate talk with whatever was brought: coffee, a meal or a present.
 
 Views only turn a pose into columns of the character sheet, two to a loop, standing or seated. `Pose` and the sheet's generator share that column order, so they change together. Walking and lying have columns of their own. A pose with no seated drawing borrows the nearest one.
+
+## What they wear
+
+People dress for what they are doing: the clothes of their trade while working (lunch included), their own in time of their own, something comfortable at home, pyjamas in bed or laid up there, gym kit at the gym, and the cells' jumpsuit when held. Once the cult has the Black Codex its members wear robes on missions, at gatherings and holding rites, and an armband afterwards. The prophet's dress marks how far the cult has come and does not change.
+
+- Face, hair and build stay the same in every outfit, so a person can still be told by sight.
+- Home clothes, pyjamas and gym kit are put on only once indoors, so nobody walks the town in them. Working clothes are worn on the way to work.
+- What is worn is worked out when drawn, not saved, and no rule reads it.
+- Lists and pages show each person as they are best known, mostly in their working clothes, rather than changing with the hour.
+
+The sheet's generator draws every face in every outfit it can be seen in, and `Wardrobe` finds them by the same order, so the two change together.
 
 ## Standing places
 

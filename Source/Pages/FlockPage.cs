@@ -60,7 +60,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         foreach (Person person in Members())
         {
             HBoxContainer row = into.Card().Row(8);
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(24, 40)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
             VBoxContainer words = row.Column(0);
             string rank = person.Rank switch
             {

@@ -4,7 +4,7 @@ namespace Markwardt.CultManager;
 /// Draws everybody who is out of doors, strangers passing through included.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery)
+internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery, IWardrobe wardrobe)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
     // Looking a child up by name costs a new string for the engine each time, for everybody on every frame.
@@ -68,7 +68,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
             float walked = Stride(person);
             int column = person.IsMoving ? Pose.Walking(walked, 4.5f) : person.Pose.Column(time, person.Id, person.Partner, person.Seated);
 
-            sprite.RegionRect = new Rect2(column * 12, ((person.Look * 4) + (int)person.Facing) * 20, 12, 20);
+            sprite.RegionRect = livery.Frame(wardrobe.Look(person), person.Facing, column);
             badges[sprite].Pip.Visible = person.IsFollower;
         }
     }

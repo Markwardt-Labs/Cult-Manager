@@ -66,7 +66,7 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
         List<int> rows = [.. Enum.GetValues<ProphetBody>().SelectMany(body => Enumerable.Range(0, 4).SelectMany(style => Enumerable.Range(0, 3).Select(dress => new CultIdentity { Body = body, Style = style }.Look(dress))))];
 
         rows.Distinct().Count().ShouldBe(24);
-        rows.Max().ShouldBe((Size("res://Assets/Characters/People.png").Y / 80) - 1);
+        rows.Max().ShouldBeLessThan(Size("res://Assets/Characters/People.png").Y / 80);
         new CultIdentity().Look(0).ShouldBe(16);
     }
 

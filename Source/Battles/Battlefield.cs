@@ -75,7 +75,7 @@ internal interface IBattlefield
 }
 
 /// <inheritdoc />
-internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal journal, ISignals signals, IDice dice) : IBattlefield
+internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal journal, ISignals signals, IDice dice, IWardrobe wardrobe) : IBattlefield
 {
     private readonly float reach = 1.3f;
     private readonly float pace = 2.4f;
@@ -267,8 +267,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, IJournal j
         power *= session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Gym) ? 1.15 : 1;
         power *= cult.Patron == Patron.HollowKing ? 1.2 : 1;
         health *= cult.Patron == Patron.DrownedMother ? 1.2 : 1;
-        int look = person.IsProphet ? person.Look : cult.Relics.Contains(Relic.BlackCodex) ? 19 : person.Look;
-        return new Fighter { Person = person.Id, Look = look, Health = health, MaxHealth = health, Power = power, Position = position, Facing = Facing.NorthEast };
+        return new Fighter { Person = person.Id, Look = wardrobe.Fighting(person), Health = health, MaxHealth = health, Power = power, Position = position, Facing = Facing.NorthEast };
     }
 
     private void Act(Skirmish skirmish, Fighter fighter, double seconds)

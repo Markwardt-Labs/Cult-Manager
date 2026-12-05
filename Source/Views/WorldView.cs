@@ -51,6 +51,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required ILivery Livery { get; init; }
 
+    /// <summary>Gets what people have on.</summary>
+    [Inject]
+    public required IWardrobe Wardrobe { get; init; }
+
     /// <summary>Gets the choices of colour.</summary>
     [Inject]
     public required IIdentityCatalog Identities { get; init; }
@@ -177,11 +181,11 @@ internal sealed partial class WorldView : TextureRect
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         Surround(entities, margin);
-        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery);
+        actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery, Wardrobe);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery, PublicWorks);
         town.AddChild(overlay);
-        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, world);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, world);
         // A layer of its own keeps the weather still as the camera moves.
         air = new CanvasLayer();
         world.AddChild(air);

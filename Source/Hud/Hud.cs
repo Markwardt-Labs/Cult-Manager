@@ -725,7 +725,7 @@ internal sealed partial class Hud : CanvasLayer
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
-        prophetFace.Region = prophetFace.Region with { Position = new Vector2(0, ((state.Prophet.Look * 4) + (int)Facing.SouthEast) * 20) };
+        prophetFace.Region = Livery.Frame(state.Prophet.Look, Facing.SouthEast);
         speedRow.Visible = Unlocks.Has(Feature.Speed);
         mapButton.Visible = Unlocks.Has(Feature.Map);
         time.Text = $"{state.Weekday.ToString()[..3]}, Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";

@@ -21,7 +21,7 @@ Missions are ordered two ways: `IMissionBoard.Launch` with a chosen target and t
 
 `IDuties` assigns and stops continuous activities: `Assign` for one person, `Add`, `Remove`, `AssignRest` and `StopAll` for followers by kind, with `Best` naming who suits one, `Waiting` why somebody is held up and `Hourly` what everything under way brings. `Assign` and `Stop` carry the player's word and end any rounds; `Continue` and `Conclude` are how work moves on without ending them. `ICourtship` holds the list of prospects (`Add`, `Remove`, `Likeliest`), sends the prophet or an Acolyte down it (`Begin`, `End`, `RoundsRefusal`), says where each stands (`Standing`, `Words`) and moves rounds on (`Update`). `IDutyRules` gives where each can be done, who is fit to take it, what it yields and uses and its arrest risk.
 
-`ILedger` words the forecasts the interface shows on hover, `ISupply` adds up what a day brings and takes of each commodity, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows the `Lead` of a way to earn reputation, `INeeds` what somebody lacks and what meets it and `IChronicle` the tally of deeds.
+`ILedger` words the forecasts the interface shows on hover, `ISupply` adds up what a day brings and takes of each commodity, `IDailyRound.Spirits` gives the coming loyalty change with its causes, `IGuide` follows the `Lead` of a way to earn reputation, `INeeds` what somebody lacks and what meets it and `IChronicle` the tally of deeds. `IWardrobe` says what somebody has on.
 
 `IJournal.Write` takes an optional person or site, which `IGlance` turns into a page and a camera move. `ISignals.Said` carries remarks too slight for the journal, and `Floated` what changed for somebody, to be drawn where they are.
 

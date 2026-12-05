@@ -45,6 +45,7 @@ foreach ((string relative, Canvas image, int scale) in outputs)
         {
             // The sheet is very tall, so its preview shows the appearances side by side in two columns.
             File.WriteAllBytes(Path.Combine(previewDir, "people.png"), PeopleArt.Preview(image).ToPng());
+            File.WriteAllBytes(Path.Combine(previewDir, "outfits.png"), PeopleArt.Lineup(image).ToPng());
         }
         else
         {
@@ -393,7 +394,10 @@ static class PeopleArt
 {
     private const int CellW = 12;
     private const int CellH = 20;
-    private const int Looks = 44;
+    // The appearances of the sheet's first block: the townsfolk, the prophet, the robed and the enemies.
+    private const int Appearances = 44;
+    // The sheet is cut into blocks side by side, read down and then across, to keep it within a texture.
+    private const int Blocks = 3;
 
     private enum Extra
     {
@@ -413,6 +417,9 @@ static class PeopleArt
         Armband,
         Riot,
         Shade,
+        Pyjamas,
+        Sport,
+        Jumpsuit,
     }
 
     // How the legs are set.
@@ -513,6 +520,9 @@ static class PeopleArt
 
         public bool Female { get; init; }
 
+        // The cult's band about the arm, over whatever else is worn.
+        public bool Band { get; init; }
+
         // Long hair that shows below a hood.
         public bool Locks { get; init; }
     }
@@ -543,7 +553,8 @@ static class PeopleArt
     private static readonly Rgb Coat = Rgb.Of(122, 90, 60);
     private static readonly Rgb CoatLegs = Rgb.Of(86, 74, 62);
 
-    private static readonly Look[] Wardrobe =
+    // Each of these is also a face, which the outfits further down are drawn on.
+    private static readonly Look[] Townsfolk =
     [
         new(Fair, Chestnut, Rgb.Of(176, 70, 52), Jeans, Boot, "short"),
         new(Fair, Blonde, Rgb.Of(66, 134, 130), Rgb.Of(64, 60, 84), Boot, "long") { Skirt = true },
@@ -561,6 +572,11 @@ static class PeopleArt
         new(Peach, Rgb.Of(124, 112, 104), Rgb.Of(80, 86, 108), Rgb.Of(66, 70, 90), Rgb.Of(40, 32, 34), "short") { Extra = Extra.Suit },
         new(Tan, Black, Rgb.Of(230, 228, 218), Rgb.Of(86, 150, 146), Rgb.Of(224, 220, 210), "tail") { Extra = Extra.Coat },
         new(Brown, Black, Rgb.Of(116, 124, 138), Jeans, Rgb.Of(128, 90, 52), "hardhat") { Extra = Extra.Vest, Accent = Rgb.Of(232, 146, 42) },
+    ];
+
+    private static readonly Look[] Wardrobe =
+    [
+        .. Townsfolk,
         new(ProphetSkin, ProphetHair, Coat, CoatLegs, Boot, "wild") { Extra = Extra.Trench, Accent = Rgb.Of(216, 192, 144) },
         new(ProphetSkin, ProphetHair, Robe, Robe, Boot, "beard") { Extra = Extra.Sash },
         new(ProphetSkin, ProphetHair, HighRobe, HighRobe, Boot, "highhood") { Extra = Extra.Priest, Accent = Crimson },
@@ -569,7 +585,89 @@ static class PeopleArt
         new(Peach, Black, Rgb.Of(56, 62, 76), Rgb.Of(46, 50, 62), Rgb.Of(30, 28, 34), "helmet") { Extra = Extra.Riot, Accent = Rgb.Of(50, 56, 70) },
         new(Deep, Black, Black, Black, Black, "short") { Extra = Extra.Shade },
         .. Prophets(),
+        .. Outfits(),
     ];
+
+    // What the townsfolk change into, one face after another within each kind. The order must match Wardrobe
+    // in the game.
+    private static IEnumerable<Look> Outfits()
+    {
+        // Their own clothes, for the faces that are first drawn in a uniform: from the student onward.
+        (Rgb Shirt, Rgb Legs)[] own =
+        [
+            (Rgb.Of(124, 90, 156), Jeans), (Rgb.Of(190, 96, 70), Jeans), (Rgb.Of(96, 128, 84), Khaki), (Rgb.Of(150, 122, 92), Charcoal),
+            (Rgb.Of(178, 150, 84), Rgb.Of(58, 70, 98)), (Rgb.Of(84, 110, 160), Charcoal), (Rgb.Of(160, 60, 56), Jeans),
+        ];
+        Look[] street = [.. Townsfolk.Select((look, face) => face < 9 ? look : Face(look, own[face - 9].Shirt, own[face - 9].Legs, Boot))];
+        foreach (Look look in street.Skip(9))
+        {
+            yield return look;
+        }
+
+        Rgb[] lounge = [Rgb.Of(170, 128, 112), Rgb.Of(126, 142, 160), Rgb.Of(150, 160, 120), Rgb.Of(180, 150, 100), Rgb.Of(140, 120, 150), Rgb.Of(112, 146, 140)];
+        Rgb[] night = [Rgb.Of(156, 182, 220), Rgb.Of(214, 170, 184), Rgb.Of(172, 204, 174), Rgb.Of(214, 204, 164)];
+        Rgb[] gym = [Rgb.Of(224, 70, 60), Rgb.Of(56, 160, 200), Rgb.Of(240, 190, 50), Rgb.Of(90, 190, 110)];
+        Rgb orange = Rgb.Of(230, 122, 40);
+
+        // At home.
+        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        {
+            yield return Face(look, lounge[face % lounge.Length], Rgb.Of(96, 96, 112), Rgb.Of(150, 100, 90));
+        }
+
+        // In bed, barefoot.
+        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        {
+            Rgb cloth = night[face % night.Length];
+            yield return Face(look, cloth, cloth.Darker(0.12), look.Skin.Darker(0.1)) with { Extra = Extra.Pyjamas };
+        }
+
+        // At the gym.
+        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        {
+            yield return Face(look, gym[face % gym.Length], Rgb.Of(44, 44, 58), Rgb.Of(232, 232, 232)) with { Extra = Extra.Sport };
+        }
+
+        // On cult business.
+        foreach (Look look in Townsfolk)
+        {
+            yield return Face(look, Robe, Robe, Boot) with { Head = "hood", Extra = Extra.Cultist, Accent = Crimson };
+        }
+
+        // Their own clothes, marked as the cult's.
+        foreach (Look look in street)
+        {
+            yield return look with { Band = true };
+        }
+
+        // In the cells.
+        foreach (Look look in Townsfolk)
+        {
+            yield return Face(look, orange, orange.Darker(0.08), Rgb.Of(60, 60, 66)) with { Extra = Extra.Jumpsuit };
+        }
+
+        // The work clothes of those whose trade is not told by their face: dressed for an office, the mail and
+        // the fire station.
+        Rgb[] jackets = [Rgb.Of(104, 74, 60), Rgb.Of(60, 96, 100), Rgb.Of(112, 78, 114), Rgb.Of(82, 98, 70)];
+        for (int face = 0; face < 8; face++)
+        {
+            yield return Face(Townsfolk[face], jackets[face % jackets.Length], Charcoal, Boot) with { Extra = Extra.Suit, Accent = Rgb.Of(170, 60, 60) };
+        }
+
+        for (int face = 0; face < 8; face++)
+        {
+            yield return Face(Townsfolk[face], Rgb.Of(108, 150, 200), Rgb.Of(46, 60, 100), Boot) with { Head = "cap", Extra = Extra.Backpack, Accent = Rgb.Of(56, 74, 124) };
+        }
+
+        for (int face = 0; face < 8; face++)
+        {
+            yield return Face(Townsfolk[face], Rgb.Of(110, 94, 60), Rgb.Of(92, 80, 54), Rgb.Of(34, 28, 30)) with { Head = "helmet", Extra = Extra.Vest, Accent = Rgb.Of(196, 52, 40) };
+        }
+    }
+
+    // Somebody's skin, hair and build in other clothes, without their hat.
+    private static Look Face(Look of, Rgb shirt, Rgb legs, Rgb shoes)
+        => new(of.Skin, of.Hair, shirt, legs, shoes, of.Head is "cap" or "hardhat" ? "short" : of.Head) { Short = of.Short };
 
     // The prophet's other appearances, three to each: the vagrant, the robed preacher, the high priest.
     // The first appearance of all, the man with the wild beard, is the three rows already above. The order
@@ -721,8 +819,9 @@ static class PeopleArt
 
     public static Canvas Sheet()
     {
-        Canvas sheet = new(Columns.Length * CellW, Looks * 4 * CellH);
-        for (int look = 0; look < Looks; look++)
+        int down = (Wardrobe.Length + Blocks - 1) / Blocks;
+        Canvas sheet = new(Blocks * Columns.Length * CellW, down * 4 * CellH);
+        for (int look = 0; look < Wardrobe.Length; look++)
         {
             // Directions: NE (from behind), SE (front), SW (front, mirrored), NW (behind, mirrored).
             for (int direction = 0; direction < 4; direction++)
@@ -733,7 +832,7 @@ static class PeopleArt
                 {
                     Cell cell = new();
                     Draw(cell, Wardrobe[look], front, frame);
-                    cell.Stamp(sheet, frame * CellW, ((look * 4) + direction) * CellH, mirror, Wardrobe[look].Extra != Extra.Shade);
+                    cell.Stamp(sheet, ((look / down * Columns.Length) + frame) * CellW, (((look % down) * 4) + direction) * CellH, mirror, Wardrobe[look].Extra != Extra.Shade);
                 }
             }
         }
@@ -745,10 +844,10 @@ static class PeopleArt
     {
         // Two columns of appearances, the front (SE) and back (NE) rows of each.
         const int perColumn = 22;
-        int columns = (Looks + perColumn - 1) / perColumn;
+        int columns = (Appearances + perColumn - 1) / perColumn;
         int frames = Columns.Length;
         Canvas page = new(((frames * CellW) + 12) * columns, perColumn * CellH * 2);
-        for (int look = 0; look < Looks; look++)
+        for (int look = 0; look < Appearances; look++)
         {
             int column = look / perColumn;
             int row = look % perColumn;
@@ -770,6 +869,38 @@ static class PeopleArt
         }
 
         return Zoom.Of(page, 3);
+    }
+
+    // The townsfolk down the page, and across it everything each of them can be seen in, standing and from
+    // the front: as first drawn, their own, home, bed, gym, robes, armband and cells, then for the first eight
+    // the office, the mail and the fire station.
+    public static Canvas Lineup(Canvas sheet)
+    {
+        int down = sheet.Height / (CellH * 4);
+        int blockWidth = sheet.Width / Blocks;
+        Canvas page = new(11 * CellW, 16 * CellH);
+        for (int face = 0; face < 16; face++)
+        {
+            int[] trades = face < 8 ? [147 + face, 155 + face, 163 + face] : [];
+            int[] looks = [face, face < 9 ? face : Appearances + face - 9, 51 + face, 67 + face, 83 + face, 99 + face, 115 + face, 131 + face, .. trades];
+            for (int column = 0; column < looks.Length; column++)
+            {
+                for (int y = 0; y < CellH; y++)
+                {
+                    for (int x = 0; x < CellW; x++)
+                    {
+                        int sx = (looks[column] / down * blockWidth) + x;
+                        int sy = (((looks[column] % down) * 4) + 1) * CellH + y;
+                        if (sheet.IsOpaque(sx, sy))
+                        {
+                            page.Set((column * CellW) + x, (face * CellH) + y, sheet.Get(sx, sy));
+                        }
+                    }
+                }
+            }
+        }
+
+        return Zoom.Of(page, 6);
     }
 
     private static void Draw(Cell c, Look look, bool front, int frame)
@@ -844,7 +975,8 @@ static class PeopleArt
         c.Rect(3, torso, 6, hips - torso + bob, shirt);
         c.Rect(3, torso, 1, hips - torso + bob, shirtLit);
         c.Rect(8, torso, 1, hips - torso + bob, shirtDim);
-        if (!robed)
+        // Neither pyjamas nor gym kit is belted.
+        if (!robed && look.Extra is not (Extra.Pyjamas or Extra.Sport))
         {
             c.Rect(3, hips - 1 + bob, 6, 1, legs.Darker(0.45));
             if (front)
@@ -896,8 +1028,9 @@ static class PeopleArt
         }
 
         // Arms: at rest they swing against the legs; the near arm is the one that acts.
-        Rgb sleeve = look.Extra == Extra.Vest ? look.Shirt.Darker(0.1) : shirt.Darker(0.14);
-        Rgb sleeveFar = shirt.Darker(0.32);
+        // Arms are bare at the gym.
+        Rgb sleeve = look.Extra == Extra.Vest ? look.Shirt.Darker(0.1) : look.Extra == Extra.Sport ? look.Skin.Darker(0.05) : shirt.Darker(0.14);
+        Rgb sleeveFar = look.Extra == Extra.Sport ? look.Skin.Darker(0.22) : shirt.Darker(0.32);
         int swing = walk == 1 ? 1 : walk == 3 ? -1 : 0;
         bool idle = pose.Hands == Hands.Down;
         bool free = pose.Hands is Hands.Down or Hands.Talk or Hands.TalkLow or Hands.Offer or Hands.OfferHigh or Hands.ReachHigh or Hands.ReachLow
@@ -913,6 +1046,11 @@ static class PeopleArt
         }
 
         Details(c, look, front, torso, hips + bob, idle);
+        if (look.Band)
+        {
+            Armband(c, front, torso, idle);
+        }
+
         if (look.Female)
         {
             // A waist drawn in by shade, so the outline of the figure stays whole.
@@ -1604,17 +1742,39 @@ static class PeopleArt
                 }
 
             case Extra.Armband:
-                c.Set(2, torso + 1, Crimson.Lighter(0.15));
-                c.Set(2, torso + 2, Crimson);
-                if (idle)
-                {
-                    c.Set(9, torso + 1, Crimson);
-                    c.Set(9, torso + 2, Crimson.Darker(0.2));
-                }
-
+                Armband(c, front, torso, idle);
+                break;
+            case Extra.Pyjamas:
+                // Broad pale stripes, and buttons down the front.
+                c.Rect(4, torso, 1, hips - torso, look.Shirt.Lighter(0.45));
+                c.Rect(7, torso, 1, hips - torso, look.Shirt.Lighter(0.35));
                 if (front)
                 {
-                    c.Set(5, torso + 1, Crimson);
+                    for (int y = torso + 1; y < hips - 1; y += 2)
+                    {
+                        c.Set(6, y, Rgb.Of(250, 246, 232));
+                    }
+                }
+
+                break;
+            case Extra.Sport:
+                c.Rect(3, torso + 2, 6, 1, Rgb.Of(240, 240, 236));
+                if (front)
+                {
+                    c.Rect(5, torso, 3, 1, look.Skin.Darker(0.1));
+                }
+
+                break;
+            case Extra.Jumpsuit:
+                if (front)
+                {
+                    c.Rect(7, torso + 1, 2, 2, Rgb.Of(236, 232, 216));
+                    c.Set(7, torso + 2, Rgb.Of(60, 50, 50));
+                    c.Rect(6, torso, 1, hips - torso - 1, look.Shirt.Darker(0.3));
+                }
+                else
+                {
+                    c.Rect(4, torso + 2, 4, 2, Rgb.Of(236, 232, 216));
                 }
 
                 break;
@@ -1638,6 +1798,22 @@ static class PeopleArt
                 }
 
                 break;
+        }
+    }
+
+    private static void Armband(Cell c, bool front, int torso, bool idle)
+    {
+        c.Set(2, torso + 1, Crimson.Lighter(0.15));
+        c.Set(2, torso + 2, Crimson);
+        if (idle)
+        {
+            c.Set(9, torso + 1, Crimson);
+            c.Set(9, torso + 2, Crimson.Darker(0.2));
+        }
+
+        if (front)
+        {
+            c.Set(5, torso + 1, Crimson);
         }
     }
 
@@ -1807,7 +1983,7 @@ static class PeopleArt
         {
             c.Rect(7, 15, 1, 4, Crimson);
         }
-        else if (look.Extra == Extra.Armband)
+        else if (look.Extra == Extra.Armband || look.Band)
         {
             c.Rect(5, 17, 1, 2, Crimson);
         }

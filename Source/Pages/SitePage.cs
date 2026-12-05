@@ -81,7 +81,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         foreach (Person person in inside.Take(occupants))
         {
             HBoxContainer row = into.Row();
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(18, 30)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(18, 30)));
             string mark = person.IsFollower ? "  (faithful)" : person.Known && !person.IsProphet ? "  (met)" : string.Empty;
             Button button = row.Action($"{person.Name}{mark}", () => attention.PickPerson(person.Id), tooltip: person.Title);
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

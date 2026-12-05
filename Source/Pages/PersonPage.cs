@@ -59,7 +59,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         // A question left hanging about somebody else is forgotten.
         doubted = doubted == person.Id ? doubted : -1;
         HBoxContainer header = into.Row(10);
-        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(48, 80)));
+        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(48, 80)));
         VBoxContainer name = header.Column(2);
         name.Heading(person.Name);
         name.Text(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}", "Faint");

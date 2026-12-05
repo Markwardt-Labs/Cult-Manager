@@ -195,6 +195,10 @@ internal sealed class Person
     [JsonIgnore]
     public bool IsProphet => Role == Role.Prophet;
 
+    /// <summary>Gets the appearance that is theirs, whatever they have been put into.</summary>
+    [JsonIgnore]
+    public int Face => Look is 19 or 20 ? Plain ?? 0 : Look;
+
     /// <summary>Gets or sets the position in fractional cells.</summary>
     [JsonIgnore]
     public Vector2 Position

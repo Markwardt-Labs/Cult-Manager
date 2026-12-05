@@ -81,7 +81,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private void Prospect(VBoxContainer card, Person person, int place, int listed, bool listing)
     {
         HBoxContainer row = card.Row(8);
-        row.AddChild(UiExtensions.Picture(livery.Likeness(person.Look), new Vector2(24, 40)));
+        row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
         VBoxContainer words = row.Column(0);
         Label name = words.Text(string.Empty);
         Label about = words.Text(string.Empty, "Faint");

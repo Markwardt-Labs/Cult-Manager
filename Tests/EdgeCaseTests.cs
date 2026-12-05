@@ -116,6 +116,7 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
             rig.Get<IFlock>().Join(person);
         }
 
+        rig.Cult.Supplies = 100;
         board.Refusal(MissionKind.Ambush).ShouldBe("Your people are already on their way to a fight.");
         board.Refusal(MissionKind.StormPrecinct).ShouldBe("Your people are already on their way to a fight.");
     }
