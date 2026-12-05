@@ -333,13 +333,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             person.Labor.Treated = true;
             session.State.Cult.Tally(Counter.Gifts);
         }
-
-        if (before < recruiting.Trust && subject.Confidence >= recruiting.Trust && catalog.Get(DutyKind.Rite).Stage <= session.State.Cult.Stage && !person.Labor.Told)
-        {
-            person.Labor.Told = true;
-            journal.Write($"{subject.Name} trusts you enough to sit through rites.", Tone.Good, subject.Id);
-            signals.Complete();
-        }
     }
 
     // Finishes the work once it can go no further.
@@ -354,9 +347,10 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         {
             Finish(person, $"{subject.Name} holds back. {reluctance}", Tone.Plain);
         }
-        else if (subject.Confidence >= 100)
+        else if (subject.Confidence >= recruiting.Trust)
         {
-            Finish(person, $"{subject.Name} trusts you completely.", Tone.Good);
+            string rites = catalog.Get(DutyKind.Rite).Stage <= session.State.Cult.Stage ? " and will sit through rites" : string.Empty;
+            Finish(person, $"{subject.Name} trusts you completely{rites}.", Tone.Good);
         }
         else if (person.Approach == CultManager.Approach.Talk && subject.Confidence >= needs.Chatter(subject))
         {
@@ -397,7 +391,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     {
         if (subject.Confidence < recruiting.Trust)
         {
-            Finish(person, $"{subject.Name} no longer trusts you enough for rites.", Tone.Bad);
+            Finish(person, $"{subject.Name} does not trust you completely, so the rites stop.", Tone.Bad);
             return;
         }
 
@@ -682,7 +676,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         }
 
         Bubble bubble = speaking ? (person.Approach == CultManager.Approach.Talk ? Bubble.Speech : Bubble.Heart)
-            : subject.Confidence >= recruiting.Trust ? Bubble.Heart
+            : subject.Confidence >= recruiting.Fondness ? Bubble.Heart
             : !subject.Known ? Bubble.Question
             : subject.Susceptibility < 0.7 ? Bubble.Anger
             : Bubble.Speech;

@@ -54,10 +54,17 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         board.Refusal(MissionKind.Meeting).ShouldNotBeNull();
         board.Refusal(MissionKind.Vigil).ShouldNotBeNull();
 
-        Person drifter = rig.State.People.First(person => person.Role == Role.Drifter);
-        drifter.Known = true;
-        drifter.Confidence = 80;
-        drifter.Activity = Activity.Relaxing;
+        List<Person> drifters = [.. rig.State.People.Where(person => person.Role == Role.Drifter).Take(2)];
+        foreach (Person drifter in drifters)
+        {
+            drifter.Known = true;
+            drifter.Activity = Activity.Relaxing;
+        }
+
+        // A meeting is for those still to be won over, a vigil for those who already trust completely.
+        board.Refusal(MissionKind.Meeting).ShouldBeNull();
+        board.Refusal(MissionKind.Vigil).ShouldNotBeNull();
+        drifters[0].Confidence = rig.Get<IRecruiting>().Trust;
 
         board.Refusal(MissionKind.Meeting).ShouldBeNull();
         board.Refusal(MissionKind.Vigil).ShouldBeNull();

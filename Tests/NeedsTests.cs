@@ -96,7 +96,7 @@ internal sealed class NeedsTests(Node testScene) : TestClass(testScene)
     {
         Person seeker = Lacking(Need.Meaning);
         seeker.Susceptibility = 1;
-        seeker.Confidence = 80;
+        seeker.Confidence = rig.Get<IRecruiting>().Trust;
         seeker.At = 0;
         rig.Get<IRecruiting>().Wash(seeker, 30);
         double usual = seeker.Brainwash;

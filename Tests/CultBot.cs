@@ -225,10 +225,12 @@ internal sealed class CultBot(GameRig rig)
 
         IRecruiting recruiting = rig.Get<IRecruiting>();
         bool room = Flock.Count < Flock.Capacity;
+        // The first vigil is asked for even with the roof full, and somebody has to be won over for it.
+        bool vigil = Cult.Stage >= 10 && Cult.Count(Counter.Vigils) == 0 && Willing() == 0;
         List<Person> prospects =
         [
             .. State.People
-                .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Known && recruiting.Reluctance(person) is null && (room || Wanted(person) > 0))
+                .Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Known && recruiting.Reluctance(person) is null && (room || vigil || Wanted(person) > 0))
                 .OrderByDescending(Wanted)
                 .ThenByDescending(person => person.Brainwash)
                 .ThenByDescending(person => person.Confidence + (person.Susceptibility * 40) - (person.Tier * 10))

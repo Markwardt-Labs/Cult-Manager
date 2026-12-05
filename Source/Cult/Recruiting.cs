@@ -6,9 +6,14 @@ namespace Markwardt.CultManager;
 internal interface IRecruiting
 {
     /// <summary>
-    /// Gets how much somebody must trust the prophet before they will sit through a rite.
+    /// Gets how much somebody must trust the prophet before they can be brainwashed, which is completely.
     /// </summary>
     int Trust { get; }
+
+    /// <summary>
+    /// Gets the trust at which somebody shows that they have taken to the prophet.
+    /// </summary>
+    int Fondness { get; }
 
     /// <summary>
     /// Gets the trust small talk alone can reach.
@@ -43,7 +48,7 @@ internal interface IRecruiting
     int Warm(Person person, double amount, double limit = 100);
 
     /// <summary>
-    /// Puts somebody who trusts the cult through a rite; at 100 they join.
+    /// Puts somebody who trusts the cult completely through a rite; at 100 brainwashing they join.
     /// </summary>
     /// <param name="person">Who.</param>
     /// <param name="amount">The strength of the rite.</param>
@@ -51,7 +56,7 @@ internal interface IRecruiting
     int Wash(Person person, double amount);
 
     /// <summary>
-    /// Lets a day's neglect cool everybody who has not joined.
+    /// Lets a day's neglect cool everybody who has not joined, short of those who already trust completely.
     /// </summary>
     void Fade();
 }
@@ -65,7 +70,10 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
     private GameState? fullNoticeGame;
 
     /// <inheritdoc />
-    public int Trust { get; } = 70;
+    public int Trust { get; } = 100;
+
+    /// <inheritdoc />
+    public int Fondness { get; } = 70;
 
     /// <inheritdoc />
     public int Doubtful { get; } = 30;
@@ -144,7 +152,8 @@ internal sealed class Recruiting(IGameSession session, ISanctumCatalog sanctums,
         foreach (Person person in session.State.People.Where(person => !person.IsFollower && !person.IsProphet))
         {
             bool kept = tended.Contains(person.Id);
-            person.Confidence = Math.Max(0, person.Confidence - (kept ? 0 : 3));
+            // Complete trust holds, or whoever was not seen to that very night could not be brainwashed again.
+            person.Confidence = Math.Max(0, person.Confidence - (kept || person.Confidence >= Trust ? 0 : 3));
             person.Brainwash = Math.Max(0, person.Brainwash - (kept ? 0 : 2));
             person.Opinion = Math.Max(0, person.Opinion - 1);
         }

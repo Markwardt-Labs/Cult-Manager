@@ -273,7 +273,7 @@ internal sealed partial class Tour : Node
         cult.Money = 40;
         Person target = Session.State.People.First(person => person.Role == Role.Drifter);
         target.Known = true;
-        target.Confidence = 75;
+        target.Confidence = Recruiting.Trust;
         target.Brainwash = 40;
         Attention.Close();
         Attention.PickPerson(target.Id);
@@ -283,8 +283,11 @@ internal sealed partial class Tour : Node
         Expect(Needs.Read(target) is not null, "what somebody lacks is told");
         await Shot("08-rite-ready");
         await Page(PageKind.Prospects, "09-prospects");
+        // Coffee is only for somebody whose trust is not yet complete.
+        target.Confidence = 75;
         Attention.Close();
         Attention.PickPerson(target.Id);
+        await Wait(0.3);
         await Press("Coffee");
         Person prophet2 = Session.State.Prophet;
         Expect(prophet2 is { Doing: DutyKind.Befriend, Approach: Approach.Coffee }, "somebody can be kept company");
@@ -294,8 +297,11 @@ internal sealed partial class Tour : Node
         Attention.Watch(target.Id);
         await Wait(0.6);
         await Shot("09b-coffee");
+        Duties.Stop(prophet2);
+        target.Confidence = Recruiting.Trust;
         Attention.Close();
         Attention.PickPerson(target.Id);
+        await Wait(0.3);
         await Press("Hold Rites");
         Expect(prophet2.Doing == DutyKind.Rite, "rites can be started");
         double washed = target.Brainwash;
@@ -641,7 +647,7 @@ internal sealed partial class Tour : Node
         Session.State.Minutes = (Session.State.Day * 1440) + (19 * 60);
         foreach (Person person in Session.State.People.Where(person => !person.IsProphet && !person.IsFollower && !person.Gone && person.Mission == 0 && Recruiting.Reluctance(person) is null).Take(5))
         {
-            (person.Known, person.Confidence, person.NextRitual, person.Attending, person.Activity) = (true, 90, 0, false, Activity.Relaxing);
+            (person.Known, person.Confidence, person.NextRitual, person.Attending, person.Activity) = (true, Recruiting.Trust, 0, false, Activity.Relaxing);
             Stand(person, park.Entrance.Center + new Vector2((person.Id % 7) - 3, -2));
         }
 

@@ -46,7 +46,4 @@ internal sealed class Labor
 
     /// <summary>Gets or sets whether the gift being given has been counted.</summary>
     public bool Treated { get; set; }
-
-    /// <summary>Gets or sets whether it has been said that the person is ready for a rite.</summary>
-    public bool Told { get; set; }
 }

@@ -132,7 +132,7 @@ internal sealed class TimeTests(Node testScene) : TestClass(testScene)
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter).Take(2))
         {
             person.Known = true;
-            person.Confidence = 80;
+            person.Confidence = rig.Get<IRecruiting>().Trust;
         }
 
         duties.Ready.Count.ShouldBe(2);

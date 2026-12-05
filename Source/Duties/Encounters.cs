@@ -457,7 +457,7 @@ internal sealed class Encounters : IEncounters
     }
 
     private Bubble Reaction(Person person)
-        => person.Susceptibility < 0.7 ? Bubble.Anger : person.Confidence >= recruiting.Trust ? Bubble.Heart : person.Susceptibility >= 1 ? Bubble.Exclaim : Bubble.Question;
+        => person.Susceptibility < 0.7 ? Bubble.Anger : person.Confidence >= recruiting.Fondness ? Bubble.Heart : person.Susceptibility >= 1 ? Bubble.Exclaim : Bubble.Question;
 
     private void Part(Visit visit, bool done)
     {

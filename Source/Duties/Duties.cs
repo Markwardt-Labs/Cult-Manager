@@ -479,12 +479,12 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             return reluctance;
         }
 
-        if (approach == Approach.Talk && target.Confidence >= needs.Chatter(target))
+        if (target.Confidence >= recruiting.Trust)
         {
-            return "Talk will take you no further. Bring a gift.";
+            return "They already trust you completely.";
         }
 
-        return target.Confidence >= 100 ? "They already trust you completely." : null;
+        return approach == Approach.Talk && target.Confidence >= needs.Chatter(target) ? "Talk will take you no further. Bring a gift." : null;
     }
 
     private string? RiteRefusal(Person target)
@@ -501,7 +501,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
         if (target.Confidence < recruiting.Trust)
         {
-            return $"They must trust you more ({(int)target.Confidence} of {recruiting.Trust}).";
+            return $"They must trust you completely first ({(int)target.Confidence} of {recruiting.Trust}%).";
         }
 
         return flock.Count >= flock.Capacity ? "No room for another. Find a bigger home, or cast somebody out." : null;

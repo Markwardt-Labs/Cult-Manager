@@ -289,11 +289,32 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void RitesOpenOnlyOnceTrustIsComplete()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = 99;
+        Person prophet = rig.State.Prophet;
+        duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBe("They must trust you completely first (99 of 100%).");
+        duties.Ready.ShouldNotContain(drifter);
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
+        Beside(prophet, drifter);
+
+        rig.Get<IDutyWork>().Update(60);
+
+        prophet.Doing.ShouldBeNull();
+        rig.State.Journal[^1].Text.ShouldBe($"{drifter.Name} trusts you completely and will sit through rites.");
+        duties.Ready.ShouldContain(drifter);
+        duties.Refusal(prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
+        duties.Refusal(prophet, DutyKind.Befriend, drifter.Id).ShouldBe("They already trust you completely.");
+    }
+
+    [Test]
     public void RitesBringThemHomeAndHoldThemUntilTheyJoin()
     {
         Person drifter = Stranger();
         drifter.Known = true;
-        drifter.Confidence = 80;
+        drifter.Confidence = rig.Get<IRecruiting>().Trust;
         drifter.Brainwash = 85;
         Person prophet = rig.State.Prophet;
         duties.Ready.ShouldContain(drifter);
@@ -316,7 +337,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         Person drifter = Stranger();
         drifter.Known = true;
-        drifter.Confidence = 80;
+        drifter.Confidence = rig.Get<IRecruiting>().Trust;
         duties.Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id);
         rig.Run(60);
 
@@ -331,7 +352,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         Person drifter = Stranger();
         drifter.Known = true;
-        drifter.Confidence = 80;
+        drifter.Confidence = rig.Get<IRecruiting>().Trust;
         duties.Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id);
         rig.Run(30);
         drifter.Attending.ShouldBeTrue();
@@ -349,7 +370,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         Person drifter = Stranger();
         drifter.Known = true;
-        drifter.Confidence = 80;
+        drifter.Confidence = rig.Get<IRecruiting>().Trust;
         rig.Cult.SanctumLevel = 0;
         rig.Cult.Stage = 4;
         rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Student));

@@ -10,7 +10,7 @@ The player names the cult and its prophet, a man or a woman, and chooses its sym
 
 1. **Find.** Talk to people to learn how vulnerable they are.
 2. **Earn.** Beg and search the trash; later, work, collect and steal.
-3. **Befriend.** Stay with them, talking and treating them, until they trust the prophet.
+3. **Befriend.** Stay with them, talking and treating them, until they trust the prophet completely.
 4. **Brainwash.** Hold rites until they join.
 5. **Grow.** Followers pay tithes, take up duties and make bigger ways of doing all of the above possible. A better home holds more of them.
 

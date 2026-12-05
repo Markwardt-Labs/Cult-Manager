@@ -4,7 +4,7 @@
 
 ## Winning somebody
 
-A stranger is talked to (which reveals them), builds trust, then sits through rites until brainwashed and joins. Each is continuous work by one person, so followers who can lead it let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering, or a rite that ran past midnight would find them no longer willing.
+A stranger is talked to (which reveals them), builds trust until it is complete, then sits through rites until brainwashed and joins. Nothing brainwashes anyone who trusts less than completely. Each is continuous work by one person, so followers who can lead it let several be won at once. Talk, pamphlets and sermons can only raise trust part of the way, so money for treats always matters. Unused trust fades each night, though not under somebody being worked on or on their way to a gathering. Complete trust does not fade, or whoever was not seen to that very night could not be brainwashed again, and a vigil could hardly gather the same guests twice. Setbacks that make people think worse of the cult can still cost it.
 
 ## Needs
 

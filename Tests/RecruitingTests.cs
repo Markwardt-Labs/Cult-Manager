@@ -61,7 +61,7 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBrainwashedJoin()
     {
-        drifter.Confidence = 80;
+        drifter.Confidence = recruiting.Trust;
 
         recruiting.Wash(drifter, 40);
         drifter.IsFollower.ShouldBeFalse();
@@ -74,7 +74,7 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
     public void NobodyJoinsWithoutARoomForThem()
     {
         rig.Get<IFlock>().Join(rig.State.People.Last(person => person.Role == Role.Retiree));
-        drifter.Confidence = 80;
+        drifter.Confidence = recruiting.Trust;
 
         recruiting.Wash(drifter, 500);
 
@@ -92,6 +92,16 @@ internal sealed class RecruitingTests(Node testScene) : TestClass(testScene)
 
         drifter.Confidence.ShouldBe(47);
         drifter.Brainwash.ShouldBe(18);
+    }
+
+    [Test]
+    public void CompleteTrustHoldsThroughNeglect()
+    {
+        drifter.Confidence = recruiting.Trust;
+
+        recruiting.Fade();
+
+        drifter.Confidence.ShouldBe(recruiting.Trust);
     }
 
     [Test]

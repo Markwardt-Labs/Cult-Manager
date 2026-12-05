@@ -63,7 +63,7 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 - Yourself: the buttons at the bottom left, your own page or Do it yourself on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one, or a follower's own page.
 - At one place: Duties here on a building's panel.
-- On a person: choose talk, a treat or rites on their page; Who picks the one to send.
+- On a person: choose talk, a treat or rites on their page; Who picks the one to send. Rites and vigils need their trust at 100%.
 
 The duties panel also shows what everything under way brings each hour, who is being worked on and why anybody is held up. Duties never spend the money tonight's bills need.
 

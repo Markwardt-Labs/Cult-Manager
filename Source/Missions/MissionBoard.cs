@@ -278,7 +278,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.FinalRite when cult.DarkLevel < 4 => "Needs the fourth depth of dark magic.",
             MissionKind.Meeting when cult.LastMeetingDay == state.Evening => "You have held a meeting this evening.",
             MissionKind.Vigil when cult.LastVigilDay == state.Evening => "You have kept a vigil this evening.",
-            MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you enough is rested and able to come.",
+            MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you completely is rested and able to come.",
             MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know can come. Meet more people.",
             MissionKind.Election when cult.ElectionWon => "Your mayor already sits.",
             MissionKind.Blackmail when state.OfficialsHeld >= state.People.Count(person => person.Role is Role.Mayor or Role.Councillor) => "Every official is yours.",

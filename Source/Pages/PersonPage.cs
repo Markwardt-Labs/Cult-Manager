@@ -105,7 +105,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         {
             card.Text($"{person.Mind}.", "Heading");
             card.Text($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[person.Home])}.", "Faint");
-            card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (a rite needs {recruiting.Trust}%)" : string.Empty)}", "Faint");
+            card.Text($"Trust {(int)person.Confidence}%{(unlocks.Has(Feature.Faithful) ? $" (rites need {recruiting.Trust}%)" : string.Empty)}", "Faint");
             card.AddChild(new ProgressBar { Value = person.Confidence, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
             if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
             {

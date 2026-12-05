@@ -158,7 +158,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         List<Person> trusting = [.. rig.State.People.Where(person => !person.IsProphet && recruiting.Reluctance(person) is null).Take(4)];
         foreach (Person person in trusting)
         {
-            (person.Known, person.Confidence, person.Activity) = (true, 90, Activity.Waiting);
+            (person.Known, person.Confidence, person.Activity) = (true, rig.Get<IRecruiting>().Trust, Activity.Waiting);
         }
 
         IMissionBoard board = rig.Get<IMissionBoard>();

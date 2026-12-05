@@ -2,6 +2,18 @@
   "version": 1,
   "dependencies": {
     "net10.0": {
+      "Chickensoft.GoDotTest": {
+        "type": "Direct",
+        "requested": "[2.0.52, )",
+        "resolved": "2.0.52",
+        "contentHash": "e9EEv+TWr9wKvMPpLDptWIdnGYOjyct0I9vc1gWYEJjWETQI5rt7c6zLD0VF+rLimCAx6+uA1GJyS9ogcXBBcA==",
+        "dependencies": {
+          "Chickensoft.Collections": "3.2.1",
+          "Chickensoft.Log": "2.0.0",
+          "GodotSharp": "4.7.2",
+          "JetBrains.Annotations": "2026.2.0"
+        }
+      },
       "Godot.SourceGenerators": {
         "type": "Direct",
         "requested": "[4.7.2, )",
@@ -13,6 +25,33 @@
         "requested": "[4.7.2, )",
         "resolved": "4.7.2",
         "contentHash": "EPvfayB7b7MrBNdASvy86jRS5AbM9dprkVivcRD80g+ngn2M8KAIrBQH4NhyQL+pwxni0xVnuqhD9AFpZeNQpw=="
+      },
+      "GodotSharpEditor": {
+        "type": "Direct",
+        "requested": "[4.7.2, )",
+        "resolved": "4.7.2",
+        "contentHash": "Fuf2rNvajla9N8Z+ksxsSIt326wsjpB2F2uZCtxkdfWIsApabCHy5fsE2EKxOlQ4NaINGdgMIv62D0n583qe1A==",
+        "dependencies": {
+          "GodotSharp": "4.7.2"
+        }
+      },
+      "LightMock.Generator": {
+        "type": "Direct",
+        "requested": "[1.2.3, )",
+        "resolved": "1.2.3",
+        "contentHash": "9c5EQzT970ycE2nZc5K7kg2pV2UwoMQHZvLpk9aXAxsZUf+4rF4MyRC78ZJ4FdX4zTsHVSR96OR3LPSrMpOpUQ==",
+        "dependencies": {
+          "LightMock.Generator.Common": "1.2.3"
+        }
+      },
+      "LightMoq": {
+        "type": "Direct",
+        "requested": "[0.1.0, )",
+        "resolved": "0.1.0",
+        "contentHash": "Iw6r+KIbvKBBE2IExALa+yCAC4MkJOkWiYbgwoZVxUAYvKpAftE/bdGX/NT6odFRPSwdnbR8L1MhfmpKOTEHyA==",
+        "dependencies": {
+          "LightMock.Generator": "1.1.2"
+        }
       },
       "Markwardt.GodotServices": {
         "type": "Direct",
@@ -33,10 +72,67 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.15"
         }
       },
+      "Shouldly": {
+        "type": "Direct",
+        "requested": "[4.3.0, )",
+        "resolved": "4.3.0",
+        "contentHash": "sDetrWXrl6YXZ4HeLsdBoNk3uIa7K+V4uvIJ+cqdRa5DrFxeTED7VkjoxCuU1kJWpUuBDZz2QXFzSxBtVXLwRQ==",
+        "dependencies": {
+          "DiffEngine": "11.3.0",
+          "EmptyFiles": "4.4.0"
+        }
+      },
+      "Chickensoft.Collections": {
+        "type": "Transitive",
+        "resolved": "3.2.1",
+        "contentHash": "toIxmNY7/XBjyjnoUCuUyG//UZhPydm9+byarERW5FPSZHWxlh0cc1p34Qon6h9Okzr/+O8EgPf/XSo4HV/+Jg=="
+      },
+      "Chickensoft.Log": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "HhLrfP2HW3cecWE7lPmctbCyNSwLMX7VnYsVOuho8Nzpu+d+5AM500tCfUELzWTxJxqxFB0FNCjBPrtGccgzRA=="
+      },
+      "DiffEngine": {
+        "type": "Transitive",
+        "resolved": "11.3.0",
+        "contentHash": "k0ZgZqd09jLZQjR8FyQbSQE86Q7QZnjEzq1LPHtj1R2AoWO8sjV5x+jlSisL7NZAbUOI4y+7Bog8gkr9WIRBGw==",
+        "dependencies": {
+          "EmptyFiles": "4.4.0",
+          "System.Management": "6.0.1"
+        }
+      },
+      "EmptyFiles": {
+        "type": "Transitive",
+        "resolved": "4.4.0",
+        "contentHash": "gwJEfIGS7FhykvtZoscwXj/XwW+mJY6UbAZk+qtLKFUGWC95kfKXnj8VkxsZQnWBxJemM/q664rGLN5nf+OHZw=="
+      },
+      "JetBrains.Annotations": {
+        "type": "Transitive",
+        "resolved": "2026.2.0",
+        "contentHash": "drvAEaI7Xf4wU6dx4UTB9MoZWXZlraaQ0qoeThPQ411FxNhId7QdUTukIC9I8aUHP0ycAaGwZNKqSvfOZQvUlg=="
+      },
+      "LightMock.Generator.Common": {
+        "type": "Transitive",
+        "resolved": "1.2.3",
+        "contentHash": "nwWepSAEiEsxoLMUwIyXky6R83/Shwi+egNCDJ3MrQizFgQJroveltV78aYE+6RIfjGKh56hBylwSnYDpuNNtw=="
+      },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
         "resolved": "10.0.15",
         "contentHash": "KczR2nV7ooeimtZxAawPht/FJUHnX+uoWy7y4pba+iaRQBwUM2NwtiqZg+/FpZDHUf2RkkzveGkhMTWDNzmDUA=="
+      },
+      "System.CodeDom": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "CPc6tWO1LAer3IzfZufDBRL+UZQcj5uS207NHALQzP84Vp/z6wF0Aa0YZImOQY8iStY0A2zI/e3ihKNPfUm8XA=="
+      },
+      "System.Management": {
+        "type": "Transitive",
+        "resolved": "6.0.1",
+        "contentHash": "10J1D0h/lioojphfJ4Fuh5ZUThT/xOVHdV9roGBittKKNP2PMjrvibEdbVTGZcPra1399Ja3tqIJLyQrc5Wmhg==",
+        "dependencies": {
+          "System.CodeDom": "6.0.0"
+        }
       }
     }
   }
