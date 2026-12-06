@@ -322,18 +322,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             ? [FurnitureKind.Mailboxes, FurnitureKind.Bench, FurnitureKind.VendingMachine, FurnitureKind.Plant]
             : [FurnitureKind.Bench, FurnitureKind.GrandfatherClock, FurnitureKind.Sofa, FurnitureKind.Plant]);
         // Seats gathered about low tables wherever the floor is wide enough.
-        foreach ((int y, int row) in Every(2, depth - 2, 3).Select((y, row) => (y, row)))
+        if (width >= 6)
         {
-            foreach (int x in Every(1, width - 2, 4))
-            {
-                if (width >= 6 && Sofa(nook, x, y))
-                {
-                    Put(nook, row % 2 == 0 ? FurnitureKind.Rug : FurnitureKind.BlueRug, x, y + 1);
-                    Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
-                    Armchair(nook, x + 2, y + 1);
-                    Put(nook, FurnitureKind.Palm, x + 2, y);
-                }
-            }
+            Gathering(nook, 1, 2, width - 2, depth - 2, 4, 3);
         }
 
         Side(nook, 0, 2, 3, nook.Site switch
@@ -836,13 +827,13 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     {
         int width = nook.Width;
         int depth = nook.Depth;
-        foreach (int x in Every(0, width, 2))
+        foreach (int x in Every(0, width, 1))
         {
-            Put(nook, FurnitureKind.Toilet, x, 0);
+            Put(nook, FurnitureKind.ToiletStall, x, 0);
         }
 
         Side(nook, 0, 2, 0, FurnitureKind.Sink);
-        Side(nook, width - 1, 2, 1, FurnitureKind.Toilet);
+        Side(nook, width - 1, 2, 1, FurnitureKind.Sink, FurnitureKind.TrashBin);
         Put(nook, FurnitureKind.TrashBin, 0, depth - 1);
         Put(nook, FurnitureKind.Plant, width - 1, depth - 1);
         Stand(nook, 1.5f, 2.5f, Facing.NorthWest);
@@ -912,16 +903,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         int depth = nook.Depth;
         Put(nook, FurnitureKind.Fireplace, Pick(nook, 1, 2) == 0 ? (width / 2) - 1 : width - 2, 0);
         Row(nook, 0, 0, 1, One(nook, 2, FurnitureKind.Bookshelf, FurnitureKind.Cabinet), One(nook, 3, FurnitureKind.Plant, FurnitureKind.Palm, FurnitureKind.GrandfatherClock), One(nook, 4, FurnitureKind.Aquarium, FurnitureKind.Dresser));
-        foreach (int y in Every(2, depth - 2, 4))
-        {
-            foreach (int x in Every(1, width - 2, 4))
-            {
-                Sofa(nook, x, y);
-                Put(nook, One(nook, 5, FurnitureKind.Rug, FurnitureKind.BlueRug), x, y + 1);
-                Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
-                Armchair(nook, x + 2, y + 1);
-            }
-        }
+        Gathering(nook, 1, 2, width - 2, depth - 2, 4, 4);
 
         if (width >= 8)
         {
@@ -1137,9 +1119,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         Row(nook, 0, 0, 0, FurnitureKind.Boxes, FurnitureKind.Goods, FurnitureKind.Barrel, FurnitureKind.Boxes);
         foreach (int y in Every(2, depth - 1, 2))
         {
-            foreach (int x in Every(2, width - 2, 3))
+            foreach (int x in Every(2, width - 2, 3).Where(x => Roll(nook, (x * 31) + y, 5) != 0))
             {
-                Put(nook, (x + y) % 2 == 0 ? FurnitureKind.Boxes : FurnitureKind.Goods, x, y);
+                Put(nook, One(nook, (x * 17) + y, FurnitureKind.Boxes, FurnitureKind.Goods, FurnitureKind.Barrel, FurnitureKind.Boxes, FurnitureKind.Luggage), x + Roll(nook, (x * 13) + y, 2), y);
             }
         }
 
@@ -1154,22 +1136,33 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     {
         int width = nook.Width;
         int depth = nook.Depth;
-        foreach (int y in Every(1, depth - 2, 3))
+        foreach (int y in Every(1, depth - 2, 4))
         {
-            foreach (int x in Every(1, width - 2, 2))
+            int x = 1;
+            int bays = 0;
+            while (x < width - 2)
             {
-                if (x % 8 < 6)
+                // A cross aisle now and then, so that a long run does not shut one aisle off from the next.
+                if (bays >= 2 + Roll(nook, (x * 7) + y, 3))
                 {
-                    Put(nook, (x + y) % 5 == 0 ? FurnitureKind.Goods : FurnitureKind.Boxes, x, y);
-                    Put(nook, FurnitureKind.Boxes, x + 1, y);
+                    x++;
+                    bays = 0;
+                }
+                else if (Put(nook, FurnitureKind.StorageRack, x, y))
+                {
+                    if (Roll(nook, (x * 11) + y, 3) == 0)
+                    {
+                        Work(nook, x + 1f, y + 1.5f, Facing.NorthEast, Pose.Search);
+                    }
+
+                    x += 2;
+                    bays++;
+                }
+                else
+                {
+                    x++;
                 }
             }
-        }
-
-        foreach (int y in Every(2, depth - 1, 3).Take(6))
-        {
-            Work(nook, 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
-            Work(nook, width - 1.5f, y + 0.5f, Facing.NorthEast, Pose.Search);
         }
 
         Row(nook, depth - 1, 2, 3, FurnitureKind.Barrel, FurnitureKind.ShoppingCart, FurnitureKind.Pallet);
@@ -1392,21 +1385,33 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     {
         int width = nook.Width;
         int depth = nook.Depth;
-        Put(nook, FurnitureKind.Screen, (width - 3) / 2, 0);
-        Put(nook, FurnitureKind.Screen, ((width - 3) / 2) - 3, 0);
-        Put(nook, FurnitureKind.Screen, ((width - 3) / 2) + 3, 0);
+        int sections = Math.Max(1, (width - 2) / 3);
+        int start = (width - (sections * 3)) / 2;
+        foreach (int section in Enumerable.Range(0, sections))
+        {
+            FurnitureKind kind = sections == 1 ? FurnitureKind.Screen : section == 0 ? FurnitureKind.ScreenLeft : section == sections - 1 ? FurnitureKind.ScreenRight : FurnitureKind.ScreenMiddle;
+            Put(nook, kind, start + (section * 3), 0);
+        }
+
         Put(nook, FurnitureKind.Speaker, 0, 0);
         Put(nook, FurnitureKind.Speaker, width - 1, 0);
-        // An aisle down the middle, between the two halves of each row.
+        // The seats fill the width but for a hall down the middle and one along either wall.
+        int hall = width / 2;
         foreach (int y in Every(3, depth - 1, 2))
         {
-            Pew(nook, 1, y);
-            Pew(nook, width - 4, y);
-            if (width >= 12)
-            {
-                Pew(nook, (width / 2) - 3, y);
-                Pew(nook, (width / 2) + 1, y);
-            }
+            Block(nook, 1, hall, y);
+            Block(nook, hall + 1, width - 1, y);
+        }
+    }
+
+    private void Block(Nook nook, int from, int before, int y)
+    {
+        int x = from;
+        while (x < before)
+        {
+            int count = Math.Min(3, before - x);
+            Seats(nook, x, y, count);
+            x += count;
         }
     }
 
@@ -1426,11 +1431,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             Place(nook, [Piece(nook, FurnitureKind.Arcade, x, 3)], [At(nook, SpotUse.Browse, x + 0.5f, 4.5f, Facing.NorthEast, Pose.Type)]);
         }
 
-        foreach (int x in Every(3, width - 3, 5))
-        {
-            Bench(nook, x, depth - 3);
-            Put(nook, FurnitureKind.BlueRug, x, depth - 5);
-        }
+        Gathering(nook, 3, depth - 6, width - 3, depth - 2, 5, 3);
 
         Side(nook, 0, 2, 2, FurnitureKind.Popcorn, FurnitureKind.Palm, FurnitureKind.TrashBin);
         Side(nook, width - 1, 2, 2, FurnitureKind.Arcade, FurnitureKind.CashMachine, FurnitureKind.Palm);
@@ -1546,18 +1547,8 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         int depth = nook.Depth;
         _ = Counter(nook, 1, 2) || Desk(nook, 0, 0);
         Row(nook, 0, 0, 1, FurnitureKind.Cabinet, FurnitureKind.Aquarium, FurnitureKind.Plant, FurnitureKind.WaterCooler);
-        foreach (int y in Every(depth - 2, 2, -3))
-        {
-            foreach (int x in Every(width - 3, 3, -4))
-            {
-                if (Sofa(nook, x, y))
-                {
-                    Put(nook, FurnitureKind.CoffeeTable, x, y + 1);
-                }
-            }
-        }
-
-        foreach (int x in Every(1, width - 1, 2))
+        Gathering(nook, 2, 3, width - 3, depth - 2, 4, 4);
+        foreach (int x in Every(1, width - 1, 2).Where(x => Roll(nook, x, 4) != 0))
         {
             Chair(nook, x, depth - 1, false);
         }
@@ -1689,6 +1680,16 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         Room room = nook.Room;
         uint mixed = (uint)((room.Decor * 73856093) ^ (room.Area.Position.X * 19349663) ^ (room.Area.Position.Y * 83492791) ^ ((nook.Level + 1) * 6291469) ^ (choice * 50331653));
         return room.Decor == 0 ? 0 : (int)((mixed * 2654435761u >> 16) % (uint)options);
+    }
+
+    // A choice that varies from room to room and place to place in every kind of room, the same every time it is made.
+    private int Roll(Nook nook, int choice, int options)
+    {
+        Room room = nook.Room;
+        uint mixed = (uint)((room.Decor * 73856093) ^ (room.Area.Position.X * 19349663) ^ (room.Area.Position.Y * 83492791) ^ ((nook.Level + 1) * 6291469) ^ (choice * 50331653) ^ ((int)nook.Site * 2654435));
+        mixed = (mixed ^ (mixed >> 15)) * 2246822519u;
+        mixed = (mixed ^ (mixed >> 13)) * 3266489917u;
+        return (int)((mixed ^ (mixed >> 16)) % (uint)options);
     }
 
     private FurnitureKind One(Nook nook, int choice, params IReadOnlyList<FurnitureKind> kinds)
@@ -1900,6 +1901,57 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             nook,
             [Piece(nook, FurnitureKind.LongTable, x, y), Piece(nook, FurnitureKind.Chair, x, y - 1), Piece(nook, FurnitureKind.Chair, x + 1, y - 1)],
             [At(nook, SpotUse.Seat, x + 0.5f, y - 0.45f, Facing.SouthWest, atTable: true, raise: 5), At(nook, SpotUse.Seat, x + 1.5f, y - 0.45f, Facing.SouthWest, atTable: true, raise: 5)]);
+
+    // Cinema seats in a row, of one to three, each looking at the screen.
+    private bool Seats(Nook nook, int x, int y, int count)
+        => Place(
+            nook,
+            [Piece(nook, count switch { 3 => FurnitureKind.SeatRow, 2 => FurnitureKind.SeatPair, _ => FurnitureKind.SingleSeat }, x, y)],
+            [.. Enumerable.Range(0, count).Select(place => At(nook, SpotUse.Seat, x + place + 0.5f, y + 0.5f, Facing.NorthEast, raise: 5))]);
+
+    // Seats about a low table, in one of several arrangements, with the back left corner at the cell given.
+    private bool Gather(Nook nook, int x, int y, int style)
+        => style switch
+        {
+            0 => Sofa(nook, x, y) && Put(nook, FurnitureKind.CoffeeTable, x, y + 1) && Armchair(nook, x + 2, y + 1),
+            1 => Armchair(nook, x, y) && Armchair(nook, x + 2, y) && Put(nook, FurnitureKind.CoffeeTable, x + 1, y),
+            2 => Sofa(nook, x, y) && Put(nook, FurnitureKind.FloorLamp, x + 2, y),
+            3 => Bench(nook, x, y) && Put(nook, FurnitureKind.Palm, x + 2, y),
+            4 => Armchair(nook, x, y) && Put(nook, FurnitureKind.CoffeeTable, x, y + 1) && Put(nook, FurnitureKind.Plant, x + 1, y),
+            5 => Sofa(nook, x, y) && Put(nook, FurnitureKind.BlueRug, x, y + 1) && Put(nook, FurnitureKind.CoffeeTable, x + 1, y + 1),
+            6 => Table(nook, x + 1, y + 1),
+            _ => Sofa(nook, x, y) && Put(nook, FurnitureKind.Rug, x, y + 1) && Put(nook, FurnitureKind.CoffeeTable, x, y + 1) && Armchair(nook, x + 2, y + 1),
+        };
+
+    // Seating groups scattered over a stretch of floor: each is nudged off the grid, some are left out, and no
+    // two beside or above one another are alike.
+    private void Gathering(Nook nook, int left, int top, int right, int bottom, int pitchX, int pitchY)
+    {
+        Dictionary<(int Column, int Row), int> styles = [];
+        int row = 0;
+        for (int y = top; y < bottom; y += pitchY)
+        {
+            int column = 0;
+            for (int x = left; x < right; x += pitchX)
+            {
+                int seed = (x * 31) + (y * 7);
+                int style = Roll(nook, seed, 8);
+                while (styles.GetValueOrDefault((column - 1, row), -1) == style || styles.GetValueOrDefault((column, row - 1), -1) == style)
+                {
+                    style = (style + 1) % 8;
+                }
+
+                if (Roll(nook, seed + 1, 5) != 0 && Gather(nook, x + Roll(nook, seed + 2, 2), y + Roll(nook, seed + 3, 2), style))
+                {
+                    styles[(column, row)] = style;
+                }
+
+                column++;
+            }
+
+            row++;
+        }
+    }
 
     private bool Pew(Nook nook, int x, int y)
         => Place(nook, [Piece(nook, FurnitureKind.Pew, x, y)], [.. Enumerable.Range(0, 3).Select(place => At(nook, SpotUse.Seat, x + place + 0.5f, y + 0.5f, Facing.NorthEast, raise: 5))]);

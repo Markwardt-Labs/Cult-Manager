@@ -98,7 +98,7 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
         return floor;
     }
 
-    // A doorway in the middle of the shared wall, or as near it as the stairs allow; or no wall at all.
+    // A doorway in the middle of the shared wall, or as near it as the stairs allow; or no side wall at all.
     private void Open(FloorPlan floor, RoomDraft room, RoomDraft other, HashSet<Vector2I> stairs, HashSet<Vector2I> kept)
     {
         List<(Vector2I, Vector2I)> shared = Shared(room.Area, other.Area);
@@ -113,8 +113,10 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             .OrderBy(choice => choice.off)
             .First()
             .pair;
-        floor.Doorways.UnionWith(room.Open ? shared : [way]);
-        if (!room.Open)
+        // Only a side wall is ever left out: a wall along the back or the front is always seen.
+        bool walled = !room.Open || shared[0].Item1.X == shared[0].Item2.X;
+        floor.Doorways.UnionWith(walled ? [way] : shared);
+        if (walled)
         {
             floor.Doors.Add(way);
         }

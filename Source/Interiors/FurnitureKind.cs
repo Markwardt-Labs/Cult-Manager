@@ -316,6 +316,39 @@ internal enum FurnitureKind
 
     /// <summary>A bed for two.</summary>
     DoubleBed,
+
+    /// <summary>The left end of a wide cinema screen, with its curtain.</summary>
+    ScreenLeft,
+
+    /// <summary>A stretch of a wide cinema screen that runs on at both ends.</summary>
+    ScreenMiddle,
+
+    /// <summary>The right end of a wide cinema screen, with its curtain.</summary>
+    ScreenRight,
+
+    /// <summary>Three cinema seats in a row.</summary>
+    SeatRow,
+
+    /// <summary>Two cinema seats.</summary>
+    SeatPair,
+
+    /// <summary>One cinema seat.</summary>
+    SingleSeat,
+
+    /// <summary>The backs of three cinema seats, drawn over whoever sits.</summary>
+    SeatBacks,
+
+    /// <summary>The backs of two cinema seats, drawn over whoever sits.</summary>
+    SeatBackPair,
+
+    /// <summary>The back of one cinema seat, drawn over whoever sits.</summary>
+    SeatBack,
+
+    /// <summary>A tall warehouse shelving bay with crates.</summary>
+    StorageRack,
+
+    /// <summary>A toilet in its own stall.</summary>
+    ToiletStall,
 }
 
 /// <summary>
@@ -330,7 +363,7 @@ internal static class FurnitureKindExtensions
         /// </summary>
         public Vector2I Size => kind switch
         {
-            FurnitureKind.Pew or FurnitureKind.Screen or FurnitureKind.FireTruck => new(3, 1),
+            FurnitureKind.Pew or FurnitureKind.Screen or FurnitureKind.FireTruck or FurnitureKind.ScreenLeft or FurnitureKind.ScreenMiddle or FurnitureKind.ScreenRight or FurnitureKind.SeatRow or FurnitureKind.SeatBacks => new(3, 1),
             FurnitureKind.StairsUp or FurnitureKind.StairsDown or FurnitureKind.Forklift or FurnitureKind.Treadmill => new(1, 2),
             FurnitureKind.Bed or FurnitureKind.HospitalBed => new(1, 2),
             FurnitureKind.DoubleBed or FurnitureKind.PoolTable or FurnitureKind.CarLift or FurnitureKind.Press or FurnitureKind.Machine or FurnitureKind.Rug or FurnitureKind.DanceFloor or FurnitureKind.Pallet or FurnitureKind.BlueRug => new(2, 2),
@@ -338,7 +371,7 @@ internal static class FurnitureKindExtensions
             FurnitureKind.Altar or FurnitureKind.Vault or FurnitureKind.Workbench or FurnitureKind.RadioDesk or FurnitureKind.Sorter or FurnitureKind.BottleShelf or FurnitureKind.WeightBench => new(2, 1),
             FurnitureKind.Bathtub or FurnitureKind.Wardrobe or FurnitureKind.Dresser or FurnitureKind.KitchenCounter or FurnitureKind.Fireplace or FurnitureKind.Piano or FurnitureKind.Aquarium => new(2, 1),
             FurnitureKind.Bench or FurnitureKind.Mailboxes or FurnitureKind.Cooler or FurnitureKind.Produce or FurnitureKind.ClothesRail or FurnitureKind.DisplayCase => new(2, 1),
-            FurnitureKind.Dumbbells or FurnitureKind.Curtain or FurnitureKind.Conveyor or FurnitureKind.Organ => new(2, 1),
+            FurnitureKind.Dumbbells or FurnitureKind.Curtain or FurnitureKind.Conveyor or FurnitureKind.Organ or FurnitureKind.SeatPair or FurnitureKind.SeatBackPair or FurnitureKind.StorageRack => new(2, 1),
             _ => new(1, 1),
         };
 
@@ -353,8 +386,19 @@ internal static class FurnitureKindExtensions
         public bool Fronted => kind is not (FurnitureKind.Plant or FurnitureKind.Palm or FurnitureKind.Candles or FurnitureKind.FloorLamp or FurnitureKind.Boxes or FurnitureKind.Barrel or FurnitureKind.Basket or FurnitureKind.TrashBin or FurnitureKind.CoatRack or FurnitureKind.Globe or FurnitureKind.Statue or FurnitureKind.Tyres or FurnitureKind.Luggage or FurnitureKind.RopePost);
 
         /// <summary>
+        /// Gets the picture drawn over whoever sits on it, which is its own so that they sit between the two, if it has one.
+        /// </summary>
+        public FurnitureKind? Back => kind switch
+        {
+            FurnitureKind.SeatRow => FurnitureKind.SeatBacks,
+            FurnitureKind.SeatPair => FurnitureKind.SeatBackPair,
+            FurnitureKind.SingleSeat => FurnitureKind.SeatBack,
+            _ => null,
+        };
+
+        /// <summary>
         /// Gets whether it stands high enough to hide what hangs on the wall behind it.
         /// </summary>
-        public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes;
+        public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes or FurnitureKind.StorageRack or FurnitureKind.ToiletStall or FurnitureKind.ScreenLeft or FurnitureKind.ScreenMiddle or FurnitureKind.ScreenRight;
     }
 }

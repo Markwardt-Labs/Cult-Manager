@@ -60,6 +60,41 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void OnlyASideWallIsEverLeftOut()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
+        {
+            foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
+            {
+                foreach ((Vector2I first, Vector2I second) in floor.Doorways.Where(way => way.Item1.X == way.Item2.X))
+                {
+                    floor.Doors.ShouldContain((first, second), $"{type.Kind} {first}");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void EachCinemaHallHasOneWideScreenAndSeatsAcrossItsWidth()
+    {
+        SiteType cinema = rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Cinema);
+        FloorPlan floor = rig.Get<IInteriorPlanner>().Plan(cinema, 2, false, []).Floors[0];
+        List<Room> halls = [.. floor.Rooms.Where(room => room.Use == RoomUse.Screen)];
+        halls.Count.ShouldBe(2);
+        foreach (Room hall in halls)
+        {
+            List<Furnishing> inside = [.. floor.Furnishings.Where(piece => hall.Area.HasPoint(piece.Cell))];
+            inside.Count(piece => piece.Kind == FurnitureKind.ScreenLeft).ShouldBe(1);
+            inside.Count(piece => piece.Kind == FurnitureKind.ScreenRight).ShouldBe(1);
+            inside.Any(piece => piece.Kind == FurnitureKind.Screen || piece.Kind == FurnitureKind.Pew).ShouldBeFalse();
+            IEnumerable<IGrouping<int, Furnishing>> rows = inside.Where(piece => piece.Kind == FurnitureKind.SeatRow || piece.Kind == FurnitureKind.SeatPair || piece.Kind == FurnitureKind.SingleSeat).GroupBy(piece => piece.Cell.Y);
+            rows.ShouldNotBeEmpty();
+            rows.ShouldAllBe(row => row.Sum(piece => piece.Size.X) >= hall.Area.Size.X - 3);
+        }
+    }
+
+    [Test]
     public void HoweverAHomeIsDrawnItCanBeWalkedAndSleptIn()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();

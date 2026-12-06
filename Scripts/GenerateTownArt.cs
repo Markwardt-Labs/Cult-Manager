@@ -3254,6 +3254,17 @@ static class Interiors
         (1, 1, Toys),
         (1, 1, Luggage),
         (2, 2, DoubleBed),
+        (3, 1, s => ScreenSection(s, true, false)),
+        (3, 1, s => ScreenSection(s, false, false)),
+        (3, 1, s => ScreenSection(s, false, true)),
+        (3, 1, s => Seats(s, 3, false)),
+        (2, 1, s => Seats(s, 2, false)),
+        (1, 1, s => Seats(s, 1, false)),
+        (3, 1, s => Seats(s, 3, true)),
+        (2, 1, s => Seats(s, 2, true)),
+        (1, 1, s => Seats(s, 1, true)),
+        (2, 1, StorageRack),
+        (1, 1, ToiletStall),
     ];
 
     /// <summary>
@@ -3316,6 +3327,103 @@ static class Interiors
         {
             s.Line(1.3, 0.22, z, 1.7 - ((z - 13) * 0.03), 0.22, z, Pal.Iron[2]);
         }
+    }
+
+    // One section of a single wide picture: the ends close it in, and the middle runs on into the next.
+    private static void ScreenSection(Scene s, bool first, bool last)
+    {
+        double from = first ? 0.05 : 0.0;
+        double to = last ? 2.95 : 3.0;
+        s.Box(from, 0.1, 6, to, 0.22, 36, Pal.Iron[0]);
+        if (first)
+        {
+            s.Box(0.1, 0.1, 0, 0.35, 0.3, 6, Pal.Iron[1]);
+        }
+
+        if (last)
+        {
+            s.Box(2.65, 0.1, 0, 2.9, 0.3, 6, Pal.Iron[1]);
+        }
+
+        for (int z = 9; z < 34; z++)
+        {
+            s.Line(first ? 0.18 : 0.0, 0.22, z, last ? 2.82 : 3.0, 0.22, z, z > 25 ? Pal.Sky : z > 17 ? Pal.Reflect : z > 13 ? Pal.Blue : Pal.Teal);
+        }
+    }
+
+    // Cinema seats in a row, drawn in two layers so that whoever sits is drawn between them: the cushions and arms,
+    // then the backs, which stand nearer the viewer.
+    private static void Seats(Scene s, int width, bool backs)
+    {
+        for (int i = 0; i < width; i++)
+        {
+            if (backs)
+            {
+                s.Box(i + 0.08, 0.66, 6, i + 0.92, 0.78, 24, Pal.BarnRed[2]);
+                s.Box(i + 0.12, 0.66, 24, i + 0.88, 0.76, 27, Pal.BarnRed[3]);
+            }
+            else
+            {
+                s.Box(i + 0.1, 0.2, 0, i + 0.9, 0.62, 4, Pal.Iron[1]);
+                s.Box(i + 0.12, 0.2, 4, i + 0.88, 0.62, 7, Pal.BarnRed[2]);
+            }
+        }
+
+        if (!backs)
+        {
+            for (int edge = 0; edge <= width; edge++)
+            {
+                double x = Math.Clamp(edge - 0.07, 0.0, width - 0.14);
+                s.Box(x, 0.2, 0, x + 0.14, 0.7, 11, Pal.Iron[2]);
+            }
+        }
+    }
+
+    // A tall steel shelving bay with crates on its beams.
+    private static void StorageRack(Scene s)
+    {
+        Rgb upright = Pal.Blue.Darker(0.2);
+        foreach (double x in new[] { 0.02, 1.9 })
+        {
+            foreach (double y in new[] { 0.12, 0.8 })
+            {
+                s.Box(x, y, 0, x + 0.08, y + 0.08, 46, upright);
+            }
+        }
+
+        Rgb[] cargo = [Pal.Wood[1], Pal.Wood[2], Pal.Wood[2], Pal.Whitewash[2], Pal.Terracotta[2], Pal.Wood[3]];
+        foreach (int level in new[] { 2, 16, 30 })
+        {
+            s.Box(0.02, 0.12, level, 1.98, 0.2, level + 2, Pal.Orange);
+            s.Box(0.02, 0.8, level, 1.98, 0.88, level + 2, Pal.Orange);
+            double gx = 0.12;
+            for (int n = 0; gx < 1.6; n++)
+            {
+                double right = Math.Min(gx + 0.35 + (Dither.Hash01(n, level, 41) * 0.35), 1.88);
+                int tall = 8 + (int)(Dither.Hash01(n, level, 43) * 5);
+                double deep = 0.45 + (Dither.Hash01(n, level, 47) * 0.2);
+                Rgb color = cargo[(int)(Dither.Hash01(n, level, 53) * cargo.Length)];
+                s.Box(gx, 0.22, level + 2, right, 0.22 + deep, level + 2 + tall, color);
+                s.Line(gx + 0.02, 0.22 + deep, level + 2 + (tall / 2), right - 0.02, 0.22 + deep, level + 2 + (tall / 2), color.Darker(0.3));
+                gx = right + 0.05;
+            }
+        }
+
+        s.Box(0.02, 0.12, 44, 1.98, 0.2, 46, Pal.Orange);
+    }
+
+    // A toilet in its own stall: panels at either side and a door standing clear of the floor.
+    private static void ToiletStall(Scene s)
+    {
+        s.Box(0.3, 0.12, 0, 0.7, 0.3, 16, Pal.Whitewash[3]);
+        s.Drum(0.5, 0.55, 3, 0, 5, Pal.Whitewash[2]);
+        s.Drum(0.5, 0.55, 5.5, 5, 8, Pal.Whitewash[4], Pal.White);
+        s.Disc(0.5, 0.55, 8, 3.5, (_, _, _) => Pal.Sky);
+        s.Box(0.0, 0.04, 2, 0.06, 0.94, 38, Pal.Slate[3]);
+        s.Box(0.94, 0.04, 2, 1.0, 0.94, 38, Pal.Slate[3]);
+        s.Box(0.06, 0.88, 5, 0.94, 0.94, 32, Pal.Teal.Darker(0.15));
+        s.Line(0.15, 0.94, 19, 0.85, 0.94, 19, Pal.Teal.Darker(0.4));
+        s.Dot(0.78, 0.94, 18, 0, 0, Pal.Chrome[4]);
     }
 
     private static void WeightBench(Scene s)

@@ -593,7 +593,15 @@ internal sealed class InteriorView
             Vector2 corner = Screen(new(piece.Cell.X, piece.Cell.Y)) - anchor;
             Sprite2D sprite = Sheet(piece.Kind.Flat ? floor : things, TextureKeys.Furniture, new Rect2((index % 8) * 64, (index / 8) * 80, 64, 80), corner);
             sprite.FlipH = piece.Turned;
-            if (!piece.Kind.Flat)
+            if (piece.Kind.Back is FurnitureKind back)
+            {
+                int behind = (int)back;
+                Sprite2D rest = Sheet(things, TextureKeys.Furniture, new Rect2((behind % 8) * 64, (behind / 8) * 80, 64, 80), corner);
+                rest.FlipH = piece.Turned;
+                footings[sprite] = new Footing { Ground = piece.Turned ? new Rect2(piece.Cell.X, piece.Cell.Y, size.X * 0.65f, size.Y) : new Rect2(piece.Cell.X, piece.Cell.Y, size.X, size.Y * 0.65f) };
+                footings[rest] = new Footing { Ground = piece.Turned ? new Rect2(piece.Cell.X + (size.X * 0.7f), piece.Cell.Y, 0, size.Y) : new Rect2(piece.Cell.X, piece.Cell.Y + (size.Y * 0.7f), size.X, 0) };
+            }
+            else if (!piece.Kind.Flat)
             {
                 footings[sprite] = new Footing { Ground = new Rect2(piece.Cell, size) };
             }
