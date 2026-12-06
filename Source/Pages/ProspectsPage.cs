@@ -158,7 +158,9 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             send.Visible = offer is not null;
             if (offer is (DutyKind kind, Approach approach, Person by))
             {
-                send.Text = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
+                double price = kind == DutyKind.Rite ? catalog.Get(kind).Uses[Goods.Funds] * rules.Pace : rules.Price(approach) * rules.Pace;
+                string label = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
+                send.Text = price > 0 ? $"{label}  {new RateFigure { Icon = Icon.Funds, Amount = -price }.Text}" : label;
                 string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
                 string leaving = by.Doing is null ? string.Empty : $", leaving off what {(by.IsProphet ? "you are" : "they are")} at";
                 Gate(send, rules.Short(kind, approach), $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
@@ -185,7 +187,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             else if (listed.Count > 0)
             {
                 Button begin = actions.Small($"Send {first} down it", () => courtship.Begin(recruiter));
-                Keep(() => Gate(begin, courtship.RoundsRefusal(recruiter), "Between visits they go on with what they were doing, or beg."));
+                Keep(() => Gate(begin, courtship.RoundsRefusal(recruiter), "One after another, from talk to joining. Between visits they go on with what they were doing, or beg."));
             }
         }
 

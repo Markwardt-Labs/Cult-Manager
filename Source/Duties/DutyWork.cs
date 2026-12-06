@@ -582,6 +582,8 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             if (subject.IsFollower)
             {
                 subject.Attending = false;
+                person.Labor.Won += recruiting.Trust - before;
+                Show(person);
                 Done(person);
                 return;
             }

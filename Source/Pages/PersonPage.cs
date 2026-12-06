@@ -227,7 +227,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         }
         else if (person.IsFollower && courtship.Listed.Count > 0 && rules.Trusted(person))
         {
-            card.Small($"Work down the list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining.").ClipText = true;
+            card.Small($"Work down the list ({courtship.Listed.Count})", () => courtship.Begin(person), courtship.RoundsRefusal(person), "One after another, from talk to joining. Between visits they go on with what they were doing, or beg.").ClipText = true;
         }
     }
 

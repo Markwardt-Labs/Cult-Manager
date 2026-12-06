@@ -554,6 +554,8 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         Person prophet = rig.State.Prophet;
         duties.Ready.ShouldContain(drifter);
 
+        List<Floater> shown = [];
+        rig.Get<ISignals>().Floated += shown.Add;
         duties.Assign(prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
         rig.Run(60);
 
@@ -563,6 +565,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(5 * 60);
 
         drifter.IsFollower.ShouldBeTrue();
+        shown.ShouldContain(floater => floater.Words.EndsWith("brainwashed", StringComparison.Ordinal));
         drifter.Attending.ShouldBeFalse();
         prophet.Doing.ShouldBeNull();
     }
