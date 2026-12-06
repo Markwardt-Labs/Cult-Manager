@@ -36,7 +36,7 @@ internal sealed class HeldDecor(IGameSession session, IIsometricProjection proje
             town = session.Town;
         }
 
-        HashSet<int> held = [.. session.State.Controlled.Where(site => site < session.Town.Sites.Count && session.Town.Sites[site] is { Type.Outdoor: false, Kind: not SiteKind.Headquarters })];
+        HashSet<int> held = [.. session.Holds.Where(site => site >= 0 && site < session.Town.Sites.Count && session.Town.Sites[site] is { Type.Outdoor: false, Kind: not SiteKind.Headquarters })];
         foreach (int site in flown.Keys.Where(site => !held.Contains(site)).ToList())
         {
             flown[site].ForEach(node => node.QueueFree());

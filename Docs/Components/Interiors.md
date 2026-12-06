@@ -50,7 +50,7 @@ Some pieces move: fireplaces (with a warm glow that flickers over the room), can
 
 A large piece shows only what goes with it on the wall behind it, so a fridge never has shelves behind it nor a fireplace a poster; anything that does not go with it is left as plain wall.
 
-The cult's banners hang on the back wall of its room, and of the main room of every business or office it holds (outside, such a place flies a banner on a pole and a candle either side of its door, put up and taken down as the hold is won and lost). Where that is a wall between rooms (a motel unit, a flat) they are ordered like anything else that stands, just before it, at either height, and never across a doorway.
+The cult's banners hang on the back wall of its room, and of the main room of every business or office it holds (outside, such a place flies a banner on a pole and a candle either side of its door, put up and taken down as the hold is won and lost; in the city it does the same at the seat of every district the cult holds). Where that is a wall between rooms (a motel unit, a flat) they are ordered like anything else that stands, just before it, at either height, and never across a doorway.
 
 ## Whose room
 

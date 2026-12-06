@@ -178,4 +178,22 @@ internal enum HappeningKind
 
     /// <summary>A follower is found walking in their sleep.</summary>
     Sleepwalker,
+
+    /// <summary>A troupe of players sets up in the square.</summary>
+    StreetTheatre,
+
+    /// <summary>A water main bursts on the street.</summary>
+    BurstMain,
+
+    /// <summary>Somebody new has moved onto the street.</summary>
+    NewNeighbor,
+
+    /// <summary>A neighbor's cat has been missing for a week.</summary>
+    LostCat,
+
+    /// <summary>A funeral passes down the street.</summary>
+    Funeral,
+
+    /// <summary>Somebody has sprayed the cult's symbol on a wall.</summary>
+    Graffiti,
 }

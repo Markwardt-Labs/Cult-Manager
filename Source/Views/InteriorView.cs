@@ -169,7 +169,7 @@ internal sealed class InteriorView
     {
         level = storey;
         full = preferences.Current.FullWalls;
-        held = session.State.Controlled.Contains(site);
+        held = session.Holds.Contains(site);
         dressing?.Remove();
         dressing = null;
         dressed = Ceremony.None;
@@ -369,7 +369,7 @@ internal sealed class InteriorView
         }
 
         int looked = Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1);
-        if (looked != level || preferences.Current.FullWalls != full || session.State.Controlled.Contains(site) != held)
+        if (looked != level || preferences.Current.FullWalls != full || session.Holds.Contains(site) != held)
         {
             Lay(building, looked);
         }

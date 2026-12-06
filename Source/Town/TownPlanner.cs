@@ -168,7 +168,17 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             (int w, int d) = (work.Structure.Width, work.Structure.Depth);
             bool Fits(GridCell origin)
                 => Area(origin.X - 1, origin.Y - 1, w + 2, d + 2).All(cell => map.Has(cell) && map.Walkable(cell) && !used.Contains(cell) && map.SiteAt(cell) is null or { Type.Outdoor: true })
-                    && Area(origin.X, origin.Y, w, d).All(cell => open.Contains(map.GroundAt(cell)));
+                    && Area(origin.X, origin.Y, w, d).All(cell => open.Contains(map.GroundAt(cell)))
+                    && !Hidden(origin, w, d);
+
+            // A building nearer the viewer over the same stretch of screen would stand in front of the work and hide it.
+            bool Hidden(GridCell origin, int width, int depth)
+                => map.Sites.Where(building => !building.Type.Outdoor).Any(building =>
+                {
+                    (int x0, int y0, int x1, int y1) = (building.Origin.X, building.Origin.Y, building.Origin.X + building.Type.Width, building.Origin.Y + building.Type.Depth);
+                    int screen = origin.X - origin.Y;
+                    return screen >= x0 - y1 - 1 - width && screen <= x1 - y0 + 1 + depth && x1 > origin.X && y1 > origin.Y && x0 + y0 > origin.X + origin.Y && x0 + y0 - (origin.X + origin.Y) < 14;
+                });
 
             for (int ring = 3; ring < 20; ring++)
             {

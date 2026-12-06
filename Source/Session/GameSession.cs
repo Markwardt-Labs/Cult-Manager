@@ -192,3 +192,22 @@ internal sealed class GameSession(ITownPlanner planner, ICityPlanner cityPlanner
         return identity.Outfit is ProphetOutfit chosen && earned.Contains(chosen) ? identity : identity with { Outfit = earned[^1] };
     }
 }
+
+/// <summary>
+/// What the cult holds, from the game in play.
+/// </summary>
+internal static class GameSessionExtensions
+{
+    extension(IGameSession session)
+    {
+        /// <summary>
+        /// Gets every place the cult holds: those whose heads follow it and, in the city, the seats of the districts it has taken.
+        /// </summary>
+        public IEnumerable<int> Holds
+            => session.State.Controlled.Concat(session.State.Conquest.Districts
+                .Select((district, index) => (district, index))
+                .Where(entry => entry.district.Owner == Hold.Cult && entry.index < session.Town.Quarters.Count)
+                .Select(entry => session.Town.Quarters[entry.index].Seat));
+    }
+}
+

@@ -2276,6 +2276,240 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.StreetTheatre, ReputationLevel = 4, Title = "Players in the Square",
+                Story = "A troupe of travelling players has set up a painted cart in the square and a crowd is gathering.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pay for the front row and lead the applause", Funds = 20,
+                        Outcome = _ =>
+                        {
+                            Mingle(2, 8);
+                            return ("People laugh when you laugh. By the interval half the crowd has asked your name.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Work the crowd with pamphlets",
+                        Outcome = _ =>
+                        {
+                            int given = Math.Min(Cult.Pamphlets, 10);
+                            Cult.Pamphlets -= given;
+                            Encourage(given * 0.8);
+                            return given > 0 ? ($"{given}{Icon.Pamphlets.Glyph} go before the second act.", Tone.Good) : ("You have nothing to hand out, and watch the second act instead.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Watch from the back",
+                        Outcome = _ => ("A good play, and nobody notices you.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.BurstMain, ReputationLevel = 6, Title = "A Burst Main",
+                Story = "A water main has burst on the corner and half the street is without water.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Truck in water for the street", Funds = 150, Supplies = 2,
+                        Outcome = _ =>
+                        {
+                            Sway(4);
+                            Devote(2);
+                            return ("Buckets, jugs and a long line. The whole street remembers.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Help the repair crew dig (muscle)",
+                        Chance = _ => Might(),
+                        Outcome = _ =>
+                        {
+                            if (Overpowers())
+                            {
+                                Sway(3);
+                                return ("The pipe is mended by dusk and the crew shake every hand.", Tone.Good);
+                            }
+
+                            Devote(-2);
+                            return ("You dig in the wrong place. The crew pretend not to notice.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stay clear",
+                        Outcome = _ => ("The water is back in a day.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.NewNeighbor, ReputationLevel = 3, Title = "A New Neighbor",
+                Story = "{name} has moved onto the street and is carrying boxes up the steps alone.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role is Role.Clerk or Role.Worker or Role.Teacher),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Carry the heavy ones up",
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Impress(person, 20);
+                            }
+
+                            return ("They offer coffee, and then ask what you do.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave a basket on the step", Supplies = 2,
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Impress(person, 30);
+                            }
+
+                            Sway(1);
+                            return ("A note comes back the next morning, in careful handwriting.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Nod and walk on",
+                        Outcome = _ => ("They finish alone.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LostCat, ReputationLevel = 2, Title = "Missing: Biscuit",
+                Story = "{name} has stuck a photograph of a ginger cat to every lamp post on the street.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role is Role.Retiree or Role.Clerk),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Search the alleys with the faithful",
+                        Outcome = person =>
+                        {
+                            if (person is not null && dice.Chance(0.5))
+                            {
+                                Impress(person, 40);
+                                Sway(2);
+                                return ("Biscuit is in a bin, furious. The tears are real.", Tone.Good);
+                            }
+
+                            Devote(1);
+                            return ("No cat, but a long evening, and the faithful talked.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Print your own posters", Funds = 10,
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Impress(person, 15);
+                            }
+
+                            Sway(1);
+                            return ("Your name is in small print at the bottom of every one.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it to them",
+                        Outcome = _ => ("The posters fade in the rain.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Funeral, ReputationLevel = 7, Title = "A Funeral Passes",
+                Story = "A hearse and a long line of mourners are crossing the square on foot, hats in their hands.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Join the procession with the faithful",
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            Devote(1);
+                            return ("You walk at the back in silence. Several of the mourners remember you.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Speak at the graveside (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Mingle(3, 15);
+                                return ("The family thank you in tears, and strangers ask what you believe.", Tone.Good);
+                            }
+
+                            Sway(-3);
+                            return ("You speak of the dark. It is the wrong day for it.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stand aside",
+                        Outcome = _ => ("A hat is lifted to you as they pass.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Graffiti, ReputationLevel = 5, Title = "Your Mark on a Wall",
+                Story = "Somebody has sprayed the symbol of {cult} on the side of the hardware store, badly.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Scrub it off before anyone sees", Supplies = 1,
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("The shopkeeper brings you a coffee.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Paint it properly, with permission", Funds = 40,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Encourage(4);
+                            Heat(1);
+                            return ("It looks better than most of the town's murals.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let it stand",
+                        Outcome = _ =>
+                        {
+                            Heat(3);
+                            Sway(-2);
+                            return ("The police take a photograph. So do the neighbors.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
