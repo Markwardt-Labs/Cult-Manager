@@ -156,14 +156,13 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             stop.Visible = worker is not null;
             Gate(stop, null, worker?.Stopping ?? string.Empty);
             send.Visible = offer is not null;
-            if (offer is (DutyKind kind, Approach approach, Person by))
+            if (offer is (DutyKind kind, Approach approach, _))
             {
                 double price = kind == DutyKind.Rite ? catalog.Get(kind).Uses[Goods.Funds] * rules.Pace : rules.Price(approach) * rules.Pace;
                 string label = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
                 send.Text = price > 0 ? $"{label}  {new RateFigure { Icon = Icon.Funds, Amount = -price }.Text}" : label;
                 string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
-                string leaving = by.Doing is null ? string.Empty : $", leaving off what {(by.IsProphet ? "you are" : "they are")} at";
-                Gate(send, rules.Short(kind, approach), $"{description} {(by.IsProphet ? "You see" : $"{by.Name} sees")} to it{leaving}.");
+                Gate(send, rules.Short(kind, approach), description);
             }
         });
     }
