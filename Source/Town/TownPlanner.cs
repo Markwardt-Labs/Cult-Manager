@@ -523,7 +523,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (8 * (int)Facing.SouthEast));
         }
 
-        // Lots are let through the pavement, and some homes park a car on a driveway down to the road.
+        // Lots are let through the pavement, and every home but a tent gets a driveway down to the road, with a car on it unless it has a garage.
         void Driveways()
         {
             foreach ((int x, int y, int w, int d, Ground ground) in gates)
@@ -532,45 +532,59 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                 taken.UnionWith(Area(x, y, w, d).Where(cell => map.Has(cell) && map.SiteAt(cell) is null));
             }
 
-            foreach (Site home in map.Sites.Where(site => site.Type.Residents > 0 && site.Kind is not (SiteKind.Tent or SiteKind.Apartments or SiteKind.Motel)))
+            // The trailer park has lanes of its own, which each trailer meets by a short drive.
+            foreach (int lane in new[] { 150, 159, 168 })
+            {
+                Gate(36, lane, 36, 2, Ground.Aisle);
+            }
+
+            foreach (Site trailer in map.AllOf(SiteKind.Trailer).Where(site => site.Origin.X > 36 && site.Origin.Y > 140))
+            {
+                int front = trailer.Origin.Y + trailer.Type.Depth;
+                int lane = new[] { 150, 159, 168 }.First(row => row + 1 >= front);
+                if (front < lane)
+                {
+                    Gate(trailer.Origin.X + trailer.Type.Door, front, 2, lane - front, Ground.Concrete);
+                }
+            }
+
+            foreach (Site home in map.Sites.Where(site => site.Kind is SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4 or SiteKind.Mansion or SiteKind.Apartments or SiteKind.Motel
+                || (site.Kind == SiteKind.Trailer && (site.Origin.X <= 36 || site.Origin.Y <= 140))))
             {
                 // Each home has its own dice, so that where a car stands never shifts what is set down elsewhere.
                 Random own = new((home.Origin.X * 7919) + home.Origin.Y);
-                if (own.Next(2) != 0)
+                (int x, int y, int w, int d) = (home.Origin.X, home.Origin.Y, home.Type.Width, home.Type.Depth);
+                bool parks = own.Next(10) < 7;
+                int first = own.Next(2) == 0 ? -1 : 1;
+                // A garage is driven to from its front, a flat or motel from a strip of its own, a house from beside it.
+                (int Column, int Width, int Row, bool Car)[] approaches = home.Kind switch
                 {
-                    continue;
-                }
-
-                int first = own.Next(2) == 0 ? -1 : home.Type.Width;
-                foreach (int side in new[] { first, first < 0 ? home.Type.Width : -1 })
+                    SiteKind.House4 => [(x, 3, y + d, false)],
+                    SiteKind.Apartments => [(x + w - 2, 2, y + d, false)],
+                    SiteKind.Motel => [(x + 8, 2, y + d, false)],
+                    _ => [.. new[] { first, -first }.Select(side => side < 0 ? (x - 2, 2, y + d - 2, true) : (x + w, 2, y + d - 2, true))],
+                };
+                foreach ((int column, int width, int row, bool car) in approaches)
                 {
-                    int column = home.Origin.X + side;
-                    int row = home.Origin.Y + home.Type.Depth - 2;
-                    List<GridCell> strip = [];
-                    bool reached = false;
-                    for (int y = row; y < row + 16 && !reached; y++)
+                    if (!map.Has(new GridCell(column, row)) || map.GroundAt(new GridCell(column, row)) is Ground.Concrete or Ground.Aisle or Ground.Parking)
                     {
-                        GridCell cell = new(column, y);
-                        reached = map.Has(cell) && Road(map.GroundAt(cell));
-                        if (!map.Has(cell) || map.SiteAt(cell) is not null || !map.Walkable(cell) || (!reached && (map.GroundAt(cell) is Ground.Water or Ground.Plaza or Ground.Path || doorstep.Contains(cell) || ways.Contains(cell) || (y >= row + 2 && taken.Contains(cell)))))
-                        {
-                            break;
-                        }
-
-                        if (!reached)
-                        {
-                            strip.Add(cell);
-                        }
+                        break;
                     }
 
-                    int beside = side < 0 ? -1 : 1;
-                    List<GridCell> drive = [.. strip.SelectMany(cell => new[] { cell, cell.Offset(beside, 0) }).Where(cell => map.Has(cell) && map.SiteAt(cell) is null && map.GroundAt(cell) is Ground.Lawn or Ground.Grass or Ground.Sidewalk or Ground.Dirt or Ground.Concrete && !taken.Contains(cell))];
-                    if (!reached || !Put(PropKind.ParkedAlongY, column, row, own.Next(parkable) + (8 * (int)Facing.SouthWest)))
+                    List<GridCell>? route = Route(column, width, row);
+                    if (route is null)
                     {
                         continue;
                     }
 
-                    foreach (GridCell cell in drive)
+                    // A car stands on the strip, on the side nearest the house.
+                    int near = column < x ? column + 1 : column;
+                    if (car && parks)
+                    {
+                        Put(PropKind.ParkedAlongY, near, row, own.Next(parkable) + (8 * (int)Facing.SouthWest));
+                    }
+
+                    foreach (GridCell cell in route)
                     {
                         map.Pave(cell.X, cell.Y, 1, 1, Ground.Concrete);
                         taken.Add(cell);
@@ -579,6 +593,78 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     break;
                 }
             }
+        }
+
+        void Gate(int x, int y, int w, int d, Ground ground)
+        {
+            map.Pave(x, y, w, d, ground);
+            taken.UnionWith(Area(x, y, w, d).Where(cell => map.Has(cell) && map.SiteAt(cell) is null));
+        }
+
+        // A drive from a strip down to the road or to a drive already laid, going straight where it can and turning where something stands in the way.
+        List<GridCell>? Route(int column, int width, int row)
+        {
+            bool Free(GridCell cell)
+                => map.Has(cell) && map.SiteAt(cell) is null && map.Walkable(cell) && !doorstep.Contains(cell) && (!taken.Contains(cell) || ways.Contains(cell))
+                    && map.GroundAt(cell) is Ground.Lawn or Ground.Grass or Ground.Sidewalk or Ground.Dirt or Ground.Concrete or Ground.Path;
+            bool Joins(GridCell cell)
+                => map.Has(cell) && (Road(map.GroundAt(cell)) || (taken.Contains(cell) && map.GroundAt(cell) is Ground.Concrete or Ground.Aisle));
+            GridCell[] steps = [new(0, 1), new(1, 0), new(-1, 0), new(0, -1)];
+            GridCell start = new(column, row);
+            if (!Free(start))
+            {
+                return null;
+            }
+
+            Dictionary<(GridCell Cell, int Way), int> costs = new() { [(start, 0)] = 0 };
+            Dictionary<(GridCell Cell, int Way), (GridCell Cell, int Way)> from = [];
+            PriorityQueue<(GridCell Cell, int Way), int> queue = new();
+            queue.Enqueue((start, 0), 0);
+            while (queue.TryDequeue(out (GridCell Cell, int Way) at, out int cost))
+            {
+                if (cost > costs[at] || cost > 90)
+                {
+                    continue;
+                }
+
+                for (int way = 0; way < steps.Length; way++)
+                {
+                    GridCell next = at.Cell.Offset(steps[way].X, steps[way].Y);
+                    if (Joins(next))
+                    {
+                        List<GridCell> path = [at.Cell];
+                        for ((GridCell Cell, int Way) back = at; from.TryGetValue(back, out (GridCell Cell, int Way) before); back = before)
+                        {
+                            path.Add(before.Cell);
+                        }
+
+                        List<GridCell> drive = [];
+                        foreach (GridCell cell in path.Append(start))
+                        {
+                            for (int across = 0; across < width; across++)
+                            {
+                                GridCell wide = cell.Offset(across, 0);
+                                if ((across == 0 || Free(wide)) && !drive.Contains(wide))
+                                {
+                                    drive.Add(wide);
+                                }
+                            }
+                        }
+
+                        return drive;
+                    }
+
+                    int total = cost + 1 + (way == at.Way || at.Cell == start ? 0 : 3);
+                    if (Free(next) && (!costs.TryGetValue((next, way), out int known) || total < known))
+                    {
+                        costs[(next, way)] = total;
+                        from[(next, way)] = at;
+                        queue.Enqueue((next, way), total);
+                    }
+                }
+            }
+
+            return null;
         }
 
         // What belongs to each building, set about its sides and back.

@@ -71,6 +71,56 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryHomeButATentHasADrivewayToARoadAndAGarageKeepsItsCarInside()
+    {
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            TownMap town = planner.Plan(seed);
+            bool Paved(GridCell cell)
+                => town.Has(cell) && town.SiteAt(cell) is null && town.GroundAt(cell) is Ground.Aisle or Ground.Parking or Ground.Concrete;
+            bool Road(GridCell cell)
+                => town.Has(cell) && town.GroundAt(cell) is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast;
+            GridCell[] steps = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+            HashSet<GridCell> open = [];
+            Queue<GridCell> queue = [];
+            for (int y = 0; y < town.Height; y++)
+            {
+                for (int x = 0; x < town.Width; x++)
+                {
+                    GridCell cell = new(x, y);
+                    if (Paved(cell) && steps.Any(step => Road(cell.Offset(step.X, step.Y))) && open.Add(cell))
+                    {
+                        queue.Enqueue(cell);
+                    }
+                }
+            }
+
+            while (queue.TryDequeue(out GridCell cell))
+            {
+                foreach (GridCell step in steps)
+                {
+                    GridCell next = cell.Offset(step.X, step.Y);
+                    if (Paved(next) && open.Add(next))
+                    {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            bool Near(Site site, GridCell cell, int reach)
+                => cell.X >= site.Origin.X - reach && cell.X < site.Origin.X + site.Type.Width + reach && cell.Y >= site.Origin.Y - reach && cell.Y < site.Origin.Y + site.Type.Depth + reach;
+
+            List<string> without = [.. town.Sites.Where(site => site.Type.Residents > 0 && site.Kind != SiteKind.Tent && !open.Any(cell => Near(site, cell, 2))).Select(site => $"{site.Name} {site.Kind} {site.Origin}")];
+            without.ShouldBeEmpty($"homes without a driveway to a road (seed {seed})");
+
+            foreach (Site garaged in town.AllOf(SiteKind.House4))
+            {
+                town.Props.Any(prop => prop.Kind == PropKind.ParkedAlongY && Near(garaged, prop.Cell, 2)).ShouldBeFalse($"{garaged.Name} has a car outside its garage (seed {seed})");
+            }
+        }
+    }
+
+    [Test]
     public void EveryParkedCarStandsOnPavingThatMeetsARoad()
     {
         TownMap town = planner.Plan(1);
