@@ -2910,6 +2910,170 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.LostTourist, ReputationLevel = 5, Title = "Lost in Pine Valley",
+                Story = "A tourist with a folded map turns it over twice and asks you where the valley's famous sight is. There is not one.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Walk them to the park and tell the story of the valley (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(2);
+                                Mingle(2, 10);
+                                return ("They leave promising to tell everybody back home about the strange, friendly little place.", Tone.Good);
+                            }
+
+                            Sway(1);
+                            return ("They are polite, and look at their watch a good deal.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Sell them a hand drawn map", Funds = 0,
+                        Outcome = _ =>
+                        {
+                            int paid = Scaled(dice.Range(8, 20));
+                            Cult.Funds += paid;
+                            Sway(-1);
+                            return ($"They pay {paid.AsFunds} for a drawing of the church with an arrow and the word SIGHT.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Point vaguely east",
+                        Outcome = _ => ("They set off east with great confidence.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.StreetBrawl, ReputationLevel = 6, Title = "Closing Time",
+                Story = "Two men spill out of a bar and begin to hit each other under a streetlight. A small crowd has formed, and a phone is held up.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Step between them (muscle)",
+                        Chance = _ => Might(),
+                        Outcome = _ =>
+                        {
+                            if (Overpowers())
+                            {
+                                Sway(3);
+                                Mingle(1, 8);
+                                return ("Both men sit down on the kerb, ashamed. The crowd claps and the phone is lowered.", Tone.Good);
+                            }
+
+                            Heat(4);
+                            Sway(-1);
+                            return ("You take an elbow and are in the video, in the middle of the scrum.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call it in and keep the crowd back",
+                        Outcome = _ =>
+                        {
+                            Heat(2);
+                            Sway(1);
+                            return ("The police come, and look at you a moment too long.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Watch from across the street",
+                        Outcome = _ => ("It ends on its own, with one man crying.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Eviction, ReputationLevel = 8, Title = "Put Out",
+                Story = "A bailiff and two men are carrying a family's sofa onto the pavement while the children hold the lamp. Rent, says the bailiff.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pay what is owed", Funds = 150,
+                        Outcome = _ =>
+                        {
+                            Sway(4);
+                            Mingle(4, 14);
+                            Devote(2);
+                            return ("The sofa goes back up the steps. The mother says nothing, and holds your hand a long time.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Offer the family a cot at your door", Supplies = 6,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Encourage(10);
+                            return ("They sleep in a row on the floor. The children ask if the lamp can stay.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stand with them and say nothing",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("Somebody brings a blanket. The bailiff does not look at you.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Counterfeit, ReputationLevel = 9, Title = "Funny Money",
+                Story = "The grocer you pay calls you into the back, shows you a banknote under the lamp, and tells you it came from your own takings.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Replace it and take the blame", Funds = 60,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            return ("He tears the note in two and tells nobody. He is yours at the counter from now on.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Find out who passed it (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Heat(-3);
+                                Mingle(2, 8);
+                                return ("It was a fence three streets over. Word of how you dealt with it gets round.", Tone.Good);
+                            }
+
+                            Heat(4);
+                            return ("Your questions travel faster than you do.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Deny it was yours",
+                        Outcome = _ =>
+                        {
+                            Heat(3);
+                            Sway(-2);
+                            return ("He nods slowly, and starts counting the till again.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

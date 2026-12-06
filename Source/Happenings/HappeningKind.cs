@@ -226,4 +226,16 @@ internal enum HappeningKind
 
     /// <summary>A line of black cars stops at the cult's door.</summary>
     Motorcade,
+
+    /// <summary>A tourist cannot find the way to anything.</summary>
+    LostTourist,
+
+    /// <summary>Two men are fighting outside a bar.</summary>
+    StreetBrawl,
+
+    /// <summary>A family is being put out with their furniture on the pavement.</summary>
+    Eviction,
+
+    /// <summary>A shopkeeper hands the cult a forged banknote.</summary>
+    Counterfeit,
 }
