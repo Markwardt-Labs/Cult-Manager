@@ -121,6 +121,22 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryHomeHasABinBesideItWithRoomToStandAtIt()
+    {
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            TownMap town = planner.Plan(seed);
+            foreach (Site home in town.Sites.Where(site => site.Type.Residents > 0))
+            {
+                int Gap(GridCell at)
+                    => Math.Max(0, Math.Max(home.Origin.X - at.X, at.X - (home.Origin.X + home.Type.Width - 1))) + Math.Max(0, Math.Max(home.Origin.Y - at.Y, at.Y - (home.Origin.Y + home.Type.Depth - 1)));
+
+                town.Props.Any(prop => prop.Kind is PropKind.TrashCan or PropKind.Dumpster && Gap(prop.Cell) <= 3 && (town.Walkable(prop.Cell.Offset(0, prop.Kind.Depth)) || town.Walkable(prop.Cell.Offset(prop.Kind.Width, 0)))).ShouldBeTrue($"{home.Name} has no bin (seed {seed})");
+            }
+        }
+    }
+
+    [Test]
     public void EveryParkedCarStandsOnPavingThatMeetsARoad()
     {
         TownMap town = planner.Plan(1);

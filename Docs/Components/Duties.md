@@ -38,7 +38,7 @@ An investigation turns up one stranger of the whole town at a time, the highest 
 No duty should be a poorer copy of another, so each earns its place by something the rest do not give.
 
 - Begging needs nothing. Odd jobs pay more.
-- Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching trash is free and also turns up a few funds and a few supplies.
+- Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching trash is free and also turns up a few funds and a few supplies; it is done beside the bin nearest the building (every home is guaranteed one, with a clear way up to it), not a neighbor's or the street's.
 - Scavenging is the lawful bulk source of supplies, shoplifting adds funds for the risk, pickpocketing brings the most funds and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into funds.
 - Pamphlets, knocking, the bar and sermons lift what the whole town thinks of the cult and, done by somebody trusted, warm a few people already found, the listed first. Pamphlets cost stock, knocking is free and takes people further, the bar costs funds and takes them furthest, and a sermon reaches the most at once, asks more followers than knocking and brings a collection.
 

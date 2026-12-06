@@ -356,6 +356,11 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             Yard(site);
         }
 
+        foreach (Site home in map.Sites.Where(site => site.Type.Residents > 0))
+        {
+            Bin(home);
+        }
+
         Fill();
 
         void FurnishSquare()
@@ -732,6 +737,80 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                 default:
                     break;
             }
+        }
+
+        // Every home keeps a bin of its own beside it, set down by hand where the yard's dice did not, with a clear way
+        // from where one stands at it out to the paving, which nothing is set down on afterwards.
+        void Bin(Site home)
+        {
+            int Gap(GridCell cell)
+                => Math.Max(0, Math.Max(home.Origin.X - cell.X, cell.X - (home.Origin.X + home.Type.Width - 1)))
+                    + Math.Max(0, Math.Max(home.Origin.Y - cell.Y, cell.Y - (home.Origin.Y + home.Type.Depth - 1)));
+
+            foreach (Prop own in map.Props.Where(prop => prop.Kind is PropKind.TrashCan or PropKind.Dumpster && Gap(prop.Cell) <= 3))
+            {
+                if (new[] { own.Cell.Offset(0, own.Kind.Depth), own.Cell.Offset(own.Kind.Width, 0) }.Any(Reserve))
+                {
+                    return;
+                }
+            }
+
+            PropKind[] kinds = home.Kind is SiteKind.Apartments or SiteKind.Motel ? [PropKind.Dumpster, PropKind.TrashCan] : [PropKind.TrashCan];
+            foreach (PropKind kind in kinds)
+            {
+                for (int reach = 1; reach <= 6; reach++)
+                {
+                    foreach (GridCell cell in Area(home.Origin.X - reach, home.Origin.Y - reach, home.Type.Width + (reach * 2), home.Type.Depth + (reach * 2))
+                        .Where(cell => Gap(cell) == reach)
+                        .OrderBy(cell => cell.Y >= home.Origin.Y + home.Type.Depth ? 1 : 0)
+                        .ThenBy(cell => cell.Y)
+                        .ThenBy(cell => cell.X))
+                    {
+                        if (Put(kind, cell.X, cell.Y) && (Reserve(cell.Offset(0, kind.Depth)) || Reserve(cell.Offset(kind.Width, 0))))
+                        {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Finds a way over bare ground from a cell to paving and keeps it clear.
+        bool Reserve(GridCell front)
+        {
+            Dictionary<GridCell, GridCell> from = new() { [front] = front };
+            Queue<GridCell> queue = new([front]);
+            bool Bare(GridCell cell)
+                => map.Has(cell) && map.Walkable(cell) && map.SiteAt(cell) is not { Type.Outdoor: false } && map.GroundAt(cell) != Ground.Water && (!taken.Contains(cell) || ways.Contains(cell));
+            if (!Bare(front))
+            {
+                return false;
+            }
+
+            while (queue.TryDequeue(out GridCell cell) && from.Count < 400)
+            {
+                if (map.GroundAt(cell) is Ground.Sidewalk or Ground.Aisle or Ground.Parking)
+                {
+                    for (GridCell step = cell; ; step = from[step])
+                    {
+                        ways.Add(step);
+                        if (step == front)
+                        {
+                            return true;
+                        }
+                    }
+                }
+
+                foreach (GridCell next in new[] { cell.Offset(0, 1), cell.Offset(1, 0), cell.Offset(-1, 0), cell.Offset(0, -1) })
+                {
+                    if (Bare(next) && from.TryAdd(next, cell))
+                    {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            return false;
         }
 
         // Fence or hedge along the front of a lot, left open where the path is.

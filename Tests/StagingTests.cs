@@ -191,6 +191,29 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void SearchingTheTrashAtAHomeIsDoneBesideItsOwnBin()
+    {
+        Person prophet = rig.State.Prophet;
+        IDutyPosts posts = rig.Get<IDutyPosts>();
+        DutyDefinition dig = rig.Get<IDutyCatalog>().Get(DutyKind.Dig);
+        TownMap town = rig.Session.Town;
+        int homes = 0;
+
+        foreach (Site home in rig.Get<IDutyRules>().Places(DutyKind.Dig).Where(site => site.Type.Residents > 0))
+        {
+            prophet.Labor = new();
+            GridCell cell = GridCell.At(posts.Of(prophet, dig, home).Position);
+            int Gap(GridCell at)
+                => Math.Max(0, Math.Max(home.Origin.X - at.X, at.X - (home.Origin.X + home.Type.Width - 1))) + Math.Max(0, Math.Max(home.Origin.Y - at.Y, at.Y - (home.Origin.Y + home.Type.Depth - 1)));
+
+            town.Props.Any(prop => dig.Beside.Contains(prop.Kind) && Gap(prop.Cell) <= 3 && (prop.Cell.Offset(0, prop.Kind.Depth) == cell || prop.Cell.Offset(prop.Kind.Width, 0) == cell)).ShouldBeTrue(home.Name);
+            homes++;
+        }
+
+        homes.ShouldBeGreaterThan(10);
+    }
+
+    [Test]
     public void ATeamBoundForSomewhereFarGoesTogetherAndWorksInALine()
     {
         rig.State.Minutes = 23 * 60;

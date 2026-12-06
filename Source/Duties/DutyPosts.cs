@@ -146,7 +146,8 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
         [
             .. session.Town.Props
                 .Where(prop => duty.Beside.Contains(prop.Kind) && Around(site, prop.Cell))
-                .OrderBy(prop => prop.Cell.Center.DistanceSquaredTo(middle))
+                .OrderBy(prop => Gap(site, prop.Cell))
+                .ThenBy(prop => prop.Cell.Center.DistanceSquaredTo(middle))
                 .Select(prop => Front(prop))
                 .OfType<Place>(),
         ];
