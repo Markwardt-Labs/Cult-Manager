@@ -161,8 +161,27 @@ internal sealed partial class OverlayView : Node2D
         {
             Color color = Standing(person);
             Vector2 head = actors.Feet(person) - new Vector2(0, 23);
-            DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), new Color(0.08f, 0.05f, 0.08f));
-            DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
+            Color dark = new(0.08f, 0.05f, 0.08f);
+            switch (Kind(person))
+            {
+                case MarkKind.Faithful:
+                    DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(5, 5)), dark);
+                    DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(3, 3)), color);
+                    break;
+                case MarkKind.Ready:
+                    DrawColoredPolygon([head + new Vector2(0, -4), head + new Vector2(4, 0), head + new Vector2(0, 4), head + new Vector2(-4, 0)], dark);
+                    DrawColoredPolygon([head + new Vector2(0, -3), head + new Vector2(3, 0), head + new Vector2(0, 3), head + new Vector2(-3, 0)], color);
+                    break;
+                case MarkKind.Open:
+                    DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(5, 5)), dark);
+                    DrawRect(new Rect2(head - new Vector2(2, 0), new Vector2(5, 1)), color);
+                    DrawRect(new Rect2(head - new Vector2(0, 2), new Vector2(1, 5)), color);
+                    break;
+                default:
+                    DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), dark);
+                    DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
+                    break;
+            }
         }
 
         if (crowds.Visible(state.Prophet) && battlefield.Current?.Fighters.Any(fighter => fighter.Person == 0) != true)
@@ -190,16 +209,29 @@ internal sealed partial class OverlayView : Node2D
     }
 
     /// <summary>
-    /// Gets the colour of the small mark over somebody the cult is working on: faithful, ready for a rite, open
-    /// to persuasion or neither.
+    /// Gets how somebody the cult is working on stands: faithful, ready for a rite, open to persuasion or neither.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The kind of mark they wear.</returns>
+    public MarkKind Kind(Person person)
+        => person.IsFollower ? MarkKind.Faithful
+            : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null && !person.Attending ? MarkKind.Ready
+            : person.Susceptibility >= 1 ? MarkKind.Open
+            : MarkKind.Plain;
+
+    /// <summary>
+    /// Gets the colour of the small mark over somebody the cult is working on, which goes with its shape.
     /// </summary>
     /// <param name="person">Who.</param>
     /// <returns>The colour.</returns>
     public Color Standing(Person person)
-        => person.IsFollower ? new Color(0.72f, 0.42f, 0.95f)
-            : person.Confidence >= recruiting.Trust && recruiting.Reluctance(person) is null && !person.Attending ? new Color(1f, 0.4f, 0.5f)
-            : person.Susceptibility >= 1 ? new Color(0.5f, 0.9f, 0.6f)
-            : new Color(0.75f, 0.75f, 0.8f);
+        => Kind(person) switch
+        {
+            MarkKind.Faithful => new Color(0.72f, 0.42f, 0.95f),
+            MarkKind.Ready => new Color(1f, 0.4f, 0.5f),
+            MarkKind.Open => new Color(0.5f, 0.9f, 0.6f),
+            _ => new Color(0.75f, 0.75f, 0.8f),
+        };
 
     private void Mark()
     {

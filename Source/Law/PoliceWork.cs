@@ -136,7 +136,8 @@ internal sealed class PoliceWork : IPoliceWork
         if (cult.Relics.Contains(Relic.BlackCodex) && defenders.Count > 0)
         {
             int sanctum = session.Town.Base(cult.SanctumLevel).Id;
-            news.Post("The police are raiding your home!", Tone.Bad, site: sanctum);
+            int sidelined = state.Followers.Count(person => !defenders.Contains(person.Id));
+            news.Post($"The police are raiding your home! {defenders.Count} stand ready{(sidelined > 0 ? $", {sidelined} cannot fight" : string.Empty)}.", Tone.Bad, site: sanctum);
             foreach (int id in defenders)
             {
                 // Everyone able runs to the door.
@@ -148,6 +149,11 @@ internal sealed class PoliceWork : IPoliceWork
 
             battlefield.Start(0, sanctum, defenders, 6, cult.ReputationLevel >= 11 ? 2 : 0);
             return;
+        }
+
+        if (cult.Relics.Contains(Relic.BlackCodex))
+        {
+            news.Post("Nobody is free to stand against the raid.", Tone.Bad);
         }
 
         Seize(2);

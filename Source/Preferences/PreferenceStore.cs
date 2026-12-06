@@ -13,7 +13,7 @@ internal interface IPreferenceStore
     /// <summary>
     /// Puts new preferences in force, without writing them yet.
     /// </summary>
-    /// <param name="preferences">What is wanted; loudness is kept within bounds.</param>
+    /// <param name="preferences">What is wanted; loudness and size are kept within bounds.</param>
     void Change(Preferences preferences);
 
     /// <summary>
@@ -41,7 +41,7 @@ internal sealed class PreferenceStore(PreferenceOptions options) : IPreferenceSt
 
     /// <inheritdoc />
     public void Change(Preferences preferences)
-        => Current = preferences with { Music = Math.Clamp(preferences.Music, 0, 1), Effects = Math.Clamp(preferences.Effects, 0, 1) };
+        => Current = preferences with { Music = Math.Clamp(preferences.Music, 0, 1), Effects = Math.Clamp(preferences.Effects, 0, 1), UiScale = Math.Clamp(preferences.UiScale, 1, 1.5) };
 
     /// <inheritdoc />
     public async Task Load(CancellationToken cancellation = default)

@@ -26,6 +26,12 @@ internal sealed record Preferences
     /// <summary>Gets whether a new player is told what to do when something stands idle.</summary>
     public bool Hints { get; init; } = true;
 
+    /// <summary>Gets how much larger than usual the interface and town are drawn, 1 to 1.5.</summary>
+    public double UiScale { get; init; } = 1;
+
+    /// <summary>Gets whether news stays up longer before it fades.</summary>
+    public bool LongNews { get; init; }
+
     /// <summary>Gets whether the walls between rooms stand full height when looking inside, not cut down to be seen over.</summary>
     public bool FullWalls { get; init; }
 }

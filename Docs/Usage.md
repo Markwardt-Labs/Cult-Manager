@@ -22,7 +22,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
-Panel, map and time keys work once their buttons have appeared. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
+Panel, map and time keys work once their buttons have appeared. Panel and map letters are those printed on the keys, whatever the layout; panning, space, the digits and Esc keep their place on the keyboard. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
 
 ## Panels
 
@@ -40,9 +40,9 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level and title, how far it is filled and the major tasks that fill it, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. A task counts when it is done or succeeds; everyday duties and treats earn no reputation. Tasks of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings few funds but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level and title, how far it is filled and the major tasks that fill it, with the points each is worth ("each" where it counts every time) (its "?" explains the level); one ending in » can be clicked to go where it is worked on. A task counts when it is done or succeeds; everyday duties and treats earn no reputation. Tasks of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings few funds but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
-Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of funds or police attention is high; point at it to read what to do. Hints for new cults in Settings turns it off.
+Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of funds or police attention is high; point at it to read what to do. It also points to somebody who would hear you, or who would join if there were room, and to the best way of finding more people. Hints for new cults in Settings turns it off.
 
 ## People's days
 
@@ -149,18 +149,20 @@ Now and then something happens and asks for an answer. Time stands still until o
 
 Rain and, on dry nights, crickets are heard in the town, muffled from indoors, and drums take over from the music while a fight is on.
 
-Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use. They are kept apart from the saved game.
+Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen, whether everything is drawn a quarter larger, whether news stays up for twenty seconds, not nine, and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use. They are kept apart from the saved game.
 
 Whatever is opened from the pause menu returns to it, so time starts again only on Resume or Esc. After answering any popup, that menu included, time goes on at normal speed, however fast it was running before; time you had paused yourself stays paused.
 
 ## Marks over heads
 
-| Color | Meaning |
+| Mark | Meaning |
 | --- | --- |
-| Gray | Met |
-| Green | Met, and open to the cult |
-| Red | Ready for a rite |
-| Purple | Follower |
+| Gray dot | Met |
+| Green cross | Met, and open to the cult |
+| Red diamond | Ready for a rite |
+| Purple square | Follower |
+
+Pointing at somebody says which of these they are. Indoors the marks are dots told apart by color alone.
 
 A pennant in the cult's color marks where the cult lives, and a square flag what it has paid for. Marks stay bright after dark.
 

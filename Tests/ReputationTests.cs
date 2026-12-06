@@ -94,6 +94,15 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void OnlyOneOffDeedsAreToldNotToRepeat()
+    {
+        reputation.Repeats(Deed.Convert).ShouldBeTrue();
+        reputation.Repeats(Deed.Meeting).ShouldBeTrue();
+        reputation.Repeats(Deed.MoveIn).ShouldBeFalse();
+        reputation.Repeats(Deed.FinalRite).ShouldBeFalse();
+    }
+
+    [Test]
     public void StormingThePrecinctIsUsedUpOnceItsHeadFollows()
     {
         rig.Cult.ReputationLevel = 10;

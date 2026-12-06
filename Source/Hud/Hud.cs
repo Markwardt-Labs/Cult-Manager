@@ -396,9 +396,11 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
+        // Letters are the ones printed on the keys, whatever the layout; everything else keeps its place on the keyboard.
+        Key code = key.Keycode is >= Key.A and <= Key.Z ? key.Keycode : key.PhysicalKeycode;
         foreach ((PageKind page, _, Key shortcut, _, Feature feature) in tabbed)
         {
-            if (key.PhysicalKeycode == shortcut && Unlocks.Has(feature))
+            if (code == shortcut && Unlocks.Has(feature))
             {
                 Open(page);
                 return;
@@ -406,7 +408,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         bool timed = Unlocks.Has(Feature.Speed);
-        switch (key.PhysicalKeycode)
+        switch (code)
         {
             case Key.N when Unlocks.Has(Feature.Map):
                 ToggleMap();
@@ -821,6 +823,7 @@ internal sealed partial class Hud : CanvasLayer
         aimText.Text = $"{(Viewpoint.Inside >= 0 ? "Step outside" : "Click a target")} to cast {Attention.Aiming}";
         // While a click in town is choosing a target, news lets it through.
         bool choosing = Attention.Aiming is not null || Attention.Page == PageKind.Plan;
+        double lasting = Preferences.Current.LongNews ? 20 : 9;
         for (int i = toasts.Count - 1; i >= 0; i--)
         {
             if (toasts[i].Line is Button news)
@@ -829,14 +832,14 @@ internal sealed partial class Hud : CanvasLayer
             }
 
             double age = now - toasts[i].Born;
-            if (age > 9)
+            if (age > lasting)
             {
                 toasts[i].Line.QueueFree();
                 toasts.RemoveAt(i);
             }
             else
             {
-                toasts[i].Line.Modulate = new Color(1, 1, 1, (float)Math.Clamp(9 - age, 0, 1));
+                toasts[i].Line.Modulate = new Color(1, 1, 1, (float)Math.Clamp(lasting - age, 0, 1));
             }
         }
 
@@ -948,7 +951,7 @@ internal sealed partial class Hud : CanvasLayer
             bool exhausted = Reputation.Exhausted(source.Deed);
             HBoxContainer row = reputationPanel.Row();
             row.AddChild(UiExtensions.Picture(exhausted ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
-            string words = $"+{source.Points}  {source.Text}";
+            string words = $"+{source.Points}{(Reputation.Repeats(source.Deed) ? " each" : string.Empty)}  {source.Text}";
             if (!exhausted && source.Lead is Lead lead)
             {
                 Button goal = row.Action($"{words}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
@@ -1250,7 +1253,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind != SpellKind.Whisper)];
+        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind is not (SpellKind.Whisper or SpellKind.Veil))];
         int faithful = skirmish.Fighters.Count(fighter => !fighter.Police && !fighter.Down);
         int police = skirmish.Fighters.Count(fighter => fighter.Police && !fighter.Down);
         bool inside = Viewpoint.Inside >= 0;
@@ -1264,7 +1267,9 @@ internal sealed partial class Hud : CanvasLayer
         battleSignature = signature;
         battleSpells.Clear();
         battleContent.Clear();
-        battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}").HorizontalAlignment = HorizontalAlignment.Center;
+        Label standing = battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}");
+        standing.HorizontalAlignment = HorizontalAlignment.Center;
+        standing.Explain("Lose, and the prophet is arrested and each of the faithful is arrested or laid up. Win, and only those who fell are laid up.");
         battleContent.Rule();
         if (spells.Count > 0)
         {
@@ -1278,7 +1283,7 @@ internal sealed partial class Hud : CanvasLayer
         foreach (SpellDefinition spell in spells)
         {
             SpellKind kind = spell.Kind;
-            Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Aimed ? $"{spell.Effect} Right-click cancels aiming." : spell.Effect);
+            Button button = row.Action($"{spell.Name} ({spell.Cost})", () => Sorcery.Cast(kind), Sorcery.Refusal(kind), spell.Effect);
             button.Icon = Shelf.Icon(kind);
             button.ExpandIcon = true;
             button.CustomMinimumSize = new Vector2(inside ? 150 : 168, 34);
@@ -1303,6 +1308,15 @@ internal sealed partial class Hud : CanvasLayer
     private void Countdown()
     {
         battleTime.Text = $"{Math.Ceiling(Battlefield.Remaining)} s left";
+        if (Battlefield.Remaining <= 30)
+        {
+            battleTime.AddThemeColorOverride("font_color", Palette.Bad);
+        }
+        else
+        {
+            battleTime.RemoveThemeColorOverride("font_color");
+        }
+
         foreach ((SpellDefinition spell, Button button) in battleSpells)
         {
             // A fight runs at normal speed, so game minutes still to wait are real seconds at that rate.

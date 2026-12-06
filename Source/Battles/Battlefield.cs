@@ -26,6 +26,11 @@ internal interface IBattlefield
     double Remaining { get; }
 
     /// <summary>
+    /// Gets whether every officer still standing is frozen with dread, so that another casting would be wasted.
+    /// </summary>
+    bool Frozen { get; }
+
+    /// <summary>
     /// Gets where one of the cult's fighters stands when a fight begins.
     /// </summary>
     /// <param name="site">Where the fight is.</param>
@@ -95,6 +100,10 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
 
     /// <inheritdoc />
     public double Remaining => Current is Skirmish skirmish ? Math.Max(0, limit - skirmish.Elapsed) : 0;
+
+    /// <inheritdoc />
+    public bool Frozen => Current is Skirmish skirmish && skirmish.Fighters.Any(fighter => fighter.Police && !fighter.Down)
+        && skirmish.Fighters.Where(fighter => fighter.Police && !fighter.Down).All(fighter => fighter.Stunned > 0);
 
     /// <inheritdoc />
     public Vector2 Line(int site, int index)
@@ -170,7 +179,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
         }
         else if (!cultStanding || skirmish.Elapsed >= limit)
         {
-            Finish(skirmish, false);
+            Finish(skirmish, false, cultStanding);
         }
     }
 
@@ -356,7 +365,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             .All(cell => cell == goal || session.Town.Walkable(cell));
     }
 
-    private void Finish(Skirmish skirmish, bool won)
+    private void Finish(Skirmish skirmish, bool won, bool late = false)
     {
         session.State.Skirmishes.Remove(skirmish);
         foreach (Fighter fighter in skirmish.Fighters.Where(fighter => fighter.Person >= 0))
@@ -400,15 +409,16 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
         }
         else
         {
-            news.Post("The law overwhelms your people.", Tone.Bad);
+            news.Post(late ? "Time runs out and the law arrives in numbers." : "Your people are beaten down.", Tone.Bad);
             signals.Play(Cue.Failure);
         }
 
-        // Arrests are each told of as they happen; the hurt are counted up here.
-        int hurt = skirmish.Fighters.Count(fighter => fighter.Person >= 0 && session.State.People[fighter.Person].HurtUntil > session.State.Minutes);
-        if (hurt > 0)
+        // Arrests are each told of as they happen; the hurt are named here, the prophet first.
+        List<Person> hurt = [.. skirmish.Fighters.Where(fighter => fighter.Person >= 0).Select(fighter => session.State.People[fighter.Person]).Where(person => person.HurtUntil > session.State.Minutes).OrderByDescending(person => person.IsProphet)];
+        if (hurt.Count > 0)
         {
-            news.Post($"Laid up after the fight: {hurt}.", Tone.Bad);
+            string names = string.Join(", ", hurt.Take(3).Select(person => person.IsProphet ? "You" : person.Name));
+            news.Post($"Laid up after the fight: {names}{(hurt.Count > 3 ? $" and {hurt.Count - 3} more" : string.Empty)}.", Tone.Bad);
         }
 
         Ended?.Invoke(skirmish, won);

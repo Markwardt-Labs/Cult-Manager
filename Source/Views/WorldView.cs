@@ -564,7 +564,13 @@ internal sealed partial class WorldView : TextureRect
     /// <returns>Their name, what they are and how they stand with the cult.</returns>
     public string Describe(Person found)
     {
-        string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%)" : string.Empty;
+        string state = overlay.Kind(found) switch
+        {
+            MarkKind.Ready => ", ready for a rite",
+            MarkKind.Open => ", open to the cult",
+            _ => string.Empty,
+        };
+        string standing = found.IsFollower ? " (faithful)" : found.Known ? $" (trust {(int)found.Confidence}%{state})" : string.Empty;
         return found.IsProphet ? found.Name : $"{found.Name}, {found.Title.ToLowerInvariant()}{standing}";
     }
 

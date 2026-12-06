@@ -25,6 +25,13 @@ internal interface IReputation
     /// <param name="deed">The deed.</param>
     /// <returns>Whether it is used up.</returns>
     bool Exhausted(Deed deed);
+
+    /// <summary>
+    /// Tells whether a deed earns its points every time it is done, not just once.
+    /// </summary>
+    /// <param name="deed">The deed.</param>
+    /// <returns>Whether it repeats.</returns>
+    bool Repeats(Deed deed);
 }
 
 /// <inheritdoc />
@@ -50,6 +57,10 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
             signals.Float(actor, $"+{gain} reputation", Tone.Good);
         }
     }
+
+    /// <inheritdoc />
+    public bool Repeats(Deed deed)
+        => deed is not (Deed.MoveIn or Deed.Codex or Deed.Election or Deed.FinalRite or Deed.StormPrecinct);
 
     /// <inheritdoc />
     public bool Exhausted(Deed deed)

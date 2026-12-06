@@ -233,6 +233,7 @@ internal sealed partial class GameServices : ServiceManager
     private async void ApplyPreferences(IPreferenceStore preferences)
     {
         await preferences.Load();
+        GetWindow().ContentScaleFactor = (float)preferences.Current.UiScale;
         // A window is left as it was asked for on the command line unless the player chose the full screen.
         if (preferences.Current.Fullscreen)
         {

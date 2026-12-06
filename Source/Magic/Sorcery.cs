@@ -62,6 +62,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             return left < 60 ? "Still gathering." : $"Still gathering: {Math.Ceiling(left / 60)} h to go.";
         }
 
+        if (kind == SpellKind.Dread && battlefield.Frozen)
+        {
+            return "They are already frozen with dread.";
+        }
+
         if (kind == SpellKind.Veil && state.Cult.Heat < 1)
         {
             return "Nobody is looking your way.";

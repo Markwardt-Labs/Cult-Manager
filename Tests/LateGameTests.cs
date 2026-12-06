@@ -48,6 +48,37 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void NoDreadIsWastedOnOfficersAlreadyFrozen()
+    {
+        rig.Cult.DarkLevel = 4;
+        rig.Cult.Essence = 500;
+        Person defender = Follower();
+        IBattlefield battlefield = rig.Get<IBattlefield>();
+        battlefield.Start(0, rig.Get<IHeadquarters>().Base.Id, [defender.Id], 3, 0);
+        ISorcery sorcery = rig.Get<ISorcery>();
+
+        sorcery.Refusal(SpellKind.Dread).ShouldBeNull();
+
+        battlefield.Terrify(10);
+
+        battlefield.Frozen.ShouldBeTrue();
+        sorcery.Refusal(SpellKind.Dread).ShouldBe("They are already frozen with dread.");
+    }
+
+    [Test]
+    public void ALossToTheClockIsToldApartFromBeingBeatenDown()
+    {
+        Person defender = Follower();
+        IBattlefield battlefield = rig.Get<IBattlefield>();
+        battlefield.Start(0, rig.Get<IHeadquarters>().Base.Id, [defender.Id], 3, 0);
+        rig.State.Skirmishes[0].Elapsed = 149.95;
+
+        battlefield.Update(0.1);
+
+        rig.News.ShouldContain(item => item.Text == "Time runs out and the law arrives in numbers.");
+    }
+
+    [Test]
     public void ASlowSpellSaysHowLongItStillNeeds()
     {
         rig.Cult.Heat = 80;

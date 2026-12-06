@@ -60,6 +60,16 @@ internal sealed partial class PreferencesPanel : Control
             DisplayServer.WindowSetMode(on ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
         };
         column.AddChild(full);
+        CheckButton large = new() { Text = "Larger interface", ButtonPressed = preferences.Current.UiScale > 1, FocusMode = FocusModeEnum.None, TooltipText = "Draws everything a quarter larger. The town can be zoomed back out with the wheel." };
+        large.Toggled += on =>
+        {
+            preferences.Change(preferences.Current with { UiScale = on ? 1.25 : 1 });
+            GetWindow().ContentScaleFactor = (float)preferences.Current.UiScale;
+        };
+        column.AddChild(large);
+        CheckButton news = new() { Text = "Keep news up longer", ButtonPressed = preferences.Current.LongNews, FocusMode = FocusModeEnum.None, TooltipText = "News fades after twenty seconds, not nine." };
+        news.Toggled += on => preferences.Change(preferences.Current with { LongNews = on });
+        column.AddChild(news);
         CheckButton slow = new() { Text = "Slow time on bad news", ButtonPressed = preferences.Current.SlowOnTrouble, FocusMode = FocusModeEnum.None, TooltipText = "Arrests, raids, fights, desertions, unpaid bills and hunger end the fast forward." };
         slow.Toggled += on => preferences.Change(preferences.Current with { SlowOnTrouble = on });
         column.AddChild(slow);

@@ -36,7 +36,8 @@ internal sealed class PreferenceTests(Node testScene) : TestClass(testScene)
     {
         PreferenceStore store = new(options);
 
-        store.Change(new Preferences { Music = 7, Effects = -1 });
+        store.Change(new Preferences { Music = 7, Effects = -1, UiScale = 9 });
+        store.Current.UiScale.ShouldBe(1.5);
 
         store.Current.Music.ShouldBe(1);
         store.Current.Effects.ShouldBe(0);
