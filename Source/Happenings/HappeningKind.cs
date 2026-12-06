@@ -154,4 +154,10 @@ internal enum HappeningKind
 
     /// <summary>A cold snap makes the faithful ask for more blankets.</summary>
     ColdSnap,
+
+    /// <summary>Money goes missing from the collection plate.</summary>
+    ShortPlate,
+
+    /// <summary>A visiting choir offers to sing for the cult.</summary>
+    Choir,
 }

@@ -1957,6 +1957,79 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.ShortPlate, ReputationLevel = 5, Title = "The Short Plate",
+                Story = "The collection plate is lighter than the count. {name} was the last to hold it.",
+                Subject = () => Anyone(Ordinary),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Ask them before everyone",
+                        Outcome = member =>
+                        {
+                            foreach (Person other in session.State.Followers)
+                            {
+                                Devote(other, other == member ? -15 : 3);
+                            }
+
+                            return ($"{member!.Name} says nothing, and the plate is never short again.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Forgive them quietly",
+                        Outcome = member =>
+                        {
+                            Cult.Funds = Math.Max(0, Cult.Funds - Scaled(30));
+                            Devote(member!, 12);
+                            return ($"The loss is {member!.Name}'s secret and yours.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say nothing",
+                        Outcome = _ =>
+                        {
+                            Cult.Funds = Math.Max(0, Cult.Funds - Scaled(30));
+                            return ("The plate is short again next week.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Choir, ReputationLevel = 7, Title = "A Visiting Choir",
+                Story = "A choir on its way through the valley asks whether it may sing for {cult}.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed them and have them sing", Funds = 200,
+                        Outcome = _ =>
+                        {
+                            Sway(5);
+                            Devote(3);
+                            return ("The sound carries down the street, and doors open.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Let them sing outside",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("A handful of passers-by stop to listen.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send them on",
+                        Outcome = _ => ("They sing somewhere else.", Tone.Plain),
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
