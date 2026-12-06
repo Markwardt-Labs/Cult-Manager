@@ -155,7 +155,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         card.Section("A stranger").Explain($"Until you know something about them there is nothing to say to them. \"{way.Name}\" finds them out, learning of the most important there first.");
         if (way.ReputationLevel > session.State.Cult.ReputationLevel)
         {
-            card.Note($"Needs \"{way.Name}\", from level {way.ReputationLevel}", Palette.Bad);
+            card.Note("They do not trust you.", Palette.Bad);
             return;
         }
 
