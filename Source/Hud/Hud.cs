@@ -390,6 +390,7 @@ internal sealed partial class Hud : CanvasLayer
             Refresh();
         }
 
+        FitSide();
         Drift();
         Hover();
         Arrange();
@@ -577,11 +578,10 @@ internal sealed partial class Hud : CanvasLayer
         root.AddChild(side);
         side.AnchorLeft = 1;
         side.AnchorRight = 1;
-        side.AnchorBottom = 1;
         side.OffsetLeft = -348;
         side.OffsetRight = -8;
         side.OffsetTop = barHeight;
-        side.OffsetBottom = -80;
+        side.OffsetBottom = barHeight;
         VBoxContainer column = side.Column(6);
         // Above the scrolling part, so that it is never scrolled out of reach.
         HBoxContainer header = column.Row(6);
@@ -1169,6 +1169,19 @@ internal sealed partial class Hud : CanvasLayer
             }, held ? null : Duties.Refusal(prophet, kind), held ? prophet.Stopping : $"{duty.Description} You keep at it until you stop.");
             button.ClipText = true;
         }
+    }
+
+    // The panel is as tall as its page, up to the room there is above the tabs, and scrolls beyond that.
+    private void FitSide()
+    {
+        if (!side.Visible)
+        {
+            return;
+        }
+
+        float room = root.Size.Y - barHeight - 80;
+        float chrome = side.GetCombinedMinimumSize().Y - sideScroll.GetCombinedMinimumSize().Y;
+        sideScroll.CustomMinimumSize = new Vector2(0, Math.Max(0, Math.Min(sideContent.GetCombinedMinimumSize().Y, room - chrome)));
     }
 
     private void SideBox()
