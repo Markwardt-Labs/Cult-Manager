@@ -351,7 +351,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
             string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
-            card.Small($"Raise to {title} ({funds.AsFunds}  {essence}{Icon.Essence.Glyph})", () => arts.Promote(person), refusal, gains);
+            gains += " Their loyalty is set to 100.";
+            card.Small($"Raise to {title} ({funds.AsFunds}  {essence}{Icon.Essence.Glyph})", () => arts.Promote(person), refusal is null ? null : $"{refusal} {gains}", gains);
         }
 
         Duty(into, person);
@@ -468,13 +469,18 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         bool leaving = nightly && person.Loyalty + change < daily.Breaking;
         bool shaky = leaving || person.Loyalty < flock.Shaky;
         (ProgressBar _, Label label) = card.Meter(person.Loyalty, $"Loyalty {(int)person.Loyalty}%{tonight}");
+        if (nightly)
+        {
+            label.Explain(ledger.Loyalty);
+        }
+
         if (!shaky)
         {
             return;
         }
 
         label.AddThemeColorOverride("font_color", Palette.Bad);
-        card.Note(leaving ? "Leaving tonight" : "Wavering", Palette.Bad).Explain(ledger.Mending);
+        card.Note(leaving ? "Leaving tonight" : "Wavering", Palette.Bad).Explain(nightly ? ledger.Loyalty : ledger.Mending);
     }
 
     private void Standing(VBoxContainer card, Person person)
@@ -502,7 +508,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             Icon icon = (Icon)((int)Icon.Charm + (int)skill);
             HBoxContainer entry = skills.Row(2);
             entry.AddChild(UiExtensions.Picture(shelf.Icon(icon), new Vector2(18, 18)));
-            entry.Tag($"{skill} {person.Level(skill)}", "Faint");
+            int level = person.Level(skill);
+            entry.Tag($"{skill} {level}{(level >= flock.Mastery ? " (max)" : string.Empty)}", "Faint").Explain($"Grows with use, up to {flock.Mastery}. Raising a follower adds 2 the first time they reach a rank.");
         }
     }
 }

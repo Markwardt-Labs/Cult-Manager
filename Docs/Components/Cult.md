@@ -38,7 +38,7 @@ Somebody on a mission, jailed, hurt or in a fight cannot be sent on a mission, s
 
 ## Loyalty
 
-The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. The forecast judges things as they stand: funds, food or police attention that change before midnight change it.
+The midnight change is the same for everybody and comes from one list of causes, which both the forecast and the settling read, so what is foretold cannot drift from what happens. Each follower's loyalty figure explains the same causes on hover. The forecast judges things as they stand: funds, food or police attention that change before midnight change it.
 
 ## Town opinion
 

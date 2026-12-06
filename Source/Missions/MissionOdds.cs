@@ -37,10 +37,10 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
             return Election(members);
         }
 
-        List<Factor> factors = [new Factor("Base", 55)];
+        List<Factor> factors = [new Factor("Base", 55, "What it comes to before the team is counted.")];
         List<int> levels = [.. members.Select(id => state.People[id].Level(mission.Skill)).OrderDescending()];
         double strength = levels.Count == 0 ? 0 : levels[0] + (levels.Skip(1).Sum() * 0.35);
-        factors.Add(new Factor($"Team {mission.Skill.ToString().ToLowerInvariant()}", (int)Math.Round((strength - mission.Difficulty) * 10)));
+        factors.Add(new Factor($"Team {mission.Skill.ToString().ToLowerInvariant()}", (int)Math.Round((strength - mission.Difficulty) * 10), $"The ablest counts in full and each of the rest for a third. A strength of {mission.Difficulty} adds nothing, and every point above or below is worth 10%."));
         if (site >= 0 && mission.Skill == Skill.Stealth && mission.Crime && state.IsNight)
         {
             factors.Add(new Factor("Cover of night", 12));
@@ -78,12 +78,12 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
 
         if (members.Any(id => state.People[id].Role == Role.Banker) && mission.Kind == MissionKind.BankJob)
         {
-            factors.Add(new Factor("Inside man", 15));
+            factors.Add(new Factor("Inside man", 15, "A banker among you knows the vault."));
         }
 
         if (members.Any(id => state.People[id].Role == Role.Librarian) && mission.Kind == MissionKind.StealCodex)
         {
-            factors.Add(new Factor("A librarian's key", 20));
+            factors.Add(new Factor("A librarian's key", 20, "A librarian among you can open the stacks."));
         }
 
         if (holdings.Controls(SiteKind.AutoShop) && mission.Kind is MissionKind.Burglary or MissionKind.BankJob)

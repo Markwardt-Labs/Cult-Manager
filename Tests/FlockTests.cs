@@ -79,6 +79,19 @@ internal sealed class FlockTests(Node testScene) : TestClass(testScene)
         person.Confidence.ShouldBe(40);
     }
 
+    [Test]
+    public void SkillsGrowNoFurtherThanTheMastery()
+    {
+        Person person = Add(1);
+        flock.Join(person);
+        person.Skills[(int)Skill.Charm] = flock.Mastery;
+        person.Experience = 2;
+
+        flock.Train(person, Skill.Charm);
+
+        person.Level(Skill.Charm).ShouldBe(flock.Mastery);
+    }
+
     private Person Add(int id)
     {
         Person person = new() { Id = id, Name = $"Person {id}", Role = Role.Retiree, Home = 0, Susceptibility = 1 };

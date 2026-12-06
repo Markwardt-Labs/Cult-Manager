@@ -78,7 +78,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         bool open = Open(kind, workers);
 
         HBoxContainer title = card.Row();
-        title.Line(duty.Name).Explain(duty.Description);
+        title.Line(duty.Name).Explain($"{duty.Description} Whoever does it is better for {duty.Skill.ToString().ToLowerInvariant()}.");
         if (prophet.Doing == kind)
         {
             title.Small("Stop", () => duties.Stop(prophet), tooltip: prophet.Stopping).ThemeTypeVariation = "SmallChosen";
@@ -125,7 +125,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
 
         if (listed.Contains(kind))
         {
-            Workers(card, workers);
+            Workers(card, workers, duty.Skill);
         }
         else
         {
@@ -134,7 +134,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         }
     }
 
-    private void Workers(VBoxContainer card, IReadOnlyList<Person> workers)
+    private void Workers(VBoxContainer card, IReadOnlyList<Person> workers, Skill skill)
     {
         foreach (Person person in workers)
         {
@@ -144,7 +144,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             Keep(() =>
             {
                 string waiting = (duties.Waiting(worker) ?? duties.Resting(worker)) is string reason ? $": {reason}" : string.Empty;
-                button.Text = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}  \u00bb";
+                button.Text = $"{(worker.IsProphet ? "You" : worker.Name)}, {skill.ToString().ToLowerInvariant()} {worker.Level(skill)}{waiting}  \u00bb";
                 button.TooltipText = button.Text.Wrapped;
             });
         }

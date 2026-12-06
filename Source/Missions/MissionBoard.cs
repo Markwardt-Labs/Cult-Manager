@@ -574,8 +574,12 @@ internal sealed class MissionBoard : IMissionBoard
         return null;
     }
 
+    // Idle ones first, and of those whoever has the very job a mission leans on, then the ablest.
     private IEnumerable<Person> Ranked(MissionDefinition definition)
-        => session.State.Followers.Where(flock.Free).OrderByDescending(person => person.Doing is null).ThenByDescending(person => person.Level(definition.Skill)).ThenByDescending(person => person.Loyalty);
+        => session.State.Followers.Where(flock.Free).OrderByDescending(person => person.Doing is null)
+            .ThenByDescending(person => (definition.Kind == MissionKind.BankJob && person.Role == Role.Banker) || (definition.Kind == MissionKind.StealCodex && person.Role == Role.Librarian))
+            .ThenByDescending(person => person.Level(definition.Skill))
+            .ThenByDescending(person => person.Loyalty);
 
     private string? TeamRefusal(MissionDefinition definition, IReadOnlyList<int> team)
     {

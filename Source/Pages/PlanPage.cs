@@ -96,7 +96,17 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         {
             Odds chance = odds.Estimate(mission, attention.Site, [.. attention.Team]);
             heading.Text = mission.Fight ? "A fight" : $"Chance: {chance.Percent}%";
-            Lines(factors, [.. chance.Factors.Select(factor => mission.Fight ? factor.Reason : $"{(factor.Percent >= 0 ? "+" : string.Empty)}{factor.Percent}  {factor.Reason}")]);
+            List<string> lines = [.. chance.Factors.Select(factor => mission.Fight ? factor.Reason : $"{(factor.Percent >= 0 ? "+" : string.Empty)}{factor.Percent}  {factor.Reason}")];
+            List<string> about = [.. chance.Factors.Select(factor => factor.About)];
+            int sum = chance.Factors.Sum(factor => factor.Percent);
+            if (!mission.Fight && chance.Factors.Count > 0 && (sum < 5 || sum > 97))
+            {
+                lines.Add("Never below 5% or above 97%.");
+                about.Add("However it adds up, some chance and some doubt always remain.");
+            }
+
+            Lines(factors, lines);
+            Hints(factors, about);
             Lines(warnings, [.. Warnings(mission).Select(warning => warning.Words)], Palette.Gold);
             Hints(warnings, [.. Warnings(mission).Select(warning => warning.About)]);
             int guests = board.Expected(mission.Kind, attention.Team.Count);
@@ -132,6 +142,11 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
 
         row.Small("Show", () => attention.Watch(site.Entrance.Center));
+        if (mission.Kind == MissionKind.Racket)
+        {
+            card.Note($"Pays {site.Type.Protection.AsFunds} a day.");
+        }
+
         if (mission.Kind == MissionKind.Blackmail)
         {
             Label mark = card.Note(string.Empty);
@@ -168,13 +183,16 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         {
             attention.Team.Clear();
             attention.Team.UnionWith(board.Suggest(mission.Kind));
-        }, tooltip: "Choose the ablest.");
+        }, tooltip: "Idle followers first, then the ablest. One on a duty is picked only when needed.");
         header.Small("None", attention.Team.Clear, tooltip: "Choose nobody.");
         List<Person> free = [.. Free(mission)];
         if (free.Count == 0)
         {
             card.Note("Nobody is free.");
         }
+
+        Label away = card.Note(string.Empty);
+        Keep(() => Say(away, Away()));
 
         foreach (Person person in free)
         {
@@ -272,9 +290,12 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         {
             yield return ("Arrest risk if it fails: 1 in 4 each", "Each of the team may be taken.");
         }
-        else if (mission.Kind == MissionKind.Election)
+
+        string price = mission.Price(board.Cost(mission.Kind));
+        if (!mission.Certain && price.Length > 0)
         {
-            yield return ($"Lose and the {board.Cost(mission.Kind).AsFunds} are gone", "If the count goes against you. You can stand again.");
+            string cost = price["Costs ".Length..];
+            yield return ($"{(mission.Fight || mission.Kind == MissionKind.Election ? "Lose" : "Fail")} and the {cost} are gone", mission.Kind == MissionKind.Election ? "If the count goes against you. You can stand again." : "What is paid is not returned, whether or not it comes off.");
         }
 
         if (Full(mission))
@@ -283,12 +304,44 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         }
     }
 
+    // Who is missing from the list, and why, so that a short team is no mystery.
+    private string Away()
+    {
+        GameState state = session.State;
+        List<Person> gone = [.. state.People.Where(person => (person.IsFollower || person.IsProphet) && !flock.Free(person))];
+        if (gone.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        int jailed = gone.Count(person => person.JailedUntil > state.Minutes);
+        int hurt = gone.Count(person => person.JailedUntil <= state.Minutes && person.HurtUntil > state.Minutes);
+        int errands = gone.Count - jailed - hurt;
+        List<string> parts = [];
+        if (errands > 0)
+        {
+            parts.Add($"{errands} on errands");
+        }
+
+        if (jailed > 0)
+        {
+            parts.Add($"{jailed} in a cell");
+        }
+
+        if (hurt > 0)
+        {
+            parts.Add($"{hurt} laid up");
+        }
+
+        return $"Away: {string.Join(", ", parts)}.";
+    }
+
     private bool Full(MissionDefinition mission)
         => mission.Kind == MissionKind.Vigil && flock.Count >= flock.Capacity;
 
     // Those who can go, the prophet first and then the most able.
     private IEnumerable<Person> Free(MissionDefinition mission)
-        => session.State.People.Where(flock.Free).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Level(mission.Skill));
+        => session.State.People.Where(flock.Free).OrderByDescending(person => person.IsProphet).ThenByDescending(person => person.Doing is null).ThenByDescending(person => person.Level(mission.Skill));
 
     // Keeps the plan sensible: a target that is still allowed, and nobody in the team who went elsewhere.
     private void Settle()

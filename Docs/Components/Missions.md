@@ -26,7 +26,7 @@ Anyone arrested, laid up or gone from the cult drops out of their mission, and a
 
 ## Odds
 
-Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, then clamped to 5-97%. The election turns mostly on town support, which counts against the cult below half; officials and a charming team only add to it, or the vote would be settled before anyone was asked. Fights have no odds: the skirmish decides. The chance is rolled when the work ends, so it is shown while a mission is under way and can still be called back.
+Chance is a list of named factors (team skill, night, who is home, police nearby, patron, helpful roles), shown to the player as it is computed, each with a hover saying what it turns on, then clamped to 5-97%. Suggested teams put the idle first, then the role the work wants (a banker for the bank job, a librarian for the codex), then skill, so muscle alone does not outrank the one who opens the vault. The election turns mostly on town support, which counts against the cult below half; officials and a charming team only add to it, or the vote would be settled before anyone was asked. Fights have no odds: the skirmish decides. The chance is rolled when the work ends, so it is shown while a mission is under way and can still be called back.
 
 ## Fights
 

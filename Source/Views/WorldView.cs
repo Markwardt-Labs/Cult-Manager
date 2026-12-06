@@ -297,15 +297,16 @@ internal sealed partial class WorldView : TextureRect
         weather.Update(delta, Weather.Now, daylight);
         Color light = weather.Shade(daylight);
         tint.Color = light;
-        scenery.Update(Light.Darkness(state.Clock), light);
+        float darkness = Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f);
+        scenery.Update(darkness, light);
         // Marks are there to find people by, so the night does not dim them.
         overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
         actors.Update(delta);
         // Only once everybody has been moved on, or the view would be a frame behind whoever it follows.
         Track(delta);
         ceremonial.Update(delta, light);
-        // Drivers put their headlights on in rain and fog as well as after dark.
-        traffic.Update(delta, light, Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f));
+        // Lamps, lit windows and headlights come on in rain and fog as well as after dark.
+        traffic.Update(delta, light, darkness);
         List<Vector2> keepSeen = [];
         if (Crowds.Visible(state.Prophet))
         {

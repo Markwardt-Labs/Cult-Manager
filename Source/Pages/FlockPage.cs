@@ -7,7 +7,7 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts, ILedger ledger) : IFlockPage
 {
     private readonly List<Action> live = [];
     private readonly int sortable = 5;
@@ -55,24 +55,29 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         // Worked out once, as it is the same for everybody and takes some working out.
         Mood mood = daily.Spirits();
         double change = mood.Change;
+        string why = unlocks.Has(Feature.Accounts) ? ledger.Loyalty : string.Empty;
         if (unlocks.Has(Feature.Accounts) && flock.Count > 0)
         {
-            Label nightly = into.Note($"Loyalty at midnight: {change:+0;-0;0} each", change < 0 ? Palette.Bad : Palette.Bone);
-            if (change < 0)
-            {
-                nightly.Explain($"Weighing on them: {mood.Troubles}.");
-            }
+            into.Note($"Loyalty at midnight: {change:+0;-0;0} each", change < 0 ? Palette.Bad : Palette.Bone).Explain(why);
+        }
+
+        if (unlocks.Has(Feature.Ranks))
+        {
+            into.Note($"{Places(Rank.Acolyte, "Acolytes", 2)}, {Places(Rank.HighPriest, "High Priests", 3)}").Explain("Raising a follower makes them far more capable and sets their loyalty to 100. The deeper the dark arts go, the more places there are.");
         }
 
         Sorting(into);
 
         foreach (Person person in Members())
         {
-            Member(into.Card(), person, change);
+            Member(into.Card(), person, change, why);
         }
     }
 
-    private void Member(VBoxContainer card, Person person, double change)
+    private string Places(Rank rank, string name, int depth)
+        => arts.Places(rank) is int places and > 0 ? $"{name} {session.State.Followers.Count(person => person.Rank == rank)} of {places}" : $"{name} need depth {depth}";
+
+    private void Member(VBoxContainer card, Person person, double change, string why)
     {
         HBoxContainer row = card.Row(6);
         row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
@@ -85,12 +90,12 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             _ => string.Empty,
         };
         top.Line(person.Name + rank);
-        if (Raising(person) is { Length: > 0 })
+        if (Raising(person) is { Length: > 0 } holdup && !holdup.StartsWith("The dark is not deep", StringComparison.Ordinal) && !holdup.StartsWith("No more places", StringComparison.Ordinal))
         {
             Person raised = person;
             (int funds, int essence) = arts.Cost(person.Rank + 1);
             string title = person.Rank == Rank.Follower ? "Acolyte" : "High Priest";
-            string price = $"Raise to {title}. Costs {funds.AsFunds} and {essence}{Icon.Essence.Glyph}.";
+            string price = $"Raise to {title}. Costs {funds.AsFunds} and {essence}{Icon.Essence.Glyph}. Their loyalty is set to 100.";
             // The price is wanted all the more by whoever cannot yet pay it.
             top.Small("Raise", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? $"{refusal} {price}" : $"{price} {refusal}", price);
         }
@@ -126,6 +131,11 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
                 bar.Value = member.Loyalty;
                 loyalty.Text = $"Loyalty {(int)member.Loyalty}%{(Leaving(member, change) ? ", leaving tonight" : string.Empty)}";
             });
+            if (why.Length > 0)
+            {
+                loyalty.Explain(why);
+            }
+
             if (person.Loyalty < flock.Shaky)
             {
                 loyalty.AddThemeColorOverride("font_color", Palette.Bad);
@@ -134,7 +144,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
 
         if (unlocks.Has(Feature.Skills))
         {
-            words.Text(string.Join("   ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}")), "Faint");
+            words.Text(string.Join("   ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}{(person.Level(skill) >= flock.Mastery ? " (max)" : string.Empty)}")), "Faint").Explain($"Skills grow with use, up to {flock.Mastery}.");
         }
     }
 
@@ -186,9 +196,9 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         IOrderedEnumerable<Person> members = session.State.People.Where(person => person.IsProphet || person.IsFollower).OrderByDescending(person => person.IsProphet);
         return order switch
         {
-            FlockOrder.Standing => members.ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank),
-            FlockOrder.Loyalty => members.ThenBy(person => (int)person.Loyalty),
-            _ => members.ThenByDescending(person => person.Level(Talent(order))).ThenByDescending(person => person.Rank)
+            FlockOrder.Standing => members.ThenByDescending(person => person.Loyalty < flock.Shaky).ThenByDescending(person => person.Rank).ThenBy(person => person.Name),
+            FlockOrder.Loyalty => members.ThenBy(person => (int)person.Loyalty).ThenBy(person => person.Name),
+            _ => members.ThenByDescending(person => person.Level(Talent(order))).ThenByDescending(person => person.Rank).ThenBy(person => person.Name)
         };
     }
 

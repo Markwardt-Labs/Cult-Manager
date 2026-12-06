@@ -5,4 +5,5 @@ namespace Markwardt.CultManager;
 /// </summary>
 /// <param name="Reason">What it is.</param>
 /// <param name="Percent">How much it adds.</param>
-internal readonly record struct Factor(string Reason, int Percent);
+/// <param name="About">How it comes about, for those who want to know, or nothing.</param>
+internal readonly record struct Factor(string Reason, int Percent, string About = "");

@@ -8,6 +8,8 @@ The sky is worked out from the town's seed and the six-hour spell the clock is i
 
 ## What rain changes
 
+The view treats gloom as half a night for lights: street lamps, lit windows and headlights come on in heavy rain and fog as well as after dark.
+
 Nobody spends their own time out of doors: idlers move indoors somewhere, or go home. Patrols, work and the cult's own business carry on, so open places become poor for crowds while indoor ones fill. Stealthy crimes on jobs get a bonus in rain and fog, and drivers use headlights.
 
 ## The week

@@ -73,7 +73,8 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
         card.Note($"Demands {next.Price}", Palette.Gold).Explain("Those given are gone for good, the rest lose a little faith and the police take notice.");
         string? refusal = board.SacrificeRefusal([.. chosen]);
         HBoxContainer order = card.Row(6);
-        order.Line($"Chosen {chosen.Count} of {next.Offerings}", "Value");
+        int raised = chosen.Count(id => session.State.People[id].Rank >= Rank.Acolyte);
+        order.Line($"Chosen {chosen.Count} of {next.Offerings}{(next.Acolytes > 0 ? $", {raised} raised" : string.Empty)}", "Value");
         order.Small("Make the offering", () =>
         {
             if (board.Sacrifice([.. chosen]) is null)
@@ -86,15 +87,25 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             card.Note("Too few to give", Palette.Bad).Explain(shortage);
         }
 
+        if (raised > 0)
+        {
+            card.Note("Those raised are gone for good with the rest.", Palette.Bad).Explain("An Acolyte cost 20000 funds to raise and a High Priest 60000.");
+        }
+
         // Where a depth asks for the raised, they come first rather than at the foot of a long list.
         foreach (Person person in Eligible().OrderByDescending(person => next.Acolytes > 0 && person.Rank >= Rank.Acolyte))
         {
             string rank = person.Rank == Rank.Follower ? string.Empty : person.Rank == Rank.Acolyte ? ", Acolyte" : ", High Priest";
-            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty"), ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ThemeTypeVariation = "Tick" };
+            string talents = string.Join("  ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}"));
+            CheckBox box = new() { Text = $"{person.Name} ({person.Title.ToLowerInvariant()}{rank}, {(int)person.Loyalty}%){(flock.Free(person) ? string.Empty : $": {person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty").ToLowerInvariant()}")}", TooltipText = $"{person.Status(session.State.Minutes, person.Doing is null ? null : "At a duty")} Loyalty {(int)person.Loyalty}%. {talents}.", ButtonPressed = chosen.Contains(person.Id), FocusMode = Control.FocusModeEnum.None, ClipText = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ThemeTypeVariation = "Tick" };
             int id = person.Id;
             if (chosen.Count >= next.Offerings && !chosen.Contains(id))
             {
                 (box.Disabled, box.TooltipText) = (true, $"No more than {next.Offerings}.");
+            }
+            else if (!flock.Free(person) && !chosen.Contains(id))
+            {
+                box.Disabled = true;
             }
 
             box.Toggled += on =>

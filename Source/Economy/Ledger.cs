@@ -149,7 +149,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             int level = session.State.Cult.ReputationLevel;
             string gatherings = level >= 5 ? ", as do meetings and vigils" : level >= 4 ? ", as do meetings" : string.Empty;
             // There is nothing to order until missions open.
-            return level >= 4 ? $"Errands you order that go well raise it{gatherings}." : "A day fed and out of trouble raises it.";
+            return level >= 4 ? $"Errands you order that go well raise it{gatherings}. A failed one costs those sent some, and an offering costs everyone left." : "A day fed and out of trouble raises it.";
         }
     }
 

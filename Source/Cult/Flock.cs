@@ -65,6 +65,11 @@ internal interface IFlock
     void Hurt(Person person, double hours);
 
     /// <summary>
+    /// Gets the level past which a talent grows no further by use.
+    /// </summary>
+    int Mastery { get; }
+
+    /// <summary>
     /// Credits somebody with experience in a talent.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -191,6 +196,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
         person.HurtUntil = session.State.Minutes + (hours * (tended ? 30 : 60));
         person.Goal = -1;
     }
+
+    /// <inheritdoc />
+    public int Mastery => mastery;
 
     /// <inheritdoc />
     public void Train(Person person, Skill skill)

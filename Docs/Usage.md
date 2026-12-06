@@ -86,7 +86,7 @@ The last screen of the game tells how the town was taken (the Final Rite, the el
 
 ## The faithful
 
-The followers' page (F) is there from the start. The prophet heads it, so Find there goes to you as it does to anybody else (C does too), then come the wavering and the higher ranked. From five followers it can be sorted by loyalty or by any skill instead.
+The followers' page (F) is there from the start. The prophet heads it, so Find there goes to you as it does to anybody else (C does too), then come the wavering and the higher ranked. From five followers it can be sorted by loyalty or by any skill instead. Once ranks are open its head counts the Acolytes and High Priests against their places, and a loyalty figure explains itself on hover. Raising somebody sets their loyalty to 100.
 
 ## Held or hurt
 
