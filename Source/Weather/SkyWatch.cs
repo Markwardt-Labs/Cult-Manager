@@ -1,21 +1,22 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Says so when the sky turns or the Saturday market opens, since the top bar is easily missed.
+/// Says so when the sky turns, the Saturday market opens or the church bell calls the town on a Sunday, since the top bar is easily missed.
 /// </summary>
 internal interface ISkyWatch
 {
     /// <summary>
-    /// Posts the change of sky, or the market opening, if either came with the hour that began.
+    /// Posts the change of sky, the market opening or the Sunday bell, if any came with the hour that began.
     /// </summary>
     void Hour();
 }
 
 /// <inheritdoc />
-internal sealed class SkyWatch(IGameSession session, IWeather weather, IAlmanac almanac, INewsFeed news) : ISkyWatch
+internal sealed class SkyWatch(IGameSession session, IWeather weather, IAlmanac almanac, INewsFeed news, ISignals signals) : ISkyWatch
 {
     private readonly double hour = 60;
     private readonly int market = 10 * 60;
+    private readonly int bell = 9 * 60;
 
     /// <inheritdoc />
     public void Hour()
@@ -23,6 +24,15 @@ internal sealed class SkyWatch(IGameSession session, IWeather weather, IAlmanac 
         if (almanac.Market && session.State.Clock < market)
         {
             news.Post("The Saturday market opens in the square.", Tone.Plain);
+        }
+
+        if (session.State.Weekday == Weekday.Sunday && session.State.Clock >= bell && session.State.Clock < bell + hour)
+        {
+            news.Post("The church bell rings for Sunday service.", Tone.Plain);
+            if (session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.Church) is Site church)
+            {
+                signals.Show(EffectKind.Whisper, church.Entrance.Center);
+            }
         }
 
         double now = session.State.Minutes;

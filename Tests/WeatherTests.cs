@@ -60,6 +60,25 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheSundayBellIsToldOfAndShownAtTheChurch()
+    {
+        GameRig rig = new();
+        ISkyWatch watch = rig.Get<ISkyWatch>();
+        List<EffectKind> shown = [];
+        rig.Get<ISignals>().Effected += (kind, _) => shown.Add(kind);
+        rig.State.Minutes = (6 * 1440) + (9 * 60);
+
+        watch.Hour();
+
+        rig.News.Any(item => item.Text == "The church bell rings for Sunday service.").ShouldBeTrue();
+        shown.ShouldNotBeEmpty();
+        int told = rig.News.Count;
+        rig.State.Minutes = (6 * 1440) + (11 * 60);
+        watch.Hour();
+        rig.News.Skip(told).ShouldNotContain(item => item.Text == "The church bell rings for Sunday service.");
+    }
+
+    [Test]
     public void TheMarketIsToldOfOnlyAsItOpens()
     {
         GameRig rig = new();

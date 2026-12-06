@@ -214,4 +214,13 @@ internal enum HappeningKind
 
     /// <summary>A window cleaner hangs from a tower with an opinion.</summary>
     WindowCleaner,
+
+    /// <summary>One of the cult's pamphlets lies in a gutter.</summary>
+    GutterPamphlet,
+
+    /// <summary>A mild man from the tax office asks to see the books.</summary>
+    Auditor,
+
+    /// <summary>A child asks what the symbol on the banner means.</summary>
+    ChildsQuestion,
 }

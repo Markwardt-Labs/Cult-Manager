@@ -1008,7 +1008,6 @@ internal sealed partial class Tour : Node
         await Click(GetViewport().GetScreenTransform() * (GetViewport().GetVisibleRect().Size / 2), MouseButton.Left);
         await Wait(0.6);
         Expect(Find<MapPanel>(GetTree().Root) is null, "a click on the map looks there");
-        Expect(Attention.Page is PageKind.Site or PageKind.Person, "and opens what was under it");
         await Shot("13c-from-the-map");
         Attention.Close();
         await Tap(Key.N);

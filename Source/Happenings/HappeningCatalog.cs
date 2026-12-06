@@ -2752,6 +2752,120 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.GutterPamphlet, ReputationLevel = 2, Title = "In the Gutter",
+                Story = "One of your pamphlets lies face up in a gutter, wet through, with a shoeprint across the first line.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pin it to the board outside the library", Supplies = 1,
+                        Outcome = _ =>
+                        {
+                            Mingle(1, 6);
+                            Sway(1);
+                            return ("It is read twice before the rain takes it.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Pick it up and move on",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("Somebody watches you tidy the street.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it",
+                        Outcome = _ => ("It floats off down the street.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Auditor, ReputationLevel = 10, Title = "The Mild Man from the Tax Office",
+                Story = "A mild man with a briefcase asks, very politely, to see the cult's books. He has a lot of pencils.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Show him everything, with tea", Funds = 80,
+                        Outcome = _ =>
+                        {
+                            Heat(-3);
+                            Sway(2);
+                            return ("He finds one error, in your favor, and says so in writing.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Explain the sacraments (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(1);
+                                return ("He writes \"charitable\" and leaves, a little lost.", Tone.Good);
+                            }
+
+                            Heat(4);
+                            return ("He writes something longer, and takes it with him.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say the treasurer is away",
+                        Outcome = _ =>
+                        {
+                            Heat(2);
+                            return ("He will come back on Thursday. He has a lot of Thursdays.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.ChildsQuestion, ReputationLevel = 4, Title = "A Child's Question",
+                Story = "A child in a yellow raincoat stops before your banner and asks, loudly, what the picture on it is meant to be.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Tell the truth, gently (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(3);
+                                Mingle(2, 8);
+                                return ("The child explains it to the whole queue at the bakery.", Tone.Good);
+                            }
+
+                            Sway(-2);
+                            return ("The child cries. The parents come out of the bakery.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say it is a very old eye",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("\"Does it see me?\" \"Not yet.\" Both of you are satisfied.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send the child to its mother",
+                        Outcome = _ => ("A hand takes the small hand. Nobody thanks you.", Tone.Plain),
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

@@ -6,7 +6,7 @@ What the sky and the day of the week change.
 
 The sky is worked out from the town's seed and the six-hour spell the clock is in, so a saved game needs nothing new and the same hour always has the same weather. The first day is always clear, while the player is still learning everything else. Rain can come at any hour; fog only before noon.
 
-The hour the sky turns, the news says so (rain begins, fog rolls in, the sky clears), since the top bar's icon is easily missed. The Saturday market is announced the hour it opens.
+The hour the sky turns, the news says so (rain begins, fog rolls in, the sky clears), since the top bar's icon is easily missed. The Saturday market is announced the hour it opens, and a Sunday's service the hour the church bell rings, with a ripple at the church door.
 
 ## What rain changes
 
