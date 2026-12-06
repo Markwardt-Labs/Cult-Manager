@@ -252,6 +252,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IDuties Duties { get; init; }
 
+    /// <summary>Gets the rules duties are held to.</summary>
+    [Inject]
+    public required IDutyRules Rules { get; init; }
+
     /// <summary>Gets the list of people to win over.</summary>
     [Inject]
     public required ICourtship Courtship { get; init; }
@@ -768,7 +772,7 @@ internal sealed partial class Hud : CanvasLayer
         Explain(Icon.Essence, Ledger.Essence);
         Explain(Icon.Heat, Ledger.Heat);
         Explain(Icon.Followers, Ledger.Loyalty);
-        Explain(Icon.Pamphlets, "Pamphlets. Printing stops once there are sixty.");
+        Explain(Icon.Pamphlets, $"Pamphlets. Printing stops once there are {Rules.PamphletLimit}.");
         Explain(Icon.Support, "Town support. It decides Election Day, where less than half counts against you.");
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";

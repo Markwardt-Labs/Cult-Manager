@@ -6,6 +6,11 @@ namespace Markwardt.CultManager;
 internal interface IDutyRules
 {
     /// <summary>
+    /// Gets how many pamphlets there must be before printing stops.
+    /// </summary>
+    int PamphletLimit { get; }
+
+    /// <summary>
     /// Gets the places a duty can be shown being done at now.
     /// </summary>
     /// <param name="kind">The duty.</param>
@@ -137,8 +142,10 @@ internal interface IDutyRules
 /// <inheritdoc />
 internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily, ITimetable timetable) : IDutyRules
 {
-    private readonly int enoughPamphlets = 60;
     private readonly double arrests = 0.04;
+
+    /// <inheritdoc />
+    public int PamphletLimit { get; } = 60;
 
     /// <inheritdoc />
     public double Pace => 24 / timetable.Waking;
@@ -237,7 +244,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         }
 
         CultState cult = session.State.Cult;
-        if (kind == DutyKind.Print && cult.Pamphlets >= enoughPamphlets)
+        if (kind == DutyKind.Print && cult.Pamphlets >= PamphletLimit)
         {
             return $"There are {Icon.Pamphlets.Glyph} enough.";
         }

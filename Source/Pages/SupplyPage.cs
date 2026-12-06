@@ -63,7 +63,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     {
         HBoxContainer header = card.Row(8);
         Label title = header.Line($"{commodity.Icon.Glyph} {Stock(commodity)}", "Section");
-        title.Explain(commodity == Commodity.Pamphlets ? "Pamphlets. Printing stops once there are sixty." : $"{commodity.Icon.Named}.");
+        title.Explain(commodity == Commodity.Pamphlets ? $"Pamphlets. Printing stops once there are {rules.PamphletLimit}." : $"{commodity.Icon.Named}.");
         if (flows.Count == 0)
         {
             header.Tag("no change", "Faint");
