@@ -273,7 +273,7 @@ internal sealed class SceneryView
         // Only what is tall enough to hide somebody is ever seen through.
         if (small && area is not null && texture.GetHeight() <= 28)
         {
-            Single(prop.Kind, anchor);
+            Single(prop.Kind, anchor, prop.Look);
             return;
         }
 
@@ -293,9 +293,10 @@ internal sealed class SceneryView
     /// </summary>
     /// <param name="kind">The prop.</param>
     /// <param name="anchor">The world pixel of its cell's bottom vertex.</param>
-    public void Single(PropKind kind, Vector2 anchor)
+    /// <param name="look">Which of its pictures.</param>
+    public void Single(PropKind kind, Vector2 anchor, int look = 0)
     {
-        Rect2 area = Sheet.Area(kind) ?? default;
+        Rect2 area = Sheet.Area(kind, look) ?? default;
         entities.AddChild(new Sprite2D { Texture = Sheet.Texture, RegionEnabled = true, RegionRect = area, Centered = false, Position = anchor - new Vector2(16, 4), Offset = new Vector2(0, 4 - area.Size.Y), Material = Glass });
     }
 

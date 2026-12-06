@@ -2411,6 +2411,8 @@ static partial class Plans
         new("RitualCircle", 4, 4, PropArt.RitualCircle),
         new("Candles", 1, 1, PropArt.Candles),
         new("Barrel", 1, 1, PropArt.Barrel),
+        new("Barrel2", 1, 1, lot => lot.S.Barrel(0.5, 0.5, 0, Pal.Blue.Darker(0.1))),
+        new("Barrel3", 1, 1, lot => lot.S.Barrel(0.5, 0.5, 0, Pal.Green.Darker(0.2))),
         new("Crates", 1, 1, PropArt.Crates),
         new("Billboard2", 4, 1, AdArt.UsedCars),
         new("Billboard3", 4, 1, AdArt.Lawyer),
@@ -2447,7 +2449,9 @@ static partial class Plans
         new("BusShelter", 3, 1, YardArt.BusShelter),
         new("PhoneBooth", 1, 1, YardArt.PhoneBooth),
         new("CafeTable", 1, 1, YardArt.CafeTable),
-        new("VendingMachine", 1, 1, YardArt.VendingMachine),
+        new("VendingMachine", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Blue, Pal.Red)),
+        new("VendingMachine2", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Red, Pal.Cream[3])),
+        new("VendingMachine3", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Green.Darker(0.1), Pal.Yellow)),
         new("Bollard", 1, 1, YardArt.Bollard),
         new("BikeRack", 1, 1, YardArt.BikeRack),
         new("StopSign", 1, 1, YardArt.StopSign),
@@ -10818,10 +10822,10 @@ static class YardArt
         Parasol(s, 0.55, 0.55, 24, 12, Pal.Red, Pal.Cream[5]);
     }
 
-    public static void VendingMachine(Lot lot)
+    public static void VendingMachine(Lot lot, Rgb body, Rgb band)
     {
         Scene s = lot.S;
-        (Face front, Face side) = s.Block(0.15, 0.25, 0.85, 0.7, 0, 27, Mats.Plain(Pal.Blue));
+        (Face front, Face side) = s.Block(0.15, 0.25, 0.85, 0.7, 0, 27, Mats.Plain(body));
         front.Rect(1, 8, 7, 15, Pal.Glow);
         for (int v = 10; v < 22; v += 4)
         {
@@ -10833,9 +10837,9 @@ static class YardArt
 
         front.Rect(9, 12, 1, 6, Pal.Chrome[4]);
         front.Rect(2, 3, 6, 3, Pal.Black);
-        front.Rect(1, 24, 9, 2, Pal.Red);
-        side.Rect(1, 4, 5, 18, Pal.Blue.Darker(0.15));
-        s.Quad(0.15, 0.25, 0.85, 0.7, 27, Pal.Blue.Lighter(0.2));
+        front.Rect(1, 24, 9, 2, band);
+        side.Rect(1, 4, 5, 18, body.Darker(0.15));
+        s.Quad(0.15, 0.25, 0.85, 0.7, 27, body.Lighter(0.2));
     }
 
     public static void Bollard(Lot lot)

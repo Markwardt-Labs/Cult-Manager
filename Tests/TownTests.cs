@@ -44,6 +44,18 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryLookOfEveryPropHasAPicture()
+    {
+        foreach (PropKind kind in Enum.GetValues<PropKind>().Where(kind => !kind.Parked && kind is not (PropKind.BillboardCult or PropKind.RitualCircle or PropKind.Soapbox)))
+        {
+            for (int look = 0; look < kind.Looks; look++)
+            {
+                ResourceLoader.Exists($"res://Assets/Props/{kind}{(look == 0 ? string.Empty : $"{look + 1}")}.png").ShouldBeTrue($"{kind} look {look}");
+            }
+        }
+    }
+
+    [Test]
     public void EveryLotYardAndDrivewayMeetsARoad()
     {
         foreach (int seed in new[] { 1, 2, 3 })
