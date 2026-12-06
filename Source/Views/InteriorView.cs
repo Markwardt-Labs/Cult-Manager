@@ -55,6 +55,7 @@ internal sealed class InteriorView
     private readonly Node2D beams = new() { ZIndex = 90, Visible = false };
     private readonly List<(Sprite2D Sprite, Vector2 Centre, float Phase, float Reach)> lamps = [];
     private readonly Node2D hearths = new() { ZIndex = 90 };
+    private readonly List<(Node2D Open, Node2D Shut, Vector2 Gap)> doors = [];
     private readonly List<(Sprite2D Sprite, Furnishing Piece, int Seed)> moving = [];
     private readonly List<(Sprite2D Glow, int Seed)> fires = [];
 
@@ -185,6 +186,7 @@ internal sealed class InteriorView
         lamps.Clear();
         moving.Clear();
         fires.Clear();
+        doors.Clear();
         sprites.Clear();
         feet.Clear();
         footings.Clear();
@@ -325,6 +327,7 @@ internal sealed class InteriorView
         Flash();
         Animate();
         stage.Update([.. interiors.Occupants(site)], walking);
+        Swing();
         if (stage.Actors.FirstOrDefault(actor => actor.Person == viewpoint.Following) is RoomActor followed)
         {
             viewpoint.Keep(followed.Floor);
@@ -601,8 +604,8 @@ internal sealed class InteriorView
         wall.AddChild(new Line2D { Points = [a + up, b + up], Width = 2, DefaultColor = paint.Lightened(0.25f) });
     }
 
-    // A frame in the gap of a wall, with the door swung back into the room in front and, where the walls are full, the
-    // wall carried on above it. The barred cells keep their open gaps.
+    // A frame in the gap of a wall with a door in it, shut until somebody walks through, and where the walls are full the
+    // wall carried on above it in the very pixels of the wall to either side. The barred cells keep their open gaps.
     private void Door(FloorPlan plan, Vector2I behind, Vector2I before, Vector2 from, Vector2 to)
     {
         Room room = plan.Rooms[plan.RoomAt(before)];
@@ -616,14 +619,19 @@ internal sealed class InteriorView
         things.AddChild(door);
         footings[door] = new Footing { Ground = new Rect2(before, new Vector2I(before.Y - behind.Y, before.X - behind.X)) };
         (Vector2 a, Vector2 b) = (from - middle, to - middle);
+        bool across = before.Y > behind.Y;
         int tall = full ? ceiling - 8 : partition;
         Vector2 up = new(0, -tall);
-        Color paint = Paint(room.Walls);
         if (full)
         {
-            Vector2 top = new(0, -ceiling);
-            Color shade = before.Y > behind.Y ? paint : new Color(paint.R * 0.8f, paint.G * 0.8f, paint.B * 0.8f);
-            door.AddChild(new Polygon2D { Polygon = [a + up, b + up, b + top, a + top], Color = shade });
+            int column = (int)WallLook.Plain + (across ? 0 : Enum.GetValues<WallLook>().Length);
+            Vector2 corner = Screen(before) - new Vector2(across ? 0 : 16, ceiling) - middle;
+            Texture2D walls = shelf.Get<Texture2D>(TextureKeys.Walls);
+            for (int i = 0; i < 16; i++)
+            {
+                int rows = ((across ? i : 15 - i) / 2) + 1 + 8;
+                door.AddChild(new Sprite2D { Texture = walls, Centered = false, RegionEnabled = true, RegionRect = new Rect2((column * 16) + i, (int)room.Walls * 46, 1, rows), Position = corner + new Vector2(i, 0) });
+            }
         }
 
         Color frame = new(0.3f, 0.18f, 0.1f);
@@ -631,14 +639,37 @@ internal sealed class InteriorView
         door.AddChild(new Line2D { Points = [b, b + up], Width = 2, DefaultColor = frame });
         door.AddChild(new Line2D { Points = [a + up, b + up], Width = 2, DefaultColor = frame });
 
-        // Hung at the end nearest the back and swung open flat along the line between cells of the room in front.
-        Vector2 swing = (before.Y > behind.Y ? Screen(new(0, 1)) : Screen(new(1, 0))) * 0.8f;
         Vector2 leafUp = new(0, -(tall - 1));
         Color wood = new(0.52f, 0.34f, 0.19f);
-        door.AddChild(new Polygon2D { Polygon = [a, a + swing, a + swing + leafUp, a + leafUp], Color = wood });
-        door.AddChild(new Line2D { Points = [a + swing, a + swing + leafUp], Width = 1, DefaultColor = frame });
-        door.AddChild(new Line2D { Points = [a + leafUp, a + swing + leafUp], Width = 1, DefaultColor = wood.Lightened(0.25f) });
-        door.AddChild(new ColorRect { Position = (a + (swing * 0.85f) + (leafUp * 0.45f)).Round(), Size = new Vector2(1, 1), Color = new Color(0.95f, 0.8f, 0.35f) });
+        Color brass = new(0.95f, 0.8f, 0.35f);
+        Node2D shut = new();
+        door.AddChild(shut);
+        shut.AddChild(new Polygon2D { Polygon = [a, b, b + leafUp, a + leafUp], Color = across ? wood : wood.Darkened(0.2f) });
+        Vector2 inset = (b - a) * 0.18f;
+        Vector2 rise = leafUp * 0.12f;
+        shut.AddChild(new Line2D { Points = [a + inset + rise, b - inset + rise, b - inset + leafUp - rise, a + inset + leafUp - rise, a + inset + rise], Width = 1, DefaultColor = wood.Darkened(0.3f) });
+        shut.AddChild(new ColorRect { Position = (a + ((b - a) * 0.8f) + (leafUp * 0.45f)).Round(), Size = new Vector2(1, 1), Color = brass });
+
+        // Hung at the end nearest the back and swung open flat along the line between cells of the room in front.
+        Node2D open = new() { Visible = false };
+        door.AddChild(open);
+        Vector2 swing = (across ? Screen(new(0, 1)) : Screen(new(1, 0))) * 0.8f;
+        open.AddChild(new Polygon2D { Polygon = [a, a + swing, a + swing + leafUp, a + leafUp], Color = wood });
+        open.AddChild(new Line2D { Points = [a + swing, a + swing + leafUp], Width = 1, DefaultColor = frame });
+        open.AddChild(new Line2D { Points = [a + leafUp, a + swing + leafUp], Width = 1, DefaultColor = wood.Lightened(0.25f) });
+        open.AddChild(new ColorRect { Position = (a + (swing * 0.85f) + (leafUp * 0.45f)).Round(), Size = new Vector2(1, 1), Color = brass });
+        doors.Add((open, shut, across ? new Vector2(before.X + 0.5f, before.Y) : new Vector2(before.X, before.Y + 0.5f)));
+    }
+
+    // A door stands open only while somebody walks through the doorway.
+    private void Swing()
+    {
+        foreach ((Node2D open, Node2D shut, Vector2 gap) in doors)
+        {
+            bool through = stage.Actors.Any(actor => actor.Floor == level && actor.Walking && actor.Position.DistanceTo(gap) < 0.9f);
+            open.Visible = through;
+            shut.Visible = !through;
+        }
     }
 
     // A piece of full wall, painted like the back walls on the side that faces the viewer.
