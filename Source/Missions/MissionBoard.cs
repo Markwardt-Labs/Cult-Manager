@@ -242,7 +242,7 @@ internal sealed class MissionBoard : IMissionBoard
             return "Not yet learned.";
         }
 
-        if (kind == MissionKind.FinalRite && state.Finished)
+        if (kind == MissionKind.FinalRite && cult.ReputationLevel > definition.ReputationLevel)
         {
             return "The town is already yours.";
         }

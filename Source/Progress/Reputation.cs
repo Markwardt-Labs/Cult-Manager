@@ -27,13 +27,6 @@ internal interface IReputation
     bool Exhausted(Deed deed);
 
     /// <summary>
-    /// Credits a deed to the cult's standing in the city, wherever the cult is: a raid on the valley beaten off counts there.
-    /// </summary>
-    /// <param name="deed">The deed.</param>
-    /// <param name="actor">Who did it, shown rising.</param>
-    void EarnStanding(Deed deed, Person? actor = null);
-
-    /// <summary>
     /// Tells whether a deed earns its points every time it is done, not just once.
     /// </summary>
     /// <param name="deed">The deed.</param>
@@ -66,27 +59,8 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
     }
 
     /// <inheritdoc />
-    public void EarnStanding(Deed deed, Person? actor = null)
-    {
-        GameState state = session.State;
-        CultState cult = state.Cult;
-        ReputationStep step = levels.Standing[Math.Clamp(cult.CityLevel, 1, levels.Standing.Count) - 1];
-        int gain = Math.Min(step.Sources.FirstOrDefault(source => source.Deed == deed)?.Points ?? 0, step.Needed - cult.CityPoints);
-        if (gain <= 0 || (state.Locale == Locale.City && state.Finished))
-        {
-            return;
-        }
-
-        cult.CityPoints += gain;
-        if (actor is not null)
-        {
-            signals.Float(actor, $"+{gain} standing", Tone.Good);
-        }
-    }
-
-    /// <inheritdoc />
     public bool Repeats(Deed deed)
-        => deed is not (Deed.MoveIn or Deed.Codex or Deed.Election or Deed.FinalRite or Deed.StormPrecinct or Deed.Purge);
+        => deed is not (Deed.MoveIn or Deed.Codex or Deed.Election or Deed.FinalRite or Deed.StormPrecinct or Deed.Purge or Deed.Journey);
 
     /// <inheritdoc />
     public bool Exhausted(Deed deed)
@@ -110,7 +84,8 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
             Deed.Turf => !state.Conquest.Districts.Any(district => district.Owner is Hold.Ashen or Hold.Tide or Hold.Gilded && !district.Broken),
             Deed.Claim => state.Conquest.Districts.Select((district, index) => (district, index)).All(entry => entry.district.Owner == Hold.Cult || (entry.district.Owner == Hold.Order && !(entry.index == 4 && state.OfficialsHeld >= 3))),
             Deed.Defence => state.Conquest.Rivals.All(rival => rival.Destroyed),
-            Deed.Scout => !state.Conquest.HasLeads(state.Level),
+            Deed.Scout => !state.Conquest.HasLeads(levels.Standing(state.Level)),
+            Deed.Journey => cult.Count(Counter.Journeys) > 0,
             _ => false,
         };
     }

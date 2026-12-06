@@ -35,17 +35,14 @@ internal sealed class CultState
     /// <summary>Gets or sets the god sworn to.</summary>
     public Patron Patron { get; set; }
 
-    /// <summary>Gets or sets the reputation level reached, 1 to 12.</summary>
+    /// <summary>Gets or sets the reputation level reached, one ladder for the valley and the city both.</summary>
     public int ReputationLevel { get; set; } = 1;
 
     /// <summary>Gets or sets the reputation earned toward the next level.</summary>
     public int Reputation { get; set; }
 
-    /// <summary>Gets or sets the cult's standing in the city, from 1.</summary>
-    public int CityLevel { get; set; } = 1;
-
-    /// <summary>Gets or sets what it has earned towards the next level of its standing in the city.</summary>
-    public int CityPoints { get; set; }
+    /// <summary>Gets or sets how many of the faithful the cult's home in the valley holds, which is what it has room for wherever else it goes.</summary>
+    public int Housing { get; set; }
 
     /// <summary>Gets or sets who is lined up to be won over, in the order they are to be seen to.</summary>
     public List<int> Listed { get; set; } = [];
@@ -147,8 +144,8 @@ internal sealed class CultState
         DarkLevel = other.DarkLevel;
         GrownRenown = other.GrownRenown;
         GrownDepth = other.GrownDepth;
-        CityLevel = other.CityLevel;
-        CityPoints = other.CityPoints;
+        ReputationLevel = other.ReputationLevel;
+        Reputation = other.Reputation;
         Relics = [.. other.Relics];
         Counters = new(other.Counters);
         SpellReady = new(other.SpellReady);

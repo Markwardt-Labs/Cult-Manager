@@ -27,7 +27,7 @@ internal sealed class CityPage(IGameSession session, IAtlas atlas, IConquest con
         ConquestState war = session.State.Conquest;
         CultState cult = session.State.Cult;
         string districts = string.Join(',', war.Districts.Select((district, index) => $"{district.Owner}{district.Broken}{conquest.Known(index)}{conquest.ClaimRefusal(index)}{conquest.RaidRefusal(index)}"));
-        return $"{districts}|{conquest.ScoutRefusal()}|{conquest.PurgeRefusal()}|{string.Join(',', war.Rivals.Select(rival => $"{rival.Known}{rival.HomeKnown}{rival.Destroyed}{rival.Strength}"))}|{war.OrderKnown}{war.OrderBroken}|{war.Threat?.Day}|{cult.CityLevel}";
+        return $"{districts}|{conquest.ScoutRefusal()}|{conquest.PurgeRefusal()}|{string.Join(',', war.Rivals.Select(rival => $"{rival.Known}{rival.HomeKnown}{rival.Destroyed}{rival.Strength}"))}|{war.OrderKnown}{war.OrderBroken}|{war.Threat?.Day}|{cult.ReputationLevel}";
     }
 
     /// <inheritdoc />

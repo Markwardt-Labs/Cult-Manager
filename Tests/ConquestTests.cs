@@ -16,8 +16,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     public void Setup()
     {
         rig = new GameRig();
-        rig.State.Finished = true;
-        rig.Cult.ReputationLevel = 12;
+        rig.Cult.ReputationLevel = 14;
         rig.Cult.SanctumLevel = 3;
         rig.Cult.Funds = 500000;
         rig.Cult.Supplies = 200;
@@ -26,6 +25,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         {
             rig.Get<IFlock>().Join(person);
             person.Entourage = true;
+            person.Rank = Rank.Acolyte;
             person.Skills = [3, 3, 3, 3];
         }
 
@@ -45,7 +45,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         ConquestState war = rig.State.Conquest;
         for (int round = 0; round < 60 && !war.OrderKnown; round++)
         {
-            rig.Cult.CityLevel = war.Rivals.Any(rival => !rival.Known) ? 3 : war.Rivals.Any(rival => !rival.HomeKnown) ? 5 : 9;
+            rig.Cult.ReputationLevel = 13 + (war.Rivals.Any(rival => !rival.Known) ? 3 : war.Rivals.Any(rival => !rival.HomeKnown) ? 5 : 9);
             rig.State.Minutes += 1440;
             conquest.Scout();
         }
@@ -79,7 +79,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ARivalDistrictNeedsABrokenGuard()
     {
-        rig.Cult.CityLevel = 4;
+        rig.Cult.ReputationLevel = 13 + (4);
         rig.State.Conquest.Rivals[0].Known = true;
         conquest.ClaimRefusal(3).ShouldNotBeNull();
         conquest.RaidRefusal(3).ShouldBeNull();
@@ -107,14 +107,14 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     [Test]
     public void DestroyingARivalFreesItsDistricts()
     {
-        rig.Cult.CityLevel = 6;
+        rig.Cult.ReputationLevel = 13 + (6);
         ConquestState war = rig.State.Conquest;
         war.Rivals[1].Known = true;
         conquest.AssaultRefusal(1).ShouldNotBeNull();
         war.Rivals[1].HomeKnown = true;
-        rig.Cult.CityLevel = 5;
+        rig.Cult.ReputationLevel = 13 + (5);
         conquest.AssaultRefusal(1).ShouldNotBeNull();
-        rig.Cult.CityLevel = 6;
+        rig.Cult.ReputationLevel = 13 + (6);
         conquest.AssaultRefusal(1).ShouldBeNull();
         conquest.Assault(1);
         battlefield.Current.ShouldNotBeNull();
@@ -138,9 +138,9 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         ConquestState war = rig.State.Conquest;
         conquest.PurgeRefusal().ShouldNotBeNull();
         war.OrderKnown = true;
-        rig.Cult.CityLevel = 9;
+        rig.Cult.ReputationLevel = 13 + (9);
         conquest.PurgeRefusal().ShouldNotBeNull();
-        rig.Cult.CityLevel = 10;
+        rig.Cult.ReputationLevel = 13 + (10);
         conquest.PurgeRefusal().ShouldBeNull();
         conquest.ClaimRefusal(1).ShouldNotBeNull();
         conquest.Purge();
@@ -197,7 +197,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     {
         ConquestState war = rig.State.Conquest;
         war.Rivals[0].Known = true;
-        rig.Cult.CityLevel = 5;
+        rig.Cult.ReputationLevel = 13 + (5);
         for (int day = 0; day < 40; day++)
         {
             rig.State.Minutes += 1440;
@@ -205,7 +205,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         }
 
         war.Threat.ShouldBeNull();
-        rig.Cult.CityLevel = 6;
+        rig.Cult.ReputationLevel = 13 + (6);
         for (int day = 0; day < 80 && war.Threat is null; day++)
         {
             rig.State.Minutes += 1440;
@@ -306,7 +306,7 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         }
 
         rig.State.Finished.ShouldBeTrue();
-        rig.Cult.CityLevel.ShouldBe(10);
+        rig.Cult.ReputationLevel.ShouldBe(23);
     }
 
     private void Win()

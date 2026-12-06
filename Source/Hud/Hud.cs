@@ -385,7 +385,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             Welcome();
         }
-        else if (Session.State.Finished && Session.State.Elsewhere.Count == 0)
+        else if (Session.State.Finished)
         {
             Ending();
         }
@@ -462,8 +462,14 @@ internal sealed partial class Hud : CanvasLayer
             case Key.Escape when map is not null:
                 CloseMap();
                 break;
+            case Key.C when Session.State.Prophet.Away:
+                Signals.Say($"You are in {(Session.State.Locale == Locale.City ? "Pine Valley" : "the city")}: the world map (O) shows where.");
+                break;
             case Key.C:
                 Attention.Watch(0);
+                break;
+            case Key.Home when !Unlocks.Has(Feature.Home):
+                Signals.Say("Your home is in Pine Valley.");
                 break;
             case Key.Home:
                 CloseMap();
@@ -984,7 +990,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         ReputationStep step = Progression.Current;
-        string signature = $"{state.Locale}|{step.Level}|{state.Points}|{state.Finished}|{sourcesHidden}|{string.Join(',', step.Sources.Select(source => Reputation.Exhausted(source.Deed)))}";
+        string signature = $"{step.Level}|{state.Points}|{state.Finished}|{sourcesHidden}|{string.Join(',', step.Sources.Select(source => Reputation.Exhausted(source.Deed)))}";
         if (signature == reputationSignature)
         {
             return;
@@ -994,12 +1000,7 @@ internal sealed partial class Hud : CanvasLayer
         reputationPanel.Clear();
         if (state.Finished)
         {
-            reputationPanel.Heading(state.Locale == Locale.City ? "The City Is Ours" : "The Town Is Ours");
-            if (state.Locale == Locale.Valley)
-            {
-                reputationPanel.Action("Take the road to the city", () => Open(PageKind.World), tooltip: "The world map: the city is next, and the places between.");
-            }
-
+            reputationPanel.Heading("The City Is Ours");
             reputationPanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
             return;
         }
@@ -1009,7 +1010,7 @@ internal sealed partial class Hud : CanvasLayer
         header.Small(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation").CustomMinimumSize = new Vector2(22, 0);
         header.Help(state.Identity.Speak(step.Advice));
         reputationPanel.Rule();
-        reputationPanel.Text($"{(state.Locale == Locale.City ? "Standing" : "Reputation")} {state.Points}/{step.Needed}");
+        reputationPanel.Text($"Reputation {state.Points}/{step.Needed}");
         reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Points, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         if (sourcesHidden)
         {
@@ -1167,7 +1168,7 @@ internal sealed partial class Hud : CanvasLayer
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
         int escort = Entourage.Count;
         string? callRefusal = escort == 0 && Session.State.Followers.Any() ? Entourage.Refusal() : null;
-        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{confined}|{escort}|{Session.State.Followers.Any()}|{callRefusal}";
+        string signature = $"{prophet.Away}|{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{confined}|{escort}|{Session.State.Followers.Any()}|{callRefusal}";
         if (signature == actionSignature)
         {
             return;
@@ -1175,6 +1176,12 @@ internal sealed partial class Hud : CanvasLayer
 
         actionSignature = signature;
         actionList.Clear();
+        if (prophet.Away)
+        {
+            actionList.Text($"You are in {(Session.State.Locale == Locale.City ? "Pine Valley" : "the city")}.", "Faint").Explain("You are looking at a place you are not in. Orders to the faithful here can still be given; the world map (O) sends you there.");
+            return;
+        }
+
         // Said here, or a prophet who is held would only be found out by an order that does nothing.
         if (confined is not null)
         {
@@ -1680,7 +1687,13 @@ internal sealed partial class Hud : CanvasLayer
     private void Welcome()
     {
         Session.State.Unwelcomed = false;
-        Feed.Post(Session.State.Locale == Locale.City ? "The city lights come on." : "You have seen what sleeps beneath the valley.", Tone.Omen);
+        if (Session.State.Locale == Locale.City)
+        {
+            Feed.Post("The city lights come on.", Tone.Omen);
+            return;
+        }
+
+        Feed.Post("You have seen what sleeps beneath the valley.", Tone.Omen);
         Tell(Progression.Current);
     }
 
@@ -1690,7 +1703,6 @@ internal sealed partial class Hud : CanvasLayer
     private void Advanced(ReputationStep step)
     {
         ReputationStep last = Levels.Step(step.Level - 1);
-        bool city = Session.State.Locale == Locale.City;
         List<string> news = [];
         if (step.Reveals.Select(News).Where(words => words.Length > 0).ToList() is { Count: > 0 } revealed)
         {
@@ -1702,43 +1714,43 @@ internal sealed partial class Hud : CanvasLayer
             news.Add($"{standingNames[step.Reaches]} people now listen");
         }
 
-        string[] homes = [.. SanctumKinds.Levels.Where(home => !city && home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
+        string[] homes = [.. SanctumKinds.Levels.Where(home => home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
         if (homes.Length > 0)
         {
             news.Add($"Home: {string.Join(", ", homes)}");
         }
 
-        string[] duties = [.. DutyKinds.All.Where(duty => !city && duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
+        string[] duties = [.. DutyKinds.All.Where(duty => duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
         if (duties.Length > 0 && !step.Reveals.Contains(Feature.Duties))
         {
             news.Add($"Duties: {string.Join(", ", duties)}");
         }
 
-        string[] approaches = [.. DutyKinds.Approaches.Where(approach => !city && approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
+        string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
         if (approaches.Length > 0)
         {
             news.Add($"Approaches: {string.Join(", ", approaches)}");
         }
 
-        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => !city && room.ReputationLevel == step.Level).Select(room => room.Name)];
+        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.ReputationLevel == step.Level).Select(room => room.Name)];
         if (rooms.Length > 0)
         {
             news.Add($"Rooms: {string.Join(", ", rooms)}");
         }
 
-        string[] missions = [.. Missions.All.Where(mission => !city && mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
+        string[] missions = [.. Missions.All.Where(mission => mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
             news.Add($"Missions: {string.Join(", ", missions)}");
         }
 
-        if (!city && step.Level == Identities.PreachingLevel)
+        if (step.Level == Identities.PreachingLevel)
         {
             news.Add($"Outfit: {ProphetOutfit.Preacher}");
         }
 
         string learned = news.Count > 0 ? "\n\n" + string.Join('\n', news) : string.Empty;
-        dialogs.Ask($"{(city ? "Standing in the city" : "Reputation level")} {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
+        dialogs.Ask($"Reputation level {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
     }
 
     private void Happened()
@@ -1796,29 +1808,20 @@ internal sealed partial class Hud : CanvasLayer
             new Choice($"The Many-Eyed: {Patron.ManyEyed.Effect}", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-    {
-        bool city = Session.State.Locale == Locale.City;
-        List<Choice> choices = [];
-        if (!city)
-        {
-            choices.Add(new Choice("Take the road to the city", () => Open(PageKind.World)));
-        }
-
-        choices.Add(new Choice(city ? "Stay a while in your city" : "Stay a while in your town", () => { }, Escape: true));
-        choices.Add(new Choice("Return to the main menu", async () =>
-        {
-            // The win is written first, or Continue would come back to the night before it.
-            if (await Save())
+        => dialogs.Ask("The City Is Ours", $"{Chronicle.Conquest}\n\nThe record\n{Chronicle.Words}",
+            new Choice("Stay a while in your city", () => { }, Escape: true),
+            new Choice("Return to the main menu", async () =>
             {
-                Leave();
-            }
-            else
-            {
-                Ending();
-            }
-        }));
-        dialogs.Ask(city ? "The City Is Ours" : "The Town Is Ours", city ? $"{Chronicle.Conquest}\n\nThe record\n{Chronicle.Words}" : $"{Chronicle.Conquest}\n\nThe roads out of the valley are open, and the game goes on there: the world map shows where they lead.\n\nThe record\n{Chronicle.Words}", [.. choices]);
-    }
+                // The win is written first, or Continue would come back to the night before it.
+                if (await Save())
+                {
+                    Leave();
+                }
+                else
+                {
+                    Ending();
+                }
+            }));
 
     private async void Arrived()
     {

@@ -137,8 +137,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     public void ThingsGoOnHappeningOnceTheTownIsWon()
     {
         GameRig rig = Settled();
-        rig.Cult.ReputationLevel = 12;
-        rig.State.Finished = true;
+        rig.Cult.ReputationLevel = 13;
         rig.State.NextHappening = 1;
 
         rig.Get<IHappenings>().Hour(12);

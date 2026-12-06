@@ -51,7 +51,7 @@ internal sealed class CheatPage(ICheats cheats) : ICheatPage
             Cheat.Recruit => "The next few people who are not already followers join, room permitting.",
             Cheat.Loyalty => "Every follower is wholly loyal.",
             Cheat.Level => "Fills the current level so that the next is reached.",
-            Cheat.Conquer => "Climbs every level of the place at once, ending in its capture.",
+            Cheat.Conquer => "Climbs every level up to the taking of the town, or once it is taken, up to the taking of the city.",
             Cheat.Reveal => "Every rival cult, where it comes from and the secret order are found.",
             _ => "Added at once.",
         };

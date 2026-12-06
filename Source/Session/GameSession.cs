@@ -91,6 +91,7 @@ internal sealed class GameSession(ITownPlanner planner, ICityPlanner cityPlanner
         previous.Elsewhere = [];
         next.Conquest = previous.Conquest;
         previous.Conquest = new();
+        (next.Finished, next.FinishedDay, next.FinishedFaithful) = (previous.Finished, previous.FinishedDay, previous.FinishedFaithful);
         next.Id = previous.Id;
         Enter(next);
     }

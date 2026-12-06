@@ -19,14 +19,14 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
     public string Title => "The World";
 
     /// <inheritdoc />
-    public string About => "Pine Valley, the city and the places between. Point at a name to read about it, and click it to choose it. Whoever stands at your side when you set out goes with you.";
+    public string About => "Pine Valley, the city and the places between. Point at a name to read about it, and click it to choose it. Looking at a place and going to it are separate: you can look at either whenever you like. Only you, and the Acolytes and High Priests at your side, can travel; the rest of the faithful stay in the place they are in.";
 
     /// <inheritdoc />
     public string Signature()
     {
         ConquestState war = session.State.Conquest;
         Destination selected = Selected;
-        return $"{selected}|{session.State.Locale}|{travel.Party}|{travel.Refusal(selected)}|{conquest.OutpostRefusal(selected)}|{AssaultReason(selected)}|{string.Join(',', war.Claimed)}|{string.Join(',', war.Rivals.Select(rival => $"{rival.HomeKnown}{rival.Destroyed}{rival.Strength}"))}|{war.Threat?.Day}";
+        return $"{selected}|{session.State.Locale}|{travel.Present(selected)}|{travel.Party}|{travel.ViewRefusal(selected)}|{travel.Refusal(selected)}|{conquest.OutpostRefusal(selected)}|{AssaultReason(selected)}|{string.Join(',', war.Claimed)}|{string.Join(',', war.Rivals.Select(rival => $"{rival.HomeKnown}{rival.Destroyed}{rival.Strength}"))}|{war.Threat?.Day}";
     }
 
     /// <inheritdoc />
@@ -38,9 +38,16 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
         VBoxContainer card = into.Card();
         HBoxContainer top = card.Row();
         top.Line(place.Name, "Section");
-        if (Here(selected))
+        if (place.Kind is WaypointKind.Home or WaypointKind.City)
         {
-            top.Tag("You are here", "Faint");
+            if (travel.Present(selected))
+            {
+                top.Tag("You are here", "Faint");
+            }
+            else if (Here(selected))
+            {
+                top.Tag("Looking at it", "Faint");
+            }
         }
 
         card.Note(place.Blurb);
@@ -50,9 +57,14 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
             case WaypointKind.Home or WaypointKind.City:
                 if (!Here(selected))
                 {
-                    Button go = card.Action($"Travel there ({place.Hours} hours)", () => travel.Go(selected), travel.Refusal(selected), "You and everyone at your side go, and the rest of the faithful stay where they are until you are back. Call followers from the action list first to bring them.");
+                    card.Action("Look at it", () => travel.View(selected), travel.ViewRefusal(selected), "Shows the place on screen as it stands, with nobody sent there. The place you leave stands still until you look at it again.").SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                }
+
+                if (!travel.Present(selected))
+                {
+                    Button go = card.Action($"Go there ({place.Hours} hours)", () => travel.Go(selected), travel.Refusal(selected), "You go yourself, and the Acolytes and High Priests you have called to your side with you. The rest of the faithful stay where they are until you are back.");
                     go.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-                    card.Note($"{travel.Party} of the faithful at your side go too").Explain("Only those you have called to your side travel, and only as many as the other end has room for.");
+                    card.Note($"{travel.Party} of the faithful at your side go too").Explain("Only Acolytes and High Priests travel, and only as many as the other end has room for. Call followers from the action list first to bring them.");
                 }
 
                 break;
@@ -132,6 +144,10 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
             }
 
             chart.DrawDashedLine(valley.Spot * chartSize, city.Spot * chartSize, Palette.Gold with { A = 0.8f }, 2, 6);
+            foreach (Waypoint home in new[] { valley, city }.Where(home => travel.Present(home.Destination)))
+            {
+                chart.DrawCircle((home.Spot * chartSize) - new Vector2(0, 18), 3, Palette.Gold);
+            }
         };
 
         foreach (Waypoint waypoint in shown)

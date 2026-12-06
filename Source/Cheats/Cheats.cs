@@ -33,7 +33,7 @@ internal interface ICheats
 }
 
 /// <inheritdoc />
-internal sealed class Cheats(IPreferenceStore preferences, IGameSession session, IProgression progression, IFlock flock, INewsFeed news) : ICheats
+internal sealed class Cheats(IPreferenceStore preferences, IGameSession session, IProgression progression, IReputationCatalog levels, IFlock flock, INewsFeed news) : ICheats
 {
     private readonly int money = 100000;
     private readonly int goods = 100;
@@ -56,7 +56,7 @@ internal sealed class Cheats(IPreferenceStore preferences, IGameSession session,
             Cheat.Recruit => $"+{recruits} {Icon.Followers.Glyph}",
             Cheat.Loyalty => "Full loyalty",
             Cheat.Level => "Next level",
-            Cheat.Conquer => session.State.Locale == Locale.City ? "Take the city" : "Take the town",
+            Cheat.Conquer => session.State.Level <= levels.Valley ? "Take the town" : "Take the city",
             _ => "Find out everything",
         };
 
@@ -128,7 +128,8 @@ internal sealed class Cheats(IPreferenceStore preferences, IGameSession session,
                 Advance();
                 break;
             case Cheat.Conquer:
-                for (int step = 0; step < 30 && !state.Finished; step++)
+                bool town = state.Level <= levels.Valley;
+                for (int step = 0; step < 40 && !state.Finished && (!town || state.Level <= levels.Valley); step++)
                 {
                     Advance();
                 }

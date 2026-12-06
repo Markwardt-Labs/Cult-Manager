@@ -6,22 +6,24 @@ namespace Markwardt.CultManager;
 internal interface IReputationCatalog
 {
     /// <summary>
-    /// Gets every level in order.
+    /// Gets every level in order: the valley's, the one where it is taken, and the city's.
     /// </summary>
     IReadOnlyList<ReputationStep> All { get; }
 
     /// <summary>
-    /// Gets the levels of the climb in the place in play: the reputation levels in the valley, the standing in the city.
+    /// Gets how many levels the valley has to itself, so that the level after them is the one where it is taken.
     /// </summary>
-    IReadOnlyList<ReputationStep> Climb { get; }
+    int Valley { get; }
 
     /// <summary>
-    /// Gets the levels of the standing in the city, whichever place is in play.
+    /// Gets how far into the city's levels a level is, which is what the war is fought at.
     /// </summary>
-    IReadOnlyList<ReputationStep> Standing { get; }
+    /// <param name="level">The level.</param>
+    /// <returns>The standing, from 1.</returns>
+    int Standing(int level);
 
     /// <summary>
-    /// Gets a level of the climb in the place in play.
+    /// Gets a level, which is the last one if there are not so many.
     /// </summary>
     /// <param name="level">Its number, from 1.</param>
     /// <returns>The level.</returns>
@@ -45,8 +47,7 @@ internal interface IReputationCatalog
 /// <inheritdoc />
 internal sealed class ReputationCatalog : IReputationCatalog
 {
-    private readonly CityClimb climb = new();
-    private readonly IGameSession? session;
+    private readonly Lead world = new() { Page = PageKind.World, Hint = "Click to open the world map." };
     private readonly Lead prospects = new() { Page = PageKind.Prospects, Hint = "Click to see your prospects." };
     private readonly Lead prospect = new() { Prospect = true, Page = PageKind.Prospects, Hint = "Click to see about your likeliest prospect." };
     private readonly Lead found = new() { Page = PageKind.Prospects, Hint = "Search Trash from the buttons below. Click to see who you have found." };
@@ -57,11 +58,9 @@ internal sealed class ReputationCatalog : IReputationCatalog
     /// <summary>
     /// Initializes a new instance of the <see cref="ReputationCatalog"/> class.
     /// </summary>
-    /// <param name="session">The game, which says whether the valley or the city is in play; a catalog without one is of the valley.</param>
-    public ReputationCatalog(IGameSession? session = null)
+    public ReputationCatalog()
     {
-        this.session = session;
-        All =
+        List<ReputationStep> valley =
         [
             new()
             {
@@ -148,24 +147,34 @@ internal sealed class ReputationCatalog : IReputationCatalog
                 Sources = [new(Deed.Rally, 150, "Hold a great rally") { Lead = Planning(MissionKind.Rally) }, new(Deed.Election, 300, "Win the election") { Lead = Planning(MissionKind.Election) }, new(Deed.FinalRite, 2000, "Perform the Final Rite (fourth depth)") { Lead = Planning(MissionKind.FinalRite) }],
             },
         ];
+        Valley = valley.Count;
+        ReputationStep taken = new()
+        {
+            Level = Valley + 1, Worth = 100, Needed = 100, Reaches = 4, Title = "Lord of Pine Valley", Reveals = [Feature.World, Feature.City],
+            Story = "The mayor kneels, the radio repeats your words, and nobody in Pine Valley is left to say no. Beyond the hills the city is still awake: a million souls who have never heard of {cult}.",
+            Advice = "The roads out of the valley are open. Your home stays here and the faithful keep it, so only you and those you have made Acolytes or High Priests can go. Open the world map (O) and take the road to the city: the map lets you look at either place whenever you like, and sending anybody there is a separate matter.",
+            Sources = [new(Deed.Journey, 60, "Take the road to the city") { Lead = world }, new(Deed.Convert, 20, "Win a follower") { Lead = prospect }, new(Deed.Meeting, 20, "Hold a meeting (3 people)") { Lead = prospects }],
+        };
+        All = [.. valley, taken, .. new CityClimb().All.Select(step => step with { Level = step.Level + Valley + 1 })];
     }
 
     /// <inheritdoc />
     public IReadOnlyList<ReputationStep> All { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<ReputationStep> Standing => climb.All;
+    public int Valley { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<ReputationStep> Climb => session is { Active: true } && session.State.Locale == Locale.City ? climb.All : All;
+    public int Standing(int level)
+        => Math.Max(1, level - Valley - 1);
 
     /// <inheritdoc />
     public ReputationStep Step(int level)
-        => Climb[Math.Clamp(level, 1, Climb.Count) - 1];
+        => All[Math.Clamp(level, 1, All.Count) - 1];
 
     /// <inheritdoc />
     public ReputationStep Get(int level)
-        => All[Math.Clamp(level, 1, All.Count) - 1];
+        => Step(level);
 
     /// <inheritdoc />
     public ReputationStep Hearing(int tier)

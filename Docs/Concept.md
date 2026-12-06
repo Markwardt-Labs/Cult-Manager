@@ -113,19 +113,19 @@ On taking the Codex the cult swears to one of three: the Drowned Mother (devotio
 
 ## Ending and expansion
 
-Filling the last level takes the town; the Final Rite does it at a stroke, and rallies and the election get there more slowly. The roads out of the valley then open and the world map appears.
+The climb is one ladder of reputation levels. Filling level 12 takes the town (the Final Rite does it at a stroke, and rallies and the election get there more slowly) and is a level like any other: it brings the next one, "Lord of Pine Valley", with the usual notice. That level opens the roads out of the valley and the world map, and its tasks include taking the road to the city. The city's levels follow it on the same ladder, and filling the last of them takes the city and ends the game.
 
 ## The world and the city
 
-The world map shows Pine Valley, the city and smaller places between. Travel takes hours, only those called to the prophet's side go along (as many as the other end has room for), and the place left behind is frozen until the cult returns. Funds, supplies and essence are shared; people, buildings and reputation belong to each place. The city is a second game of its own, with its own ladder of ten levels, entered as a one-room shack with a few followers.
+The world map shows Pine Valley, the city and smaller places between. The cult has one home, in the valley, which is the only place it is fitted with rooms; the city is a place to travel to and expand into, with no home of the cult's in it. Looking at a place and going to it are separate: either can be looked at whenever the player likes, and nobody moves by it. Travel takes hours, and only the prophet and the Acolytes and High Priests at his side go (as many as the other end has room for); the rest of the faithful stay in the place they are in. The place not looked at stands still. Funds, supplies, essence and reputation are shared; people and buildings belong to each place. The prophet is in one place at a time, and is not seen in the other.
 
 The city is nine districts of one large map, the playable middle of a bigger city: its edge is more streets and buildings that are only scenery. It is about twice the area of the valley and has about three times the people.
 
-1. **Foothold (levels 1 to 2).** Find out about the city, win followers, claim districts nobody holds. Claimed districts pay each midnight.
-2. **Rival cults (from 3).** Looking into the city finds three rival cults, each holding districts. A rival's district can only be claimed once a raid on it has broken its guard.
-3. **Two fronts (from 5 to 7).** Looking further finds where each rival comes from; their towns appear on the world map and can be stormed once standing reaches level 6. From level 6 the rivals march on Pine Valley every few days with three days of warning: stand with those at home, or the raiders take a fifth of the funds and shake the faithful left there.
+1. **Foothold (city levels 1 to 2, levels 14 and 15 of the climb).** Find out about the city, win followers, claim districts nobody holds. Claimed districts pay each midnight.
+2. **Rival cults (from city level 3).** Looking into the city finds three rival cults, each holding districts. A rival's district can only be claimed once a raid on it has broken its guard.
+3. **Two fronts (city levels 5 to 7).** Looking further finds where each rival comes from; their towns appear on the world map and can be stormed once the city level reaches 6. From city level 6 the rivals march on Pine Valley every few days with three days of warning: stand with those at home, or the raiders take a fifth of the funds and shake the faithful left there.
 4. **Spoils.** A destroyed rival's districts fall open to be claimed.
-5. **The hidden order (from 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city. If the war uses up everything a level asks for (every rival gone, every district held), the level is counted as filled, so a cult is never left with nothing to do.
+5. **The hidden order (from city level 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city. If the war uses up everything a level asks for (every rival gone, every district held), the level is counted as filled, so a cult is never left with nothing to do.
 
 Smaller places are claimed once for funds and supplies and then send in goods every day: a farm (supplies), a lake (essence), a quarry (funds), a ridge lookout (less police attention) and a crossroads market (pamphlets).
 

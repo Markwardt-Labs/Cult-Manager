@@ -83,9 +83,11 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
     private readonly int mastery = 8;
 
     /// <inheritdoc />
-    public int Capacity => sanctums.Get(session.State.Cult.SanctumLevel).Capacity
-        + (session.State.Cult.Upgrades.Contains(Upgrade.Dormitory) ? 8 : 0)
-        + (session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Motel) ? 4 : 0);
+    public int Capacity => session.State.Locale == Locale.City
+        ? session.State.Cult.Housing
+        : sanctums.Get(session.State.Cult.SanctumLevel).Capacity
+            + (session.State.Cult.Upgrades.Contains(Upgrade.Dormitory) ? 8 : 0)
+            + (session.State.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.Motel) ? 4 : 0);
 
     /// <inheritdoc />
     public string Remedy
@@ -121,7 +123,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
 
     /// <inheritdoc />
     public bool Free(Person person)
-        => (person.IsFollower || person.IsProphet) && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes
+        => (person.IsFollower || person.IsProphet) && !person.Gone && person.Mission == 0 && person.JailedUntil <= session.State.Minutes && person.HurtUntil <= session.State.Minutes
             && !session.State.Skirmishes.Any(skirmish => skirmish.Fighters.Any(fighter => fighter.Person == person.Id));
 
     /// <inheritdoc />

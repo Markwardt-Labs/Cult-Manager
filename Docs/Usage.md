@@ -86,7 +86,7 @@ From the third level, hover over the follower count to see what midnight will do
 
 ## The record
 
-The last screen of the game tells how the town was taken (the Final Rite, the election or the crowds) and keeps a tally of what the cult has done, down to the dark arts, businesses, officials, relics and callers at the door it answered.
+The last screen of the game, when the city is taken, tells how it fell and keeps a tally of what the cult has done, down to the dark arts, businesses, officials, relics and callers at the door it answered.
 
 ## The faithful
 
@@ -147,7 +147,7 @@ The map button at the top right shows the whole town: the prophet, people you kn
 
 ## The world and the city
 
-Once the town is taken the world map (O) opens, and the game goes on: the closing dialog and the top left panel both offer "Take the road to the city", which opens the map, besides staying in town or leaving for the main menu. Click a place to read about it; Travel takes hours and brings those you have called to your side. Small places can be claimed and then pay out each midnight. Rival towns appear once found, and can be stormed from the city.
+Taking the town is a level like any other, with the usual notice: the next level opens the world map (O). Click a place to read about it. Look at it shows that place without sending anybody, and either place can be looked at whenever you like (the one not looked at stands still); Go there takes hours and brings you and the Acolytes and High Priests you have called to your side. The rest of the faithful stay where they are. You are in one place at a time, shown by the gold dot on the map and not seen in the other. The home, its rooms and the Home key belong to the valley alone. Small places can be claimed and then pay out each midnight. Rival towns appear once found, and can be stormed from the city.
 
 In the city the city page (Y) lists the nine districts, who holds each, and what can be done: Look into your enemies (once a day), Claim a free or broken district, Fight a rival in its district, and, when the order is found, Storm the cathedral. A fight sends the strongest free people with you to the place; win it and the page shows the change. A warning on the page and the world map says when raiders are marching on the valley. The town map (N) shows only the playable middle.
 

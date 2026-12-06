@@ -44,18 +44,18 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
         GameState state = session.State;
         // In the city the war can use up what a level asks for (the last rival gone, every district held), and a cult
         // must never be left with nothing it can do.
-        bool spent = state.Locale == Locale.City && state.Level < levels.Climb.Count && Current.Sources.All(source => reputation.Exhausted(source.Deed));
+        bool spent = state.Level > levels.Valley + 1 && state.Level < levels.All.Count && Current.Sources.All(source => reputation.Exhausted(source.Deed));
         if (state.Finished || (state.Points < Current.Needed && !spent))
         {
             return;
         }
 
-        if (state.Level >= levels.Climb.Count)
+        if (state.Level >= levels.All.Count)
         {
             state.Finished = true;
             state.FinishedDay = state.Day;
             state.FinishedFaithful = state.Followers.Count();
-            news.Post(state.Locale == Locale.City ? "The city is yours." : "Pine Valley is yours.", Tone.Omen);
+            news.Post("The city is yours.", Tone.Omen);
             signals.Play(Cue.Stage);
             Won?.Invoke();
             return;
@@ -66,7 +66,7 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
         // The prophet grows into their name.
         arts.Grow();
         ReputationStep step = Current;
-        news.Post($"{(state.Locale == Locale.City ? "Your standing in the city grows" : "Your reputation grows")}. Level {step.Level}: {step.Title}.", Tone.Omen);
+        news.Post($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);
         Advanced?.Invoke(step);
     }

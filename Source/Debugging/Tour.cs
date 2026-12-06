@@ -1387,14 +1387,15 @@ internal sealed partial class Tour : Node
         Expect(Find<GameView>(GetTree().Root) is not null && Session.State.Cult.ReputationLevel == reached, "the saved game continues from the menu");
         Expect(Session.State.Identity.Name == "Daughters of the Deep", "the saved game keeps the cult's name");
         await Shot("35-continued");
-        // The last level is filled, to see the last screen.
+        // The last level of the town is filled, to see the notice of the next one.
         Session.State.Cult.ReputationLevel = 12;
         Session.State.Cult.DarkLevel = 4;
         Session.State.Cult.Reputation = 2000;
         await Wait(1.5);
-        Expect(Session.State.Finished, "filling the last level ends the game");
-        await Shot("36-ending");
+        Expect(Session.State.Level == 13 && !Session.State.Finished, "taking the town is the next level of the climb");
+        await Shot("36-town-taken");
         await Dismiss();
+        await Page(PageKind.World, "37-world");
     }
 
     // Runs the game fast until something has happened, closing any dialog that would hold time.

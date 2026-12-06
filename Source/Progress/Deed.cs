@@ -88,4 +88,7 @@ internal enum Deed
 
     /// <summary>The order's cathedral stormed.</summary>
     Purge,
+
+    /// <summary>Takes the road from the valley to the city.</summary>
+    Journey,
 }

@@ -82,6 +82,11 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
     public string? ExpandRefusal()
     {
         CultState cult = session.State.Cult;
+        if (session.State.Locale == Locale.City)
+        {
+            return "Your home is in Pine Valley.";
+        }
+
         if (cult.SanctumLevel >= sanctums.Levels.Count - 1)
         {
             return "There is nowhere grander to go.";
@@ -129,6 +134,11 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
     {
         CultState cult = session.State.Cult;
         UpgradeDefinition definition = sanctums.Upgrades.First(candidate => candidate.Upgrade == upgrade);
+        if (session.State.Locale == Locale.City)
+        {
+            return "Your home is in Pine Valley.";
+        }
+
         if (cult.Upgrades.Contains(upgrade))
         {
             return "Already built.";

@@ -14,9 +14,17 @@ internal interface IUnlocks
 }
 
 /// <inheritdoc />
-internal sealed class Unlocks(IGameSession session, IReputationCatalog levels, ITravel travel) : IUnlocks
+internal sealed class Unlocks(IGameSession session, IReputationCatalog levels) : IUnlocks
 {
     /// <inheritdoc />
     public bool Has(Feature feature)
-        => (feature == Feature.World && travel.Open) || levels.Climb.Take(session.State.Level).Any(step => step.Reveals.Contains(feature));
+        => feature switch
+        {
+            Feature.City => session.State.Locale == Locale.City && Reached(feature),
+            Feature.Home => session.State.Locale == Locale.Valley && Reached(feature),
+            _ => Reached(feature),
+        };
+
+    private bool Reached(Feature feature)
+        => levels.All.Take(session.State.Level).Any(step => step.Reveals.Contains(feature));
 }

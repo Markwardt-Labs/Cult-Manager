@@ -62,18 +62,17 @@ internal sealed class ChronicleTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void TheTownIsTakenInTheWayItWasTaken()
+    public void TheEndTellsHowManyRivalsFellAndOnWhatDay()
     {
         GameRig rig = new();
-        IChronicle chronicle = rig.Get<IChronicle>();
+        rig.State.Conquest.Rivals[0].Destroyed = true;
+        rig.State.Conquest.Rivals[1].Destroyed = true;
+        rig.State.FinishedDay = 41;
 
-        chronicle.Conquest.ShouldContain("square filled");
+        string words = rig.Get<IChronicle>().Conquest;
 
-        rig.Cult.ElectionWon = true;
-        chronicle.Conquest.ShouldContain("new mayor");
-
-        rig.Cult.Tally(Counter.FinalRites);
-        chronicle.Conquest.ShouldContain("opened its eye");
+        words.ShouldContain("On day 41");
+        words.ShouldContain("2 rival cults are ash");
     }
 
     [Test]

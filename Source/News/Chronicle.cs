@@ -11,7 +11,7 @@ internal interface IChronicle
     string Words { get; }
 
     /// <summary>
-    /// Gets how the town came to be the cult's: by the Final Rite, by the mayor's chair or by the crowds.
+    /// Gets how the climb ended, with the city taken.
     /// </summary>
     string Conquest { get; }
 }
@@ -54,7 +54,7 @@ internal sealed class Chronicle(IGameSession session) : IChronicle
                 ("Relics taken", cult.Relics.Count),
                 ("Depths of dark magic", cult.DarkLevel),
             ];
-            return string.Join('\n', deeds.Where(deed => deed.Count > 0).Select(deed => $"{deed.Deed}: {deed.Count}").Prepend($"Days in the {(state.Locale == Locale.City ? "city" : "valley")}: {state.Day}"));
+            return string.Join('\n', deeds.Where(deed => deed.Count > 0).Select(deed => $"{deed.Deed}: {deed.Count}").Prepend($"Days played: {state.Day}"));
         }
     }
 
@@ -65,19 +65,8 @@ internal sealed class Chronicle(IGameSession session) : IChronicle
         {
             GameState state = session.State;
             int day = state.FinishedDay > 0 ? state.FinishedDay : state.Day;
-            if (state.Locale == Locale.City)
-            {
-                int destroyed = state.Conquest.Rivals.Count(rival => rival.Destroyed);
-                return $"On day {day} the last of the city's leaders knelt in the old cathedral, and the bells rang for {state.Identity.Name}.\n\n{destroyed} rival cults are ash, the secret order is broken, and every district answers to you.\n\nThe lights of the city go on, and not one of them is a stranger's.";
-            }
-
-            int faithful = state.FinishedFaithful > 0 ? state.FinishedFaithful : state.Followers.Count();
-            (string opening, string after) = state.Cult.Count(Counter.FinalRites) > 0
-                ? ($"On day {day} the sky above Pine Valley opened its eye, and the town did not look away.", "The mayor kneels. The radio repeats your words.")
-                : state.Cult.ElectionWon
-                    ? ($"On day {day} Pine Valley swore in its new mayor, and the oath was one you wrote.", "The council votes as one. The radio repeats your words.")
-                    : ($"On day {day} the square filled with the faithful, and nobody in Pine Valley was left to say no.", "The mayor steps aside. The radio repeats your words.");
-            return $"{opening}\n\n{after} {faithful} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {state.Identity.Name}.";
+            int destroyed = state.Conquest.Rivals.Count(rival => rival.Destroyed);
+            return $"On day {day} the last of the city's leaders knelt in the old cathedral, and the bells rang for {state.Identity.Name}.\n\n{destroyed} rival cults are ash, the secret order is broken, and every district answers to you.\n\nThe lights of the city go on, and not one of them is a stranger's.";
         }
     }
 }

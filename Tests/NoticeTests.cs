@@ -64,7 +64,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
 
         board.Refusal(MissionKind.FinalRite).ShouldNotBe("The town is already yours.");
 
-        rig.State.Finished = true;
+        rig.Cult.ReputationLevel = 13;
         board.Refusal(MissionKind.FinalRite).ShouldBe("The town is already yours.");
     }
 

@@ -35,6 +35,9 @@ internal enum Counter
     /// <summary>Final rites performed.</summary>
     FinalRites,
 
+    /// <summary>Journeys made to the city.</summary>
+    Journeys,
+
     /// <summary>Spells of begging.</summary>
     Begs,
 

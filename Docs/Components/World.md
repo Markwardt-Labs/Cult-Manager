@@ -4,7 +4,11 @@
 
 ## Places and journeys
 
-`Atlas` lists the destinations: the valley, the city, three outposts and the home towns of three rival cults (shown on the map once found). `Travel` opens when the valley is taken, picks the party from followers called to the prophet's side (capped by what the other end can hold), spends the road's hours, and founds the city on the first visit. The city starts on a one-room shack lot, so the first levels are a real foothold.
+`Atlas` lists the destinations: the valley, the city, three outposts and the home towns of three rival cults (shown on the map once found). The valley and the city each have a `GameState` of their own, one in play and the other kept in `Elsewhere`, standing still. The cult's resources and reputation are copied across at every change, from the one in play.
+
+`Travel` keeps looking at a place and going to it apart. `View` makes the other place the one in play and moves nobody. `Go` takes the prophet, and the Acolytes and High Priests called to his side (capped by what the other end can hold), spends the road's hours and makes the place the one in play if it is not. The prophet is in one place at a time: where he is not, his record is `Away` and `Gone`, so nothing there sees or drives him, and war actions there are refused until he comes. The city is founded on the first look or visit, and the road opens at the level after the valley's last.
+
+The cult has one home, the valley's. The city's `SanctumLevel` stays 0 (no roof, as on the first level), so nothing there is a home, and rooms and moving house are refused. What the valley's home holds is carried as `Housing`, the room the faithful have in the city.
 
 ## The city map
 
@@ -18,6 +22,6 @@ Every person on a map this size needs their own walks, so the city is the costly
 
 `Conquest` keeps the rules; `ConquestState` holds what must be saved. Actions are all refused outside the city. Fights are real skirmishes with a `SkirmishCause` and subject (a district, a rival), staged at the district's seat, a rival's town (a park) or the cathedral, and their outcome is read when the battle ends. A raid on the valley is a real fight if the prophet is home, and otherwise settles itself by the strength of those left there.
 
-## Reputation in the city
+## Reputation
 
-`CityClimb` is a ladder of its own, earned from the war's deeds. `Reputation.EarnStanding` credits it from either place. Looking into the city finds rivals from level 3, their homes from level 5 and the order from level 9; `Reputation.Exhausted` counts each deed once there is nothing left to do of that kind.
+There is one ladder for the whole game, `ReputationCatalog.All`: the valley's twelve levels, the level where the town is taken, and the city's ten (`CityClimb`), numbered on from there. Taking the town is only the climb reaching its next level. `Reputation.Standing` says how far into the city's levels a level is, which is what the war is fought at. Looking into the city finds rivals from city level 3, their homes from level 5 and the order from level 9; `Reputation.Exhausted` counts each deed once there is nothing left to do of that kind. Only the last city level ends the game.

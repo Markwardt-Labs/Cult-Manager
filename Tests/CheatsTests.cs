@@ -53,7 +53,7 @@ internal sealed class CheatsTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// A level can be skipped, and taking the place climbs every level and finishes it.
+    /// A level can be skipped, and taking the town and then the city climbs every level up to each.
     /// </summary>
     [Test]
     public void LevelsAreSkippedAndThePlaceTaken()
@@ -61,6 +61,9 @@ internal sealed class CheatsTests(Node testScene) : TestClass(testScene)
         preferences.Change(preferences.Current with { Cheats = true });
         cheats.Use(Cheat.Level);
         rig.Cult.ReputationLevel.ShouldBe(2);
+        cheats.Use(Cheat.Conquer);
+        rig.Cult.ReputationLevel.ShouldBe(13);
+        rig.State.Finished.ShouldBeFalse();
         cheats.Use(Cheat.Conquer);
         rig.State.Finished.ShouldBeTrue();
         cheats.Refusal(Cheat.Level).ShouldNotBeNull();
@@ -96,8 +99,7 @@ internal sealed class CheatsTests(Node testScene) : TestClass(testScene)
     {
         preferences.Change(preferences.Current with { Cheats = true });
         cheats.Refusal(Cheat.Reveal).ShouldNotBeNull();
-        rig.State.Finished = true;
-        rig.Cult.ReputationLevel = 12;
+        rig.Cult.ReputationLevel = 13;
         rig.Cult.SanctumLevel = 3;
         rig.Get<ITravel>().Go(Destination.City);
         cheats.Use(Cheat.Reveal);

@@ -20,9 +20,9 @@ internal sealed class CityClimb
         [
             new()
             {
-                Level = 1, Worth = 100, Needed = 60, Reaches = 2, Title = "Stranger in the City", Reveals = [Feature.Speed, Feature.Prospects, Feature.Followers, Feature.Faithful, Feature.Home, Feature.Accounts, Feature.Map, Feature.Missions, Feature.Skills, Feature.Pamphlets, Feature.Supplies, Feature.Duties, Feature.SupplyPanel, Feature.Heat, Feature.Town, Feature.DarkArts, Feature.Ranks, Feature.Support, Feature.World, Feature.City],
-                Story = "A million lit windows, and not one of them has heard of {cult}. The bus leaves you at the edge of Southside Flats with the faithful you could bring.",
-                Advice = "Nobody here knows you, so start as you did at home: find out who is worth knowing, win followers and hold meetings. The city page (Y) shows its nine districts; the one around your lot is already yours.",
+                Level = 1, Worth = 100, Needed = 60, Reaches = 2, Title = "Stranger in the City",
+                Story = "A million lit windows, and not one of them has heard of {cult}. The road leaves you at the edge of Southside Flats with the faithful you could bring.",
+                Advice = "Nobody here knows you, so start as you did at home: find out who is worth knowing, win followers and hold meetings. The city page (Y) shows its nine districts; the one where the road brought you is already yours.",
                 Sources = [new(Deed.Discovery, 4, "Find out about somebody") { Lead = prospects }, new(Deed.Convert, 20, "Win a follower") { Lead = prospect }, new(Deed.Meeting, 30, "Hold a meeting (3 people)") { Lead = city }],
             },
             new()

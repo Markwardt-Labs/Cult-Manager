@@ -130,6 +130,7 @@ internal sealed class Conquest : IConquest
     private readonly ISignals signals;
     private readonly IDice dice;
     private readonly ISanctumCatalog sanctums;
+    private readonly IReputationCatalog levels;
     private readonly int squadSize = 12;
     private readonly int warning = 3;
     private readonly int calm = 5;
@@ -146,7 +147,8 @@ internal sealed class Conquest : IConquest
     /// <param name="signals">Sounds and floating words.</param>
     /// <param name="dice">Chance.</param>
     /// <param name="sanctums">The cult's homes.</param>
-    public Conquest(IGameSession session, IAtlas atlas, IFlock flock, IBattlefield battlefield, IReputation reputation, INewsFeed news, ISignals signals, IDice dice, ISanctumCatalog sanctums)
+    /// <param name="levels">The climb.</param>
+    public Conquest(IGameSession session, IAtlas atlas, IFlock flock, IBattlefield battlefield, IReputation reputation, INewsFeed news, ISignals signals, IDice dice, ISanctumCatalog sanctums, IReputationCatalog levels)
     {
         this.session = session;
         this.atlas = atlas;
@@ -157,6 +159,7 @@ internal sealed class Conquest : IConquest
         this.signals = signals;
         this.dice = dice;
         this.sanctums = sanctums;
+        this.levels = levels;
         battlefield.Ended += Fought;
     }
 
@@ -167,7 +170,7 @@ internal sealed class Conquest : IConquest
 
     private bool InCity => session.State.Locale == Locale.City;
 
-    private int Standing => session.State.Cult.CityLevel;
+    private int Standing => levels.Standing(session.State.Level);
 
     /// <inheritdoc />
     public ConquestPrice Price(ConquestAct act)
@@ -264,7 +267,7 @@ internal sealed class Conquest : IConquest
 
         news.Post(learned, Tone.Omen);
         signals.Play(Cue.Success);
-        reputation.EarnStanding(Deed.Scout, scout);
+        reputation.Earn(Deed.Scout, scout);
     }
 
     /// <inheritdoc />
@@ -321,7 +324,7 @@ internal sealed class Conquest : IConquest
         taken.Broken = false;
         news.Post($"{session.Town.Quarters[district].Name} is yours: the streets answer to {state.Identity.Name} now.", Tone.Good);
         signals.Play(Cue.Success);
-        reputation.EarnStanding(Deed.Claim, state.Prophet);
+        reputation.Earn(Deed.Claim, state.Prophet);
     }
 
     /// <inheritdoc />
@@ -438,6 +441,11 @@ internal sealed class Conquest : IConquest
             return "A fight is raging.";
         }
 
+        if (state.Prophet.Away)
+        {
+            return "You are not here: go there first.";
+        }
+
         if (!flock.Free(state.Prophet))
         {
             return "You are busy.";
@@ -525,7 +533,7 @@ internal sealed class Conquest : IConquest
             return;
         }
 
-        if (state.Locale == Locale.Valley)
+        if (state.Locale == Locale.Valley && !state.Prophet.Away)
         {
             List<int> defenders = Squad(squadSize);
             int sanctum = session.Town.Base(state.Cult.SanctumLevel).Id;
@@ -550,7 +558,7 @@ internal sealed class Conquest : IConquest
         {
             Beaten(threat);
             news.Post($"{rival} raided Pine Valley, and the faithful you left there turned them back.", Tone.Good);
-            reputation.EarnStanding(Deed.Defence, state.Prophet);
+            reputation.Earn(Deed.Defence, state.Prophet);
         }
         else
         {
@@ -573,6 +581,11 @@ internal sealed class Conquest : IConquest
         if (battlefield.Current is not null)
         {
             return "A fight is already raging.";
+        }
+
+        if (state.Prophet.Away)
+        {
+            return "You are not here: go there first.";
         }
 
         if (state.Cult.Funds < price.Funds)
@@ -647,14 +660,14 @@ internal sealed class Conquest : IConquest
                     rival.Strength = Math.Max(15, rival.Strength - 12);
                     state.Cult.Funds += 15000 + (5000 * Standing);
                     news.Post($"{session.Town.Quarters[skirmish.Subject].Name} is broken: the guard is gone and the district can be claimed.", Tone.Good);
-                    reputation.EarnStanding(Deed.Turf, state.Prophet);
+                    reputation.Earn(Deed.Turf, state.Prophet);
                     break;
                 }
 
             case SkirmishCause.Assault when won:
                 Destroy(skirmish.Subject);
                 state.Cult.Funds += 40000 + (10000 * Standing);
-                reputation.EarnStanding(Deed.Assault, state.Prophet);
+                reputation.Earn(Deed.Assault, state.Prophet);
                 break;
             case SkirmishCause.Purge when won:
                 War.OrderBroken = true;
@@ -665,11 +678,11 @@ internal sealed class Conquest : IConquest
                 }
 
                 news.Post("The cathedral bells stop. The order's knights are scattered, and the city has nobody left to answer to but you.", Tone.Omen);
-                reputation.EarnStanding(Deed.Purge, state.Prophet);
+                reputation.Earn(Deed.Purge, state.Prophet);
                 break;
             case SkirmishCause.Defence when won && War.Threat is Threat threat:
                 Beaten(threat);
-                reputation.EarnStanding(Deed.Defence, state.Prophet);
+                reputation.Earn(Deed.Defence, state.Prophet);
                 break;
             case SkirmishCause.Defence when War.Threat is Threat lost:
                 Overrun(state, lost.Rival);

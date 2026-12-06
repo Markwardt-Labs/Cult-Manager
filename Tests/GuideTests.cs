@@ -28,6 +28,8 @@ internal sealed class GuideTests(Node testScene) : TestClass(testScene)
             [PageKind.Supply] = Feature.SupplyPanel,
             [PageKind.Town] = Feature.Town,
             [PageKind.Spells] = Feature.DarkArts,
+            [PageKind.World] = Feature.World,
+            [PageKind.City] = Feature.World,
         };
         foreach (ReputationStep step in rig.Get<IReputationCatalog>().All)
         {

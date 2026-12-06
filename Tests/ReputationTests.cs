@@ -19,11 +19,11 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryDeedCountsSomewhereAndEachFeatureOpensOnce()
     {
-        levels.All.Select(step => step.Level).ShouldBe(Enumerable.Range(1, 12));
-        levels.All.Concat(levels.Standing).SelectMany(step => step.Sources).Select(source => source.Deed).Distinct().ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
+        levels.All.Select(step => step.Level).ShouldBe(Enumerable.Range(1, 23));
+        levels.All.SelectMany(step => step.Sources).Select(source => source.Deed).Distinct().ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
         levels.All.ShouldAllBe(step => step.Sources.Select(source => source.Deed).Distinct().Count() == step.Sources.Count);
-        levels.All.SelectMany(step => step.Reveals).ShouldBe(Enum.GetValues<Feature>().Except([Feature.World, Feature.City]), ignoreOrder: true);
-        levels.Standing.SelectMany(step => step.Reveals).Where(feature => feature is Feature.World or Feature.City).ShouldBe([Feature.World, Feature.City], ignoreOrder: true);
+        levels.All.SelectMany(step => step.Reveals).ShouldBe(Enum.GetValues<Feature>(), ignoreOrder: true);
+        levels.All.Where(step => step.Reveals.Contains(Feature.World)).Select(step => step.Level).ShouldBe([levels.Valley + 1]);
     }
 
     [Test]
@@ -126,18 +126,33 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void FillingTheLastLevelTakesTheTown()
+    public void FillingTheLastTownLevelIsAnotherLevelOfTheClimb()
     {
-        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
         rig.Cult.ReputationLevel = 12;
 
         reputation.Earn(Deed.FinalRite);
         rig.Cult.Reputation.ShouldBe(2000);
         progression.Check();
 
+        rig.State.Finished.ShouldBeFalse();
+        rig.Cult.ReputationLevel.ShouldBe(13);
+        rig.Cult.Reputation.ShouldBe(0);
+        levels.Step(13).Title.ShouldBe("Lord of Pine Valley");
+        rig.News.ShouldContain(item => item.Tone == Tone.Omen && item.Text.Contains("Level 13"));
+    }
+
+    [Test]
+    public void FillingTheLastLevelOfTheCityEndsTheClimb()
+    {
+        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Role == Role.Drifter));
+        rig.Cult.ReputationLevel = levels.All.Count;
+
+        reputation.Earn(Deed.Purge);
+        progression.Check();
+
         rig.State.Finished.ShouldBeTrue();
         rig.State.FinishedFaithful.ShouldBe(1);
         rig.News.ShouldContain(item => item.Tone == Tone.Omen && item.Text.Contains("is yours"));
-        rig.State.Summary.ShouldContain("town taken, 1 faithful");
+        rig.State.Summary.ShouldContain("city taken, 1 faithful");
     }
 }

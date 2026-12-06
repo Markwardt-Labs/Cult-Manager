@@ -34,7 +34,8 @@ internal sealed class CultBot(GameRig rig)
     /// <param name="days">The most days to play.</param>
     public void Play(int days)
     {
-        while (!State.Finished && State.Day <= days)
+        int valley = rig.Get<IReputationCatalog>().Valley;
+        while (State.Level <= valley && State.Day <= days)
         {
             Manage();
             rig.Run(rig.Get<IBattlefield>().Current is null ? 15 : 3);

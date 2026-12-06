@@ -218,8 +218,14 @@ internal sealed class SaveStore : ISaveStore
         try
         {
             GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(path, cancellation), format);
+            // The town being taken became a level of the climb, so a valley game saved before then carries over with the climb unfinished, and a game that had gone on to the city, with a ladder of its own, does not.
+            if (state is { Version: 7, Locale: Locale.Valley, Elsewhere.Count: 0 })
+            {
+                (state.Version, state.Finished) = (8, false);
+            }
+
             // A game saved with other rules cannot be carried over, so only games saved with these open.
-            if (state is not { Version: 7, People.Count: > 0 })
+            if (state is not { Version: 8, People.Count: > 0 })
             {
                 return null;
             }
