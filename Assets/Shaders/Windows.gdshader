@@ -28,7 +28,8 @@ void fragment() {
 		} else if (exact == ivec3(45, 41, 47)) {
 			float share = chance(floor(world / vec2(7.0, 11.0)));
 			if (share < 0.42) {
-				lit = vec3(0.95, 0.74, 0.38);
+				vec2 cell = floor(world / vec2(7.0, 11.0));
+				lit = mix(vec3(0.95, 0.74, 0.38), vec3(0.74, 0.84, 1.0), step(0.85, chance(cell + vec2(2.1, 9.4)))) * (0.7 + 0.3 * chance(cell + vec2(5.5, 3.3)));
 				// Each window has its own moment, so a street lights up window by window as dusk deepens.
 				float moment = 0.1 + 0.8 * (share / 0.42);
 				on = smoothstep(moment, moment + 0.1, night) * lit_share;
