@@ -41,6 +41,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
         new() { Kind = PublicWork.PensionFund, Name = "Fund police pensions", Brings = $"{Icon.Heat.Glyph} cools 6 more a day.", Funds = 800000 },
         new() { Kind = PublicWork.Playground, Name = "Build a playground", Brings = "Swings and a slide in the park: the town warms to you a little every day.", Funds = 500000, Supplies = 10 },
         new() { Kind = PublicWork.ReadingRoom, Name = "Open a reading room", Brings = "Newspapers and a card catalog: investigations go a sixth faster.", Funds = 700000 },
+        new() { Kind = PublicWork.CommunityGarden, Name = "Plant a community garden", Brings = $"Raised beds behind the church: 5{Icon.Supplies.Glyph} a day.", Funds = 450000 },
     ];
 
     /// <inheritdoc />

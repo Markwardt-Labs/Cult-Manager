@@ -293,6 +293,9 @@ internal enum PropKind
     /// <summary>A book kiosk with a bench, the cult's reading room.</summary>
     ReadingKiosk,
 
+    /// <summary>Raised beds of vegetables behind a scarecrow, the cult's community garden.</summary>
+    CommunityGarden,
+
     /// <summary>A car left standing along X. It is drawn from the car sheet.</summary>
     ParkedAlongX,
 

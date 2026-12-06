@@ -175,7 +175,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             Upkeep = Upkeep,
             SuppliesUsed = unlocks.Has(Feature.Supplies) && !cult.Works.Contains(PublicWork.SoupKitchen) ? followers.Count / 5 : 0,
             Cooling = cooling,
-            SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0),
+            SuppliesGained = (cult.Upgrades.Contains(Upgrade.Pantry) ? 4 : 0) + (holdings.Controls(SiteKind.Supermarket) ? 6 : 0) + (holdings.Controls(SiteKind.Convenience) ? 3 : 0) + (holdings.Controls(SiteKind.BurgerBar) ? 4 : 0) + (cult.Works.Contains(PublicWork.CommunityGarden) ? 5 : 0),
             PamphletsGained = (cult.Upgrades.Contains(Upgrade.PrintingPress) ? 20 : 0) + (holdings.Controls(SiteKind.PrintShop) ? 20 : 0),
             EssenceGained = (cult.Upgrades.Contains(Upgrade.RitualChamber) ? 5 : 0) + (cult.DarkLevel * 2),
         };

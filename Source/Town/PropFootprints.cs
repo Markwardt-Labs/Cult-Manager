@@ -11,7 +11,7 @@ internal static class PropFootprints
         public int Width => kind switch
         {
             PropKind.Fountain or PropKind.Gazebo or PropKind.Billboard or PropKind.BillboardCult or PropKind.RitualCircle => 4,
-            PropKind.Pool or PropKind.Crypt or PropKind.Container or PropKind.BusShelter or PropKind.Playground => 3,
+            PropKind.Pool or PropKind.Crypt or PropKind.Container or PropKind.BusShelter or PropKind.Playground or PropKind.CommunityGarden => 3,
             PropKind.SubwayEntrance or PropKind.HotdogCart or PropKind.Dumpster or PropKind.PicnicTable or PropKind.Shed or PropKind.VegetableBed or PropKind.Clothesline or PropKind.PatioSet
                 or PropKind.Log or PropKind.Statue or PropKind.Pipes or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongX
                 or PropKind.ParkedInStall or PropKind.SoupStall or PropKind.FieldClinic or PropKind.ReadingKiosk => 2,
@@ -23,7 +23,7 @@ internal static class PropFootprints
         {
             PropKind.Fountain or PropKind.Gazebo or PropKind.RitualCircle => 4,
             PropKind.SubwayEntrance or PropKind.PicnicTable or PropKind.Shed or PropKind.Pool or PropKind.PatioSet or PropKind.Statue or PropKind.Crypt
-                or PropKind.Container or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongY or PropKind.ParkedInStall or PropKind.Playground => 2,
+                or PropKind.Container or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongY or PropKind.ParkedInStall or PropKind.Playground or PropKind.CommunityGarden => 2,
             _ => 1,
         };
 

@@ -19,6 +19,8 @@ internal enum PublicWork
 
     /// <summary>A reading room opened in the library.</summary>
     ReadingRoom,
+
+    CommunityGarden,
 }
 
 /// <summary>
@@ -34,6 +36,7 @@ internal static class PublicWorkExtensions
             PublicWork.SoupKitchen or PublicWork.Playground => SiteKind.Park,
             PublicWork.ClinicWing => SiteKind.Clinic,
             PublicWork.PensionFund => SiteKind.PoliceStation,
+            PublicWork.CommunityGarden => SiteKind.Church,
             _ => SiteKind.Library,
         };
 
@@ -44,6 +47,7 @@ internal static class PublicWorkExtensions
             PublicWork.ClinicWing => PropKind.FieldClinic,
             PublicWork.PensionFund => PropKind.PoliceMemorial,
             PublicWork.Playground => PropKind.Playground,
+            PublicWork.CommunityGarden => PropKind.CommunityGarden,
             _ => PropKind.ReadingKiosk,
         };
     }

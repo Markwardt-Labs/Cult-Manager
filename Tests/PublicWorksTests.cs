@@ -77,6 +77,18 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheCommunityGardenAddsSuppliesEveryDay()
+    {
+        IDailyRound daily = rig.Get<IDailyRound>();
+        int before = daily.Forecast().SuppliesGained;
+
+        works.Fund(PublicWork.CommunityGarden).ShouldBeTrue();
+
+        daily.Forecast().SuppliesGained.ShouldBe(before + 5);
+        rig.Session.Town.Works.ShouldContain(plot => plot.Work == PublicWork.CommunityGarden);
+    }
+
+    [Test]
     public void ThePlaygroundWarmsTheTownEveryHour()
     {
         works.Fund(PublicWork.Playground).ShouldBeTrue();

@@ -2633,6 +2633,125 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.StuckLift, ReputationLevel = 14, Title = "Stuck Between Floors",
+                Story = "A lift in a glass tower has stopped between floors with a man in a very good suit inside, and he is talking to himself.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Talk him through it (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Mingle(3, 14);
+                                Sway(3);
+                                return ("He steps out calm and hands you a card. His office has a lot of floors.", Tone.Good);
+                            }
+
+                            Sway(-2);
+                            return ("He tells you exactly what he thinks of you, and the whole lobby hears.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Fetch the building's engineer", Funds = 60,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Encourage(3);
+                            return ("The doors open in ten minutes. He remembers who called.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Take the stairs",
+                        Outcome = _ => ("The lift hums behind you, then stops humming.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Layoffs, ReputationLevel = 17, Title = "Boxes on the Pavement",
+                Story = "A whole floor of a firm has been let go at once. They stand on the pavement with their desks in cardboard boxes, looking up.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed them and listen", Supplies = 3,
+                        Outcome = _ =>
+                        {
+                            Mingle(4, 12);
+                            Devote(1);
+                            return ("Strangers talk until dark. Some of them will not go home to an empty flat.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Offer them work with the cult (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Mingle(5, 16);
+                                return ("A dozen take your pamphlet and read it standing up.", Tone.Good);
+                            }
+
+                            Sway(-3);
+                            return ("They have had enough of promises for one day.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Cross the street",
+                        Outcome = _ => ("Somebody sees you do it.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.WindowCleaner, ReputationLevel = 20, Title = "The Man on the Rope",
+                Story = "A window cleaner hangs forty floors up, scrubbing, and shouts down to ask whether you are the people from the pamphlets.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Shout up your best answer (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(4);
+                                Mingle(3, 10);
+                                return ("He tells everybody on the scaffolding. By evening the whole street has heard.", Tone.Good);
+                            }
+
+                            Sway(-2);
+                            return ("The wind takes the words. He hears only the last one.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send a pamphlet up on a string", Supplies = 1,
+                        Outcome = _ =>
+                        {
+                            Mingle(2, 8);
+                            Sway(1);
+                            return ("It comes down again with a thumbs up and a coffee ring on it.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Wave and walk on",
+                        Outcome = _ => ("He goes back to his window.", Tone.Plain),
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

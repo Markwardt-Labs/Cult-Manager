@@ -205,4 +205,13 @@ internal enum HappeningKind
 
     /// <summary>A marching band comes down the main street.</summary>
     MarchingBand,
+
+    /// <summary>A stranger in a suit is stuck in a lift with the faithful.</summary>
+    StuckLift,
+
+    /// <summary>A company's people are laid off on the pavement.</summary>
+    Layoffs,
+
+    /// <summary>A window cleaner hangs from a tower with an opinion.</summary>
+    WindowCleaner,
 }

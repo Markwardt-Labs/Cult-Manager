@@ -2380,6 +2380,7 @@ static partial class Plans
         new("PoliceMemorial", 1, 1, WorksArt.PoliceMemorial, 12),
         new("Playground", 3, 2, WorksArt.Playground),
         new("ReadingKiosk", 2, 1, WorksArt.ReadingKiosk, 10),
+        new("CommunityGarden", 3, 2, WorksArt.CommunityGarden, 14),
         new("Bench2", 1, 1, PropArt.Bench2),
         new("Bench3", 1, 1, PropArt.Bench3),
         new("Hydrant2", 1, 1, PropArt.Hydrant2),
@@ -15411,6 +15412,35 @@ static class WorksArt
         s.Box(0.3, 1.2, 0, 1.5, 1.8, 4, Pal.Wood[3]);
         s.Quad(0.35, 1.25, 1.45, 1.75, 4, Pal.Cream[3]);
         s.Drum(1.1, 1.5, 3, 4, 7, Pal.Red, Pal.Red.Lighter(0.2));
+    }
+
+    public static void CommunityGarden(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Quad(0.05, 0.1, 2.95, 1.9, 0, Pal.Dirt[2]);
+        Rgb[] crops = [Pal.Green, Pal.Green.Lighter(0.2), Pal.Red, Pal.Yellow, Pal.Green.Darker(0.15)];
+        for (int bed = 0; bed < 3; bed++)
+        {
+            double x0 = 0.2 + (bed * 0.9);
+            s.Box(x0, 0.2, 0, x0 + 0.7, 1.0, 5, Pal.Wood[2]);
+            s.Quad(x0 + 0.06, 0.26, x0 + 0.64, 0.94, 5, Pal.Dirt[0]);
+            for (double x = x0 + 0.14; x < x0 + 0.62; x += 0.2)
+            {
+                for (double y = 0.36; y < 0.92; y += 0.22)
+                {
+                    s.Shrub(x, y, 5, 0.3);
+                    s.Dot(x, y, 9, 0, 0, crops[(int)((x * 7) + (y * 5)) % crops.Length]);
+                }
+            }
+        }
+
+        s.Post(2.55, 1.5, 0, 26, Pal.Wood[3]);
+        s.Line(2.3, 1.5, 20, 2.8, 1.5, 20, Pal.Wood[3]);
+        s.Box(2.4, 1.44, 20, 2.7, 1.56, 25, Pal.Blue.Darker(0.1));
+        s.Box(2.48, 1.46, 25, 2.62, 1.54, 29, Pal.Cream[2]);
+        s.Box(2.4, 1.46, 29, 2.7, 1.54, 31, Pal.Wood[1]);
+        s.Drum(0.5, 1.55, 2.5, 0, 4, Pal.Metal[3], Pal.Metal[5]);
+        s.Box(0.9, 1.4, 0, 1.5, 1.7, 3, Pal.Wood[3]);
     }
 
     public static void ReadingKiosk(Lot lot)
