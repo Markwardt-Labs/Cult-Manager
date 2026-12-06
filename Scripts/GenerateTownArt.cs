@@ -2392,6 +2392,8 @@ static partial class Plans
         new("Dumpster2", 2, 1, PropArt.Dumpster2),
         new("Dumpster3", 2, 1, PropArt.Dumpster3),
         new("Mailbox", 1, 1, PropArt.Mailbox),
+        new("Mailbox2", 1, 1, lot => lot.S.Mailbox(0.5, 0.5, Rgb.Of(150, 54, 50))),
+        new("Mailbox3", 1, 1, lot => lot.S.Mailbox(0.5, 0.5, Rgb.Of(70, 76, 82))),
         new("TrashCan", 1, 1, PropArt.TrashCan),
         new("Dumpster", 2, 1, PropArt.Dumpster),
         new("PowerPole", 1, 1, PropArt.PowerPole),
@@ -2476,7 +2478,9 @@ static partial class Plans
         new("GarbagePile", 1, 1, StreetArt.GarbagePile),
         new("Litter", 1, 1, StreetArt.Litter),
         new("OverflowingBin", 1, 1, StreetArt.OverflowingBin),
-        new("NewsBox", 1, 1, StreetArt.NewsBox),
+        new("NewsBox", 1, 1, lot => StreetArt.NewsBox(lot, Rgb.Of(58, 88, 150))),
+        new("NewsBox2", 1, 1, lot => StreetArt.NewsBox(lot, Rgb.Of(150, 54, 50))),
+        new("NewsBox3", 1, 1, lot => StreetArt.NewsBox(lot, Rgb.Of(60, 112, 78))),
         new("SteamVent", 1, 1, StreetArt.SteamVent),
         new("SubwayEntrance", 2, 2, StreetArt.SubwayEntrance),
         new("HotdogCart", 2, 1, StreetArt.HotdogCart),
@@ -14054,10 +14058,9 @@ static class StreetArt
         Stamp(c, bx + 3, by + 3, "yy");
     }
 
-    public static void NewsBox(Lot lot)
+    public static void NewsBox(Lot lot, Rgb blue)
     {
         Scene s = lot.S;
-        Rgb blue = Rgb.Of(58, 88, 150);
         s.Box(0.3, 0.3, 0, 0.7, 0.7, 3, Pal.Iron[2]);
         (Face front, Face side) = s.Block(0.22, 0.25, 0.78, 0.7, 3, 19, Mats.Plain(blue));
         front.Rect(0, 11, front.Length, 7, Pal.Iron[1]);
