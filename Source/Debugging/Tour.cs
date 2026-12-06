@@ -175,7 +175,7 @@ internal sealed partial class Tour : Node
     // The screen that makes the cult is tried and then left, so the rest of the tour starts the same each time.
     private async Task Founding()
     {
-        await Press("New game");
+        await Press("Start");
         await Wait(0.5);
         await Shot("01b-founding");
         await Press("Woman");
@@ -1204,8 +1204,7 @@ internal sealed partial class Tour : Node
     // is looked for by whoever ran it.
     private async Task CloseWindow()
     {
-        File.Delete(Path.Combine(folder, "save.json"));
-        File.Delete(Path.Combine(folder, "save.json.bak"));
+        Directory.Delete(Path.Combine(folder, "saves"), true);
         GD.Print("Tour: closing the window");
         GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
         await Wait(5);
@@ -1376,12 +1375,13 @@ internal sealed partial class Tour : Node
         await Press("Save and return to main menu");
         await Wait(1);
         await Shot("34-menu-again");
-        await Press("New game");
+        await Press("Load");
         await Wait(0.5);
-        await Shot("34b-new-over-save");
-        await Press("Keep the saved game");
+        await Shot("34b-load");
+        Expect(Find<LoadPanel>(GetTree().Root) is not null, "the saved cults are listed");
+        await Press("Back");
         await Wait(0.3);
-        Expect(Find<IdentityPanel>(GetTree().Root) is null, "a saved game is not written over unasked");
+        Expect(Find<LoadPanel>(GetTree().Root) is null, "the list closes");
         await Press("Continue");
         await Wait(1.5);
         await Dismiss();

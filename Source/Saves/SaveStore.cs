@@ -1,12 +1,12 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Keeps the saved game on disk.
+/// Keeps every cult's saved game on disk, a file each, so that a new cult never writes over an old one.
 /// </summary>
 internal interface ISaveStore
 {
     /// <summary>
-    /// Gets whether there is a saved game.
+    /// Gets whether there is any saved game.
     /// </summary>
     bool Exists { get; }
 
@@ -19,7 +19,7 @@ internal interface ISaveStore
     Task Prepare(CancellationToken cancellation = default);
 
     /// <summary>
-    /// Writes a game.
+    /// Writes a game to the file of its own cult, giving it one if it has none yet.
     /// </summary>
     /// <param name="state">The game.</param>
     /// <param name="cancellation">Stops the write.</param>
@@ -27,23 +27,68 @@ internal interface ISaveStore
     Task Write(GameState state, CancellationToken cancellation = default);
 
     /// <summary>
-    /// Reads the saved game, or the one before it where the latest cannot be used.
+    /// Reads the game last written that can be used, or the one before it where the latest of a cult cannot be.
     /// </summary>
     /// <param name="cancellation">Stops the read.</param>
     /// <returns>The game, or null if there is none that can be used.</returns>
     Task<GameState?> Read(CancellationToken cancellation = default);
+
+    /// <summary>
+    /// Reads one cult's game, or the one before it where the latest cannot be used.
+    /// </summary>
+    /// <param name="id">Which cult.</param>
+    /// <param name="cancellation">Stops the read.</param>
+    /// <returns>The game, or null if it cannot be used.</returns>
+    Task<GameState?> Open(string id, CancellationToken cancellation = default);
+
+    /// <summary>
+    /// Lists every cult that has been saved.
+    /// </summary>
+    /// <param name="cancellation">Stops the read.</param>
+    /// <returns>The cults, the one played last first.</returns>
+    Task<IReadOnlyList<SavedGame>> List(CancellationToken cancellation = default);
+
+    /// <summary>
+    /// Throws a cult's saved game away.
+    /// </summary>
+    /// <param name="id">Which cult.</param>
+    /// <param name="cancellation">Stops it.</param>
+    /// <returns>Completes when gone.</returns>
+    Task Delete(string id, CancellationToken cancellation = default);
 }
 
 /// <inheritdoc />
-internal sealed class SaveStore(SaveOptions options) : ISaveStore
+internal sealed class SaveStore : ISaveStore
 {
+    private readonly SaveOptions options;
     private readonly JsonSerializerOptions format = new() { Converters = { new JsonStringEnumConverter() } };
     private readonly SemaphoreSlim gate = new(1, 1);
 
-    /// <inheritdoc />
-    public bool Exists => File.Exists(options.Path) || File.Exists(Backup);
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SaveStore"/> class.
+    /// </summary>
+    /// <param name="options">Where the games are kept.</param>
+    public SaveStore(SaveOptions options)
+    {
+        this.options = options;
+        if (options.Legacy is string old && (File.Exists(old) || File.Exists(old + ".bak")))
+        {
+            Directory.CreateDirectory(options.Folder);
+            string target = Path.Combine(options.Folder, "first.json");
+            if (!File.Exists(target) && File.Exists(old))
+            {
+                File.Move(old, target);
+            }
 
-    private string Backup => options.Path + ".bak";
+            if (!File.Exists(target + ".bak") && File.Exists(old + ".bak"))
+            {
+                File.Move(old + ".bak", target + ".bak");
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Exists => Cults().Any();
 
     /// <inheritdoc />
     public Task Prepare(CancellationToken cancellation = default)
@@ -66,12 +111,19 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
     /// <inheritdoc />
     public async Task Write(GameState state, CancellationToken cancellation = default)
     {
+        if (string.IsNullOrEmpty(state.Id))
+        {
+            state.Id = Guid.NewGuid().ToString("N");
+        }
+
+        string path = PathOf(state.Id);
+        Directory.CreateDirectory(options.Folder);
         // Serialized before anything is awaited, so the game cannot change halfway through.
         ReadOnlyMemory<byte> text = JsonSerializer.SerializeToUtf8Bytes(state, format);
         await gate.WaitAsync(cancellation);
         try
         {
-            string draft = options.Path + ".new";
+            string draft = path + ".new";
             await using (FileStream stream = new(draft, FileMode.Create, System.IO.FileAccess.Write, FileShare.None, 4096, true))
             {
                 await stream.WriteAsync(text, cancellation);
@@ -80,13 +132,13 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
                 await Task.Run(() => stream.Flush(true), cancellation);
             }
 
-            if (File.Exists(options.Path))
+            if (File.Exists(path))
             {
-                File.Replace(draft, options.Path, Backup);
+                File.Replace(draft, path, path + ".bak");
             }
             else
             {
-                File.Move(draft, options.Path);
+                File.Move(draft, path);
             }
         }
         finally
@@ -97,9 +149,66 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
 
     /// <inheritdoc />
     public async Task<GameState?> Read(CancellationToken cancellation = default)
-        => await Open(options.Path, cancellation) ?? await Open(Backup, cancellation);
+    {
+        foreach (string id in Cults())
+        {
+            if (await Open(id, cancellation) is GameState state)
+            {
+                return state;
+            }
+        }
 
-    private async Task<GameState?> Open(string path, CancellationToken cancellation = default)
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async Task<GameState?> Open(string id, CancellationToken cancellation = default)
+        => await Load(PathOf(id), id, cancellation) ?? await Load(PathOf(id) + ".bak", id, cancellation);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SavedGame>> List(CancellationToken cancellation = default)
+    {
+        List<SavedGame> games = [];
+        foreach (string id in Cults())
+        {
+            GameState? state = await Open(id, cancellation);
+            games.Add(new SavedGame { Id = id, Summary = state?.Summary ?? "A saved game that cannot be read", Saved = Written(id), Readable = state is not null });
+        }
+
+        return games;
+    }
+
+    /// <inheritdoc />
+    public async Task Delete(string id, CancellationToken cancellation = default)
+    {
+        await gate.WaitAsync(cancellation);
+        try
+        {
+            File.Delete(PathOf(id));
+            File.Delete(PathOf(id) + ".bak");
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private string PathOf(string id)
+        => Path.Combine(options.Folder, id + ".json");
+
+    private DateTime Written(string id)
+        => new[] { PathOf(id), PathOf(id) + ".bak" }.Where(File.Exists).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+
+    // The cults that have a file, the one written last first.
+    private IEnumerable<string> Cults()
+        => !Directory.Exists(options.Folder)
+            ? []
+            : Directory.EnumerateFiles(options.Folder, "*.json").Concat(Directory.EnumerateFiles(options.Folder, "*.json.bak"))
+                .Select(file => Path.GetFileName(file).Split(".json")[0])
+                .Distinct()
+                .OrderByDescending(Written);
+
+    private async Task<GameState?> Load(string path, string id, CancellationToken cancellation = default)
     {
         if (!File.Exists(path))
         {
@@ -110,7 +219,13 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
         {
             GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(path, cancellation), format);
             // A game saved with other rules cannot be carried over, so only games saved with these open.
-            return state is { Version: 7, People.Count: > 0 } ? state : null;
+            if (state is not { Version: 7, People.Count: > 0 })
+            {
+                return null;
+            }
+
+            state.Id = id;
+            return state;
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or FormatException)
         {

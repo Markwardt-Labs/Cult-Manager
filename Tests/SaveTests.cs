@@ -31,7 +31,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         read.Cult.Relics.ShouldContain(Relic.BlackCodex);
         read.Missions.Count.ShouldBe(1);
         read.People.Count.ShouldBe(rig.State.People.Count);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
 
         // The restored game must carry on and finish what was under way.
         rig.Session.Restore(read);
@@ -52,7 +52,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         await rig.Get<ISaveStore>().Write(rig.State);
         rig.Session.Restore((await rig.Get<ISaveStore>().Read())!);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
         prophet = rig.State.Prophet;
         life.Update(0.1);
 
@@ -98,7 +98,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         await rig.Get<ISaveStore>().Write(rig.State);
         rig.Session.Restore((await rig.Get<ISaveStore>().Read())!);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
         rig.Get<IDutyWork>().Update(0.1);
 
         rig.State.People[1].Goal.ShouldBe(rig.Session.Town.Base(rig.Cult.SanctumLevel).Id);
@@ -127,8 +127,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task AnUnreadableSaveFallsBackOnTheOneBeforeIt()
     {
-        string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");
-        SaveStore saves = new(new SaveOptions { Path = path });
+        string folder = Path.Combine(Path.GetTempPath(), $"cults-{Guid.NewGuid():N}");
+        SaveStore saves = new(new SaveOptions { Folder = folder });
         GameRig rig = new();
         rig.Cult.Funds = 111;
         await saves.Write(rig.State);
@@ -136,6 +136,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         await saves.Write(rig.State);
         (await saves.Read())!.Cult.Funds.ShouldBe(222);
 
+        string path = Path.Combine(folder, $"{rig.State.Id}.json");
         await File.WriteAllTextAsync(path, "{ not json");
         GameState? read = await saves.Read();
 
@@ -145,17 +146,63 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         saves.Exists.ShouldBeTrue();
         File.Delete(path + ".bak");
         saves.Exists.ShouldBeFalse();
+        Directory.Delete(folder, true);
     }
 
     [Test]
     public async Task ABrokenSaveReadsAsNothing()
     {
-        string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");
-        await File.WriteAllTextAsync(path, "{ not json");
+        string folder = Path.Combine(Path.GetTempPath(), $"cults-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "broken.json"), "{ not json");
+        SaveStore saves = new(new SaveOptions { Folder = folder });
 
-        GameState? read = await new SaveStore(new SaveOptions { Path = path }).Read();
+        (await saves.Read()).ShouldBeNull();
+        (await saves.List()).ShouldHaveSingleItem().Readable.ShouldBeFalse();
+        Directory.Delete(folder, true);
+    }
 
-        read.ShouldBeNull();
-        File.Delete(path);
+    [Test]
+    public async Task EachCultKeepsItsOwnSaveAndContinueResumesTheOneWrittenLast()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"cults-{Guid.NewGuid():N}");
+        SaveStore saves = new(new SaveOptions { Folder = folder });
+        GameRig first = new();
+        GameRig second = new(seed: 5);
+        first.Cult.Funds = 111;
+        second.Cult.Funds = 222;
+        first.State.Id.ShouldNotBe(second.State.Id);
+
+        await saves.Write(first.State);
+        await saves.Write(second.State);
+        File.SetLastWriteTimeUtc(Path.Combine(folder, $"{first.State.Id}.json"), DateTime.UtcNow.AddMinutes(-5));
+
+        IReadOnlyList<SavedGame> games = await saves.List();
+        games.Select(game => game.Id).ShouldBe([second.State.Id, first.State.Id]);
+        (await saves.Read())!.Cult.Funds.ShouldBe(222);
+        (await saves.Open(first.State.Id))!.Cult.Funds.ShouldBe(111);
+
+        await saves.Delete(second.State.Id);
+        (await saves.List()).ShouldHaveSingleItem().Id.ShouldBe(first.State.Id);
+        Directory.Delete(folder, true);
+    }
+
+    [Test]
+    public async Task TheSingleSaveOfAnEarlierVersionJoinsTheOthers()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"cults-{Guid.NewGuid():N}");
+        string old = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");
+        GameRig rig = new();
+        rig.Cult.Funds = 333;
+        rig.State.Id = string.Empty;
+        SaveStore writer = new(new SaveOptions { Folder = Path.Combine(folder, "scratch") });
+        await writer.Write(rig.State);
+        File.Move(Directory.GetFiles(Path.Combine(folder, "scratch"), "*.json").Single(), old);
+
+        SaveStore saves = new(new SaveOptions { Folder = folder, Legacy = old });
+
+        File.Exists(old).ShouldBeFalse();
+        (await saves.Read())!.Cult.Funds.ShouldBe(333);
+        Directory.Delete(folder, true);
     }
 }

@@ -25,7 +25,7 @@ internal sealed class GameRig
         }
 
         services.AddSingleton(new PreferenceOptions { Path = Path.Combine(Path.GetTempPath(), $"cult-preferences-{Guid.NewGuid():N}.json") });
-        services.AddSingleton(new SaveOptions { Path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json") });
+        services.AddSingleton(new SaveOptions { Folder = Path.Combine(Path.GetTempPath(), $"cults-{Guid.NewGuid():N}") });
         services.AddSingleton<IDice>(dice ?? new SeededDice(seed));
         provider = services.BuildServiceProvider();
         Get<INewsFeed>().Posted += News.Add;

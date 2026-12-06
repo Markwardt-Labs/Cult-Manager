@@ -98,7 +98,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
 
         read!.Happening.ShouldBe(waiting);
         read.RecentHappenings.ShouldBe([HappeningKind.LostWallet]);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
     }
 
     [Test]

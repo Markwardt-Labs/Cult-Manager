@@ -651,7 +651,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         (read.Prophet.Rounds, read.Prophet.Fallback).ShouldBe((true, DutyKind.Dig));
         read.Cult.Listed.ShouldBe(rig.Cult.Listed);
         read.People[follower.Id].Labor.Worked.ShouldBe(follower.Labor.Worked);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
     }
 
     [Test]

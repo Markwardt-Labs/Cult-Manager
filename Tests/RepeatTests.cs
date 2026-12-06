@@ -130,7 +130,7 @@ internal sealed class RepeatTests(Node testScene) : TestClass(testScene)
 
         read.Outings[MissionKind.Burglary].Site.ShouldBe(sent.Site);
         read.Outings[MissionKind.Burglary].Members.ShouldBe(sent.Members);
-        File.Delete(rig.Get<SaveOptions>().Path);
+        Directory.Delete(rig.Get<SaveOptions>().Folder, true);
     }
 
     // Sent out once and called straight back, so that everybody is free again.

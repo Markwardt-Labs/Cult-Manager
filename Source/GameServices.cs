@@ -27,12 +27,17 @@ internal sealed partial class GameServices : ServiceManager
     /// <param name="services">The service collection to register into.</param>
     protected override void Configure(IServiceCollection services)
     {
-        string save = Godot.ProjectSettings.GlobalizePath("user://save.json");
+        string saves = Godot.ProjectSettings.GlobalizePath("user://saves");
+        string? legacy = Godot.ProjectSettings.GlobalizePath("user://save.json");
 #if DEBUG
         // The screenshot tour plays through days, and must not write over a real game.
-        save = Tour.Folder() is string folder ? Path.Combine(folder, "save.json") : save;
+        if (Tour.Folder() is string folder)
+        {
+            saves = Path.Combine(folder, "saves");
+            legacy = null;
+        }
 #endif
-        services.AddSingleton(new SaveOptions { Path = save });
+        services.AddSingleton(new SaveOptions { Folder = saves, Legacy = legacy });
         string preferences = Godot.ProjectSettings.GlobalizePath("user://preferences.json");
 #if DEBUG
         preferences = Tour.Folder() is string away ? Path.Combine(away, "preferences.json") : preferences;

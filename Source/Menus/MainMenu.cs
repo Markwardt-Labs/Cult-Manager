@@ -10,7 +10,7 @@ internal sealed partial class MainMenu : Control
     private Dialogs dialogs = null!;
     private Label notice = null!;
     private Button resume = null!;
-    private Label saved = null!;
+    private Button load = null!;
 
     /// <summary>Gets the assets.</summary>
     [Inject]
@@ -77,12 +77,11 @@ internal sealed partial class MainMenu : Control
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(300, 0) };
         shrine.Enshrine(panel, true);
         column = panel.Column(10);
-        column.Action("New game", New).ThemeTypeVariation = "Rite";
-        resume = column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
+        resume = column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.", "Resumes the cult played last.");
         resume.ThemeTypeVariation = "Rite";
-        saved = column.Text(string.Empty, "Faint");
-        saved.HorizontalAlignment = HorizontalAlignment.Center;
-        saved.Visible = false;
+        column.Action("Start", Found, tooltip: "Founds a new cult. Cults already saved are kept.").ThemeTypeVariation = "Rite";
+        load = column.Action("Load", Choose, Saves.Exists ? null : "There is no saved game.", "Resumes any cult that has been saved.");
+        load.ThemeTypeVariation = "Rite";
         column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { }))).ThemeTypeVariation = "Rite";
         column.Action("Quit", () => GetTree().Quit()).ThemeTypeVariation = "Rite";
         notice = column.Text(string.Empty, "Faint");
@@ -94,29 +93,41 @@ internal sealed partial class MainMenu : Control
 
     private async void Look()
     {
-        if (Saves.Exists)
+        if (Saves.Exists && await Saves.Read() is null)
         {
-            GameState? state = await Saves.Read();
-            saved.Text = state?.Summary ?? "A saved game that cannot be read";
-            saved.Visible = true;
-            resume.Disabled = state is null;
-            resume.TooltipText = state is null ? "The saved game is damaged or from another version." : string.Empty;
+            resume.Disabled = true;
+            resume.TooltipText = "The saved games are damaged or from another version.";
         }
     }
 
-    private void New()
+    private async void Choose()
     {
-        if (!Saves.Exists)
+        IReadOnlyList<SavedGame> games = await Saves.List();
+        if (games.Count == 0)
         {
-            Found();
+            notice.Text = "There is no saved game.";
+            notice.Visible = true;
             return;
         }
 
-        // The new game saves itself over the old one within minutes, so this is the moment to ask.
-        dialogs.Ask("Start Anew?", $"There is a saved game: {saved.Text}.\n\nA new cult will be saved over it.",
-            new Choice("Keep the saved game", () => { }, Escape: true),
-            new Choice("Found a new cult", Found));
+        AddChild(new LoadPanel(games, async game => await Resume(game.Id), Discard, () => { }));
     }
+
+    private void Discard(SavedGame game)
+        => dialogs.Ask("Throw this cult away?", $"{game.Summary}\n\nIts saved game will be deleted for good.",
+            new Choice("Keep it", () => { }, Escape: true),
+            new Choice("Delete it", async () =>
+            {
+                await Saves.Delete(game.Id);
+                GetNodeOrNull<LoadPanel>(nameof(LoadPanel))?.QueueFree();
+                bool left = Saves.Exists;
+                resume.Disabled = !left;
+                load.Disabled = !left;
+                if (left)
+                {
+                    Choose();
+                }
+            }));
 
     private void Found()
     {
@@ -132,8 +143,11 @@ internal sealed partial class MainMenu : Control
     }
 
     private async void Continue()
+        => await Resume(null);
+
+    private async Task Resume(string? id)
     {
-        if (await Saves.Read() is GameState state)
+        if ((id is null ? await Saves.Read() : await Saves.Open(id)) is GameState state)
         {
             Session.Restore(state);
             await GameScene.Open();

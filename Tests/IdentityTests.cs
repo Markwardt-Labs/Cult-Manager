@@ -122,7 +122,8 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
         ISaveStore saves = rig.Get<ISaveStore>();
-        string path = rig.Get<SaveOptions>().Path;
+        await saves.Write(rig.State);
+        string path = Directory.GetFiles(rig.Get<SaveOptions>().Folder, "*.json").Single();
         CultIdentity chosen = new() { Name = "Daughters of Ash", Symbol = CultSymbol.Flame, Cloth = ClothColor.Teal, Hair = HairColor.White, Outfit = ProphetOutfit.Rags };
         rig.Session.Adopt(chosen);
 

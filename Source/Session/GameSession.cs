@@ -68,7 +68,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     public void New(int seed, CultIdentity? identity = null, Wariness wariness = Wariness.Ordinary)
     {
         town = planner.Plan(seed);
-        state = new GameState { Seed = seed, Wariness = wariness, People = population.Populate(town, seed), Unwelcomed = true };
+        state = new GameState { Id = Guid.NewGuid().ToString("N"), Seed = seed, Wariness = wariness, People = population.Populate(town, seed), Unwelcomed = true };
         Site park = town.Base(0);
         state.Prophet.Position = park.Entrance.Center;
         state.Prophet.At = park.Id;

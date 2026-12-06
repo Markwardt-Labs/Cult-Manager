@@ -338,8 +338,8 @@ internal sealed partial class Hud : CanvasLayer
         dialogs = new Dialogs(Simulation, Clock);
         root.AddChild(dialogs);
 
-        // Time may have been left racing by the last game. A game saved while stopped stays stopped.
-        Clock.Speed = Session.State.Paused ? 0 : 1;
+        // Time may have been left racing or stopped by the last game; every game starts in normal time.
+        Clock.Speed = 1;
         depthSeen = Session.State.Cult.DarkLevel;
         seenTabs.UnionWith(tabbed.Where(tab => Unlocks.Has(tab.Feature)).Select(tab => tab.Page));
         Feed.Posted += Toast;

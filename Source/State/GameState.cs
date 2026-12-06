@@ -8,6 +8,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the version of the save format.</summary>
     public int Version { get; set; } = 7;
 
+    /// <summary>Gets or sets which cult this is, which names its saved game; empty until first saved.</summary>
+    public string Id { get; set; } = string.Empty;
+
     /// <summary>Gets or sets whether the prophet's opening has still to be shown.</summary>
     public bool Unwelcomed { get; set; }
 
@@ -53,8 +56,6 @@ internal sealed class GameState
     /// <summary>Gets or sets what duties have brought in since the last report.</summary>
     public DutyTake DutyTake { get; set; } = new();
 
-    /// <summary>Gets or sets whether the player had stopped time, so that it is still stopped after a load.</summary>
-    public bool Paused { get; set; }
 
     /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
     public bool Finished { get; set; }
