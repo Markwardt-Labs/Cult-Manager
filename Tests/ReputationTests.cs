@@ -116,6 +116,22 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void StormingThePrecinctEarnsNameOnlyTheFirstTime()
+    {
+        rig.Cult.ReputationLevel = 10;
+        IMissionOutcomes outcomes = rig.Get<IMissionOutcomes>();
+        Mission storm = new() { Kind = MissionKind.StormPrecinct, Site = rig.Session.Town.First(SiteKind.PoliceStation).Id, Members = [0] };
+
+        outcomes.Apply(storm, true);
+        int first = rig.State.Points;
+        outcomes.Apply(storm, true);
+
+        first.ShouldBe(reputation.Worth(Deed.StormPrecinct));
+        rig.State.Points.ShouldBe(first);
+        reputation.Exhausted(Deed.StormPrecinct).ShouldBeTrue();
+    }
+
+    [Test]
     public void WinningOverWhoeverHeadsABusinessIsADeed()
     {
         rig.Cult.ReputationLevel = 7;

@@ -19,6 +19,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
     private readonly int rescued = 20;
     private readonly int vaultDays = 3;
     private readonly int bruisedDays = 3;
+    private readonly int patrolHours = 12;
     private readonly Dictionary<MissionKind, Deed> deeds = new()
     {
         [MissionKind.Meeting] = Deed.Meeting,
@@ -99,12 +100,13 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         }
     }
 
-    // A gathering nobody came to, or an offering refused, does nothing for anybody's name.
+    // A gathering nobody came to, an offering refused, or a precinct stormed before, does nothing for anybody's name.
     private bool Counts(Mission mission, int depth)
         => mission.Kind switch
         {
             MissionKind.Meeting or MissionKind.Vigil => mission.Guests.Any(id => session.State.People[id].At == mission.Site),
             MissionKind.Offering => session.State.Cult.DarkLevel > depth,
+            MissionKind.StormPrecinct => session.State.Cult.Count(Counter.PrecinctStormed) <= 1,
             _ => true,
         };
 
@@ -269,6 +271,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                 signals.Show(EffectKind.Hex, site.Entrance.Center);
                 return "Rot sets in. Your enemies are distracted.";
             case MissionKind.Ambush:
+                cult.PatrolsOutAt = state.Minutes + (patrolHours * 60);
                 if (!success)
                 {
                     return "The ambush fails.";

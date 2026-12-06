@@ -122,6 +122,26 @@ internal sealed class EdgeCaseTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void PatrolsStayInHalfADayAfterAnAmbush()
+    {
+        GameRig rig = Settled(12);
+        IMissionBoard board = rig.Get<IMissionBoard>();
+        foreach (Person person in rig.State.People.Where(person => !person.IsProphet && !person.IsFollower).Take(10).ToList())
+        {
+            rig.Get<IFlock>().Join(person);
+        }
+
+        rig.Cult.Supplies = 100;
+        board.Refusal(MissionKind.Ambush).ShouldBeNull();
+
+        rig.Get<IMissionOutcomes>().Apply(new Mission { Kind = MissionKind.Ambush, Site = board.Targets(MissionKind.Ambush)[0].Id, Members = [0] }, true);
+
+        board.Refusal(MissionKind.Ambush).ShouldNotBeNull().ShouldContain("12 more hours");
+        rig.State.Minutes += 12 * 60;
+        board.Refusal(MissionKind.Ambush).ShouldBeNull();
+    }
+
+    [Test]
     public void ATeamArrivingDuringARaidWaitsForItToEnd()
     {
         GameRig rig = Settled(12);
