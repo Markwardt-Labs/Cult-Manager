@@ -23,6 +23,7 @@ internal sealed partial class WorldView : TextureRect
     private OverlayView overlay = null!;
     private WeatherView weather = null!;
     private PuddlesView puddles = null!;
+    private Pigeons pigeons = null!;
     private Vector2 focus;
     // The pixels of the art that are shown.
     private Vector2I view;
@@ -228,6 +229,8 @@ internal sealed partial class WorldView : TextureRect
         ground.AddChild(new WaterView(Shelf.Get<Texture2D>(TextureKeys.Shore), map, Shoreline, Projection));
         puddles = new PuddlesView(map, new Puddles(), Projection) { Modulate = Colors.Transparent };
         ground.AddChild(puddles);
+        pigeons = new Pigeons(Session, Projection, Crowds);
+        floor.AddChild(pigeons);
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery, Lights, Almanac);
         if (map.Quarters.Count == 0)
@@ -324,6 +327,7 @@ internal sealed partial class WorldView : TextureRect
         // Marks are there to find people by, so the night does not dim them.
         overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
         actors.Update(delta, Weather.Now);
+        pigeons.Update(delta, weather.Wet < 0.05f && darkness < 0.35f && !Preferences.Current.PlainWeather);
         // Only once everybody has been moved on, or the view would be a frame behind whoever it follows.
         Track(delta);
         ceremonial.Update(delta, light);
