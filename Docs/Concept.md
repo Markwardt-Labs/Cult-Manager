@@ -121,9 +121,9 @@ The city is nine districts of one large map, the playable middle of a bigger cit
 
 1. **Foothold (levels 1 to 2).** Find out about the city, win followers, claim districts nobody holds. Claimed districts pay each midnight.
 2. **Rival cults (from 3).** Looking into the city finds three rival cults, each holding districts. A rival's district can only be claimed once a raid on it has broken its guard.
-3. **Two fronts (from 5 to 7).** Looking further finds where each rival comes from; their towns appear on the world map and can be stormed. From level 6 the rivals march on Pine Valley every few days with three days of warning: stand with those at home, or the raiders take a fifth of the funds and shake the faithful left there.
+3. **Two fronts (from 5 to 7).** Looking further finds where each rival comes from; their towns appear on the world map and can be stormed once standing reaches level 6. From level 6 the rivals march on Pine Valley every few days with three days of warning: stand with those at home, or the raiders take a fifth of the funds and shake the faithful left there.
 4. **Spoils.** A destroyed rival's districts fall open to be claimed.
-5. **The hidden order (from 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city.
+5. **The hidden order (from 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city. If the war uses up everything a level asks for (every rival gone, every district held), the level is counted as filled, so a cult is never left with nothing to do.
 
 Smaller places are claimed once for funds and supplies and then send in goods every day: a farm (supplies), a lake (essence), a quarry (funds), a ridge lookout (less police attention) and a crossroads market (pamphlets).
 

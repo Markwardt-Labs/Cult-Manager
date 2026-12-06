@@ -27,7 +27,7 @@ internal interface IProgression
 }
 
 /// <inheritdoc />
-internal sealed class Progression(IGameSession session, IReputationCatalog levels, IDarkArts arts, INewsFeed news, ISignals signals) : IProgression
+internal sealed class Progression(IGameSession session, IReputationCatalog levels, IReputation reputation, IDarkArts arts, INewsFeed news, ISignals signals) : IProgression
 {
     /// <inheritdoc />
     public event Action<ReputationStep>? Advanced;
@@ -42,7 +42,10 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
     public void Check()
     {
         GameState state = session.State;
-        if (state.Finished || state.Points < Current.Needed)
+        // In the city the war can use up what a level asks for (the last rival gone, every district held), and a cult
+        // must never be left with nothing it can do.
+        bool spent = state.Locale == Locale.City && state.Level < levels.Climb.Count && Current.Sources.All(source => reputation.Exhausted(source.Deed));
+        if (state.Finished || (state.Points < Current.Needed && !spent))
         {
             return;
         }

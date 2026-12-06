@@ -108,7 +108,8 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
             Deed.Purge => state.Conquest.OrderBroken,
             Deed.Assault => state.Conquest.Rivals.All(rival => rival.Destroyed),
             Deed.Turf => !state.Conquest.Districts.Any(district => district.Owner is Hold.Ashen or Hold.Tide or Hold.Gilded && !district.Broken),
-            Deed.Claim => state.Conquest.Districts.All(district => district.Owner == Hold.Cult),
+            Deed.Claim => state.Conquest.Districts.Select((district, index) => (district, index)).All(entry => entry.district.Owner == Hold.Cult || (entry.district.Owner == Hold.Order && !(entry.index == 4 && state.OfficialsHeld >= 3))),
+            Deed.Defence => state.Conquest.Rivals.All(rival => rival.Destroyed),
             Deed.Scout => !state.Conquest.HasLeads(state.Level),
             _ => false,
         };

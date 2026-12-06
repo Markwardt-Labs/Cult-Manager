@@ -1388,14 +1388,22 @@ internal sealed partial class Hud : CanvasLayer
 
         if (skirmish.Mission == 0)
         {
-            Label raid = battleContent.Text($"Raid: {Icon.Funds.Glyph} at stake", "Faint");
+            (string heading, string stake) = skirmish.Cause switch
+            {
+                SkirmishCause.Turf => ("Turf war", "Win, and the guard the rival keeps on this district is broken. Lose, and the faithful are driven off."),
+                SkirmishCause.Assault => ("Storming their town", "Win, and the rival cult is destroyed and the districts it held fall open. Lose, and the faithful are driven off."),
+                SkirmishCause.Purge => ("The cathedral", "Win, and the order is broken and its districts fall open. Lose, and the faithful are driven off."),
+                SkirmishCause.Defence => ("Defending the valley", "Win, and the raiders go home. Lose, and they take a fifth of your funds and shake the faithful."),
+                _ => ($"Raid: {Icon.Funds.Glyph} at stake", $"Lose, and they also seize {(int)(Police.Seized * 100)}% of your {Icon.Funds.Glyph}."),
+            };
+            Label raid = battleContent.Text(heading, "Faint");
             raid.HorizontalAlignment = HorizontalAlignment.Center;
-            raid.Explain($"Lose, and they also seize {(int)(Police.Seized * 100)}% of your {Icon.Funds.Glyph}.");
+            raid.Explain(stake);
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");
         battleTime.HorizontalAlignment = HorizontalAlignment.Center;
-        battleTime.Explain("Break them before the law arrives in numbers.");
+        battleTime.Explain(skirmish.Cause == SkirmishCause.Police ? "Break them before the law arrives in numbers." : "Break them before the time runs out.");
         battleContent.Action("Watch the fight", () => Attention.Watch(Session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2(0, 3))).SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         Countdown();
     }

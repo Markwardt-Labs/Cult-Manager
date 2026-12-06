@@ -368,7 +368,10 @@ internal sealed class Conquest : IConquest
         }
 
         RivalState state = War.Rivals[rival];
-        return state.Destroyed ? "They are already finished." : !state.HomeKnown ? "You do not know where they come from." : Refusal(ConquestAct.Assault);
+        return state.Destroyed ? "They are already finished."
+            : !state.HomeKnown ? "You do not know where they come from."
+            : Standing < 6 ? "Not yet: the city does not know you well enough to follow you out of it."
+            : Refusal(ConquestAct.Assault);
     }
 
     /// <inheritdoc />

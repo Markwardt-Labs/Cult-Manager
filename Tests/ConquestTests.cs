@@ -112,6 +112,9 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         war.Rivals[1].Known = true;
         conquest.AssaultRefusal(1).ShouldNotBeNull();
         war.Rivals[1].HomeKnown = true;
+        rig.Cult.CityLevel = 5;
+        conquest.AssaultRefusal(1).ShouldNotBeNull();
+        rig.Cult.CityLevel = 6;
         conquest.AssaultRefusal(1).ShouldBeNull();
         conquest.Assault(1);
         battlefield.Current.ShouldNotBeNull();
@@ -231,5 +234,94 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
         conquest.ClaimRefusal(7).ShouldNotBeNull();
         conquest.ScoutRefusal().ShouldNotBeNull();
         conquest.PurgeRefusal().ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// A cult that does everything the war offers, in any order the rules allow, reaches the last level and takes the city.
+    /// </summary>
+    [Test]
+    public void TheWholeWarCanBeWon()
+    {
+        IReputation reputation = rig.Get<IReputation>();
+        IProgression progression = rig.Get<IProgression>();
+        IFlock flock = rig.Get<IFlock>();
+        foreach (Person official in rig.State.People.Where(person => person.Role is Role.Mayor or Role.Councillor).Take(3))
+        {
+            flock.Join(official);
+            official.Entourage = false;
+        }
+
+        ConquestState war = rig.State.Conquest;
+        Deed[] daily = [Deed.Convert, Deed.Takeover, Deed.Blackmail, Deed.Racket, Deed.Discovery, Deed.Meeting];
+        for (int day = 0; day < 600 && !rig.State.Finished; day++)
+        {
+            rig.State.Minutes += 1440;
+            rig.Cult.Funds = 900000;
+            rig.Cult.Supplies = 300;
+            rig.Cult.Essence = 100;
+            foreach (Person person in rig.State.Followers)
+            {
+                person.Entourage = false;
+                person.Away = false;
+            }
+
+            reputation.Earn(daily[day % daily.Length]);
+            progression.Check();
+            conquest.Midnight();
+            if (war.Threat is not null)
+            {
+                rig.State.Minutes = Math.Max(rig.State.Minutes, (war.Threat.Day * 1440.0) + 1200);
+                conquest.Hour(19);
+                Win();
+            }
+
+            conquest.Scout();
+            for (int district = 0; district < war.Districts.Count; district++)
+            {
+                if (conquest.RaidRefusal(district) is null)
+                {
+                    conquest.Raid(district);
+                    Win();
+                }
+
+                conquest.Claim(district);
+            }
+
+            for (int rival = 0; rival < war.Rivals.Count; rival++)
+            {
+                if (conquest.AssaultRefusal(rival) is null)
+                {
+                    conquest.Assault(rival);
+                    Win();
+                }
+            }
+
+            if (conquest.PurgeRefusal() is null)
+            {
+                conquest.Purge();
+                Win();
+            }
+
+            progression.Check();
+        }
+
+        rig.State.Finished.ShouldBeTrue();
+        rig.Cult.CityLevel.ShouldBe(10);
+    }
+
+    private void Win()
+    {
+        if (battlefield.Current is null)
+        {
+            return;
+        }
+
+        foreach (Fighter foe in battlefield.Current.Fighters.Where(fighter => fighter.Police))
+        {
+            foe.Health = 0;
+        }
+
+        battlefield.Update(1);
+        rig.Get<IProgression>().Check();
     }
 }
