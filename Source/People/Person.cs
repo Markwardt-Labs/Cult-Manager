@@ -150,6 +150,9 @@ internal sealed class Person
     /// <summary>Gets or sets how far they have got with their duty.</summary>
     public Labor Labor { get; set; } = new();
 
+    /// <summary>Gets or sets how many minutes they have spent winning people over, which teaches them.</summary>
+    public double Studied { get; set; }
+
     /// <summary>Gets or sets whether they are at the cult's home sitting through rites.</summary>
     public bool Attending { get; set; }
 

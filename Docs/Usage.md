@@ -15,6 +15,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Home | Find the cult's home |
 | N | Town map |
 | F11 | Full screen |
+| Backspace | Go back from a person or building to the panel it was opened from |
 | V | While looking inside, walls between rooms at half or full height |
 | P, F, U, R, H, M, T, G | Prospects, followers, duties, supply, home, missions, town, dark arts |
 | Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
@@ -25,7 +26,7 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 ## Panels
 
-Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it.
+Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it. A person or building opened from another panel has a "<" back to it, and each panel is where you scrolled it to when you return. Numbers on the Prospects, Followers and Duties buttons count those ready for a rite, wavering and idle, and a "!" on Home says you can move into the next one now.
 
 ## Inside buildings
 
@@ -59,7 +60,7 @@ What missions and duties bring in, police attention a mission draws, trust and b
 
 ## News
 
-News appears at the bottom of the screen, fades after a few seconds and is not kept. A line that ends in » can be clicked to look at the person or place it speaks of.
+News appears at the bottom of the screen, fades after a few seconds and is not kept. It waits while a message, the settings or the map covers it and while you point at it, and when too much comes at once, bad news stays. A line that ends in » can be clicked to look at the person or place it speaks of.
 
 ## Finding people
 
@@ -134,11 +135,11 @@ The top bar names the weekday and shows the sky; hover over it to see what today
 
 ## Time savers
 
-A number on the Prospects button counts those ready for a rite. Settings can drop a fast forward back to normal speed when a mission ends, or work on somebody ends, stalls for want of means or gets them ready for rites.
+Settings can drop a fast forward back to normal speed when a mission ends, or work on somebody ends, stalls for want of means or gets them ready for rites.
 
 ## Town map
 
-The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds, who pays it protection and where errands and fights are. Hover to have a mark or place named. Click anywhere on it to look at that spot, or right-click to walk there.
+The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds, who pays it protection and where errands and fights are. Hover to have a mark or place named. Click anywhere on it to look at that spot, opening whoever or whatever building is under the pointer (a person is followed), or right-click to walk there.
 
 ## Happenings
 

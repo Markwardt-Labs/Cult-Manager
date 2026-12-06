@@ -10,9 +10,10 @@ internal interface IProspectsPage : ISidePage;
 internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
-    private readonly int shown = 25;
+    private readonly int batch = 25;
     private readonly int likeliest = 5;
     private readonly List<Action> live = [];
+    private int shown = 25;
 
     /// <inheritdoc />
     public PageKind Kind => PageKind.Prospects;
@@ -75,11 +76,12 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             Prospect(into.Card(), person, places.IndexOf(person.Id), places.Count, listing);
         }
 
-        Label more = into.Note(string.Empty);
+        Button more = into.Small(string.Empty, () => shown += batch);
         Keep(() =>
         {
             int unshown = Known().Count(person => !seen.Contains(person.Id));
-            Say(more, unshown > 0 ? $"And {unshown} more." : string.Empty);
+            more.Visible = unshown > 0;
+            more.Text = $"Show more ({unshown} left)";
         });
     }
 

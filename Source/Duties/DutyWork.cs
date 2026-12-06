@@ -427,10 +427,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             bool hour = Advance(person);
             Win(person, subject, hours);
             Tell(person, hour);
-            if (hour)
-            {
-                Lesson(person, catalog.Get(DutyKind.Befriend));
-            }
+            Study(person, catalog.Get(DutyKind.Befriend));
 
             if (Spent(person, subject))
             {
@@ -584,10 +581,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
 
             person.Labor.Won += subject.Brainwash - before;
             Tell(person, hour);
-            if (hour)
-            {
-                Lesson(person, catalog.Get(DutyKind.Rite));
-            }
+            Study(person, catalog.Get(DutyKind.Rite));
         }
     }
 
@@ -762,6 +756,18 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private void Lesson(Person person, DutyDefinition duty)
     {
         if ((int)(person.Labor.Worked / 60) % trainingHours == 0 && person.Labor.Worked >= 60)
+        {
+            flock.Train(person, duty.Skill);
+        }
+    }
+
+    // Visits are short and each starts its work afresh, so time spent winning people is kept by whoever spends it.
+    private void Study(Person person, DutyDefinition duty)
+    {
+        double lesson = trainingHours * 60;
+        double before = person.Studied;
+        person.Studied += step;
+        if (Math.Floor(person.Studied / lesson) > Math.Floor(before / lesson))
         {
             flock.Train(person, duty.Skill);
         }

@@ -15,7 +15,7 @@ One service holds which building and floor are looked into and who is followed, 
 - Following somebody goes in and out of buildings, and up and down stairs, with them.
 - Panning or changing floor by hand stops following without leaving the building.
 - Leaving stops following, or the camera would be pulled straight back in.
-- Looking at a place (map, news, a fight) returns to the town.
+- Looking at a place (map, news, a fight) returns to the town. A person clicked on the map is followed, indoors if that is where they are.
 - Going home (the Home page, or news of the home with no fight at its door) opens the cult's own room, on its floor. A park bench has no inside, so it is looked at in the town.
 
 ## Buildings, floors and rooms

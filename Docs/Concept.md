@@ -103,7 +103,7 @@ The town's hours, week and weather move its people about, which matters to jobs 
 
 ## Happenings
 
-From the third level, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal. Each offers two or three answers that trade funds, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. The funds they ask or pay grow with the level, so they never become trifles. What can happen widens with the level, goes on after the town is taken, and nothing touches what the player has not yet been shown.
+From the third level, something happens to the cult every ten to twenty game hours, waiting for daytime: a follower's family at the door, a rival preacher, a stray dog, a break-in, salt water in the pipes, a detective who will deal, a letter from a cell, a film crew. Many turn on who is in the flock and what has happened to it, so they only come once that is true. Each offers two or three answers that trade funds, supplies, loyalty, police attention or the town's opinion against one another, at least one of them free. The funds they ask or pay grow with the level, so they never become trifles. What can happen widens with the level, goes on after the town is taken, and nothing touches what the player has not yet been shown.
 
 ## Patrons
 

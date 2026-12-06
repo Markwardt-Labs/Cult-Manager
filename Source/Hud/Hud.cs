@@ -10,7 +10,8 @@ internal sealed partial class Hud : CanvasLayer
     private readonly Dictionary<PageKind, ISidePage> pages = [];
     private readonly Dictionary<Icon, (Control Box, Label Value)> stats = [];
     private readonly Dictionary<int, Button> speeds = [];
-    private readonly List<(Control Line, double Born)> toasts = [];
+    private readonly List<(Control Line, double Born, bool Grave)> toasts = [];
+    private readonly Dictionary<PageKind, int> scrolls = [];
     private readonly List<(Label Words, Person Over, Vector2 At, int Place, double Born)> floaters = [];
     private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
@@ -85,6 +86,9 @@ internal sealed partial class Hud : CanvasLayer
     private bool indoors;
     private Label ready = null!;
     private Label wavering = null!;
+    private Label idle = null!;
+    private Label movable = null!;
+    private Button sideBack = null!;
     private IdentityPanel? editor;
     private PreferencesPanel? settings;
     private MapPanel? map;
@@ -369,6 +373,7 @@ internal sealed partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         now += delta;
+        Hold(delta);
         sinceRefresh += delta;
         if (sinceRefresh >= 0.15)
         {
@@ -440,6 +445,9 @@ internal sealed partial class Hud : CanvasLayer
                 break;
             case Key.Escape when Viewpoint.Inside >= 0:
                 Viewpoint.Leave();
+                break;
+            case Key.Backspace when map is null && Attention.Origin != PageKind.None:
+                Attention.Return();
                 break;
             case Key.Pageup when Viewpoint.Inside >= 0:
                 Climb(1);
@@ -566,6 +574,7 @@ internal sealed partial class Hud : CanvasLayer
         VBoxContainer column = side.Column(6);
         // Above the scrolling part, so that it is never scrolled out of reach.
         HBoxContainer header = column.Row(6);
+        sideBack = header.Small("<", Attention.Return, tooltip: "Back (Backspace)");
         sideTitle = header.Line(string.Empty, "Heading");
         sideAside = header.Tag(string.Empty, "Faint");
         sideAsk = header.Help(string.Empty);
@@ -594,6 +603,8 @@ internal sealed partial class Hud : CanvasLayer
 
         ready = Badge(tabs[PageKind.Prospects], Palette.Bone);
         wavering = Badge(tabs[PageKind.Flock], Palette.Bad);
+        idle = Badge(tabs[PageKind.Duties], Palette.Bone);
+        movable = Badge(tabs[PageKind.Sanctum], Palette.Good);
     }
 
     private Label Badge(Button on, Color color)
@@ -688,11 +699,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), spot =>
-        {
-            Attention.Watch(spot);
-            CloseMap();
-        }, spot =>
+        map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), LookAt, spot =>
         {
             if (GetNode<WorldView>(World).Walk(spot))
             {
@@ -703,6 +710,27 @@ internal sealed partial class Hud : CanvasLayer
         root.AddChild(map);
         // Whatever must be answered still comes up over the map.
         root.MoveChild(map, dialogs.GetIndex());
+    }
+
+    // What was clicked on the map is opened as well as looked at, and somebody is followed.
+    private void LookAt(Vector2 spot, Person? person, Site? site)
+    {
+        if (person is not null && Attention.Aiming is null)
+        {
+            Attention.PickPerson(person.Id);
+            Attention.Watch(person.Id);
+        }
+        else
+        {
+            if (site is not null && Attention.Aiming is null)
+            {
+                Attention.PickSite(site.Id);
+            }
+
+            Attention.Watch(spot);
+        }
+
+        CloseMap();
     }
 
     private void CloseMap()
@@ -781,6 +809,8 @@ internal sealed partial class Hud : CanvasLayer
 
         RiteBadge();
         WaveringBadge();
+        IdleBadge();
+        HomeBadge();
         ReputationBox();
         ActionBox();
         Advise();
@@ -835,27 +865,43 @@ internal sealed partial class Hud : CanvasLayer
     private void RiteBadge()
     {
         int waiting = Unlocks.Has(Feature.Faithful) ? Duties.Ready.Count : 0;
-        ready.Visible = waiting > 0;
-        ready.Text = $"{waiting}";
-        string tip = waiting > 0 ? $"Prospects (P)\n{waiting} ready for a rite" : "Prospects (P)";
-        if (tabs[PageKind.Prospects].TooltipText != tip)
-        {
-            tabs[PageKind.Prospects].TooltipText = tip;
-        }
+        Flag(PageKind.Prospects, ready, waiting > 0 ? $"{waiting}" : string.Empty, $"{waiting} ready for a rite");
     }
 
     // The same on the faithful button, for those close to walking out.
     private void WaveringBadge()
     {
         int count = Unlocks.Has(Feature.Followers) ? Flock.Wavering : 0;
-        wavering.Visible = count > 0;
-        wavering.Text = $"{count}";
-        string tip = count > 0 ? $"The faithful (F)\n{count} wavering" : "The faithful (F)";
-        if (tabs[PageKind.Flock].TooltipText != tip)
+        Flag(PageKind.Flock, wavering, count > 0 ? $"{count}" : string.Empty, $"{count} wavering");
+    }
+
+    // On the duties button, those who could be given something to do.
+    private void IdleBadge()
+    {
+        int count = Unlocks.Has(Feature.Duties) ? Session.State.Followers.Count(person => person.Doing is null && !person.Rounds && Flock.Free(person)) : 0;
+        Flag(PageKind.Duties, idle, count > 0 ? $"{count}" : string.Empty, $"{count} idle");
+    }
+
+    // On the home button, a move that can be made now.
+    private void HomeBadge()
+    {
+        bool can = Unlocks.Has(Feature.Home) && Headquarters.ExpandRefusal() is null;
+        Flag(PageKind.Sanctum, movable, can ? "!" : string.Empty, can ? $"You can move into the {SanctumKinds.Get(Session.State.Cult.SanctumLevel + 1).Name}" : string.Empty);
+    }
+
+    // The tooltip is set only when it changes, so that one being read is left alone.
+    private void Flag(PageKind page, Label badge, string mark, string note)
+    {
+        badge.Visible = mark.Length > 0;
+        badge.Text = mark;
+        string name = tabbed.First(tab => tab.Page == page).Tip;
+        string tip = mark.Length > 0 ? $"{name}\n{note}" : name;
+        if (tabs[page].TooltipText != tip)
         {
-            tabs[PageKind.Flock].TooltipText = tip;
+            tabs[page].TooltipText = tip;
         }
     }
+
 
     // Set only when it changes, so that a tooltip being read is left alone.
     private void Explain(Icon icon, string words)
@@ -1106,6 +1152,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         if (!pages.TryGetValue(Attention.Page, out ISidePage? page))
         {
+            Bookmark();
             side.Visible = false;
             shown = PageKind.None;
             return;
@@ -1126,22 +1173,55 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        int scroll = shown == page.Kind ? sideScroll.ScrollVertical : 0;
+        // A list is gone back to where it was left; a person, place or plan starts at its head.
+        int scroll = sideScroll.ScrollVertical;
+        bool turned = shown != page.Kind;
+        if (turned)
+        {
+            Bookmark();
+            scroll = page.Kind is PageKind.Person or PageKind.Site or PageKind.Plan ? 0 : scrolls.GetValueOrDefault(page.Kind);
+        }
+
         shown = page.Kind;
         sideSignature = signature;
         sideContent.Clear();
         page.Build(sideContent);
         sideScroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, scroll);
+        if (turned && scroll > 0)
+        {
+            Restore(page.Kind, scroll);
+        }
+
         Reveal();
+    }
+
+    private void Bookmark()
+    {
+        if (shown != PageKind.None)
+        {
+            scrolls[shown] = sideScroll.ScrollVertical;
+        }
     }
 
     // Kept up to date apart from the page, whose counts change without anything on it moving.
     private void Head(ISidePage page)
     {
+        sideBack.Visible = Attention.Origin != PageKind.None;
         sideTitle.Text = page.Title;
         sideAside.Text = page.Aside;
         sideAsk.Visible = page.About.Length > 0;
         sideAsk.Explain(page.About);
+    }
+
+    // A page turned to has to be laid out first, or the scroll is cut to the length of the one before it.
+    private async void Restore(PageKind page, int scroll)
+    {
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (shown == page)
+        {
+            sideScroll.ScrollVertical = scroll;
+        }
     }
 
     private async void Reveal()
@@ -1261,7 +1341,7 @@ internal sealed partial class Hud : CanvasLayer
         if (inside != indoors)
         {
             indoors = inside;
-            foreach ((Control line, _) in toasts)
+            foreach ((Control line, _, _) in toasts)
             {
                 Fit(line);
             }
@@ -1375,7 +1455,7 @@ internal sealed partial class Hud : CanvasLayer
             line = label;
         }
 
-        Post(line);
+        Post(line, entry.Tone == Tone.Bad);
     }
 
     private void Rise(Floater floater)
@@ -1428,7 +1508,7 @@ internal sealed partial class Hud : CanvasLayer
         int shown = toasts.FindIndex(toast => toast.Line is Label said && said.Text == words);
         if (shown >= 0)
         {
-            toasts[shown] = (toasts[shown].Line, now);
+            toasts[shown] = toasts[shown] with { Born = now };
             return;
         }
 
@@ -1448,13 +1528,29 @@ internal sealed partial class Hud : CanvasLayer
         line.SizeFlagsHorizontal = indoors ? Control.SizeFlags.ShrinkEnd : Control.SizeFlags.ShrinkCenter;
     }
 
-    private void Post(Control line)
+    private void Post(Control line, bool grave = false)
     {
-        toasts.Add((line, now));
+        toasts.Add((line, now, grave));
         while (toasts.Count > 4)
         {
-            toasts[0].Line.QueueFree();
-            toasts.RemoveAt(0);
+            // Bad news outlasts the rest however much of that follows it, and the newest line is always shown.
+            int dropped = Math.Max(toasts.FindIndex(0, toasts.Count - 1, toast => !toast.Grave), 0);
+            toasts[dropped].Line.QueueFree();
+            toasts.RemoveAt(dropped);
+        }
+    }
+
+    // News is not aged away while something stands over it, nor while it is pointed at.
+    private void Hold(double delta)
+    {
+        bool covered = dialogs.Open || editor is not null || settings is not null || map is not null;
+        Vector2 pointer = GetViewport().GetMousePosition();
+        for (int i = 0; i < toasts.Count; i++)
+        {
+            if (covered || toasts[i].Line.GetGlobalRect().HasPoint(pointer))
+            {
+                toasts[i] = toasts[i] with { Born = toasts[i].Born + delta };
+            }
         }
     }
 

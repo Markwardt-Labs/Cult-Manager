@@ -337,6 +337,7 @@ internal sealed class MissionBoard : IMissionBoard
 
         return kind switch
         {
+            MissionKind.Burglary when place == Home => "That is where you live.",
             MissionKind.Racket when cult.Protected.Contains(site) || state.Controlled.Contains(site) => "They already answer to you.",
             MissionKind.RaiseBillboard when cult.Billboards.Contains(site) => "Already carries your message.",
             _ => null,

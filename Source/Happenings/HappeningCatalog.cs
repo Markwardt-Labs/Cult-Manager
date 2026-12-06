@@ -1020,6 +1020,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             {
                 Kind = HappeningKind.HurtSergeant, ReputationLevel = 10, Title = "The Sergeant",
                 Story = "A sergeant who met your people on a back road is still in the county hospital. The whole precinct is taking it personally.",
+                Subject = () => Cult.Count(Counter.PoliceFightsWon) > 0 ? -1 : null,
                 Choices =
                 [
                     new()
@@ -1378,6 +1379,328 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+                    new()
+            {
+                Kind = HappeningKind.OtherHalf, ReputationLevel = 3, Title = "The Other Half",
+                Story = "{name} is married to somebody outside the flock, who has begun asking where the evenings and the savings go.",
+                Subject = () => Anyone(person => Ordinary(person) && Partner(person) is Person spouse && Outsider(spouse)),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Ask them both to supper", Funds = 15,
+                        Outcome = member =>
+                        {
+                            Impress(Partner(member!)!, 25);
+                            Devote(member!, 8);
+                            return ($"{Partner(member!)!.Name} stays for a second helping, and asks fewer questions.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Make them choose",
+                        Chance = member => member!.Loyalty / 100,
+                        Outcome = member =>
+                        {
+                            Person spouse = Partner(member!)!;
+                            spouse.Opinion = Math.Max(0, spouse.Opinion - 20);
+                            if (dice.Chance(member!.Loyalty / 100))
+                            {
+                                Devote(member, 12);
+                                return ($"{member.Name} chooses you, and does not speak of it again.", Tone.Omen);
+                            }
+
+                            flock.Lose(member, $"{member.Name} chose the one at home.");
+                            return ("Some vows are older than yours.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Keep out of it",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -8);
+                            return ($"{member!.Name} argues late into the night, and looks it.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Vows, ReputationLevel = 5, Title = "Vows",
+                Story = "{name} and the one they married ask to be wed again, properly this time, before the whole flock.",
+                Subject = () => Anyone(person => Ordinary(person) && Partner(person) is Person spouse && spouse.IsFollower && flock.Free(spouse)),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Hold a wedding", Funds = 30, Supplies = 2,
+                        Outcome = member =>
+                        {
+                            Devote(4);
+                            Devote(member!, 14);
+                            Devote(Partner(member!)!, 14);
+                            return ($"{member!.Name} and {Partner(member)!.Name} are wed again by candlelight.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say a few words over them",
+                        Outcome = member =>
+                        {
+                            Devote(member!, 5);
+                            Devote(Partner(member!)!, 5);
+                            return ("It is short, and they hold hands through all of it.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "There is only one vow now",
+                        Outcome = member =>
+                        {
+                            Devote(3);
+                            Devote(member!, -11);
+                            Devote(Partner(member!)!, -11);
+                            return ("The others approve. The two of them sit apart at supper.", Tone.Omen);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.CellLetter, ReputationLevel = 6, Title = "A Letter from the Cells",
+                Story = "A letter from {name} comes, stamped by the jail. It asks whether anybody still thinks of them.",
+                Subject = () => Anyone(person => person.IsFollower && person.JailedUntil > session.State.Minutes),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Send a parcel", Supplies = 2,
+                        Outcome = member =>
+                        {
+                            Devote(member!, 18);
+                            return ($"{member!.Name} shares it round the cell, and says who it came from.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Read it out at supper",
+                        Outcome = member =>
+                        {
+                            Devote(3);
+                            Devote(member!, 5);
+                            Heat(4);
+                            return ($"{member!.Name} is a martyr by dessert, and the guards read the reply.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it unanswered",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -12);
+                            return ("No second letter comes.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Jeered, ReputationLevel = 3, Title = "Jeered in the Street",
+                Story = "{name} comes in with egg down their front. Some drunks followed them half the way home.",
+                Subject = () => Anyone(person => Ordinary(person) && person.Doing is DutyKind.Beg or DutyKind.Pamphlets or DutyKind.BakeSale),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Go and have words with them (muscle)",
+                        Chance = _ => Might(),
+                        Outcome = member =>
+                        {
+                            if (Overpowers())
+                            {
+                                Devote(member!, 12);
+                                return ("The drunks remember somewhere else they have to be.", Tone.Good);
+                            }
+
+                            Heat(7);
+                            return ("It comes to shoving, and a patrol car slows to watch.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Clean them up and feed them", Supplies = 1,
+                        Outcome = member =>
+                        {
+                            Devote(member!, 9);
+                            return ($"{member!.Name} will go out again tomorrow.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call it a blessing",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -7);
+                            return ($"{member!.Name} does not feel blessed.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Complaints, ReputationLevel = 4, Title = "The Neighbors",
+                Story = "The neighbors are on the step in their dressing gowns. It is about the chanting.",
+                Subject = () => Cult.SanctumLevel > 0 && flock.Count > 0 ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Send them home with casseroles", Supplies = 4,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Heat(-4);
+                            return ("They bring the dishes back washed.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Chant more quietly",
+                        Outcome = _ =>
+                        {
+                            Devote(-3);
+                            return ("It is not the same in a whisper, and the faithful say so.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Chant louder",
+                        Outcome = _ =>
+                        {
+                            Devote(4);
+                            Sway(-2);
+                            Heat(6);
+                            return ("It has never sounded better. Somebody telephones.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Blackout, ReputationLevel = 5, Title = "The Lights Go Out",
+                Story = "The power has failed on this street and no other. The faithful are looking at you.",
+                Subject = () => Cult.SanctumLevel > 0 && flock.Count > 0 ? -1 : null,
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Candles in every room", Funds = 12,
+                        Outcome = _ =>
+                        {
+                            Devote(5);
+                            return ("By candlelight it feels more like a temple than ever.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Tell them it is a sign (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Devote(7);
+                                return ("They sit in the dark until morning, waiting for more.", Tone.Omen);
+                            }
+
+                            Devote(-4);
+                            return ("Somebody finds the fuse box while you are still talking.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send everybody to bed",
+                        Outcome = _ => ("The lights are back by morning.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LastWill, ReputationLevel = 7, Title = "A Last Will",
+                Story = "{name} has nobody to leave it to, and asks whether {cult} would take their savings now, while they can still see them put to use.",
+                Subject = () => Anyone(person => Outsider(person) && person.Known && person.Role == Role.Retiree),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Take all of it",
+                        Outcome = giver =>
+                        {
+                            int given = Scaled(dice.Range(90, 150));
+                            Cult.Funds += given;
+                            Heat(8);
+                            Sway(-3);
+                            return ($"{giver!.Name} signs over {given.AsFunds}. People are talking.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Take only a keepsake",
+                        Outcome = giver =>
+                        {
+                            Impress(giver!, 35);
+                            Sway(2);
+                            return ($"{giver!.Name} presses a pocket watch into your hand, and stays to talk.", Tone.Good);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.FilmCrew, ReputationLevel = 10, Title = "Rolling",
+                Story = "A film crew from the city wants a week inside {cult}, for what they call a sympathetic portrait.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Let them film everything (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(8);
+                                Encourage(10);
+                                return ("The film is shown twice, and people ask where to sign.", Tone.Good);
+                            }
+
+                            Sway(-7);
+                            Heat(12);
+                            return ("The editing is unkind, and the music is worse.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Dress one room for them", Funds = 120,
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            return ("They film a very tasteful room and nothing else.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Pull out their cables",
+                        Outcome = _ =>
+                        {
+                            Devote(3);
+                            Heat(5);
+                            return ("The faithful enjoy it enormously.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
@@ -1394,6 +1717,10 @@ internal sealed class HappeningCatalog : IHappeningCatalog
     /// <inheritdoc />
     public int Scaled(int funds)
         => funds * reputations.Get(Cult.ReputationLevel).Worth;
+
+    // Whom somebody is married to, if that one is still about.
+    private Person? Partner(Person person)
+        => person.Spouse >= 0 && !session.State.People[person.Spouse].Gone ? session.State.People[person.Spouse] : null;
 
     private int? Anyone(Func<Person, bool> wanted)
     {

@@ -21,6 +21,11 @@ internal interface IAttention
     PageKind Page { get; }
 
     /// <summary>
+    /// Gets the page the person or place open was come to from, or none.
+    /// </summary>
+    PageKind Origin { get; }
+
+    /// <summary>
     /// Gets the person picked, or -1.
     /// </summary>
     int Person { get; }
@@ -55,6 +60,11 @@ internal interface IAttention
     /// Closes the page and drops any aim.
     /// </summary>
     void Close();
+
+    /// <summary>
+    /// Goes back from a person or place to the page it was come to from.
+    /// </summary>
+    void Return();
 
     /// <summary>
     /// Picks a person: shows them, unless a mission is being planned.
@@ -113,6 +123,9 @@ internal sealed class Attention : IAttention
     public PageKind Page { get; private set; }
 
     /// <inheritdoc />
+    public PageKind Origin { get; private set; }
+
+    /// <inheritdoc />
     public int Person { get; private set; } = -1;
 
     /// <inheritdoc />
@@ -131,6 +144,7 @@ internal sealed class Attention : IAttention
     public void Toggle(PageKind page)
     {
         Page = Page == page ? PageKind.None : page;
+        Origin = PageKind.None;
         Person = -1;
         Site = -1;
         Aiming = null;
@@ -140,9 +154,19 @@ internal sealed class Attention : IAttention
     public void Close()
     {
         Page = PageKind.None;
+        Origin = PageKind.None;
         Person = -1;
         Site = -1;
         Aiming = null;
+    }
+
+    /// <inheritdoc />
+    public void Return()
+    {
+        Page = Origin;
+        Origin = PageKind.None;
+        Person = -1;
+        Site = -1;
     }
 
     /// <inheritdoc />
@@ -152,7 +176,7 @@ internal sealed class Attention : IAttention
         if (Page != PageKind.Plan)
         {
             Site = -1;
-            Page = PageKind.Person;
+            Show(PageKind.Person);
         }
     }
 
@@ -163,7 +187,7 @@ internal sealed class Attention : IAttention
         if (Page != PageKind.Plan)
         {
             Person = -1;
-            Page = PageKind.Site;
+            Show(PageKind.Site);
         }
     }
 
@@ -171,6 +195,7 @@ internal sealed class Attention : IAttention
     public void Prepare(MissionKind mission, int site, IEnumerable<int> team)
     {
         Page = PageKind.Plan;
+        Origin = PageKind.None;
         Plan = mission;
         Site = site;
         Person = -1;
@@ -193,4 +218,11 @@ internal sealed class Attention : IAttention
     /// <inheritdoc />
     public void WatchHome()
         => Homed?.Invoke();
+
+    // Going from one person or place to another keeps the way back to where the first was come to from.
+    private void Show(PageKind page)
+    {
+        Origin = Page is PageKind.Person or PageKind.Site ? Origin : Page;
+        Page = page;
+    }
 }

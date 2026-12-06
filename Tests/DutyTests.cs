@@ -507,6 +507,23 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TimeSpentWinningPeopleTeachesAcrossVisits()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        Person prophet = rig.State.Prophet;
+        // A lesson all but earned on earlier visits.
+        prophet.Studied = (8 * 60) - 30;
+        int experience = prophet.Experience;
+        duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
+        rig.Meet(prophet, drifter);
+
+        rig.Get<IDutyWork>().Update(60);
+
+        prophet.Experience.ShouldBe(experience + 1);
+    }
+
+    [Test]
     public void RitesOpenOnlyOnceTrustIsComplete()
     {
         Person drifter = Stranger();

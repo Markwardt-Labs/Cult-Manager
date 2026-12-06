@@ -44,7 +44,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             int choices = new GameRig().Get<IHappeningCatalog>().Get(kind).Choices.Count;
             for (int choice = 0; choice < choices; choice++)
             {
-                GameRig rig = Settled();
+                GameRig rig = Entangled();
                 rig.Cult.Funds = 1000000;
                 IHappenings happenings = rig.Get<IHappenings>();
                 happenings.Raise(kind).ShouldBeTrue(kind.ToString());
@@ -212,11 +212,50 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         rig.Cult.Campaign = Campaign.Hope;
         rig.State.People[^1].Gone = true;
         rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
+        rig.Cult.Tally(Counter.PoliceFightsWon);
         foreach (Person person in rig.State.People.Where(person => person.Role == Role.Drifter || person.Role == Role.Student).Take(4))
         {
             rig.Get<IFlock>().Join(person);
         }
 
         return rig;
+    }
+
+    // The same, with somebody begging, somebody in a cell, a marriage into the cult and one within it.
+    private GameRig Entangled()
+    {
+        GameRig rig = Settled();
+        Person[] followers = [.. rig.State.Followers];
+        followers[0].Doing = DutyKind.Beg;
+        followers[1].JailedUntil = rig.State.Minutes + 1440;
+        // One follower married outside the flock, and a couple who are both in it.
+        Person[] married = [.. rig.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && person.Owns < 0 && person.Spouse >= 0)];
+        rig.Get<IFlock>().Join(married[0]);
+        Person wed = married.First(person => person.Id != married[0].Id && person.Spouse != married[0].Id && rig.State.People[person.Spouse].Owns < 0);
+        rig.Get<IFlock>().Join(wed);
+        rig.Get<IFlock>().Join(rig.State.People[wed.Spouse]);
+        rig.State.People.First(person => person.Role == Role.Retiree && !person.IsFollower).Known = true;
+        return rig;
+    }
+
+    [Test]
+    public void NoSergeantLiesHurtWhereNobodyHasFoughtThePolice()
+    {
+        GameRig rig = Settled();
+        rig.Cult.Counters.Clear();
+
+        rig.Get<IHappenings>().Raise(HappeningKind.HurtSergeant).ShouldBeFalse();
+    }
+
+    [Test]
+    public void ACellLetterOnlyComesFromSomebodyInside()
+    {
+        GameRig rig = Entangled();
+        foreach (Person person in rig.State.People)
+        {
+            person.JailedUntil = 0;
+        }
+
+        rig.Get<IHappenings>().Raise(HappeningKind.CellLetter).ShouldBeFalse();
     }
 }

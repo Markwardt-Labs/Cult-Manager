@@ -109,4 +109,28 @@ internal enum HappeningKind
 
     /// <summary>A follower asks after those given to the dark.</summary>
     WhereTheyWent,
+
+    /// <summary>A follower's husband or wife outside the flock asks questions.</summary>
+    OtherHalf,
+
+    /// <summary>A married pair of followers ask to be wed again.</summary>
+    Vows,
+
+    /// <summary>A follower writes from jail.</summary>
+    CellLetter,
+
+    /// <summary>A follower is set upon while out begging or handing out pamphlets.</summary>
+    Jeered,
+
+    /// <summary>The neighbors have had enough of the chanting.</summary>
+    Complaints,
+
+    /// <summary>The power fails.</summary>
+    Blackout,
+
+    /// <summary>A retiree offers their savings.</summary>
+    LastWill,
+
+    /// <summary>Somebody wants to make a film about the cult.</summary>
+    FilmCrew,
 }
