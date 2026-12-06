@@ -2424,6 +2424,8 @@ static partial class Plans
         new("Billboard3", 4, 1, AdArt.Lawyer),
         new("Billboard4", 4, 1, AdArt.Lake),
         new("Shed", 2, 2, YardArt.Shed),
+        new("Shed2", 2, 2, lot => YardArt.Shed(lot, Pal.BarnRed)),
+        new("Shed3", 2, 2, lot => YardArt.Shed(lot, Pal.Slate)),
         new("Pool", 3, 2, YardArt.Pool),
         new("VegetableBed", 2, 1, YardArt.VegetableBed),
         new("Clothesline", 2, 1, YardArt.Clothesline),
@@ -2469,7 +2471,11 @@ static partial class Plans
         new("VendingMachine2", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Red, Pal.Cream[3])),
         new("VendingMachine3", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Green.Darker(0.1), Pal.Yellow)),
         new("Bollard", 1, 1, YardArt.Bollard),
+        new("Bollard2", 1, 1, lot => YardArt.Bollard(lot, Pal.Red)),
+        new("Bollard3", 1, 1, lot => YardArt.Bollard(lot, Pal.Whitewash[4])),
         new("BikeRack", 1, 1, YardArt.BikeRack),
+        new("BikeRack2", 1, 1, lot => YardArt.BikeRack(lot, Pal.Blue)),
+        new("BikeRack3", 1, 1, lot => YardArt.BikeRack(lot, Pal.Green)),
         new("StopSign", 1, 1, YardArt.StopSign),
         new("TrafficCone", 1, 1, YardArt.TrafficCone),
         new("StreetPlanter", 1, 1, YardArt.StreetPlanter),
@@ -2477,6 +2483,8 @@ static partial class Plans
         new("StreetPlanter3", 1, 1, YardArt.StreetPlanter3),
         new("Atm", 1, 1, YardArt.Atm),
         new("SandwichBoard", 1, 1, YardArt.SandwichBoard),
+        new("SandwichBoard2", 1, 1, lot => YardArt.SandwichBoard(lot, Pal.Yellow)),
+        new("SandwichBoard3", 1, 1, lot => YardArt.SandwichBoard(lot, Pal.Pink)),
         new("Pallets", 1, 1, YardArt.Pallets),
         new("Pipes", 2, 1, YardArt.Pipes),
         new("Container", 3, 2, YardArt.Container),
@@ -10414,9 +10422,12 @@ static class YardArt
     }
 
     public static void Shed(Lot lot)
+        => Shed(lot, Pal.Wood);
+
+    public static void Shed(Lot lot, Rgb[] paint)
     {
         Scene s = lot.S;
-        Material wall = Mats.Planks(Pal.Wood, 86, 3.2);
+        Material wall = Mats.Planks(paint, 86, 3.2);
         (Face front, Face side) = s.Block(0.25, 0.25, 1.75, 1.625, 0, 20, wall);
         front.Door(front.U(0.875), Pal.Wood[1], Pal.Wood[4], 10, 16);
         front.Window(16, 9, 5, 5, Pal.Wood[4]);
@@ -10891,14 +10902,20 @@ static class YardArt
     }
 
     public static void Bollard(Lot lot)
+        => Bollard(lot, Pal.Yellow);
+
+    public static void Bollard(Lot lot, Rgb band)
     {
         Scene s = lot.S;
         s.Drum(0.5, 0.5, 3, 0, 11, Pal.Iron[2]);
-        s.Drum(0.5, 0.5, 3, 7, 9, Pal.Yellow);
+        s.Drum(0.5, 0.5, 3, 7, 9, band);
         s.Drum(0.5, 0.5, 2, 11, 13, Pal.Iron[3]);
     }
 
     public static void BikeRack(Lot lot)
+        => BikeRack(lot, Pal.Red);
+
+    public static void BikeRack(Lot lot, Rgb frame)
     {
         Scene s = lot.S;
         foreach (double end in new[] { 0.2, 0.8 })
@@ -10911,7 +10928,6 @@ static class YardArt
 
         // One bicycle stands in it.
         (int x, int y) = At(s, 0.5, 0.55);
-        Rgb frame = Pal.Red;
         foreach (int hub in new[] { x - 7, x + 7 })
         {
             for (int i = -5; i <= 5; i++)
@@ -11002,12 +11018,15 @@ static class YardArt
     }
 
     public static void SandwichBoard(Lot lot)
+        => SandwichBoard(lot, Pal.Whitewash[4]);
+
+    public static void SandwichBoard(Lot lot, Rgb chalk)
     {
         Scene s = lot.S;
         s.Line(0.2, 0.35, 0, 0.2, 0.55, 15, Pal.Wood[2]);
         s.Line(0.8, 0.35, 0, 0.8, 0.55, 15, Pal.Wood[2]);
         s.Slope([new V3(0.2, 0.5, 15), new V3(0.8, 0.5, 15), new V3(0.8, 0.72, 1), new V3(0.2, 0.72, 1)], 15 + (14 / 0.22 * 0.5), 0, -14 / 0.22, hit =>
-            hit.Z > 13.5 || hit.Z < 3 || hit.Gx < 0.27 || hit.Gx > 0.73 ? Pal.Wood[4] : ((int)hit.Z % 3 == 0 && Dither.Hash01(hit.X, hit.Y, 131) > 0.4) ? Pal.Whitewash[4] : Pal.Black);
+            hit.Z > 13.5 || hit.Z < 3 || hit.Gx < 0.27 || hit.Gx > 0.73 ? Pal.Wood[4] : ((int)hit.Z % 3 == 0 && Dither.Hash01(hit.X, hit.Y, 131) > 0.4) ? chalk : Pal.Black);
     }
 
     public static void Pallets(Lot lot)
