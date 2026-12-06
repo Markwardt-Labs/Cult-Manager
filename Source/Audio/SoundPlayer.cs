@@ -15,9 +15,11 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
     private AudioStreamPlayer music = null!;
     private AudioStreamPlayer rain = null!;
     private AudioStreamPlayer crickets = null!;
+    private AudioStreamPlayer birds = null!;
     private AudioStreamPlayer drums = null!;
     private double downpour;
     private double stillness;
+    private double morning;
     private double fray;
     private double shelter = 1;
     private int next;
@@ -33,6 +35,7 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
         music = Player();
         rain = Player();
         crickets = Player();
+        birds = Player();
         drums = Player();
         signals.Cued += Play;
     }
@@ -54,15 +57,17 @@ internal sealed partial class SoundPlayer(ISignals signals, IShelf shelf, IPrefe
     {
         bool playing = session.Active && GetTree().CurrentScene is GameView;
         shelter = Mathf.MoveToward(shelter, viewpoint.Inside >= 0 ? 0.35 : 1, delta * 1.5);
-        // The rain rises and falls with the sky, crickets come out on dry nights and both are muffled indoors.
+        // The rain rises and falls with the sky, crickets come out on dry nights, birds sing on clear days and all are muffled indoors.
         downpour = Mathf.MoveToward(downpour, playing && weather.Now == Sky.Rain ? 1 : 0, delta / 3);
         stillness = Mathf.MoveToward(stillness, playing && session.State.IsNight && weather.Now != Sky.Rain ? 1 : 0, delta / 4);
+        morning = Mathf.MoveToward(morning, playing && !session.State.IsNight && weather.Now == Sky.Clear ? 1 : 0, delta / 4);
         // The drums take over from the music for as long as a fight lasts.
         fray = Mathf.MoveToward(fray, playing && battlefield.Current is not null ? 1 : 0, delta);
         double effects = preferences.Current.Effects;
         double loudness = preferences.Current.Music;
         Loop(rain, OtherKeys.Rain, downpour * shelter * effects, effectsDb - 4);
         Loop(crickets, OtherKeys.Crickets, stillness * shelter * effects, effectsDb - 6);
+        Loop(birds, OtherKeys.Birdsong, morning * shelter * effects, effectsDb - 8);
         Loop(drums, OtherKeys.Battle, fray * loudness, musicDb + 6);
 
         // The music carries on unheard under the drums, to come back where it has got to.

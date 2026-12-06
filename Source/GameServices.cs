@@ -94,6 +94,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<AudioStream>(OtherKeys.Music, "res://Assets/Audio/Music.wav");
         Shelve<AudioStream>(OtherKeys.Rain, "res://Assets/Audio/Rain.wav");
         Shelve<AudioStream>(OtherKeys.Crickets, "res://Assets/Audio/Crickets.wav");
+        Shelve<AudioStream>(OtherKeys.Birdsong, "res://Assets/Audio/Birdsong.wav");
         Shelve<AudioStream>(OtherKeys.Battle, "res://Assets/Audio/Battle.wav");
         foreach (Cue cue in Enum.GetValues<Cue>())
         {

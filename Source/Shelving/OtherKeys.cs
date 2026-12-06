@@ -19,6 +19,11 @@ internal static class OtherKeys
     internal const string Crickets = nameof(Crickets);
 
     /// <summary>
+    /// The sound of a clear day.
+    /// </summary>
+    internal const string Birdsong = nameof(Birdsong);
+
+    /// <summary>
     /// The drums of a fight.
     /// </summary>
     internal const string Battle = nameof(Battle);

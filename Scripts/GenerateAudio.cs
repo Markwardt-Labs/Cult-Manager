@@ -74,6 +74,16 @@ Save("Battle", Render(Fray, t =>
     return kick + rattle + pulse;
 }), loop: true);
 
+// Birdsong for clear days: three birds, each calling three rising notes a whole number of times over the loop.
+const double Morning = 10;
+(double Pitch, double Every, double From, double Loudness)[] birds = [(3200, 2.5, 0.3, 0.10), (2600, 4.0, 1.2, 0.08), (3800, 5.0, 2.9, 0.06)];
+Save("Birdsong", Render(Morning, t => birds.Sum(bird =>
+{
+    double since = (t - bird.From + Morning) % bird.Every;
+    double within = since % 0.11;
+    return since < 0.33 && within < 0.08 ? Sine(bird.Pitch * (1 + (3 * within)), within) * Math.Sin(within / 0.08 * Math.PI) * bird.Loudness : 0;
+})), loop: true);
+
 double[] Render(double seconds, Func<double, double> wave)
     => [.. Enumerable.Range(0, (int)(seconds * Rate)).Select(i => wave((double)i / Rate))];
 
