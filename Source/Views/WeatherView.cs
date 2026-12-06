@@ -13,6 +13,7 @@ internal sealed partial class WeatherView : Node2D
     private readonly int ripplesPerArea = 9000;
     private readonly Texture2D bank;
     private readonly IRipples ripples = new Ripples();
+    private readonly IFlights flights = new Flights();
     private float rain;
     private float fog;
     private double time;
@@ -74,6 +75,17 @@ internal sealed partial class WeatherView : Node2D
             }
 
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+
+        if (sun > 0.7f && flights.At(time, size) is Flight flight)
+        {
+            Color wing = new(0.1f, 0.1f, 0.14f, 0.55f * sun);
+            foreach (Vector2 bird in flight.Birds)
+            {
+                float lift = (flight.Flap * 2f) - 1f;
+                DrawLine(bird, bird + new Vector2(-4f, lift), wing, 1f);
+                DrawLine(bird, bird + new Vector2(4f, lift), wing, 1f);
+            }
         }
 
         if (fog > 0f)
