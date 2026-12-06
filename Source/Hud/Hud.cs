@@ -971,7 +971,7 @@ internal sealed partial class Hud : CanvasLayer
             bool exhausted = Reputation.Exhausted(source.Deed);
             HBoxContainer row = reputationPanel.Row();
             row.AddChild(UiExtensions.Picture(exhausted ? Shelf.Icon(Icon.Check) : Livery.Symbol(state.Identity.Symbol), new Vector2(18, 18)));
-            string words = $"+{source.Points}{(Reputation.Repeats(source.Deed) ? " each" : string.Empty)}  {source.Text}";
+            string words = $"+{source.Points}  {source.Text}";
             if (!exhausted && source.Lead is Lead lead)
             {
                 Button goal = row.Action($"{words}  \u00bb", () => Follow(lead), tooltip: lead.Hint);
