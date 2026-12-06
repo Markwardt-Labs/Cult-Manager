@@ -13,4 +13,10 @@ internal enum PowerKind
 
     /// <summary>The clinic patches up everybody laid up.</summary>
     HouseCalls,
+
+    /// <summary>The newspaper runs a retraction that cools police attention.</summary>
+    Retraction,
+
+    /// <summary>The radio station airs the cult's message to the whole town.</summary>
+    Broadcast,
 }

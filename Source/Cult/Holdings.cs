@@ -94,8 +94,8 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         [SiteKind.PostOffice] = "Opened letters: investigations go a third faster.",
         [SiteKind.PoliceStation] = $"Weapons for your fighters, jailed followers set free and less {Icon.Heat.Glyph}.",
         [SiteKind.TownHall] = "The mayor can make charges go away.",
-        [SiteKind.RadioStation] = "A voice on the air for your campaigns.",
-        [SiteKind.Newspaper] = "A voice in print for your campaigns.",
+        [SiteKind.RadioStation] = "A voice on the air for your campaigns, and a broadcast to the whole town when you ask.",
+        [SiteKind.Newspaper] = "A voice in print for your campaigns, and a retraction when the police read too much.",
         [SiteKind.Cafe] = "A table that is yours: talk alone can win more trust.",
         [SiteKind.BurgerBar] = $"4{Icon.Supplies.Glyph} a day.",
         [SiteKind.Cinema] = "Slides before the picture: the town warms to you a little every day.",
@@ -127,6 +127,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         {
             PowerKind.DropCharges => 3,
             PowerKind.HouseCalls => 1,
+            PowerKind.Retraction => 3,
             _ => 2,
         };
 
@@ -159,6 +160,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.ReleasePrisoners when !Controls(SiteKind.PoliceStation) && !state.Followers.Any(person => person.Role == Role.Officer && person.JailedUntil <= state.Minutes) => "Your officer is behind bars too.",
             PowerKind.DropCharges when state.Cult.Heat < 1 => "There are no charges to drop.",
             PowerKind.HouseCalls when !Hurt().Any() => "Nobody is laid up.",
+            PowerKind.Retraction when state.Cult.Heat < 1 => "There is nothing to retract.",
             _ => null,
         };
     }
@@ -203,6 +205,20 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
 
                 signals.Show(EffectKind.Smoke, state.Prophet.Position);
                 break;
+            case PowerKind.Retraction:
+                state.Cult.Heat = Math.Max(0, state.Cult.Heat - Relief);
+                news.Post("The paper runs a retraction on page two. The police read it twice.", Tone.Good);
+                Echo(SiteKind.Newspaper, EffectKind.Smoke, Bubble.Pamphlet);
+                break;
+            case PowerKind.Broadcast:
+                foreach (Person listener in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
+                {
+                    listener.Opinion = Math.Min(100, listener.Opinion + (6 * Math.Max(0.35, listener.Susceptibility)));
+                }
+
+                news.Post("The station airs your words at drive time. The town hums them all day.", Tone.Good);
+                Echo(SiteKind.RadioStation, EffectKind.Whisper, Bubble.Speech);
+                break;
             default:
                 foreach (Person person in Hurt().ToList())
                 {
@@ -227,6 +243,8 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.ReleasePrisoners => session.State.Followers.Any(person => person.Role == Role.Officer),
             // A mayor won at the ballot answers to the cult as well as one won by hand.
             PowerKind.DropCharges => Controls(SiteKind.TownHall) || session.State.Cult.ElectionWon,
+            PowerKind.Retraction => Controls(SiteKind.Newspaper),
+            PowerKind.Broadcast => Controls(SiteKind.RadioStation),
             _ => Controls(SiteKind.Clinic),
         };
 
@@ -235,4 +253,19 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
 
     private IEnumerable<Person> Hurt()
         => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes);
+
+    private void Echo(SiteKind kind, EffectKind effect, Bubble bubble)
+    {
+        if (session.Town.Sites.FirstOrDefault(site => site.Kind == kind && session.State.Controlled.Contains(site.Id)) is Site place)
+        {
+            signals.Show(effect, place.Entrance.Center);
+            if (Head(place.Id) is Person head)
+            {
+                signals.Show(head, bubble);
+            }
+        }
+
+        signals.Show(effect, session.State.Prophet.Position);
+    }
 }
+

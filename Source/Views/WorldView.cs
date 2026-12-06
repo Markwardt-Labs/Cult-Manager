@@ -319,7 +319,7 @@ internal sealed partial class WorldView : TextureRect
         scenery.Update(darkness, light, delta);
         // Marks are there to find people by, so the night does not dim them.
         overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
-        actors.Update(delta);
+        actors.Update(delta, Weather.Now);
         // Only once everybody has been moved on, or the view would be a frame behind whoever it follows.
         Track(delta);
         ceremonial.Update(delta, light);

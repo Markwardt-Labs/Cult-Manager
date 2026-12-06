@@ -99,6 +99,28 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
         taught.ShouldBeGreaterThan(plain);
     }
 
+    [Test]
+    public void TheNewspaperCoolsPoliceAttentionAndTheRadioWarmsTheTown()
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        IHoldings holdings = rig.Get<IHoldings>();
+        rig.Cult.Heat = 60;
+        Person stranger = rig.State.People.First(person => !person.IsProphet && !person.IsFollower && person.Owns < 0);
+        stranger.Opinion = 0;
+        holdings.Use(PowerKind.Retraction).ShouldBeFalse();
+        holdings.Use(PowerKind.Broadcast).ShouldBeFalse();
+
+        flock.Join(Head(rig, SiteKind.Newspaper));
+        flock.Join(Head(rig, SiteKind.RadioStation));
+
+        holdings.Use(PowerKind.Retraction).ShouldBeTrue();
+        rig.Cult.Heat.ShouldBe(60 - holdings.Relief);
+        holdings.Use(PowerKind.Retraction).ShouldBeFalse();
+        holdings.Use(PowerKind.Broadcast).ShouldBeTrue();
+        stranger.Opinion.ShouldBeGreaterThan(0);
+    }
+
     private int Gains(bool school)
     {
         GameRig rig = new();

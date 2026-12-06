@@ -11,6 +11,9 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     private readonly Dictionary<Sprite2D, (ColorRect Pip, Sprite2D? Marker)> badges = [];
     private readonly Dictionary<int, (Vector2 At, float Walked)> strides = [];
     private readonly Dictionary<int, Vector2> asides = [];
+    private readonly Dictionary<Sprite2D, Node2D> umbrellas = [];
+    private readonly Color[] canopies = [new(0.75f, 0.18f, 0.2f), new(0.2f, 0.3f, 0.6f), new(0.15f, 0.15f, 0.18f), new(0.85f, 0.7f, 0.2f), new(0.2f, 0.5f, 0.35f)];
+    private Sky sky;
     private double time;
     // How far a bench lifts whoever sits on it, past the height the sheet draws a seat at.
     private readonly int benched = 3;
@@ -47,9 +50,11 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     /// Moves the figures to match the town.
     /// </summary>
     /// <param name="seconds">Real seconds that passed.</param>
-    public void Update(double seconds)
+    /// <param name="weather">The sky, under which some put up umbrellas.</param>
+    public void Update(double seconds, Sky weather = Sky.Clear)
     {
         time += seconds;
+        sky = weather;
         HashSet<int> fighting = [.. battlefield.Current?.Fighters.Select(fighter => fighter.Person) ?? []];
         foreach (Person person in session.State.People)
         {
@@ -100,6 +105,9 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
         sprite.Offset = new Vector2(-6, drop - 19);
         (ColorRect pip, Sprite2D? marker) = badges[sprite];
         pip.Position = new Vector2(-1, drop - 23);
+        Node2D umbrella = umbrellas[sprite];
+        umbrella.Visible = sky == Sky.Rain && !person.Seated && person.Id % 5 < 3 && person.Pose is not (Pose.Sleep or Pose.Dance);
+        umbrella.Position = new Vector2(0, drop - 20);
         if (marker is not null)
         {
             marker.Position = new Vector2(0, feet.Y - depth);
@@ -136,6 +144,12 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
         ColorRect pip = new() { Name = "Pip", Size = new Vector2(2, 3), Color = new Color(0.95f, 0.2f, 0.25f), Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         sprite.AddChild(pip);
         badges[sprite] = (pip, marker);
+        Color canopy = canopies[Math.Abs(person.Id) % canopies.Length];
+        Node2D umbrella = new() { Visible = false };
+        umbrella.AddChild(new Line2D { Points = [new Vector2(0, -1), new Vector2(0, 9)], Width = 1, DefaultColor = new Color(0.12f, 0.1f, 0.12f) });
+        umbrella.AddChild(new Polygon2D { Polygon = [new Vector2(-7, 0), new Vector2(-5, -3), new Vector2(-2, -4), new Vector2(2, -4), new Vector2(5, -3), new Vector2(7, 0), new Vector2(3.5f, -1), new Vector2(0, 0), new Vector2(-3.5f, -1)], Color = canopy });
+        sprite.AddChild(umbrella);
+        umbrellas[sprite] = umbrella;
         entities.AddChild(sprite);
         return sprite;
     }
