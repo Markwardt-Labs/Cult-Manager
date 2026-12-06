@@ -7,7 +7,7 @@ internal interface ISpellsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkArts arts, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IShelf shelf, IBattlefield battlefield, IFlock flock) : ISpellsPage
+internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkArts arts, IMissionCatalog catalog, IMissionBoard board, IAttention attention, IShelf shelf, IBattlefield battlefield, IFlock flock, IGameClock clock) : ISpellsPage
 {
     private readonly HashSet<int> chosen = [];
     private GameState? ticked;
@@ -67,7 +67,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             VBoxContainer card = into.Card();
             HBoxContainer top = card.Row(6);
             top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(22, 22)));
-            string effect = spell.Cooldown >= 60 ? $"{spell.Effect} Not again for {spell.Cooldown / 60:0.#} hours." : spell.Effect;
+            string effect = spell.Cooldown >= 60 ? $"{spell.Effect} Not again for {spell.Cooldown / 60:0.#} hours." : $"{spell.Effect} In a fight, not again for {Math.Ceiling(spell.Cooldown / clock.Rate)} seconds.";
             top.Line(spell.Name).Explain(effect);
             top.Tag($"{spell.Cost}{Icon.Essence.Glyph}", "Faint");
             top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind), effect);
