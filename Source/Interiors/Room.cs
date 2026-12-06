@@ -31,4 +31,7 @@ internal sealed record Room
 
     /// <summary>Gets the middle of the room, in cells.</summary>
     public Vector2 Middle => Area.Position + ((Vector2)Area.Size / 2f);
+
+    /// <summary>Gets what picks how a room of somebody's home is done up and furnished, or zero for any other.</summary>
+    public int Decor { get; init; }
 }

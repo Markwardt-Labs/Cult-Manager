@@ -25,4 +25,7 @@ internal sealed record RoomDraft
 
     /// <summary>Gets which lodging of several rooms on its floor it is part of, or zero for none.</summary>
     public int Suite { get; init; }
+
+    /// <summary>Gets what picks how a room of somebody's home is done up and furnished, or zero for any other.</summary>
+    public int Decor { get; init; }
 }

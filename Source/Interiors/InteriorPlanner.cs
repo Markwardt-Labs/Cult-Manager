@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Lays out the inside of each kind of building, always the same way for the same kind.
+/// Lays out the inside of buildings: always the same way for the same one, and differently for each home.
 /// </summary>
 internal interface IInteriorPlanner
 {
@@ -13,17 +13,19 @@ internal interface IInteriorPlanner
     /// <param name="seat">Whether it is where the cult makes its home just now.</param>
     /// <param name="lodgers">Those who live in it, the prophet aside, in the order rooms are given out.</param>
     /// <param name="couples">Who shares a bed with whom, each of a couple naming the other.</param>
+    /// <param name="home">Which of its kind in the town the building is, so that no two homes are alike.</param>
+    /// <param name="town">The town's seed, which settles where that counting begins.</param>
     /// <returns>The inside.</returns>
-    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null);
+    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0);
 }
 
 /// <inheritdoc />
 internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher furnisher) : IInteriorPlanner
 {
     /// <inheritdoc />
-    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null)
+    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0)
     {
-        BuildingLayout layout = layouts.Of(type, sanctum);
+        BuildingLayout layout = layouts.Of(type, sanctum, home, town);
         // The cult's own room is the one kept back for it, or the main hall of its own house.
         RoomAddress? own = !seat ? null : layout.Reserved ?? (type.Kind == SiteKind.Headquarters ? new RoomAddress(0, 0) : null);
         List<FloorPlan> floors = [.. Enumerable.Range(0, layout.Floors.Count).Select(level => Storey(type, sanctum, layout, level, own))];
@@ -151,6 +153,11 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             RoomUse.Corridor => (type.Kind == SiteKind.Motel ? FloorStyle.Concrete : FloorStyle.Tiles, walls),
             _ => (floor, walls),
         };
+        if (draft.Decor > 0 && use != RoomUse.Shrine)
+        {
+            (floor, walls) = Redone(type.Kind, draft, (floor, walls));
+        }
+
         return new()
         {
             Area = draft.Area,
@@ -161,8 +168,43 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Beds = draft.Beds,
             Doubles = draft.Doubles,
             Suite = draft.Suite,
+            Decor = draft.Decor,
         };
     }
+
+    // Homes of a kind take their floors and walls by turns, starting from what is usual for it.
+    private (FloorStyle Floor, WallStyle Walls) Redone(SiteKind kind, RoomDraft draft, (FloorStyle Floor, WallStyle Walls) usual)
+    {
+        (IReadOnlyList<FloorStyle> floors, IReadOnlyList<WallStyle> walls) = draft.Use switch
+        {
+            RoomUse.Kitchen or RoomUse.Utility => (
+                [FloorStyle.Checker, FloorStyle.Tiles, FloorStyle.Boards, FloorStyle.Flagstone],
+                (IReadOnlyList<WallStyle>)[WallStyle.Tiled, WallStyle.Cream, WallStyle.Blue, WallStyle.Brick]),
+            RoomUse.Washroom => ([FloorStyle.Tiles, FloorStyle.Checker, FloorStyle.Marble], [WallStyle.Tiled, WallStyle.Blue, WallStyle.Concrete, WallStyle.Cream]),
+            RoomUse.Camp => ([FloorStyle.Boards, FloorStyle.RedCarpet, FloorStyle.BlueCarpet, FloorStyle.Concrete], [WallStyle.Canvas]),
+            _ => (Floors(kind, draft.Use, usual.Floor), Walls(kind, usual.Walls)),
+        };
+        // Two rooms of one home need not match either.
+        int turn = draft.Decor - 1 + (draft.Use == RoomUse.Bedroom ? 1 + draft.Area.Position.X : 0);
+        return (floors[((turn / walls.Count) + turn) % floors.Count], walls[turn % walls.Count]);
+    }
+
+    private IReadOnlyList<FloorStyle> Floors(SiteKind kind, RoomUse use, FloorStyle usual)
+        => use == RoomUse.Bedroom ? [FloorStyle.BlueCarpet, FloorStyle.RedCarpet, FloorStyle.Boards]
+            : kind switch
+            {
+                SiteKind.Mansion => [FloorStyle.Marble, FloorStyle.Boards, FloorStyle.RedCarpet, FloorStyle.BlueCarpet],
+                SiteKind.Motel => [FloorStyle.RedCarpet, FloorStyle.BlueCarpet, FloorStyle.Boards, FloorStyle.Tiles],
+                _ => [.. new[] { usual, FloorStyle.Boards, FloorStyle.RedCarpet, FloorStyle.BlueCarpet, FloorStyle.Tiles }.Distinct()],
+            };
+
+    private IReadOnlyList<WallStyle> Walls(SiteKind kind, WallStyle usual)
+        => kind switch
+        {
+            SiteKind.Trailer => [WallStyle.Panelled, WallStyle.Cream, WallStyle.Blue, WallStyle.Striped],
+            SiteKind.Mansion => [WallStyle.Panelled, WallStyle.Striped, WallStyle.Stone, WallStyle.Cream, WallStyle.Dark],
+            _ => [.. new[] { usual, WallStyle.Cream, WallStyle.Striped, WallStyle.Blue, WallStyle.Panelled, WallStyle.Brick }.Distinct()],
+        };
 
     // Beds are dealt out floor by floor, leaving the cult's own for the prophet.
     private void Lodge(BuildingPlan plan, BuildingLayout layout, IReadOnlyList<int> lodgers, IReadOnlyDictionary<int, int> couples)

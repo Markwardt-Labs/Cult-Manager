@@ -38,6 +38,73 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void HoweverAHomeIsDrawnItCanBeWalkedAndSleptIn()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        List<string> wrong = [];
+        // Enough of each kind to go through every way its layouts have of being drawn.
+        foreach ((SiteKind kind, int homes) in new[]
+        {
+            (SiteKind.House1, 72), (SiteKind.House2, 64), (SiteKind.House3, 72), (SiteKind.House4, 144), (SiteKind.Tent, 32), (SiteKind.Trailer, 36),
+            (SiteKind.Mansion, 12), (SiteKind.Apartments, 5), (SiteKind.Motel, 2),
+        })
+        {
+            SiteType type = rig.Get<ISiteCatalog>().All.First(type => type.Kind == kind);
+            List<int> lodgers = [.. Enumerable.Range(1, type.Residents)];
+            for (int home = 0; home < homes; home++)
+            {
+                BuildingPlan plan = planner.Plan(type, 2, false, lodgers, home: home);
+                wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{kind} {home}: {fault}"));
+            }
+        }
+
+        // The cult's own room is kept in whichever flat or unit the town makes of it.
+        foreach ((SiteKind kind, int towns) in new[] { (SiteKind.Apartments, 48), (SiteKind.Motel, 10) })
+        {
+            SiteType type = rig.Get<ISiteCatalog>().All.First(type => type.Kind == kind);
+            List<int> lodgers = [.. Enumerable.Range(1, type.Residents)];
+            for (int town = 0; town < towns; town++)
+            {
+                BuildingPlan plan = planner.Plan(type, 2, true, lodgers, town: town);
+                wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{kind} as home in town {town}: {fault}"));
+            }
+        }
+
+        wrong.Take(20).ShouldBeEmpty(string.Join("; ", wrong.Take(20)));
+    }
+
+    [Test]
+    public void NoTwoHomesFlatsOrRoomsToLetAreAlike()
+    {
+        IInteriors interiors = rig.Get<IInteriors>();
+        SiteKind[] kinds = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Tent, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Apartments, SiteKind.Motel];
+        foreach (SiteKind kind in kinds)
+        {
+            List<BuildingPlan> plans = [.. rig.Session.Town.Sites.Where(site => site.Kind == kind).Select(site => interiors.Plan(site.Id))];
+            // Whole homes, or each lodging of several in a building.
+            List<(string Rooms, string Things)> homes = kind is SiteKind.Apartments or SiteKind.Motel
+                ? [.. plans.SelectMany(plan => plan.Floors.SelectMany(floor => floor.Rooms.Where(room => room.Suite > 0).GroupBy(room => room.Suite).Select(suite => Told(floor, [.. suite]))))]
+                : [.. plans.Select(plan => string.Join('/', plan.Floors.Select(floor => Told(floor, floor.Rooms).Rooms))).Zip(plans.Select(plan => string.Join('/', plan.Floors.Select(floor => Told(floor, floor.Rooms).Things))))];
+
+            homes.Select(home => home.Things).ShouldBeUnique($"{kind}");
+            // A tent is one room, which only comes in so many sizes.
+            if (kind != SiteKind.Tent)
+            {
+                homes.Select(home => home.Rooms).ShouldBeUnique($"{kind}");
+            }
+        }
+
+        // The rooms of a lodging, and what is in them, measured from its own back corner.
+        static (string Rooms, string Things) Told(FloorPlan floor, IReadOnlyList<Room> rooms)
+        {
+            Vector2I corner = new(rooms.Min(room => room.Area.Position.X), rooms.Min(room => room.Area.Position.Y));
+            return (
+                string.Join(' ', rooms.Select(room => $"{room.Use}{room.Area.Position - corner}{room.Area.Size}")),
+                string.Join(' ', floor.Furnishings.Where(piece => rooms.Any(room => room.Area.HasPoint(piece.Cell))).Select(piece => $"{piece.Kind}{piece.Cell - corner}")));
+        }
+    }
+
+    [Test]
     public void EveryTenantHasARoomAndTheCultItsOwn()
     {
         IInteriors interiors = rig.Get<IInteriors>();

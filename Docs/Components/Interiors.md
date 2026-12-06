@@ -24,7 +24,13 @@ A building is drawn inside to the scale of what it is, about a metre to a cell, 
 
 A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
 
-Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Layouts are fixed per kind, so nothing about them needs saving; each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+
+## No two homes alike
+
+Each home is numbered among its kind, and each flat and motel unit within its building, counting from a point the town's seed picks. The number is spent digit by digit on the choices of plan (mirroring, order and size of rooms, how a flat or unit is divided), so no two share a plan; it also picks floors, walls, furniture and wall hangings. A tent is one room in a few sizes, so tents differ mainly in how their things lie. Nothing needs saving, since the same town always comes out the same. Other buildings are drawn alike for each kind, and so are the shared rooms of blocks and motels and the cult's own room.
+
+Plans that vary must still hold every bed wherever doorways fall, so beds are tried everywhere before being given up, and the tests go through every plan of every home. Two rooms of a strip that can swap places need different widths, or swapping them changes nothing. In the rooms of a home that vary, only furniture without a front goes against the right-hand side, since turned pieces face right.
 
 ## What hides what
 

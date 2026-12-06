@@ -356,6 +356,21 @@ internal sealed class InteriorView
             RoomUse.Shrine or RoomUse.Sanctum or RoomUse.Ritual or RoomUse.Sanctuary => [WallLook.Plain, WallLook.Window, WallLook.Plain, WallLook.Picture],
             _ => [WallLook.Plain, WallLook.Window, WallLook.Picture, WallLook.Plain, WallLook.Window, WallLook.Clock],
         };
+        // Homes hang their walls each their own way.
+        if (room.Decor > 0 && room.Use is RoomUse.Living or RoomUse.Bedroom or RoomUse.Unit or RoomUse.DiningRoom or RoomUse.Study or RoomUse.Lounge)
+        {
+            WallLook[][] homely =
+            [
+                [WallLook.Plain, WallLook.Window, WallLook.Picture, WallLook.Plain, WallLook.Window, WallLook.Clock],
+                [WallLook.Window, WallLook.Plain, WallLook.Poster, WallLook.Window, WallLook.Plain],
+                [WallLook.Picture, WallLook.Window, WallLook.Shelf, WallLook.Plain, WallLook.Window],
+                [WallLook.Plain, WallLook.Window, WallLook.Mirror, WallLook.Plain, WallLook.Picture],
+                [WallLook.Picture, WallLook.Picture, WallLook.Window, WallLook.Plain, WallLook.Clock, WallLook.Window],
+                [WallLook.Plain, WallLook.Window, WallLook.Plain, WallLook.Shelf, WallLook.Shelf, WallLook.Window],
+            ];
+            turns = homely[(room.Decor + room.Area.Position.X + room.Area.Position.Y) % homely.Length];
+        }
+
         return turns[cell % turns.Length];
     }
 
