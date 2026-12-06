@@ -156,6 +156,41 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void SearchingTheTrashIsDoneBesideABinAndMovesToAnotherAfterAnHour()
+    {
+        Person prophet = rig.State.Prophet;
+        IDutyPosts posts = rig.Get<IDutyPosts>();
+        DutyDefinition dig = rig.Get<IDutyCatalog>().Get(DutyKind.Dig);
+        int binned = 0;
+        int moved = 0;
+
+        foreach (Site site in rig.Get<IDutyRules>().Places(DutyKind.Dig))
+        {
+            prophet.Labor = new();
+            GridCell first = GridCell.At(posts.Of(prophet, dig, site).Position);
+            if (!Beside(first))
+            {
+                continue;
+            }
+
+            binned++;
+            prophet.Labor.Worked = 59;
+            GridCell.At(posts.Of(prophet, dig, site).Position).ShouldBe(first, site.Name);
+
+            prophet.Labor.Worked = 60;
+            GridCell second = GridCell.At(posts.Of(prophet, dig, site).Position);
+            Beside(second).ShouldBeTrue(site.Name);
+            moved += second == first ? 0 : 1;
+        }
+
+        binned.ShouldBeGreaterThan(0);
+        moved.ShouldBeGreaterThan(0);
+
+        bool Beside(GridCell cell)
+            => rig.Session.Town.Props.Any(prop => dig.Beside.Contains(prop.Kind) && (prop.Cell.Offset(0, prop.Kind.Depth) == cell || prop.Cell.Offset(prop.Kind.Width, 0) == cell));
+    }
+
+    [Test]
     public void ATeamBoundForSomewhereFarGoesTogetherAndWorksInALine()
     {
         rig.State.Minutes = 23 * 60;

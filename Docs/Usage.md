@@ -40,7 +40,7 @@ New game first asks for the cult's name, symbol and colors and the prophet's nam
 
 ## First steps
 
-The top left shows the cult's reputation level and title, how far it is filled and the major tasks that fill it, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. A task counts when it is done or succeeds; everyday duties and treats earn no reputation. Tasks of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching the trash. Begging brings the same every hour, wherever and whenever; searching the trash brings few funds but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
+The top left shows the cult's reputation level and title, how far it is filled and the major tasks that fill it, with the points each is worth (its "?" explains the level); one ending in » can be clicked to go where it is worked on. A task counts when it is done or succeeds; everyday duties and treats earn no reputation. Tasks of earlier levels still bring what they bring, but no reputation. The buttons at the bottom left set the prophet begging or searching trash. Begging brings the same every hour, wherever and whenever; searching trash brings few funds but finds out about people. Nobody can be talked to until an investigation has turned them up. A person's own page holds everything that can be done with them: talk, treats and rites, or for a stranger what can find them out. A new panel button pulses gold until opened.
 
 Up to the fifth level, a gold line over the bottom left buttons notes when you or your followers have nothing to do, an order is held up for want of funds or police attention is high; point at it to read what to do. It also points to somebody who would hear you, or who would join if there were room, and to the best way of finding more people. Hints for new cults in Settings turns it off.
 
@@ -68,7 +68,7 @@ Only investigations find anybody out. Each is a duty that learns about people al
 
 | Investigation | Finds, at most | From level | Needs |
 | --- | --- | --- | --- |
-| Search the Trash | Drifters and retirees | 1 | Nothing, and it turns up a few funds |
+| Search Trash | Drifters and retirees | 1 | Nothing, and it turns up a few funds |
 | Stake Out | Ordinary folk | 3 | Funds |
 | Ask Around | Professionals | 5 | More funds, 2 followers behind it |
 | Pay Informants | Owners and officials | 7 | More funds, 4 followers behind it |

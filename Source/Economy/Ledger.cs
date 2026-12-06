@@ -104,7 +104,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             }
 
             // Scavenging is not spoken of before it can be ordered.
-            lines.Add(session.State.Cult.ReputationLevel >= 4 ? "More from Scavenge Materials and Search the Trash (Duties)." : "More from Search the Trash (Duties).");
+            lines.Add(session.State.Cult.ReputationLevel >= 4 ? "More from Scavenge Materials and Search Trash (Duties)." : "More from Search Trash (Duties).");
 
             return string.Join('\n', lines);
         }

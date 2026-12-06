@@ -15,7 +15,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ANewGameIsToldToBegAndThenNothing()
     {
-        counsel.Now.ShouldNotBeNull().About.ShouldContain("Search the Trash, below, to build reputation");
+        counsel.Now.ShouldNotBeNull().About.ShouldContain("Search Trash, below, to build reputation");
 
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Beg);
 

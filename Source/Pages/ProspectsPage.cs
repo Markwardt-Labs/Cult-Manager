@@ -57,7 +57,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         live.Clear();
         if (!Known().Any())
         {
-            into.Note("Nobody found yet.").Explain("Only an investigation finds anybody, such as Search the Trash.");
+            into.Note("Nobody found yet.").Explain("Only an investigation finds anybody, such as Search Trash.");
         }
 
         // Until somebody of theirs can work a list, each step is the player's own to order.

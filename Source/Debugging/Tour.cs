@@ -285,7 +285,7 @@ internal sealed partial class Tour : Node
         await Shot("06-stranger");
         Expect(Showing(button => button.Text.StartsWith("Talk", StringComparison.Ordinal)) is null, "a stranger cannot be talked to");
         Attention.Close();
-        await Press("Search the Trash");
+        await Press("Search Trash");
         await Until(() => Session.State.People.Any(person => person.Known && !person.IsProphet));
         Duties.Stop(prophet);
         await Dismiss();

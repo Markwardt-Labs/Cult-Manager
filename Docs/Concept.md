@@ -29,7 +29,7 @@ The level decides what the cult can do (duties, ways of winning trust, missions,
 
 | Level | Title | Earns reputation | Opens | Who now listens |
 | --- | --- | --- | --- | --- |
-| 1 | Unheard Of | Finding people out | Begging, searching the trash, talk | Drifters and retirees |
+| 1 | Unheard Of | Finding people out | Begging, searching trash, talk | Drifters and retirees |
 | 2 | Cult of One | A first follower | Treats, rites | |
 | 3 | Fledgling Circle | Motel room, new followers | Motel room, followers' duties, stake-outs | Ordinary folk |
 | 4 | Small Gathering | Apartment, meetings, new followers | Apartment, missions, supplies | |

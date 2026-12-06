@@ -6,7 +6,8 @@ namespace Markwardt.CultManager;
 internal interface IDutyPosts
 {
     /// <summary>
-    /// Gets the spot, choosing one the first time and keeping to it while the place is the same.
+    /// Gets the spot, choosing one the first time and keeping to it while the place is the same. Work done beside
+    /// things moves on to another of them after an hour.
     /// </summary>
     /// <param name="worker">Who.</param>
     /// <param name="duty">Their duty.</param>
@@ -23,6 +24,11 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
     private readonly List<(GridCell Cell, bool AlongX)> pavements = [];
     // Cells along the line of sight over which a building's walls reach.
     private readonly int screened = 7;
+    // Game minutes spent at one of the things before moving on to the next.
+    private readonly double stint = 60;
+    // How far from a place's edge, and how many of the nearest, count as its own.
+    private readonly int reach = 8;
+    private readonly int nearby = 4;
     private TownMap? surveyed;
 
     /// <inheritdoc />
@@ -32,7 +38,15 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
         if (labor.PostSite != site.Id)
         {
             Place chosen = Choose(worker, duty, site);
-            (labor.PostSite, labor.PostX, labor.PostY, labor.PostFacing) = (site.Id, chosen.Position.X, chosen.Position.Y, chosen.Facing);
+            (labor.PostSite, labor.PostX, labor.PostY, labor.PostFacing, labor.PostWorked) = (site.Id, chosen.Position.X, chosen.Position.Y, chosen.Facing, labor.Worked);
+        }
+        else if (duty.Beside.Count > 0 && labor.Worked - labor.PostWorked >= stint)
+        {
+            labor.PostWorked = labor.Worked;
+            if (Next(worker, duty, site, spots.Taken(site.Id, worker), new Vector2(labor.PostX, labor.PostY)) is Place moved)
+            {
+                (labor.PostX, labor.PostY, labor.PostFacing) = (moved.Position.X, moved.Position.Y, moved.Facing);
+            }
         }
 
         return new Place(new Vector2(labor.PostX, labor.PostY), labor.PostFacing);
@@ -123,8 +137,9 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
     private bool Hidden(GridCell cell)
         => Enumerable.Range(1, screened).Any(step => session.Town.SiteAt(cell.Offset(step, step)) is { Type.Outdoor: false });
 
-    // Beside one of the things the work is done at, facing it.
-    private Place? Next(Person worker, DutyDefinition duty, Site site, List<Vector2> taken)
+    // Beside one of the things the work is done at, facing it. Somebody already at one is sent on to the next free
+    // one round the nearest few; otherwise several at one place spread over what there is.
+    private Place? Next(Person worker, DutyDefinition duty, Site site, List<Vector2> taken, Vector2? leaving = null)
     {
         Vector2 middle = site.Type.Outdoor ? site.Center : site.Entrance.Center;
         List<Place> places =
@@ -133,11 +148,24 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
                 .Where(prop => duty.Beside.Contains(prop.Kind) && Around(site, prop.Cell))
                 .OrderBy(prop => prop.Cell.Center.DistanceSquaredTo(middle))
                 .Select(prop => Front(prop))
-                .OfType<Place>()
-                .Where(place => taken.All(other => other.DistanceTo(place.Position) >= 0.7f)),
+                .OfType<Place>(),
         ];
-        // Several at one place spread over what there is.
-        return places.Count == 0 ? null : places[worker.Id % Math.Min(3, places.Count)];
+        bool Free(Place place)
+            => taken.All(other => other.DistanceTo(place.Position) >= 0.7f);
+
+        if (leaving is not Vector2 from)
+        {
+            List<Place> free = [.. places.Where(Free)];
+            return free.Count == 0 ? null : free[worker.Id % Math.Min(3, free.Count)];
+        }
+
+        places = [.. places.Take(nearby)];
+        int current = places.FindIndex(place => place.Position.DistanceTo(from) < 0.2f);
+        return Enumerable.Range(1, places.Count)
+            .Select(step => places[(current + step + places.Count) % places.Count])
+            .Where(place => place.Position.DistanceTo(from) >= 0.2f && Free(place))
+            .Select(place => (Place?)place)
+            .FirstOrDefault();
     }
 
     private Place? Front(Prop prop)
@@ -150,5 +178,5 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
     }
 
     private bool Around(Site site, GridCell cell)
-        => cell.X >= site.Origin.X - 2 && cell.Y >= site.Origin.Y - 2 && cell.X < site.Origin.X + site.Type.Width + 3 && cell.Y < site.Origin.Y + site.Type.Depth + 3;
+        => cell.X >= site.Origin.X - reach && cell.Y >= site.Origin.Y - reach && cell.X < site.Origin.X + site.Type.Width + reach + 1 && cell.Y < site.Origin.Y + site.Type.Depth + reach + 1;
 }

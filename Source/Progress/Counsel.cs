@@ -43,7 +43,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
     // Begging pays every hour but earns no reputation, which a new player may never learn by themselves.
     private (string Words, string About)? Begging()
         => session.State.Cult.ReputationLevel == 1 && session.State.Prophet is { Doing: DutyKind.Beg } prophet && prophet.Labor.Worked >= wearied
-            ? ("Begging earns no reputation", "Search the Trash, below, to find people out.")
+            ? ("Begging earns no reputation", "Search Trash, below, to find people out.")
             : null;
 
     // The best way of finding people out that is learned and still has somebody to find.
@@ -62,7 +62,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
         string idle = "You are idle";
         if (session.State.Cult.ReputationLevel == 1)
         {
-            return (idle, "Search the Trash, below, to build reputation, or Beg.");
+            return (idle, "Search Trash, below, to build reputation, or Beg.");
         }
 
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];
@@ -80,12 +80,12 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
         DutyDefinition? search = Search();
         if (search is not null && met.Count == 0)
         {
-            return ("Nobody found yet", search.Kind == DutyKind.Dig ? "Search the Trash, below." : $"Try {search.Name}, on Duties (U).");
+            return ("Nobody found yet", search.Kind == DutyKind.Dig ? "Search Trash, below." : $"Try {search.Name}, on Duties (U).");
         }
 
         if (search is not null && flock.Count < flock.Capacity && !met.Any(person => recruiting.Reluctance(person) is null))
         {
-            return ("Nobody you know will listen", search.Kind == DutyKind.Dig ? "Search the Trash for more." : $"Try {search.Name}, on Duties (U), for more.");
+            return ("Nobody you know will listen", search.Kind == DutyKind.Dig ? "Search Trash for more." : $"Try {search.Name}, on Duties (U), for more.");
         }
 
         if (met.Where(person => recruiting.Reluctance(person) is null && person.Confidence < recruiting.Trust).MaxBy(person => person.Confidence) is Person willing)

@@ -20,6 +20,9 @@ internal sealed class Labor
     /// <summary>Gets or sets the way they face there.</summary>
     public Facing PostFacing { get; set; }
 
+    /// <summary>Gets or sets the game minutes worked on this duty when the spot was chosen.</summary>
+    public double PostWorked { get; set; }
+
     /// <summary>Gets or sets why the one being worked on cannot be had just now, or null.</summary>
     public string? Idle { get; set; }
 

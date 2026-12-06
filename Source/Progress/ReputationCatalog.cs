@@ -30,7 +30,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
 {
     private readonly Lead prospects = new() { Page = PageKind.Prospects, Hint = "Click to see your prospects." };
     private readonly Lead prospect = new() { Prospect = true, Page = PageKind.Prospects, Hint = "Click to see about your likeliest prospect." };
-    private readonly Lead found = new() { Page = PageKind.Prospects, Hint = "Search the trash from the buttons below. Click to see who you have found." };
+    private readonly Lead found = new() { Page = PageKind.Prospects, Hint = "Search Trash from the buttons below. Click to see who you have found." };
     private readonly Lead dark = new() { Page = PageKind.Spells, Hint = "Click to open the dark arts." };
     private readonly Lead home = new() { Page = PageKind.Sanctum, Hint = "Click to see your home." };
     private readonly Lead town = new() { Page = PageKind.Town, Hint = "Click to see your hold on the town." };
@@ -46,7 +46,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 1, Worth = 1, Needed = 16, Reaches = 0, Title = "Unheard Of", Reveals = [Feature.Speed, Feature.Prospects, Feature.Followers],
                 Story = "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, you own the clothes you stand in, and nobody has heard of you.",
-                Advice = "Reputation is how the cult rises. Each level asks for its own major tasks, listed at the top left; nothing smaller earns any. For now that is finding people out: press \"Search the Trash\" at the bottom left, which turns up drifters and the retired. \"Beg\" pays by the hour for as long as you are up. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
+                Advice = "Reputation is how the cult rises. Each level asks for its own major tasks, listed at the top left; nothing smaller earns any. For now that is finding people out: press \"Search Trash\" at the bottom left, which turns up drifters and the retired. \"Beg\" pays by the hour for as long as you are up. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
                 Sources = [new(Deed.Discovery, 4, "Find out about somebody") { Lead = found }],
             },
             new()
@@ -67,7 +67,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 4, Worth = 5, Needed = 150, Reaches = 1, Title = "Small Gathering", Reveals = [Feature.Supplies, Feature.Missions],
                 Story = "A door that locks, a kettle and a sofa for the curious.",
-                Advice = $"Take an apartment, win more followers and hold evening meetings from Missions (M) with two followers to help. Meetings take {Icon.Supplies.Glyph}, which searching the trash and scavenging turn up. Baking sales and presents bring in {Icon.Funds.Glyph} and trust.",
+                Advice = $"Take an apartment, win more followers and hold evening meetings from Missions (M) with two followers to help. Meetings take {Icon.Supplies.Glyph}, which searching trash and scavenging turn up. Baking sales and presents bring in {Icon.Funds.Glyph} and trust.",
                 Sources = [new(Deed.MoveIn, 60, "Move into an apartment") { Lead = home }, new(Deed.Meeting, 30, $"Hold a meeting (3 people, {Icon.Supplies.Glyph})") { Lead = Planning(MissionKind.Meeting) }, new(Deed.Convert, 20, "Win a follower") { Lead = prospect }],
             },
             new()

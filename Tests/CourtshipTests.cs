@@ -103,7 +103,7 @@ internal sealed class CourtshipTests(Node testScene) : TestClass(testScene)
 
         acolyte.Doing.ShouldBe(DutyKind.Dig);
         acolyte.Rounds.ShouldBeTrue();
-        courtship.Words(acolyte).ShouldBe("Working down the list: nobody on it can be seen just now. Between visits: searching the trash.");
+        courtship.Words(acolyte).ShouldBe("Working down the list: nobody on it can be seen just now. Between visits: searching trash.");
 
         free.JailedUntil = 0;
         courtship.Update();
