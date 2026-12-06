@@ -70,6 +70,9 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton news = new() { Text = "Keep news up longer", ButtonPressed = preferences.Current.LongNews, FocusMode = FocusModeEnum.None, TooltipText = "News fades after twenty seconds, not nine." };
         news.Toggled += on => preferences.Change(preferences.Current with { LongNews = on });
         column.AddChild(news);
+        CheckButton plain = new() { Text = "Plain weather", ButtonPressed = preferences.Current.PlainWeather, FocusMode = FocusModeEnum.None, TooltipText = "Leaves out the rain's rings and puddles, the birds and the cloud shadows. Rain and fog still show." };
+        plain.Toggled += on => preferences.Change(preferences.Current with { PlainWeather = on });
+        column.AddChild(plain);
         CheckButton slow = new() { Text = "Slow time on bad news", ButtonPressed = preferences.Current.SlowOnTrouble, FocusMode = FocusModeEnum.None, TooltipText = "Arrests, raids, fights, desertions, unpaid bills and hunger end the fast forward." };
         slow.Toggled += on => preferences.Change(preferences.Current with { SlowOnTrouble = on });
         column.AddChild(slow);

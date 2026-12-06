@@ -31,6 +31,11 @@ internal sealed partial class WeatherView : Node2D
     }
 
     /// <summary>
+    /// Gets or sets whether the weather is left plain: rain and fog only, with no rings, birds or cloud shadows.
+    /// </summary>
+    public bool Plain { get; set; }
+
+    /// <summary>
     /// Gets how wet the ground is, 0 to 1.
     /// </summary>
     public float Wet => rain;
@@ -68,7 +73,7 @@ internal sealed partial class WeatherView : Node2D
     {
         Vector2 size = GetViewportRect().Size;
         float sun = Math.Clamp((light.R - 0.42f) / 0.58f, 0f, 1f) * (1f - Gloom);
-        if (sun > 0.05f)
+        if (sun > 0.05f && !Plain)
         {
             Vector2 stretch = new(3f, 3f);
             Vector2 span = size + (bank.GetSize() * stretch);
@@ -82,7 +87,7 @@ internal sealed partial class WeatherView : Node2D
             DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
 
-        if (sun > 0.7f && flights.At(time, size) is Flight flight)
+        if (sun > 0.7f && !Plain && flights.At(time, size) is Flight flight)
         {
             Color wing = new(0.1f, 0.1f, 0.14f, 0.55f * sun);
             foreach (Vector2 bird in flight.Birds)
@@ -118,7 +123,7 @@ internal sealed partial class WeatherView : Node2D
                 DrawLine(from, from + new Vector2(1.2f, 6f), water, 1f);
             }
 
-            int rings = (int)(size.X * size.Y / ripplesPerArea);
+            int rings = Plain ? 0 : (int)(size.X * size.Y / ripplesPerArea);
             for (int i = 0; i < rings; i++)
             {
                 Ripple ring = ripples.At(i, time, size);

@@ -299,7 +299,8 @@ internal sealed partial class WorldView : TextureRect
         Color daylight = Light.Tint(state.Clock);
         weather.Update(delta, Weather.Now, daylight);
         Color light = weather.Shade(daylight);
-        puddles.Modulate = Colors.White with { A = weather.Wet };
+        weather.Plain = Preferences.Current.PlainWeather;
+        puddles.Modulate = Colors.White with { A = Preferences.Current.PlainWeather ? 0f : weather.Wet };
         tint.Color = light;
         float darkness = Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f);
         scenery.Update(darkness, light);

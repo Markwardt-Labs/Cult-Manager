@@ -149,7 +149,7 @@ Now and then something happens and asks for an answer. Time stands still until o
 
 Rain and, on dry nights, crickets are heard in the town, muffled from indoors, and drums take over from the music while a fight is on.
 
-Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen, whether everything is drawn a quarter larger, whether news stays up for twenty seconds, not nine, and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use. They are kept apart from the saved game.
+Settings, on the main menu and the pause menu, sets how loud the music and sounds are, whether the game fills the screen, whether everything is drawn a quarter larger, whether news stays up for twenty seconds, not nine, and whether bad news (arrests, raids, fights, desertions, unpaid bills, hunger) drops a fast forward back to normal speed. It can also hold time while another window is in use, and leave the weather plain (no rain rings, puddles, birds or cloud shadows). They are kept apart from the saved game.
 
 Whatever is opened from the pause menu returns to it, so time starts again only on Resume or Esc. After answering any popup, that menu included, time goes on at normal speed, however fast it was running before; time you had paused yourself stays paused.
 

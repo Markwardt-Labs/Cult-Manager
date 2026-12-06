@@ -32,6 +32,9 @@ internal sealed record Preferences
     /// <summary>Gets whether news stays up longer before it fades.</summary>
     public bool LongNews { get; init; }
 
+    /// <summary>Gets whether the weather is left plain, without rain rings, puddles, birds or cloud shadows.</summary>
+    public bool PlainWeather { get; init; }
+
     /// <summary>Gets whether the walls between rooms stand full height when looking inside, not cut down to be seen over.</summary>
     public bool FullWalls { get; init; }
 }
