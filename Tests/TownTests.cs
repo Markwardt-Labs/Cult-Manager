@@ -224,6 +224,31 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryPublicWorkHasOpenGroundBesideItsPlaceThatShutsOnceBuilt()
+    {
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            TownMap town = planner.Plan(seed);
+            town.Works.Select(plot => plot.Work).ShouldBe(Enum.GetValues<PublicWork>(), ignoreOrder: true);
+            HashSet<GridCell> taken = [];
+            foreach (WorkPlot plot in town.Works)
+            {
+                Site place = town.First(plot.Work.Site);
+                Math.Abs(plot.Origin.X - place.Entrance.X).ShouldBeLessThan(24, plot.Work.ToString());
+                foreach (GridCell cell in Enumerable.Range(0, plot.Width * plot.Depth).Select(index => plot.Origin.Offset(index % plot.Width, index / plot.Width)))
+                {
+                    town.Walkable(cell).ShouldBeTrue($"{plot.Work} seed {seed} at {cell}");
+                    taken.Add(cell).ShouldBeTrue($"{plot.Work} overlaps at {cell}");
+                    town.Props.Any(prop => prop.Cell == cell).ShouldBeFalse($"{plot.Work} has a prop at {cell}");
+                }
+
+                town.Wall(plot.Region);
+                town.Walkable(plot.Origin).ShouldBeFalse(plot.Work.ToString());
+            }
+        }
+    }
+
+    [Test]
     public void EveryParkedCarStandsOnPavingThatMeetsARoad()
     {
         TownMap town = planner.Plan(1);

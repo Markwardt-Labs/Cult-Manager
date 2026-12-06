@@ -145,6 +145,11 @@ internal sealed class GameSession(ITownPlanner planner, ICityPlanner cityPlanner
     {
         town = MapOf(entered.Locale, entered.Seed);
         state = entered;
+        foreach (WorkPlot plot in town.Works.Where(plot => entered.Cult.Works.Contains(plot.Work)))
+        {
+            town.Wall(plot.Region);
+        }
+
         entered.Identity = Dressed(identities.Settle(entered.Identity ?? new()));
         StepClear(entered);
         // Routes are not saved: anyone on the way sets out again from where they stand.

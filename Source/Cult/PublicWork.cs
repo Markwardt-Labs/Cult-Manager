@@ -20,3 +20,31 @@ internal enum PublicWork
     /// <summary>A reading room opened in the library.</summary>
     ReadingRoom,
 }
+
+/// <summary>
+/// What each public work stands in the world as, and where.
+/// </summary>
+internal static class PublicWorkExtensions
+{
+    extension(PublicWork work)
+    {
+        /// <summary>Gets the kind of place it improves, beside which it is built.</summary>
+        public SiteKind Site => work switch
+        {
+            PublicWork.SoupKitchen or PublicWork.Playground => SiteKind.Park,
+            PublicWork.ClinicWing => SiteKind.Clinic,
+            PublicWork.PensionFund => SiteKind.PoliceStation,
+            _ => SiteKind.Library,
+        };
+
+        /// <summary>Gets the structure that goes up for it.</summary>
+        public PropKind Structure => work switch
+        {
+            PublicWork.SoupKitchen => PropKind.SoupStall,
+            PublicWork.ClinicWing => PropKind.FieldClinic,
+            PublicWork.PensionFund => PropKind.PoliceMemorial,
+            PublicWork.Playground => PropKind.Playground,
+            _ => PropKind.ReadingKiosk,
+        };
+    }
+}

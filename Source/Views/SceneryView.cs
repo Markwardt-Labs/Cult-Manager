@@ -27,6 +27,7 @@ internal sealed class SceneryView
     private int hidden = -1;
     private StandingThing sanctum = null!;
     private readonly Dictionary<Upgrade, StandingThing> annexes = [];
+    private readonly Dictionary<PublicWork, StandingThing> works = [];
     private readonly HeldDecor decor;
     private int sanctumLevel;
     private int sanctumRooms;
@@ -373,6 +374,11 @@ internal sealed class SceneryView
     // What the cult has built on its land stands on the plot that goes with it, and new work goes up as it is paid for.
     private void Build()
     {
+        foreach (WorkPlot plot in session.Town.Works.Where(plot => session.State.Cult.Works.Contains(plot.Work) && !works.ContainsKey(plot.Work)))
+        {
+            works[plot.Work] = Stand(-1, livery.Prop(plot.Work.Structure), plot.Origin, plot.Width, plot.Depth);
+        }
+
         foreach (Annex annex in session.Town.Annexes.Where(annex => session.State.Cult.Upgrades.Contains(annex.Upgrade) && !annexes.ContainsKey(annex.Upgrade)))
         {
             annexes[annex.Upgrade] = Stand(-1, livery.Annex(annex.Upgrade), annex.Origin, annex.Width, annex.Depth);

@@ -140,6 +140,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         PavePark(map);
         PaveCemetery(map);
         PavePaths(map);
+        ReserveWorks(map);
         Furnish(map, random);
         map.Streets = Streets;
         map.Close();
@@ -153,6 +154,41 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         {
             map.Annexes.Add(new Annex { Upgrade = upgrade, Origin = new GridCell(x, y), Width = w, Depth = d });
             map.Wall(new GridRegion(x, y, w, d));
+        }
+    }
+
+    // Each public work gets the nearest bare, open ground beside its place, with a margin of walkable ground round it so that building it shuts nobody in.
+    private void ReserveWorks(TownMap map)
+    {
+        Ground[] open = [Ground.Grass, Ground.Lawn, Ground.Dirt];
+        HashSet<GridCell> used = [.. map.Annexes.SelectMany(annex => Area(annex.Origin.X, annex.Origin.Y, annex.Width, annex.Depth))];
+        foreach (PublicWork work in Enum.GetValues<PublicWork>())
+        {
+            Site site = map.First(work.Site);
+            (int w, int d) = (work.Structure.Width, work.Structure.Depth);
+            bool Fits(GridCell origin)
+                => Area(origin.X - 1, origin.Y - 1, w + 2, d + 2).All(cell => map.Has(cell) && map.Walkable(cell) && !used.Contains(cell) && map.SiteAt(cell) is null or { Type.Outdoor: true })
+                    && Area(origin.X, origin.Y, w, d).All(cell => open.Contains(map.GroundAt(cell)));
+
+            for (int ring = 3; ring < 20; ring++)
+            {
+                GridCell? found = null;
+                for (int dy = -ring; dy <= ring && found is null; dy++)
+                {
+                    for (int dx = -ring; dx <= ring && found is null; dx++)
+                    {
+                        GridCell origin = site.Entrance.Offset(dx, dy);
+                        found = Math.Max(Math.Abs(dx), Math.Abs(dy)) == ring && Fits(origin) ? origin : null;
+                    }
+                }
+
+                if (found is GridCell plot)
+                {
+                    map.Works.Add(new WorkPlot { Work = work, Origin = plot, Width = w, Depth = d });
+                    used.UnionWith(Area(plot.X - 1, plot.Y - 1, w + 2, d + 2));
+                    break;
+                }
+            }
         }
     }
 
@@ -356,7 +392,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 
     private void Furnish(TownMap map, Random random)
     {
-        HashSet<GridCell> taken = [.. map.Annexes.SelectMany(annex => Area(annex.Origin.X, annex.Origin.Y, annex.Width, annex.Depth))];
+        HashSet<GridCell> taken = [.. map.Annexes.SelectMany(annex => Area(annex.Origin.X, annex.Origin.Y, annex.Width, annex.Depth)), .. map.Works.SelectMany(plot => Area(plot.Origin.X, plot.Origin.Y, plot.Width, plot.Depth))];
         // Kept wholly clear before a door, and clear of anything solid further out, where crowds and fights gather.
         HashSet<GridCell> doorstep = [];
         HashSet<GridCell> forecourt = [];

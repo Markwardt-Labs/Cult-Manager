@@ -87,4 +87,15 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
 
         stranger.Opinion.ShouldBeGreaterThan(0);
     }
+
+    [Test]
+    public void BuildingAWorkShutsItsPlotToWalkers()
+    {
+        WorkPlot plot = rig.Session.Town.Works.First(plot => plot.Work == PublicWork.Playground);
+        rig.Session.Town.Walkable(plot.Origin).ShouldBeTrue();
+
+        works.Fund(PublicWork.Playground).ShouldBeTrue();
+
+        rig.Session.Town.Walkable(plot.Origin).ShouldBeFalse();
+    }
 }

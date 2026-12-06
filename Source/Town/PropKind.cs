@@ -278,6 +278,21 @@ internal enum PropKind
     /// <summary>A concrete barrier.</summary>
     JerseyBarrier,
 
+    /// <summary>A stall serving soup, the cult's soup kitchen.</summary>
+    SoupStall,
+
+    /// <summary>A marquee with cots and a drip stand, the cult's clinic wing.</summary>
+    FieldClinic,
+
+    /// <summary>A granite marker with a badge and flowers, for the police pension fund.</summary>
+    PoliceMemorial,
+
+    /// <summary>Swings, a slide and a sandbox.</summary>
+    Playground,
+
+    /// <summary>A book kiosk with a bench, the cult's reading room.</summary>
+    ReadingKiosk,
+
     /// <summary>A car left standing along X. It is drawn from the car sheet.</summary>
     ParkedAlongX,
 

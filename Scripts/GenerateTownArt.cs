@@ -2374,6 +2374,11 @@ static partial class Plans
         new("TrafficLight", 1, 1, PropArt.TrafficLight),
         new("Hydrant", 1, 1, PropArt.Hydrant),
         new("Bench", 1, 1, PropArt.Bench),
+        new("SoupStall", 2, 1, WorksArt.SoupStall, 14),
+        new("FieldClinic", 2, 1, WorksArt.FieldClinic, 16),
+        new("PoliceMemorial", 1, 1, WorksArt.PoliceMemorial, 12),
+        new("Playground", 3, 2, WorksArt.Playground),
+        new("ReadingKiosk", 2, 1, WorksArt.ReadingKiosk, 10),
         new("Bench2", 1, 1, PropArt.Bench2),
         new("Bench3", 1, 1, PropArt.Bench3),
         new("Hydrant2", 1, 1, PropArt.Hydrant2),
@@ -15312,4 +15317,124 @@ static class AnnexArt
         s.Flag(1.5, 1.5, 24, Cloth, Pal.CultGold, Pal.Crimson[1], 114);
     }
 
+}
+
+static class WorksArt
+{
+    public static void SoupStall(Lot lot)
+    {
+        Scene s = lot.S;
+        foreach ((double x, double y) in new[] { (0.12, 0.15), (1.88, 0.15), (0.12, 0.85), (1.88, 0.85) })
+        {
+            s.Post(x, y, 0, 38, Pal.Wood[2], 2);
+        }
+
+        s.Box(0.1, 0.45, 0, 1.9, 0.85, 10, Pal.Wood[3]);
+        s.Box(0.08, 0.43, 10, 1.92, 0.87, 11, Pal.Cream[4]);
+        s.Drum(0.6, 0.62, 6, 11, 19, Pal.Metal[2], Pal.Metal[4]);
+        s.Drum(0.6, 0.62, 4.5, 19, 20, Rgb.Of(150, 84, 46));
+        s.Drum(1.3, 0.62, 3, 11, 14, Pal.Cream[5], Pal.Cream[3]);
+        s.Drum(1.6, 0.62, 3, 11, 14, Pal.Cream[5], Pal.Cream[3]);
+        s.Drum(1.45, 0.62, 3, 14, 17, Pal.Cream[5], Pal.Cream[3]);
+        s.Dot(0.6, 0.62, 23, -2, -1, Pal.White);
+        s.Dot(0.6, 0.62, 27, 1, -1, Pal.White);
+        s.Dot(0.6, 0.62, 31, -1, -2, Pal.White);
+        s.Awning(0.05, 1.95, 0.1, 0.8, 38, 5, Pal.Yellow, Pal.Cream[5], 4);
+        s.Box(0.2, 0.1, 0, 0.8, 0.35, 12, Pal.Wood[2]);
+        s.Box(1.2, 0.1, 0, 1.8, 0.35, 12, Pal.Wood[2]);
+    }
+
+    public static void FieldClinic(Lot lot)
+    {
+        Scene s = lot.S;
+        foreach ((double x, double y) in new[] { (0.1, 0.12), (1.9, 0.12), (0.1, 0.88), (1.9, 0.88) })
+        {
+            s.Post(x, y, 0, 28, Pal.Metal[3], 2);
+        }
+
+        s.Box(0.2, 0.25, 4, 1.1, 0.65, 8, Pal.Metal[3]);
+        s.Box(0.2, 0.25, 8, 1.1, 0.65, 10, Pal.White);
+        s.Box(0.2, 0.25, 10, 0.4, 0.65, 13, Pal.Whitewash[4]);
+        s.Post(1.45, 0.5, 0, 26, Pal.Metal[4], 2);
+        s.Line(1.3, 0.5, 26, 1.6, 0.5, 26, Pal.Metal[4]);
+        s.Box(1.25, 0.42, 20, 1.35, 0.58, 25, Pal.Sky);
+        s.Awning(0.05, 1.95, 0.1, 0.8, 28, 4, Pal.White, Pal.Whitewash[3], 4);
+        s.Box(0.6, 0.88, 28, 1.4, 0.98, 38, Pal.White);
+        Face plate = s.Front(0.98, 0.6, 1.4);
+        plate.Rect(5, 30, 3, 7, Pal.Red);
+        plate.Rect(3, 32, 7, 3, Pal.Red);
+    }
+
+    public static void PoliceMemorial(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Box(0.2, 0.2, 0, 0.8, 0.8, 5, Pal.GreyStone[2]);
+        s.Box(0.3, 0.35, 5, 0.7, 0.65, 27, Pal.GreyStone[3]);
+        Face plate = s.Front(0.65, 0.3, 0.7);
+        plate.Rect(2, 18, 3, 3, Pal.Gold);
+        plate.Rect(1, 13, 4, 1, Pal.Cream[4]);
+        plate.Rect(1, 10, 4, 1, Pal.Cream[4]);
+        s.Dot(0.3, 0.82, 4, 0, 0, Pal.Red);
+        s.Dot(0.45, 0.85, 4, 0, 0, Pal.White);
+        s.Dot(0.6, 0.82, 4, 0, 0, Pal.Red);
+        s.Dot(0.72, 0.85, 4, 0, 0, Pal.Yellow);
+        s.Post(0.88, 0.15, 0, 40, Pal.Metal[4]);
+        s.Box(0.5, 0.14, 30, 0.88, 0.16, 38, Rgb.Of(36, 56, 120));
+    }
+
+    public static void Playground(Lot lot)
+    {
+        Scene s = lot.S;
+        s.Quad(0.1, 0.15, 2.9, 1.85, 0, Pal.Cream[2]);
+        foreach ((double x, double y) in new[] { (0.2, 0.3), (0.2, 0.7), (1.6, 0.3), (1.6, 0.7) })
+        {
+            s.Post(x, y, 0, 32, Pal.Red, 2);
+        }
+
+        s.Line(0.2, 0.5, 32, 1.6, 0.5, 32, Pal.Red.Darker(0.2));
+        foreach (double x in new[] { 0.65, 1.15 })
+        {
+            s.Line(x - 0.1, 0.5, 32, x - 0.1, 0.5, 9, Pal.Metal[3]);
+            s.Line(x + 0.1, 0.5, 32, x + 0.1, 0.5, 9, Pal.Metal[3]);
+            s.Box(x - 0.14, 0.4, 7, x + 0.14, 0.6, 9, Pal.Yellow);
+        }
+
+        s.Box(2.0, 0.25, 0, 2.5, 0.75, 20, Pal.Wood[3]);
+        s.Box(1.95, 0.2, 20, 2.55, 0.8, 22, Pal.Blue);
+        s.Line(2.0, 0.75, 4, 2.0, 0.75, 20, Pal.Wood[1]);
+        for (double x = 2.05; x <= 2.45; x += 0.1)
+        {
+            s.Line(x, 0.8, 19, x, 1.8, 2, Pal.Metal[4]);
+        }
+
+        s.Box(0.3, 1.2, 0, 1.5, 1.8, 4, Pal.Wood[3]);
+        s.Quad(0.35, 1.25, 1.45, 1.75, 4, Pal.Cream[3]);
+        s.Drum(1.1, 1.5, 3, 4, 7, Pal.Red, Pal.Red.Lighter(0.2));
+    }
+
+    public static void ReadingKiosk(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb wood = Pal.Wood[2];
+        s.Box(0.1, 0.1, 0, 1.9, 0.4, 30, wood);
+        Face shelves = s.Front(0.4, 0.1, 1.9);
+        Rgb[] spines = [Pal.Red, Pal.Blue, Pal.Green, Pal.Yellow, Pal.Cream[4], Pal.Pink];
+        for (int row = 0; row < 4; row++)
+        {
+            for (int book = 0; book < 13; book++)
+            {
+                shelves.Rect(1 + (book * 2), 4 + (row * 6), 2, 5, spines[((row * 3) + book) % spines.Length]);
+            }
+
+            shelves.Rect(0, 3 + (row * 6), 29, 1, Pal.Wood[0]);
+        }
+
+        foreach (double x in new[] { 0.12, 1.88 })
+        {
+            s.Post(x, 0.9, 0, 30, wood, 2);
+        }
+
+        s.Awning(0.0, 2.0, 0.4, 0.55, 32, 4, Pal.Blue, Pal.Whitewash[4], 4);
+        s.Bench(0.4, 0.6, 1.2);
+    }
 }

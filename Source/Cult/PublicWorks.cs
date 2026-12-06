@@ -36,11 +36,11 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
     /// <inheritdoc />
     public IReadOnlyList<PublicWorkDefinition> All { get; } =
     [
-        new() { Kind = PublicWork.SoupKitchen, Name = "Open a soup kitchen", Brings = $"The faithful eat there and use none of your {Icon.Supplies.Glyph}.", At = SiteKind.Park, Funds = 400000, Supplies = 20 },
-        new() { Kind = PublicWork.ClinicWing, Name = "Build a clinic wing", Brings = "Your hurt are back on their feet in half the time.", At = SiteKind.Clinic, Funds = 600000 },
-        new() { Kind = PublicWork.PensionFund, Name = "Fund police pensions", Brings = $"{Icon.Heat.Glyph} cools 6 more a day.", At = SiteKind.PoliceStation, Funds = 800000 },
-        new() { Kind = PublicWork.Playground, Name = "Build a playground", Brings = "Swings and a slide in the park: the town warms to you a little every day.", At = SiteKind.Park, Funds = 500000, Supplies = 10 },
-        new() { Kind = PublicWork.ReadingRoom, Name = "Open a reading room", Brings = "Newspapers and a card catalog: investigations go a sixth faster.", At = SiteKind.Library, Funds = 700000 },
+        new() { Kind = PublicWork.SoupKitchen, Name = "Open a soup kitchen", Brings = $"The faithful eat there and use none of your {Icon.Supplies.Glyph}.", Funds = 400000, Supplies = 20 },
+        new() { Kind = PublicWork.ClinicWing, Name = "Build a clinic wing", Brings = "Your hurt are back on their feet in half the time.", Funds = 600000 },
+        new() { Kind = PublicWork.PensionFund, Name = "Fund police pensions", Brings = $"{Icon.Heat.Glyph} cools 6 more a day.", Funds = 800000 },
+        new() { Kind = PublicWork.Playground, Name = "Build a playground", Brings = "Swings and a slide in the park: the town warms to you a little every day.", Funds = 500000, Supplies = 10 },
+        new() { Kind = PublicWork.ReadingRoom, Name = "Open a reading room", Brings = "Newspapers and a card catalog: investigations go a sixth faster.", Funds = 700000 },
     ];
 
     /// <inheritdoc />
@@ -71,6 +71,11 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
         state.Cult.Funds -= definition.Funds;
         state.Cult.Supplies -= definition.Supplies;
         state.Cult.Works.Add(work);
+        foreach (WorkPlot plot in session.Town.Works.Where(plot => plot.Work == work))
+        {
+            session.Town.Wall(plot.Region);
+        }
+
         reputation.Earn(Deed.GoodWorks, state.Prophet);
         foreach (Person person in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
         {

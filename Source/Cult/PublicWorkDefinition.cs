@@ -15,7 +15,7 @@ internal sealed record PublicWorkDefinition
     public required string Brings { get; init; }
 
     /// <summary>Gets the kind of place it stands at.</summary>
-    public required SiteKind At { get; init; }
+    public SiteKind At => Kind.Site;
 
     /// <summary>Gets the funds it takes.</summary>
     public required int Funds { get; init; }

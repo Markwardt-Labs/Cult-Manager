@@ -49,6 +49,9 @@ internal sealed class TownMap
     /// <summary>Gets the plots of the cult's land beside its home, which only the valley has.</summary>
     public List<Annex> Annexes { get; } = [];
 
+    /// <summary>Gets the plots kept for the cult's public works, which only the valley has.</summary>
+    public List<WorkPlot> Works { get; } = [];
+
     /// <summary>Gets the buildings that stand past the edge of play, drawn but never chosen or entered.</summary>
     public List<Backdrop> Backdrops { get; } = [];
 
