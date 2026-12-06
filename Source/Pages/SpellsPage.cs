@@ -67,9 +67,10 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             VBoxContainer card = into.Card();
             HBoxContainer top = card.Row(6);
             top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(22, 22)));
-            top.Line(spell.Name).Explain(spell.Effect);
+            string effect = spell.Cooldown >= 60 ? $"{spell.Effect} Not again for {spell.Cooldown / 60:0.#} hours." : spell.Effect;
+            top.Line(spell.Name).Explain(effect);
             top.Tag($"{spell.Cost}{Icon.Essence.Glyph}", "Faint");
-            top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind), spell.Effect);
+            top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind), effect);
         }
     }
 
