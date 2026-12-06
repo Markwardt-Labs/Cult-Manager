@@ -1796,16 +1796,24 @@ static class Gear
         s.Disc(x, y, (count * 4) - 1, 2.5, (_, _, _) => Pal.Black);
     }
 
-    public static void TrashCan(this Scene s, double x, double y)
+    public static void TrashCan(this Scene s, double x, double y, Rgb? paint = null)
     {
-        s.Cylinder(x, y, 4.5, 0, 10, h => h.Z is >= 7 and < 8 ? Pal.Metal[1] : (int)Math.Floor(h.Arc + 20) % 3 == 0 ? Pal.Metal[1] : h.Sin < -0.3 ? Pal.Metal[4] : h.Sin > 0.4 ? Pal.Metal[1] : Pal.Metal[3], null);
+        if (paint is Rgb coat)
+        {
+            s.Cylinder(x, y, 4.5, 0, 10, h => h.Z is >= 7 and < 8 ? coat.Lighter(0.2) : (int)Math.Floor(h.Arc + 20) % 3 == 0 ? coat.Lighter(0.2) : h.Sin < -0.3 ? coat.Darker(0.35) : h.Sin > 0.4 ? coat.Lighter(0.2) : coat, null);
+        }
+        else
+        {
+            s.Cylinder(x, y, 4.5, 0, 10, h => h.Z is >= 7 and < 8 ? Pal.Metal[1] : (int)Math.Floor(h.Arc + 20) % 3 == 0 ? Pal.Metal[1] : h.Sin < -0.3 ? Pal.Metal[4] : h.Sin > 0.4 ? Pal.Metal[1] : Pal.Metal[3], null);
+        }
+
         s.Drum(x, y, 5.2, 10, 12, Pal.Metal[3]);
         s.Drum(x, y, 1.6, 12, 14, Pal.Metal[2]);
     }
 
-    public static void Hydrant(this Scene s, double x, double y)
+    public static void Hydrant(this Scene s, double x, double y, Rgb? paint = null)
     {
-        Rgb red = Rgb.Of(184, 64, 46);
+        Rgb red = paint ?? Rgb.Of(184, 64, 46);
         s.Drum(x, y, 4, 0, 2, red.Darker(0.2));
         s.Drum(x, y, 3, 2, 9, red);
         s.Drum(x, y, 4, 9, 11, red);
@@ -1816,18 +1824,19 @@ static class Gear
         s.Dot(x, y, 4, 0, 1, Pal.Metal[3]);
     }
 
-    public static void Bench(this Scene s, double x, double y, double length = 1.0)
+    public static void Bench(this Scene s, double x, double y, double length = 1.0, Rgb? slats = null, Rgb? frame = null)
     {
         double x1 = x + length;
+        Rgb wood = slats ?? Pal.Wood[4];
         foreach (double leg in new[] { x + 0.08, x1 - 0.08 })
         {
-            s.Post(leg, y, 0, 13, Pal.Iron[2]);
-            s.Post(leg, y + 0.3, 0, 5, Pal.Iron[3]);
+            s.Post(leg, y, 0, 13, frame ?? Pal.Iron[2]);
+            s.Post(leg, y + 0.3, 0, 5, frame?.Darker(0.15) ?? Pal.Iron[3]);
         }
 
-        s.Box(x, y - 0.0625, 8, x1, y, 10, Pal.Wood[4]);
-        s.Box(x, y - 0.0625, 11, x1, y, 13, Pal.Wood[4]);
-        s.Box(x, y + 0.0625, 4, x1, y + 0.375, 6, Pal.Wood[4]);
+        s.Box(x, y - 0.0625, 8, x1, y, 10, wood);
+        s.Box(x, y - 0.0625, 11, x1, y, 13, wood);
+        s.Box(x, y + 0.0625, 4, x1, y + 0.375, 6, wood);
     }
 
     public static void Mailbox(this Scene s, double x, double y, Rgb color)
@@ -2365,6 +2374,13 @@ static partial class Plans
         new("TrafficLight", 1, 1, PropArt.TrafficLight),
         new("Hydrant", 1, 1, PropArt.Hydrant),
         new("Bench", 1, 1, PropArt.Bench),
+        new("Bench2", 1, 1, PropArt.Bench2),
+        new("Bench3", 1, 1, PropArt.Bench3),
+        new("Hydrant2", 1, 1, PropArt.Hydrant2),
+        new("TrashCan2", 1, 1, PropArt.TrashCan2),
+        new("TrashCan3", 1, 1, PropArt.TrashCan3),
+        new("Dumpster2", 2, 1, PropArt.Dumpster2),
+        new("Dumpster3", 2, 1, PropArt.Dumpster3),
         new("Mailbox", 1, 1, PropArt.Mailbox),
         new("TrashCan", 1, 1, PropArt.TrashCan),
         new("Dumpster", 2, 1, PropArt.Dumpster),
@@ -2427,6 +2443,8 @@ static partial class Plans
         new("StopSign", 1, 1, YardArt.StopSign),
         new("TrafficCone", 1, 1, YardArt.TrafficCone),
         new("StreetPlanter", 1, 1, YardArt.StreetPlanter),
+        new("StreetPlanter2", 1, 1, YardArt.StreetPlanter2),
+        new("StreetPlanter3", 1, 1, YardArt.StreetPlanter3),
         new("Atm", 1, 1, YardArt.Atm),
         new("SandwichBoard", 1, 1, YardArt.SandwichBoard),
         new("Pallets", 1, 1, YardArt.Pallets),
@@ -5134,9 +5152,9 @@ static class Parts
         return s.Front(y, x0, x1);
     }
 
-    public static void Dumpster(this Scene s, double x0, double y0, double x1, double y1)
+    public static void Dumpster(this Scene s, double x0, double y0, double x1, double y1, Rgb? paint = null)
     {
-        Rgb green = Rgb.Of(72, 106, 86);
+        Rgb green = paint ?? Rgb.Of(72, 106, 86);
         s.Post(x0 + 0.1, y1 - 0.05, 0, 2, Pal.Black, 2);
         s.Post(x1 - 0.1, y1 - 0.05, 0, 2, Pal.Black, 2);
         s.Post(x1 - 0.05, y0 + 0.1, 0, 2, Pal.Black, 2);
@@ -9175,13 +9193,27 @@ static class PropArt
 
     public static void Hydrant(Lot lot) => lot.S.Hydrant(0.5, 0.5);
 
+    public static void Hydrant2(Lot lot) => lot.S.Hydrant(0.5, 0.5, Rgb.Of(214, 176, 54));
+
     public static void Bench(Lot lot) => lot.S.Bench(0.0625, 0.4375, 0.875);
+
+    public static void Bench2(Lot lot) => lot.S.Bench(0.0625, 0.4375, 0.875, Rgb.Of(70, 112, 84), Pal.Iron[1]);
+
+    public static void Bench3(Lot lot) => lot.S.Bench(0.0625, 0.4375, 0.875, Rgb.Of(176, 168, 150), Pal.Iron[3]);
 
     public static void Mailbox(Lot lot) => lot.S.Mailbox(0.5, 0.5, Pal.Blue);
 
     public static void TrashCan(Lot lot) => lot.S.TrashCan(0.5, 0.5);
 
+    public static void TrashCan2(Lot lot) => lot.S.TrashCan(0.5, 0.5, Rgb.Of(66, 104, 84));
+
+    public static void TrashCan3(Lot lot) => lot.S.TrashCan(0.5, 0.5, Rgb.Of(62, 86, 128));
+
     public static void Dumpster(Lot lot) => lot.S.Dumpster(0.25, 0.1875, 1.75, 0.8125);
+
+    public static void Dumpster2(Lot lot) => lot.S.Dumpster(0.25, 0.1875, 1.75, 0.8125, Rgb.Of(64, 88, 128));
+
+    public static void Dumpster3(Lot lot) => lot.S.Dumpster(0.25, 0.1875, 1.75, 0.8125, Rgb.Of(122, 74, 58));
 
     public static void PowerPole(Lot lot)
     {
@@ -10876,15 +10908,21 @@ static class YardArt
         Sprite(s.Canvas, x, y + 1, ["....od....", "....od....", "...oodd...", "...wwww...", "...wwww...", "..oooodd..", "..oooodd..", "..wwwwww..", ".oooooodd.", ".oooooodd."], ch => ch switch { 'o' => Pal.Orange.Lighter(0.08), 'd' => Pal.Orange.Darker(0.25), _ => Pal.White });
     }
 
-    public static void StreetPlanter(Lot lot)
+    public static void StreetPlanter(Lot lot) => StreetPlanterWith(lot, Pal.Yellow, 130);
+
+    public static void StreetPlanter2(Lot lot) => StreetPlanterWith(lot, Pal.Pink, 177);
+
+    public static void StreetPlanter3(Lot lot) => StreetPlanterWith(lot, Pal.White, 241);
+
+    private static void StreetPlanterWith(Lot lot, Rgb bloom, int seed)
     {
         Scene s = lot.S;
         s.Drum(0.5, 0.5, 9, 0, 8, Pal.Concrete[3], Pal.Soil[2]);
         (int x, int y) = At(s, 0.5, 0.5, 8);
-        Nature.Bush(lot.Before.Canvas, x, y - 1, 130, 0.85);
+        Nature.Bush(lot.Before.Canvas, x, y - 1, seed, 0.85);
         foreach ((int dx, int dy) in new[] { (-5, -3), (-1, -8), (4, -5), (2, -1) })
         {
-            lot.Before.Canvas.Set(x + dx, y + dy, Pal.Yellow);
+            lot.Before.Canvas.Set(x + dx, y + dy, bloom);
         }
     }
 
@@ -11464,19 +11502,25 @@ static class CityHomes
     }
 
     public static void ApartmentsBrick(Lot lot)
+        => ApartmentsBrickIn(lot, Pal.Brick, Pal.DimBrick, "TENEMENT", Pal.Gold, Pal.Green, Pal.Red);
+
+    public static void ApartmentsTan(Lot lot)
+        => ApartmentsBrickIn(lot, Pal.TanBrick, Pal.DimBrick, "CAMDEN", Pal.Gold, Pal.Red, Pal.Blue);
+
+    private static void ApartmentsBrickIn(Lot lot, Rgb[] ramp, Rgb[] base0, string name, Rgb letters, Rgb awningA, Rgb awningB)
     {
         Scene s = lot.S;
         lot.Base(Paving.Sidewalk);
         Area a = Towers.Frame(16, 12);
-        Material brick = Mats.Brick(Pal.Brick, 71, 3.0);
+        Material brick = Mats.Brick(ramp, 71, 3.0);
         s.Stack(a, 0,
         [
-            new Tier(1, 0, Mats.Brick(Pal.DimBrick, 72, 3.3), Bays.Shop(Pal.Iron[1], 24), 56, Pal.Stone[3]) { FloorH = 34, Margin = 6 },
+            new Tier(1, 0, Mats.Brick(base0, 72, 3.3), Bays.Shop(Pal.Iron[1], 24), 56, Pal.Stone[3]) { FloorH = 34, Margin = 6 },
             new Tier(21, 0, brick, Bays.Punched(Pal.Whitewash[3], 8, 12, 5, true, Pal.Stone[3]), 20, Pal.Stone[3])
             {
                 Margin = 8,
                 Soot = 0.16,
-                Course = Pal.Brick[1],
+                Course = ramp[1],
                 Behind = z =>
                 {
                     s.WaterTank(2.5, 3.0, z);
@@ -11484,7 +11528,7 @@ static class CityHomes
                     s.StairHut(9.0, 2.0, z, brick, Pal.Asphalt);
                     s.VentPipe(7.5, 6.0, z);
                     s.VentPipe(12.0, 6.5, z, 11);
-                    s.Chimney(12.5, 2.5, z, z + 34, Pal.Brick);
+                    s.Chimney(12.5, 2.5, z, z + 34, ramp);
                 },
             },
         ]);
@@ -11497,9 +11541,9 @@ static class CityHomes
         int door = front.U(6.5);
         front.Rect(door - 14, 0, 28, 32, Pal.Stone[3]);
         front.Door(door, Pal.Wood[1], Pal.Stone[4], 18, 26, twin: true);
-        front.Sign(door, 30, "TENEMENT", Pal.Black, Pal.Gold);
-        s.Awning(a.X0 + 0.5, a.X0 + 2.9, a.Y1, 0.5, 33, 5, Pal.Green, Pal.Whitewash[4]);
-        s.Awning(a.X0 + 9.4, a.X0 + 13.4, a.Y1, 0.5, 33, 5, Pal.Red, Pal.Whitewash[4]);
+        front.Sign(door, 30, name, Pal.Black, letters);
+        s.Awning(a.X0 + 0.5, a.X0 + 2.9, a.Y1, 0.5, 33, 5, awningA, Pal.Whitewash[4]);
+        s.Awning(a.X0 + 9.4, a.X0 + 13.4, a.Y1, 0.5, 33, 5, awningB, Pal.Whitewash[4]);
         front.Sign(30, 34, "LIQUOR", Pal.Green.Darker(0.4), Pal.Yellow);
         s.TrashCan(1.0, 11.6);
         s.TrashCan(1.8, 11.6);
@@ -13738,6 +13782,7 @@ static partial class Plans
         new("Apartments", 16, 12, CityHomes.ApartmentsSlab, 560),
         new("Apartments_1", 16, 12, CityHomes.ApartmentsBrick, 700),
         new("Apartments_2", 16, 12, CityHomes.ApartmentsGlass, 600),
+        new("Apartments_3", 16, 12, CityHomes.ApartmentsTan, 700),
         new("Motel", 22, 13, CityHomes.Hotel, 760),
         new("Mansion", 16, 13, lot => CityShops.Penthouse(lot, 0), 760),
         new("Mansion_1", 16, 13, lot => CityShops.Penthouse(lot, 1), 700),

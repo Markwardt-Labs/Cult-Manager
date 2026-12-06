@@ -89,7 +89,7 @@ internal sealed class SiteCatalog : ISiteCatalog
         byKind = All.ToDictionary(type => type.Kind);
         Metropolis =
         [
-            Tower(SiteKind.Apartments, "Tower", 16, 12, 6, 4, 1) with { Looks = 3, Residents = 22, Doubles = 6, Blurb = "Hundreds of lives stacked in concrete." },
+            Tower(SiteKind.Apartments, "Tower", 16, 12, 6, 4, 1) with { Looks = 4, Residents = 22, Doubles = 6, Blurb = "Hundreds of lives stacked in concrete." },
             Tower(SiteKind.Motel, "Grand Hotel", 22, 13, 10, 5, 3) with { Residents = 20, Doubles = 0, Blurb = "Marble, bellhops and a different guest every night." },
             Tower(SiteKind.Mansion, "Penthouse Tower", 16, 13, 7, 3, 1) with { Looks = 2, Residents = 12, Doubles = 6, Blurb = "The top floors belong to old money." },
             Tower(SiteKind.Diner, "Diner", 12, 11, 5, 3, 1),

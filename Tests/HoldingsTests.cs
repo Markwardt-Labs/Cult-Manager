@@ -73,6 +73,52 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
         holdings.Refusal(PowerKind.ReleasePrisoners).ShouldNotBeNull();
     }
 
+    [Test]
+    public void TheFireStationMendsTheFaithfulFaster()
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        Person patient = rig.State.People.First(person => person.Role == Role.Retiree);
+        flock.Join(patient);
+        flock.Hurt(patient, 10);
+        double plain = patient.HurtUntil - rig.State.Minutes;
+
+        flock.Join(Head(rig, SiteKind.FireStation));
+        flock.Hurt(patient, 10);
+
+        (patient.HurtUntil - rig.State.Minutes).ShouldBe(plain * 0.67, 0.001);
+    }
+
+    [Test]
+    public void TheSchoolTeachesFasterThanPracticeAlone()
+    {
+        int plain = Gains(false);
+
+        int taught = Gains(true);
+
+        taught.ShouldBeGreaterThan(plain);
+    }
+
+    private int Gains(bool school)
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        Person student = rig.State.People.First(person => person.Role == Role.Retiree);
+        flock.Join(student);
+        if (school)
+        {
+            flock.Join(Head(rig, SiteKind.School));
+        }
+
+        int before = student.Skills[(int)Skill.Charm];
+        for (int i = 0; i < 12; i++)
+        {
+            flock.Train(student, Skill.Charm);
+        }
+
+        return student.Skills[(int)Skill.Charm] - before;
+    }
+
     private Person Head(GameRig rig, SiteKind kind)
         => rig.Get<IHoldings>().Head(rig.Session.Town.First(kind).Id)!;
 }

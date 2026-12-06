@@ -44,6 +44,21 @@ internal static class PropFootprints
         public bool Parked => kind is PropKind.ParkedAlongX or PropKind.ParkedAlongY or PropKind.ParkedInStall;
 
         /// <summary>Gets how many pictures it has, named for it and then numbered from 2.</summary>
-        public int Looks => kind == PropKind.Billboard ? 4 : 1;
+        public int Looks => kind switch
+        {
+            PropKind.Billboard => 4,
+            PropKind.Bench or PropKind.TrashCan or PropKind.Dumpster or PropKind.StreetPlanter => 3,
+            PropKind.Hydrant => 2,
+            _ => 1,
+        };
+
+        /// <summary>
+        /// Gets which of its pictures one standing at a cell wears, the same whenever the town is rebuilt and without drawing on its dice.
+        /// </summary>
+        /// <param name="x">The cell's column.</param>
+        /// <param name="y">The cell's row.</param>
+        /// <returns>The picture, counting from zero.</returns>
+        public int LookAt(int x, int y)
+            => (int)(((uint)(x * 73856093) ^ (uint)(y * 19349663)) >> 9) % kind.Looks;
     }
 }

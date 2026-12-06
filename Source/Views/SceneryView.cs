@@ -57,7 +57,7 @@ internal sealed class SceneryView
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
         {
             Texture2D picture = site.Kind == SiteKind.Headquarters ? Home() : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look, site.Type.Metropolitan));
-            StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
+            StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth, shaded: site.Kind != SiteKind.Headquarters);
             buildings[site.Id] = thing;
             if (site.Kind == SiteKind.Headquarters)
             {
@@ -70,7 +70,7 @@ internal sealed class SceneryView
         Build();
         foreach (Backdrop backdrop in session.Town.Backdrops)
         {
-            Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look, backdrop.Type.Metropolitan)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth);
+            Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look, backdrop.Type.Metropolitan)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth, shaded: true);
         }
 
         foreach (Prop prop in session.Town.Props)
@@ -382,7 +382,7 @@ internal sealed class SceneryView
     private Image PixelsOf(Texture2D texture)
         => pixels.TryGetValue(texture, out Image? known) ? known : pixels[texture] = texture.GetImage();
 
-    private StandingThing Stand(int site, Texture2D texture, GridCell origin, int width, int depth, Rect2? area = null)
+    private StandingThing Stand(int site, Texture2D texture, GridCell origin, int width, int depth, Rect2? area = null, bool shaded = false)
     {
         Vector2 anchor = projection.FootprintAnchor(origin, width, depth);
         StandingThing thing = new()
@@ -393,8 +393,25 @@ internal sealed class SceneryView
             Strips = Strips.Add(entities, area is null ? texture : Sheet.Texture, anchor, width, Panes(site), area),
             Front = anchor.Y,
         };
+        if (shaded)
+        {
+            thing.Shade = Shade(origin);
+            Fade(thing, 1f);
+        }
+
         things.Add(thing);
         return thing;
+    }
+
+    // Towers cut from the same drawing are not all quite alike: each is darkened a little, warmer or cooler, by where it stands.
+    private Color Shade(GridCell origin)
+    {
+        uint hash = unchecked(((uint)origin.X * 73856093u) ^ ((uint)origin.Y * 19349663u));
+        hash ^= hash >> 13;
+        hash *= 1274126177u;
+        float depth = 0.14f * ((hash & 255) / 255f);
+        bool warm = ((hash >> 8) & 1) == 0;
+        return new Color(1 - (depth * (warm ? 0.5f : 1f)), 1 - (depth * 0.75f), 1 - (depth * (warm ? 1f : 0.5f)));
     }
 
     private void Redress(StandingThing thing, Texture2D texture)
@@ -410,6 +427,7 @@ internal sealed class SceneryView
         }
 
         thing.Strips = Strips.Add(entities, texture, anchor, width, Panes(thing.Site));
+        Fade(thing, 1f);
         thing.Bounds = new Rect2(anchor - new Vector2(width * 16, texture.GetHeight()), texture.GetSize());
         thing.Pixels = PixelsOf(texture);
     }
@@ -418,7 +436,7 @@ internal sealed class SceneryView
     {
         foreach (Sprite2D strip in thing.Strips.Where(GodotObject.IsInstanceValid))
         {
-            strip.Modulate = new Color(1, 1, 1, alpha);
+            strip.Modulate = new Color(thing.Shade.R, thing.Shade.G, thing.Shade.B, alpha);
         }
     }
 }

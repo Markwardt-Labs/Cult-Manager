@@ -199,6 +199,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
         // The clinic's new wing looks after the cult's own first.
         bool own = person.IsFollower || person.IsProphet;
         double tended = own && session.State.Cult.Upgrades.Contains(Upgrade.Infirmary) ? 15 : own && session.State.Cult.Works.Contains(PublicWork.ClinicWing) ? 30 : 60;
+        tended *= Holds(SiteKind.FireStation) ? 0.67 : 1;
         person.HurtUntil = session.State.Minutes + (hours * tended);
         person.Goal = -1;
     }
@@ -206,13 +207,17 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
     /// <inheritdoc />
     public void Train(Person person, Skill skill)
     {
-        person.Experience++;
+        int before = person.Experience;
+        person.Experience += Holds(SiteKind.School) && before % 2 == 1 ? 2 : 1;
         int every = session.State.Cult.Upgrades.Contains(Upgrade.TrainingYard) ? 2 : 3;
-        if (person.Experience % every == 0 && person.Skills[(int)skill] < mastery)
+        if (person.Experience / every > before / every && person.Skills[(int)skill] < mastery)
         {
             person.Skills[(int)skill]++;
             news.Post($"{person.Name} grows in {skill.ToString().ToLowerInvariant()}.", Tone.Good, person.Id);
             signals.Float(person, $"+1 {skill.ToString().ToLowerInvariant()}", Tone.Good);
         }
     }
+
+    private bool Holds(SiteKind kind)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
 }

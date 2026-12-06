@@ -565,7 +565,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
         void PutAt(PropKind kind, bool alongX, int along, int across)
             => Put(kind, alongX ? along : across, alongX ? across : along);
 
-        bool Put(PropKind kind, int x, int y, int look = 0)
+        bool Put(PropKind kind, int x, int y, int? look = null)
         {
             List<GridCell> cells = [.. Area(x, y, kind.Width, kind.Depth)];
             if (cells.Any(cell => !map.Has(cell) || taken.Contains(cell) || Road(map.GroundAt(cell)) || map.GroundAt(cell) is Ground.Water or Ground.Aisle || (map.GroundAt(cell) == Ground.Parking && kind != PropKind.ParkedInStall) || map.SiteAt(cell) is { Type.Outdoor: false }))
@@ -579,7 +579,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
             }
 
             taken.UnionWith(cells);
-            map.Add(new Prop(kind, new GridCell(x, y), look));
+            map.Add(new Prop(kind, new GridCell(x, y), look ?? kind.LookAt(x, y)));
             return true;
         }
     }

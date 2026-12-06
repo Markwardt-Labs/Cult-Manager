@@ -100,6 +100,8 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         [SiteKind.BurgerBar] = $"4{Icon.Supplies.Glyph} a day.",
         [SiteKind.Cinema] = "Slides before the picture: the town warms to you a little every day.",
         [SiteKind.Gym] = "Hard training: your fighters hit harder.",
+        [SiteKind.School] = "A classroom after hours: your people learn their skills half as fast again.",
+        [SiteKind.FireStation] = "The brigade's own medics: your hurt are back on their feet a third sooner.",
     };
 
     /// <inheritdoc />

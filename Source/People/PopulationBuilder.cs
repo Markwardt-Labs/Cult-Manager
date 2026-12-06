@@ -119,7 +119,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
             SiteKind.TownHall, SiteKind.PoliceStation, SiteKind.Church, SiteKind.Motel, SiteKind.Diner, SiteKind.Supermarket, SiteKind.GasStation, SiteKind.Bar,
             SiteKind.Laundromat, SiteKind.PawnShop, SiteKind.Hardware, SiteKind.Convenience, SiteKind.Bank, SiteKind.PrintShop, SiteKind.AutoShop, SiteKind.Nightclub,
             SiteKind.Library, SiteKind.Clinic, SiteKind.PostOffice, SiteKind.RadioStation, SiteKind.Newspaper, SiteKind.Warehouse, SiteKind.Factory,
-            SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym,
+            SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym, SiteKind.School, SiteKind.FireStation,
         ];
         foreach (SiteKind kind in headed)
         {

@@ -950,7 +950,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         void PutAt(PropKind kind, bool alongX, int along, int across)
             => Put(kind, alongX ? along : across, alongX ? across : along);
 
-        bool Put(PropKind kind, int x, int y, int look = 0)
+        bool Put(PropKind kind, int x, int y, int? look = null)
         {
             List<GridCell> cells = [.. Area(x, y, kind.Width, kind.Depth)];
             bool billboard = kind == PropKind.Billboard;
@@ -972,7 +972,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             }
 
             taken.UnionWith(cells);
-            map.Add(new Prop(kind, new GridCell(x, y), look));
+            map.Add(new Prop(kind, new GridCell(x, y), look ?? kind.LookAt(x, y)));
             return true;
         }
 

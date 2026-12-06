@@ -18,6 +18,9 @@ internal sealed class StandingThing
     /// <summary>Gets or sets the strips.</summary>
     public required List<Sprite2D> Strips { get; set; }
 
+    /// <summary>Gets or sets the tint that sets it apart from others of its kind.</summary>
+    public Color Shade { get; set; } = Colors.White;
+
     /// <summary>Gets or sets the world pixel row of the footprint's bottom vertex.</summary>
     public required float Front { get; init; }
 
