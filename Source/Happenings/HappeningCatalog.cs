@@ -1883,6 +1883,80 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.Holdout, ReputationLevel = 12, Title = "The Last Shop",
+                Story = "Nearly every window on the main street carries the sign of {cult}. One shopkeeper still takes theirs down each morning.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Persuade them in person (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(4);
+                                return ("The sign goes up, crooked, and stays.", Tone.Good);
+                            }
+
+                            Sway(-3);
+                            Heat(3);
+                            return ("They call the police to complain.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Buy their lease", Funds = 2000,
+                        Outcome = _ =>
+                        {
+                            Sway(6);
+                            return ("The shop changes hands before the week is out.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave them be",
+                        Outcome = _ => ("One bare window, and everybody knows whose.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.ColdSnap, ReputationLevel = 8, Title = "A Cold Snap",
+                Story = "The frost came a month early, and the faithful are sleeping in their coats.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Buy blankets for the whole flock", Funds = 400,
+                        Outcome = _ =>
+                        {
+                            Devote(6);
+                            return ("Nobody complains of the cold again.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Share what you have", Supplies = 4,
+                        Outcome = _ =>
+                        {
+                            Devote(3);
+                            return ("The faithful pile their coats and sit close.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Tell them the dark keeps them warm",
+                        Outcome = _ =>
+                        {
+                            Devote(-5);
+                            return ("They believe you less than the thermometer.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

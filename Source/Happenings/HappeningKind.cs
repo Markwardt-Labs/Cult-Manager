@@ -148,4 +148,10 @@ internal enum HappeningKind
 
     /// <summary>A pilgrim has walked a long way to see the Codex.</summary>
     Pilgrim,
+
+    /// <summary>A shopkeeper in the valley still will not hang the cult's sign.</summary>
+    Holdout,
+
+    /// <summary>A cold snap makes the faithful ask for more blankets.</summary>
+    ColdSnap,
 }
