@@ -397,6 +397,22 @@ internal static class FurnitureKindExtensions
         };
 
         /// <summary>
+        /// Tells whether what hangs on a wall suits a large piece standing against it, so that no shelves rise behind a fridge and no poster behind a fireplace.
+        /// </summary>
+        /// <param name="look">What the wall carries.</param>
+        /// <returns>Whether it suits it; a small piece suits anything.</returns>
+        public bool Suits(WallLook look)
+            => kind switch
+            {
+                FurnitureKind.Fireplace or FurnitureKind.Piano or FurnitureKind.Dresser => look is WallLook.Plain or WallLook.Picture or WallLook.Mirror or WallLook.Clock,
+                FurnitureKind.Bookshelf or FurnitureKind.StorageRack or FurnitureKind.EquipmentRack => look is WallLook.Plain or WallLook.Shelf,
+                FurnitureKind.GrandfatherClock or FurnitureKind.Organ or FurnitureKind.Statue => look is WallLook.Plain or WallLook.Picture,
+                FurnitureKind.Fridge or FurnitureKind.Wardrobe or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.Mailboxes or FurnitureKind.ToiletStall or FurnitureKind.Shower or FurnitureKind.CoatRack
+                    or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.Aquarium or FurnitureKind.StairsUp or FurnitureKind.ScreenLeft or FurnitureKind.ScreenMiddle or FurnitureKind.ScreenRight => look == WallLook.Plain,
+                _ => true,
+            };
+
+        /// <summary>
         /// Gets whether it stands high enough to hide what hangs on the wall behind it.
         /// </summary>
         public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes or FurnitureKind.StorageRack or FurnitureKind.ToiletStall or FurnitureKind.ScreenLeft or FurnitureKind.ScreenMiddle or FurnitureKind.ScreenRight;

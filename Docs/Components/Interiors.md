@@ -38,6 +38,8 @@ The walls between rooms stand at the height of the back walls by default, for th
 
 Walls, furniture, people and candles are ordered by the floor each stands on, not by a single point: of two that overlap on screen, the one farther back along that part of the screen is drawn first. Sorting by one point goes wrong for anything long, as a wall beside the far end of a bed would be drawn over the bed. Somebody on a chair or a bed is drawn over it.
 
+A large piece shows only what goes with it on the wall behind it, so a fridge never has shelves behind it nor a fireplace a poster; anything that does not go with it is left as plain wall.
+
 The cult's banners hang on the back wall of its room. Where that is a wall between rooms (a motel unit, a flat) they are ordered like anything else that stands, just before it, at either height, and never across a doorway.
 
 ## Whose room

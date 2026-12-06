@@ -11,6 +11,16 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void LargePiecesRefuseWhatDoesNotGoWithThemOnTheWall()
+    {
+        FurnitureKind.Fridge.Suits(WallLook.Shelf).ShouldBeFalse();
+        FurnitureKind.Fireplace.Suits(WallLook.Poster).ShouldBeFalse();
+        FurnitureKind.Fireplace.Suits(WallLook.Picture).ShouldBeTrue();
+        FurnitureKind.Bookshelf.Suits(WallLook.Shelf).ShouldBeTrue();
+        FurnitureKind.Chair.Suits(WallLook.Poster).ShouldBeTrue();
+    }
+
+    [Test]
     public void EveryFloorOfEveryBuildingCanBeWalked()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();

@@ -381,14 +381,14 @@ internal sealed class InteriorView
         for (int x = 0; x < plan.Width; x++)
         {
             Room room = Of(x, 0);
-            WallLook look = hung.Any(middle => Math.Abs(x + 0.5f - middle) < 1.15f) ? WallLook.Plain : Look(x - room.Area.Position.X, room);
+            WallLook look = hung.Any(middle => Math.Abs(x + 0.5f - middle) < 1.15f) ? WallLook.Plain : Suited(plan, Look(x - room.Area.Position.X, room), new Vector2I(x, 0), true);
             Sheet(floor, TextureKeys.Walls, new Rect2((int)look * 16, (int)room.Walls * 46, 16, 46), Screen(new(x, 0)) - new Vector2(0, 38));
         }
 
         for (int y = 0; y < plan.Depth; y++)
         {
             Room room = Of(0, y);
-            Sheet(floor, TextureKeys.Walls, new Rect2((looks + (int)Look(y - room.Area.Position.Y, room)) * 16, (int)room.Walls * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
+            Sheet(floor, TextureKeys.Walls, new Rect2((looks + (int)Suited(plan, Look(y - room.Area.Position.Y, room), new Vector2I(0, y), false)) * 16, (int)room.Walls * 46, 16, 46), Screen(new(0, y)) - new Vector2(16, 38));
         }
 
         foreach (float middle in hung)
@@ -446,6 +446,14 @@ internal sealed class InteriorView
 
         return turns[cell % turns.Length];
     }
+
+    // A large piece shows only what goes with it on the wall behind it, which from this viewpoint begins a cell before where it stands.
+    private WallLook Suited(FloorPlan plan, WallLook look, Vector2I cell, bool across)
+        => plan.Furnishings.Any(piece => !piece.Kind.Flat && (across
+            ? piece.Cell.Y == cell.Y && cell.X >= piece.Cell.X - 1 && cell.X < piece.Cell.X + piece.Size.X
+            : piece.Cell.X == cell.X && cell.Y >= piece.Cell.Y - 1 && cell.Y < piece.Cell.Y + piece.Size.Y) && !piece.Kind.Suits(look))
+            ? WallLook.Plain
+            : look;
 
     // Toward either end of the back wall, but clear of whatever stands tall enough before it to hide them; one in the
     // middle of the clear stretch where two would crowd each other.
@@ -602,7 +610,7 @@ internal sealed class InteriorView
     {
         Room room = plan.Rooms[plan.RoomAt(before)];
         bool across = before.Y > behind.Y;
-        WallLook look = Look(across ? before.X - room.Area.Position.X : before.Y - room.Area.Position.Y, room);
+        WallLook look = Suited(plan, Look(across ? before.X - room.Area.Position.X : before.Y - room.Area.Position.Y, room), before, across);
         bool bannered = across && before.Y == room.Area.Position.Y && hung.Any(middle => Math.Abs(before.X + 0.5f - middle) < 1.15f);
         // There is no sky behind a wall between two rooms to put a window in.
         if (look == WallLook.Window || bannered)
