@@ -498,10 +498,13 @@ internal sealed partial class Hud : CanvasLayer
 
     private void BuildTop()
     {
-        PanelContainer bar = new() { ThemeTypeVariation = "Bar" };
+        // Smoothed, the tiles of the bar's picture bleed into one another along their edges when the window is scaled, so the
+        // bar alone is drawn sharp, with what stands on it smoothed as everything else is.
+        PanelContainer bar = new() { ThemeTypeVariation = "Bar", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         root.AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         HBoxContainer row = bar.Row(10);
+        row.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
         // A fixed width, so that a long name cannot push the rest of the bar off the screen.
         cultButton = new Button { FocusMode = Control.FocusModeEnum.None, Icon = Livery.Symbol(Session.State.Identity.Symbol), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, CustomMinimumSize = new Vector2(200, 30), TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         cultButton.AddThemeConstantOverride("icon_max_width", 24);
