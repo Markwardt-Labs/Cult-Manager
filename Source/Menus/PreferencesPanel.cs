@@ -85,6 +85,9 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton hints = new() { Text = "Hints for new cults", ButtonPressed = preferences.Current.Hints, FocusMode = FocusModeEnum.None, TooltipText = "Up to the fifth reputation level, a line points out what is idle or stuck." };
         hints.Toggled += on => preferences.Change(preferences.Current with { Hints = on });
         column.AddChild(hints);
+        CheckButton cheats = new() { Text = "Cheat mode", ButtonPressed = preferences.Current.Cheats, FocusMode = FocusModeEnum.None, TooltipText = "Adds a cheat page (F9) in a game, with shortcuts to funds, supplies, followers and reputation." };
+        cheats.Toggled += on => preferences.Change(preferences.Current with { Cheats = on });
+        column.AddChild(cheats);
         column.Action("Done", Leave).ThemeTypeVariation = "Rite";
     }
 

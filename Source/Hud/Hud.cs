@@ -96,6 +96,7 @@ internal sealed partial class Hud : CanvasLayer
     private PreferencesPanel? settings;
     private MapPanel? map;
     private Button mapButton = null!;
+    private Button cheatButton = null!;
     private Button cultButton = null!;
 
     /// <summary>Gets or sets the world under the interface.</summary>
@@ -330,6 +331,14 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ICityPage CityPage { get; init; }
 
+    /// <summary>Gets the cheat page.</summary>
+    [Inject]
+    public required ICheatPage CheatPage { get; init; }
+
+    /// <summary>Gets the shortcuts of cheat mode.</summary>
+    [Inject]
+    public required ICheats Cheats { get; init; }
+
     /// <summary>Gets the roads between places.</summary>
     [Inject]
     public required ITravel Travel { get; init; }
@@ -341,7 +350,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage, WorldPage, CityPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage, WorldPage, CityPage, CheatPage })
         {
             pages[page.Kind] = page;
         }
@@ -444,6 +453,9 @@ internal sealed partial class Hud : CanvasLayer
         bool timed = Unlocks.Has(Feature.Speed);
         switch (code)
         {
+            case Key.F9 when Cheats.Enabled:
+                Open(PageKind.Cheats);
+                break;
             case Key.N when Unlocks.Has(Feature.Map):
                 ToggleMap();
                 break;
@@ -564,6 +576,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         mapButton = IconButton(row, Icon.Map, "Town map (N)", ToggleMap, 20);
+        cheatButton = IconButton(row, Icon.Warning, "Cheats (F9)", () => Open(PageKind.Cheats), 20);
         IconButton(row, Icon.Help, "How to play", HowTo, 20);
         IconButton(row, Icon.Menu, "Menu (Esc)", Pause, 20);
     }
@@ -810,6 +823,11 @@ internal sealed partial class Hud : CanvasLayer
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
         speedRow.Visible = Unlocks.Has(Feature.Speed);
         mapButton.Visible = Unlocks.Has(Feature.Map);
+        cheatButton.Visible = Cheats.Enabled;
+        if (!Cheats.Enabled && Attention.Page == PageKind.Cheats)
+        {
+            Attention.Close();
+        }
         time.Text = $"{state.Weekday.ToString()[..3]}, Day {state.Day}  {state.Clock / 60:00}:{state.Clock % 60:00}";
         Icon overhead = Weather.Now switch
         {

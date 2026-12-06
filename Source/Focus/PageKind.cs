@@ -46,4 +46,7 @@ internal enum PageKind
 
     /// <summary>The city's districts and the war for them.</summary>
     City,
+
+    /// <summary>The shortcuts of cheat mode.</summary>
+    Cheats,
 }

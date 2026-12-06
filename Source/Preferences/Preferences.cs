@@ -37,4 +37,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether the walls between rooms stand full height when looking inside, not cut down to be seen over.</summary>
     public bool FullWalls { get; init; } = true;
+
+    /// <summary>Gets whether cheat mode is on: shortcuts to resources, followers and reputation, for trying out the later game.</summary>
+    public bool Cheats { get; init; }
 }
