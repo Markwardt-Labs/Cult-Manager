@@ -27,11 +27,14 @@ internal static class PropFootprints
             _ => 1,
         };
 
-        /// <summary>Gets whether walkers must go round it.</summary>
-        public bool Blocks => kind is PropKind.Fountain or PropKind.Gazebo or PropKind.Billboard or PropKind.BillboardCult
+        /// <summary>Gets whether it is big enough that the planner keeps it from doors and from where it would part open ground.</summary>
+        public bool Bulky => kind is PropKind.Fountain or PropKind.Gazebo or PropKind.Billboard or PropKind.BillboardCult
             or PropKind.Dumpster or PropKind.PicnicTable or PropKind.FenceX or PropKind.FenceY or PropKind.HedgeX or PropKind.HedgeY or PropKind.Shed or PropKind.Pool
             or PropKind.PatioSet or PropKind.Statue or PropKind.Crypt or PropKind.Container or PropKind.StorageTank or PropKind.BusShelter
             or PropKind.ParkedAlongX or PropKind.ParkedAlongY or PropKind.ParkedInStall;
+
+        /// <summary>Gets whether nobody can walk or stand where it is: all but what lies flat or low enough to step through.</summary>
+        public bool Solid => !kind.Low && kind is not (PropKind.Reeds or PropKind.RitualCircle or PropKind.Candles);
 
         /// <summary>Gets whether it lies so low that walkers are always drawn over it.</summary>
         public bool Low => kind is PropKind.Flowers or PropKind.FlowersRed or PropKind.FlowersBlue or PropKind.TallGrass

@@ -210,7 +210,9 @@ internal sealed class Meetings : IMeetings
             List<Vector2> taken = spots.Taken(venue.Id, subject);
             Vector2 spot = formations.Claim(wanted, taken);
             // Whichever side of them has room.
-            Facing toward = ways.FirstOrDefault(way => session.Town.Walkable(GridCell.At(spot + way.Step)) && taken.All(other => other.DistanceTo(spot + way.Step) >= 0.6f), Facing.SouthWest);
+            // A side with nobody on it, or failing that any that is open.
+            List<Facing> open = [.. ways.Where(way => session.Town.Walkable(GridCell.At(spot + way.Step)))];
+            Facing toward = open.FirstOrDefault(way => taken.All(other => other.DistanceTo(spot + way.Step) >= 0.6f), open.FirstOrDefault(Facing.SouthWest));
             (labor.PostSite, labor.PostX, labor.PostY, labor.PostFacing) = (venue.Id, spot.X, spot.Y, toward);
         }
 

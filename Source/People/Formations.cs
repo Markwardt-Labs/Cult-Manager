@@ -1,7 +1,7 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Arranges people on open ground: never in a wall and never two on one spot.
+/// Arranges people on open ground: never in or against anything solid and never two on one spot.
 /// </summary>
 internal interface IFormations
 {
@@ -49,28 +49,32 @@ internal sealed class Formations(IGameSession session) : IFormations
     private readonly float apart = 0.7f;
     private readonly float spacing = 1f;
     private readonly int widest = 8;
+    // How far from anything solid somebody stands, so that they are not drawn into it.
+    private readonly float clearance = 0.25f;
+    private readonly Vector2[] sides = [Vector2.Right, Vector2.Left, Vector2.Down, Vector2.Up];
 
     /// <inheritdoc />
     public Vector2 Claim(Vector2 wanted, List<Vector2> taken)
     {
-        Vector2 spot = wanted;
+        Vector2? spot = null;
         for (int ring = 0; ring <= 12; ring++)
         {
             int steps = Math.Max(1, ring * 8);
             Vector2? open = Enumerable.Range(0, steps)
                 .Select(step => wanted + (Vector2.FromAngle(step * Mathf.Tau / steps) * ring * 0.5f))
-                .Where(candidate => session.Town.Walkable(GridCell.At(candidate)) && taken.All(other => other.DistanceTo(candidate) >= apart))
+                .Where(candidate => Roomy(candidate) && taken.All(other => other.DistanceTo(candidate) >= apart))
                 .Select(candidate => (Vector2?)candidate)
                 .FirstOrDefault();
-            if (open is Vector2 found)
+            if (open is not null)
             {
-                spot = found;
+                spot = open;
                 break;
             }
         }
 
-        taken.Add(spot);
-        return spot;
+        Vector2 claimed = spot ?? session.Town.Nearest(wanted);
+        taken.Add(claimed);
+        return claimed;
     }
 
     /// <inheritdoc />
@@ -107,4 +111,7 @@ internal sealed class Formations(IGameSession session) : IFormations
         Vector2 aside = new(-facing.Step.Y, facing.Step.X);
         return [.. Enumerable.Range(0, count).Select(index => new Place(Claim(middle + (aside * ((index - ((count - 1) / 2f)) * spacing)), taken), facing))];
     }
+
+    private bool Roomy(Vector2 spot)
+        => sides.All(side => session.Town.Walkable(GridCell.At(spot + (side * clearance))));
 }

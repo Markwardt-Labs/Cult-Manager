@@ -84,6 +84,7 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         town = planner.Plan(state.Seed);
         this.state = state;
         state.Identity = Dressed(identities.Settle(state.Identity ?? new()));
+        StepClear(state);
         // Routes are not saved: anyone on the way sets out again from where they stand.
         foreach (Person person in state.People.Where(person => person.At < 0))
         {
@@ -108,6 +109,25 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         foreach (Fighter fighter in State.Skirmishes.SelectMany(skirmish => skirmish.Fighters).Where(fighter => fighter.Person == State.Prophet.Id))
         {
             fighter.Look = State.Prophet.Look;
+        }
+    }
+
+    // A save may have somebody, or the place they work from, where something is solid: all but those on a bench
+    // step out of it, and such a place is chosen afresh.
+    private void StepClear(GameState saved)
+    {
+        HashSet<GridCell> benches = [.. Town.Props.Where(prop => prop.Kind == PropKind.Bench).Select(prop => prop.Cell)];
+        foreach (Person person in saved.People)
+        {
+            if (!benches.Contains(GridCell.At(person.Position)))
+            {
+                person.Position = Town.Nearest(person.Position);
+            }
+
+            if (person.Labor.PostSite >= 0 && !Town.Walkable(GridCell.At(new Vector2(person.Labor.PostX, person.Labor.PostY))))
+            {
+                person.Labor.PostSite = -1;
+            }
         }
     }
 

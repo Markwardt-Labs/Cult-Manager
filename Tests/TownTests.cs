@@ -43,6 +43,81 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void WhatStandsIsSolidAndNoOpenGroundIsCutOff()
+    {
+        foreach (int seed in new[] { 1, 2, 1234 })
+        {
+            TownMap town = planner.Plan(seed);
+            List<GridCell> open = [.. Enumerable.Range(0, town.Width * town.Height).Select(index => new GridCell(index % town.Width, index / town.Width)).Where(town.Walkable)];
+            HashSet<GridCell> reached = [open[0]];
+            Queue<GridCell> next = new(reached);
+            while (next.TryDequeue(out GridCell here))
+            {
+                foreach (GridCell beside in new[] { here.Offset(1, 0), here.Offset(-1, 0), here.Offset(0, 1), here.Offset(0, -1) })
+                {
+                    if (town.Walkable(beside) && reached.Add(beside))
+                    {
+                        next.Enqueue(beside);
+                    }
+                }
+            }
+
+            reached.Count.ShouldBe(open.Count, $"seed {seed}");
+            town.Sites.Where(site => !town.Walkable(site.Entrance)).Select(site => site.Name).ShouldBeEmpty($"seed {seed}");
+            town.Props.Where(prop => prop.Kind.Solid && town.Walkable(prop.Cell)).ShouldBeEmpty($"seed {seed}");
+        }
+    }
+
+    [Test]
+    public void NobodyStandsInOrWalksThroughAnythingSolid()
+    {
+        GameRig rig = new();
+        for (int moment = 0; moment < 144; moment++)
+        {
+            rig.Run(10);
+
+            Inside(rig, rig.State.People.Where(person => !person.Gone).Select(person => person.Position)).ShouldBeEmpty($"after {rig.State.Minutes} minutes");
+        }
+    }
+
+    [Test]
+    public void FightersGoRoundWhatStandsInTheWay()
+    {
+        GameRig rig = new();
+        IBattlefield battlefield = rig.Get<IBattlefield>();
+        foreach (SiteKind kind in new[] { SiteKind.Supermarket, SiteKind.TownSquare, SiteKind.Warehouse, SiteKind.Cemetery })
+        {
+            battlefield.Start(0, rig.Session.Town.First(kind).Id, [0], 6, 2);
+            // The cult's one fighter is put well away, behind the place, so that the police have to find a way to them.
+            Fighter lone = battlefield.Current!.Fighters[0];
+            lone.Position = rig.Session.Town.Nearest(rig.Session.Town.First(kind).Origin.Center + new Vector2(-4, -4));
+            lone.Health = lone.MaxHealth = 100000;
+            lone.Stunned = 100000;
+            for (int step = 0; step < 600 && battlefield.Current is not null; step++)
+            {
+                battlefield.Update(0.1);
+
+                Inside(rig, battlefield.Current?.Fighters.Select(fighter => fighter.Position) ?? []).ShouldBeEmpty($"{kind}, step {step}");
+            }
+
+            battlefield.Current!.Fighters.Where(fighter => fighter.Police).ShouldAllBe(fighter => fighter.Position.DistanceTo(lone.Position) < 4, kind.ToString());
+            rig.State.Skirmishes.Clear();
+        }
+    }
+
+    [Test]
+    public void WhoeverASaveLeftInsideSomethingStepsOutOfIt()
+    {
+        GameRig rig = new();
+        Person person = rig.State.People[1];
+        person.Position = rig.Session.Town.Props.First(prop => prop.Kind == PropKind.VendingMachine).Cell.Center;
+
+        rig.Session.Restore(rig.State);
+
+        rig.Session.Town.Walkable(GridCell.At(person.Position)).ShouldBeTrue();
+    }
+
+    [Test]
     public void EveryKindOfSiteIsBuilt()
     {
         TownMap town = planner.Plan(1);
@@ -69,5 +144,12 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
         people.Select(person => person.Name).ShouldBeUnique();
         people.ShouldAllBe(person => person.Home >= 0);
         people.Count(person => person.Role == Role.Officer).ShouldBe(12);
+    }
+
+    // Those somewhere solid. A bench is solid but sat on.
+    private IEnumerable<Vector2> Inside(GameRig rig, IEnumerable<Vector2> positions)
+    {
+        TownMap town = rig.Session.Town;
+        return positions.Where(position => !town.Walkable(GridCell.At(position)) && !town.Props.Any(prop => prop.Kind == PropKind.Bench && prop.Cell == GridCell.At(position)));
     }
 }

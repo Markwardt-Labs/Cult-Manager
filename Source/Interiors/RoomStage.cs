@@ -254,14 +254,23 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     {
         HashSet<(int Floor, Vector2 Position)> taken = Taken(person);
         FloorPlan floor = building.Floors[theirs.Floor];
-        Vector2 position = new[] { Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast }
+        int room = floor.RoomAt(theirs.Position);
+        Vector2? beside = new[] { Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast }
             .Select(way => theirs.Position + way.Step)
-            .FirstOrDefault(
-                spot => spot.X > 0 && spot.Y > 0 && floor.Free(new Vector2I((int)spot.X, (int)spot.Y)) && floor.RoomAt(spot) == floor.RoomAt(theirs.Position)
-                    && taken.All(other => other.Floor != theirs.Floor || other.Position.DistanceTo(spot) >= 0.6f),
-                theirs.Position + new Vector2(0, 0.4f));
+            .Where(spot => Bare(floor, spot, room) && taken.All(other => other.Floor != theirs.Floor || other.Position.DistanceTo(spot) >= 0.6f))
+            .Select(spot => (Vector2?)spot)
+            .FirstOrDefault();
+        // Hemmed in, the nearest bare floor of the same room will do, never on top of the furniture.
+        Vector2 position = beside ?? Enumerable.Range(0, building.Depth)
+            .SelectMany(row => Enumerable.Range(0, building.Width).Select(column => new Vector2(column + 0.5f, row + 0.5f)))
+            .Where(spot => Bare(floor, spot, room))
+            .OrderBy(spot => spot.DistanceSquaredTo(theirs.Position))
+            .FirstOrDefault(theirs.Position);
         return new Spot { Floor = theirs.Floor, Use = SpotUse.Stand, Position = position, Facing = Toward(position, theirs.Position) };
     }
+
+    private bool Bare(FloorPlan floor, Vector2 spot, int room)
+        => spot.X > 0 && spot.Y > 0 && floor.Free(new Vector2I((int)spot.X, (int)spot.Y)) && floor.RoomAt(spot) == room;
 
     private Facing Toward(Vector2 from, Vector2 to)
         => (to - from).ToFacing();

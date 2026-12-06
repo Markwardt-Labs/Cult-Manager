@@ -52,6 +52,7 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
     // From the middle of the cell, on the plank in front of the backrest; benches all face the same way.
     private readonly Vector2 plank = new(0, 0.15f);
     private readonly HashSet<GridCell> benches = [];
+    private readonly (int X, int Y)[] sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     private TownMap? surveyed;
 
     /// <inheritdoc />
@@ -152,7 +153,7 @@ internal sealed class Spots(IGameSession session, IFormations formations) : ISpo
     private Place? Bench(Person person, Site site, List<Vector2> taken)
     {
         List<Vector2> free = [.. session.Town.Props
-            .Where(prop => prop.Kind == PropKind.Bench && site.Contains(prop.Cell))
+            .Where(prop => prop.Kind == PropKind.Bench && site.Contains(prop.Cell) && sides.Any(side => session.Town.Walkable(prop.Cell.Offset(side.X, side.Y))))
             .Select(prop => new Vector2(prop.Cell.X, prop.Cell.Y) + plank)
             .Where(seat => taken.All(spot => spot.DistanceTo(seat) >= 0.7f))];
         return free.Count == 0 ? null : new Place(free[person.Id * 7 % free.Count], Facing.SouthWest);

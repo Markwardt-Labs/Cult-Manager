@@ -75,12 +75,14 @@ internal interface IBattlefield
 }
 
 /// <inheritdoc />
-internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed news, ISignals signals, IDice dice, IWardrobe wardrobe) : IBattlefield
+internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed news, ISignals signals, IDice dice, IWardrobe wardrobe, IPathFinder paths) : IBattlefield
 {
     private readonly float reach = 1.3f;
     private readonly float pace = 2.4f;
     private readonly float room = 0.8f;
     private readonly double limit = 150;
+    // How often a straight line is tried for anything solid, in cells.
+    private readonly float stride = 0.2f;
 
     /// <inheritdoc />
     public event Action<Skirmish, bool>? Ended;
@@ -105,7 +107,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             spot += Vector2.Down;
         }
 
-        return spot;
+        return town.Nearest(spot);
     }
 
     /// <inheritdoc />
@@ -132,7 +134,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
                 Health = armoured ? 95 : 55,
                 MaxHealth = armoured ? 95 : 55,
                 Power = (armoured ? 10 : 7) * weaken,
-                Position = front + new Vector2(((i % 6) - 2.5f) * 1.2f, i / 6),
+                Position = session.Town.Nearest(front + new Vector2(((i % 6) - 2.5f) * 1.2f, i / 6)),
                 Facing = Facing.SouthWest,
             });
         }
@@ -213,7 +215,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             return;
         }
 
-        Vector2 spot = session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2((float)(dice.Roll() * 4) - 2, 3);
+        Vector2 spot = session.Town.Nearest(session.Town.Sites[skirmish.Site].Entrance.Center + new Vector2((float)(dice.Roll() * 4) - 2, 3));
         skirmish.Fighters.Add(new Fighter { Look = 22, Health = 100, MaxHealth = 100, Power = 13, Position = spot, Facing = Facing.NorthEast });
         signals.Show(EffectKind.Summon, spot);
     }
@@ -235,9 +237,17 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
 
                 // Two on the very same spot part along a line of their own.
                 Vector2 push = (length > 0.01f ? between / length : Vector2.FromAngle(j)) * ((room - length) / 2);
-                standing[i].Position -= push;
-                standing[j].Position += push;
+                Shove(standing[i], -push);
+                Shove(standing[j], push);
             }
+        }
+    }
+
+    private void Shove(Fighter fighter, Vector2 push)
+    {
+        if (session.Town.Walkable(GridCell.At(fighter.Position + push)))
+        {
+            fighter.Position += push;
         }
     }
 
@@ -296,7 +306,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
         if (toward.Length() > reach)
         {
             fighter.Advancing = true;
-            fighter.Position += toward.Normalized() * (float)Math.Min(pace * seconds, toward.Length() - reach);
+            Advance(fighter, foe.Position, (float)(pace * seconds));
         }
         else if (fighter.Cooldown <= 0)
         {
@@ -305,6 +315,45 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             signals.Show(EffectKind.Hit, foe.Position);
             signals.Play(Cue.Hit);
         }
+    }
+
+    // Straight at the foe where nothing stands between, and otherwise round it.
+    private void Advance(Fighter fighter, Vector2 foe, float distance)
+    {
+        while (distance > 0.001f)
+        {
+            Vector2 aim = foe;
+            float most = fighter.Position.DistanceTo(foe) - reach;
+            // The step itself is tried too, since a corner can slip between the places along the line.
+            Vector2 ahead = fighter.Position.MoveToward(foe, Math.Clamp(most, 0, distance));
+            if (!session.Town.Walkable(GridCell.At(ahead)) || !Clear(fighter.Position, foe))
+            {
+                IReadOnlyList<GridCell> way = paths.Find(session.Town, GridCell.At(fighter.Position), GridCell.At(foe));
+                if (way.Count > 0)
+                {
+                    aim = way[0].Center;
+                    most = fighter.Position.DistanceTo(aim);
+                }
+            }
+
+            float step = Math.Min(distance, most);
+            if (step <= 0.001f)
+            {
+                return;
+            }
+
+            fighter.Position = fighter.Position.MoveToward(aim, step);
+            distance -= step;
+        }
+    }
+
+    private bool Clear(Vector2 from, Vector2 to)
+    {
+        GridCell goal = GridCell.At(to);
+        int samples = (int)MathF.Ceiling(from.DistanceTo(to) / stride);
+        return Enumerable.Range(1, samples)
+            .Select(sample => GridCell.At(from.Lerp(to, (float)sample / samples)))
+            .All(cell => cell == goal || session.Town.Walkable(cell));
     }
 
     private void Finish(Skirmish skirmish, bool won)

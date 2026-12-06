@@ -30,4 +30,4 @@ Chance is a list of named factors (team skill, night, who is home, police nearby
 
 ## Fights
 
-A mission that fights hands its team to `Battlefield` and waits for the result. A fight not won in time is lost. Only one can be under way, and a team that arrives during a raid waits for it to end, since only one fight is shown and fought. Raids use the same battlefield with no mission.
+A mission that fights hands its team to `Battlefield` and waits for the result. A fight not won in time is lost. Only one can be under way, and a team that arrives during a raid waits for it to end, since only one fight is shown and fought. Raids use the same battlefield with no mission. Fighters close straight in where they can and otherwise go round what is solid.

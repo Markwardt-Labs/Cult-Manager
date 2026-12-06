@@ -155,7 +155,7 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IDepthOrder Depths { get; init; }
 
-    /// <summary>Gets where people stand.</summary>
+    /// <summary>Gets where people stand and sit.</summary>
     [Inject]
     public required ISpots Spots { get; init; }
 
@@ -633,8 +633,8 @@ internal sealed partial class WorldView : TextureRect
     private bool Walk(Person prophet, GridCell cell, int site)
     {
         bool inside = site >= 0 && !Session.Town.Sites[site].Type.Outdoor;
-        // A click where nobody can go is no order, and leaves them at what they were doing.
-        if (!inside && !Session.Town.Walkable(cell))
+        // A click where nobody can go is no order, and leaves them at what they were doing. A bench is solid but sat on.
+        if (!inside && !Session.Town.Walkable(cell) && Spots.Seat(cell.Center) is null)
         {
             return false;
         }

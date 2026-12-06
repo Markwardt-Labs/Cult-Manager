@@ -25,10 +25,10 @@ The sheet's generator draws every face in every outfit it can be seen in, and `W
 
 ## Standing places
 
-- People who stop at the same place are spread out rather than stacked, and never onto ground one cannot walk.
+- People who stop at the same place are spread out rather than stacked, never onto anything solid and a little clear of it, so that they are not drawn into it.
 - Open places have grounds where things are held: before the soapbox, where the park's paths cross, before a billboard.
 - Idlers there may stand beside somebody who is alone, and the two face each other. Mourners stand before graves.
-- Some who stop to rest or eat head for a free bench, and anybody with nothing on hand who comes to a halt at one sits down, one to a bench. Whoever is spoken to or led in a rite gets up.
+- Some who stop to rest or eat head for a free bench, and anybody with nothing on hand who comes to a halt at one sits down, one to a bench; anybody else stopping there stands beside it. Whoever is spoken to or led in a rite gets up.
 - A duty's spot is kept for as long as it is worked at that place. It is beside what the work is done at (bins, crates, graves) and facing it, or outside a building for work done in the street.
 - Begging, and pamphlets and bake sales that belong to a building, are done on the street sidewalk nearest the front door rather than in the lot before it: in view rather than behind a building, clear of the corners, apart from each other and looking along it, so that whoever comes up stands on it too.
 

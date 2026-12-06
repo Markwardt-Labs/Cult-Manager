@@ -121,6 +121,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         PaveCemetery(map);
         PavePaths(map);
         Furnish(map, random);
+        map.Close();
         return map;
     }
 
@@ -686,7 +687,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             }
 
             // Nothing solid in a forecourt or where it would part the open ground; stall cars have aisles beside them.
-            if (kind.Blocks && !billboard && kind != PropKind.ParkedInStall && (cells.Any(forecourt.Contains) || Parts(x, y, kind.Width, kind.Depth)))
+            if (kind.Bulky && !billboard && kind != PropKind.ParkedInStall && (cells.Any(forecourt.Contains) || Parts(x, y, kind.Width, kind.Depth)))
             {
                 return false;
             }

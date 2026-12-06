@@ -357,17 +357,24 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
             _ => Pose.None,
         };
 
-    // Anybody with nothing on hand who has stopped at a bench sits on it, one to a bench.
+    // Anybody with nothing on hand who has stopped at a bench sits on it, one to a bench; a bench is solid, so
+    // whoever else stopped there stands beside it.
     private void SitDown()
     {
         HashSet<Vector2> occupied = [];
         foreach (Person person in session.State.People)
         {
-            if (person.Gone || person.IsMoving || person.Mission != 0 || person.Doing is not null || person.Partner is not null || person.Engaged || person.Attending
+            if (person.Gone || person.IsMoving || person.Mission != 0 || person.Doing is not null || person.Engaged || person.Attending
                 || person.JailedUntil > session.State.Minutes || person.HurtUntil > session.State.Minutes
                 || (person.At >= 0 && !session.Town.Sites[person.At].Type.Outdoor)
-                || spots.Seat(person.Position) is not Vector2 seat || !occupied.Add(seat))
+                || spots.Seat(person.Position) is not Vector2 seat)
             {
+                continue;
+            }
+
+            if (!occupied.Add(seat))
+            {
+                person.Position = session.Town.Nearest(person.Position);
                 continue;
             }
 

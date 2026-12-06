@@ -11,6 +11,7 @@ internal sealed class TownMap
     private readonly List<Site> sites = [];
     private readonly List<Prop> props = [];
     private readonly Dictionary<SiteKind, Site> firsts = [];
+    private readonly (int X, int Y)[] sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TownMap"/> class, all grass.
@@ -62,6 +63,34 @@ internal sealed class TownMap
     /// <returns>Whether it is open.</returns>
     public bool Walkable(GridCell cell)
         => Has(cell) && !blocked[Index(cell)] && ground[Index(cell)] != Ground.Water;
+
+    /// <summary>
+    /// Gets a spot where it is open, or else the middle of the nearest cell that is.
+    /// </summary>
+    /// <param name="spot">The spot, in fractional cells.</param>
+    /// <returns>An open spot.</returns>
+    public Vector2 Nearest(Vector2 spot)
+    {
+        GridCell at = GridCell.At(spot);
+        if (Walkable(at))
+        {
+            return spot;
+        }
+
+        for (int ring = 1; ring < Math.Max(Width, Height); ring++)
+        {
+            List<Vector2> open = [.. Enumerable.Range(-ring, (ring * 2) + 1)
+                .SelectMany(step => new[] { at.Offset(step, -ring), at.Offset(step, ring), at.Offset(-ring, step), at.Offset(ring, step) })
+                .Where(Walkable)
+                .Select(cell => cell.Center)];
+            if (open.Count > 0)
+            {
+                return open.MinBy(center => center.DistanceSquaredTo(spot));
+            }
+        }
+
+        return spot;
+    }
 
     /// <summary>
     /// Gets the place whose footprint covers a cell.
@@ -136,17 +165,34 @@ internal sealed class TownMap
     }
 
     /// <summary>
-    /// Stands a prop on the map.
+    /// Stands a prop on the map. Only a bulky one blocks before the map is closed.
     /// </summary>
     /// <param name="prop">The prop.</param>
     public void Add(Prop prop)
     {
         props.Add(prop);
-        if (!prop.Kind.Blocks)
+        if (prop.Kind.Bulky)
         {
-            return;
+            Block(prop);
+        }
+    }
+
+    /// <summary>
+    /// Closes the map once everything is set down: all that stands on the ground becomes solid, and so does
+    /// any ground that can then no longer be got to.
+    /// </summary>
+    public void Close()
+    {
+        foreach (Prop prop in props.Where(prop => prop.Kind.Solid))
+        {
+            Block(prop);
         }
 
+        Seal();
+    }
+
+    private void Block(Prop prop)
+    {
         for (int y = 0; y < prop.Kind.Depth; y++)
         {
             for (int x = 0; x < prop.Kind.Width; x++)
@@ -157,6 +203,42 @@ internal sealed class TownMap
                     blocked[Index(cell)] = true;
                 }
             }
+        }
+    }
+
+    // Keeps the largest stretch of open ground, so that nobody is ever sent into a pocket with no way in. Steps
+    // may not cut corners, so only cells side by side are joined.
+    private void Seal()
+    {
+        HashSet<GridCell> seen = [];
+        List<List<GridCell>> stretches = [];
+        for (int index = 0; index < blocked.Length; index++)
+        {
+            GridCell start = new(index % Width, index / Width);
+            if (!Walkable(start) || !seen.Add(start))
+            {
+                continue;
+            }
+
+            List<GridCell> stretch = [start];
+            for (int next = 0; next < stretch.Count; next++)
+            {
+                foreach ((int x, int y) in sides)
+                {
+                    GridCell beside = stretch[next].Offset(x, y);
+                    if (Walkable(beside) && seen.Add(beside))
+                    {
+                        stretch.Add(beside);
+                    }
+                }
+            }
+
+            stretches.Add(stretch);
+        }
+
+        foreach (GridCell cell in stretches.OrderByDescending(stretch => stretch.Count).Skip(1).SelectMany(stretch => stretch))
+        {
+            blocked[Index(cell)] = true;
         }
     }
 

@@ -26,7 +26,7 @@ Nobody is invented to make an activity work. Whatever needs people takes townsfo
 
 ## Routes
 
-Routes follow a cached A* that prefers sidewalks and crossings over road, and end on the exact spot meant rather than the middle of its cell. They are not saved: after loading, anyone on the way sets out again. Everyone else has a routine, duty or mission to send them, so only the prophet's destination is saved.
+Routes follow a cached A* that prefers sidewalks and crossings over road, and end on the exact spot meant rather than the middle of its cell. They go round everything solid without cutting corners; only a bench is stepped into, to sit. Routes are not saved: after loading, anyone on the way sets out again. Everyone else has a routine, duty or mission to send them, so only the prophet's destination is saved. Whoever a save has inside something solid is moved beside it, since the town is rebuilt from the seed and may no longer match.
 
 ## Speed
 

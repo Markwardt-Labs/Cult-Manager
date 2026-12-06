@@ -149,8 +149,11 @@ internal sealed class Encounters : IEncounters
         Facing[] ways = kind == VisitKind.Brush
             ? [Facing.SouthEast, Facing.NorthWest, Facing.SouthWest, Facing.NorthEast]
             : [host.Facing, Facing.SouthWest, Facing.SouthEast, Facing.NorthWest, Facing.NorthEast];
-        Vector2 spot = ways.Select(way => host.Position + way.Step)
-            .FirstOrDefault(candidate => session.Town.Walkable(GridCell.At(candidate)) && taken.All(other => other.DistanceTo(candidate) >= 0.6f), host.Position + host.Facing.Step);
+        Vector2? open = ways.Select(way => host.Position + way.Step)
+            .Where(candidate => session.Town.Walkable(GridCell.At(candidate)) && taken.All(other => other.DistanceTo(candidate) >= 0.6f))
+            .Select(candidate => (Vector2?)candidate)
+            .FirstOrDefault();
+        Vector2 spot = open ?? formations.Claim(host.Position + host.Facing.Step, taken);
         return new Place(spot, (host.Position - spot).ToFacing());
     }
 
