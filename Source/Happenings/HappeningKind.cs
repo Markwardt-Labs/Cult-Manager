@@ -238,4 +238,19 @@ internal enum HappeningKind
 
     /// <summary>A shopkeeper hands the cult a forged banknote.</summary>
     Counterfeit,
+
+    /// <summary>A packed train platform is stalled and restless.</summary>
+    RushHour,
+
+    /// <summary>A cab driver recognizes the prophet from the news.</summary>
+    Cabbie,
+
+    /// <summary>A follower's cousin is up before the night magistrate.</summary>
+    NightCourt,
+
+    /// <summary>A rooftop party's host invites the cult to speak.</summary>
+    RooftopParty,
+
+    /// <summary>An invitation to a donors' gala arrives, engraved.</summary>
+    Gala,
 }

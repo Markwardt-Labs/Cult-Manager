@@ -3074,6 +3074,222 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.RushHour, ReputationLevel = 13, Title = "Held at the Platform",
+                Story = "A signal fault has stopped every train. The platform is packed shoulder to shoulder, and a voice somewhere is beginning to shout.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Climb a bench and speak to them (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(4);
+                                Mingle(4, 12);
+                                return ("A few hundred people hear you out, and ask where you will be on Sunday.", Tone.Good);
+                            }
+
+                            Sway(-1);
+                            Heat(2);
+                            return ("A man films you and a woman tells you to get down.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Hand out water", Supplies = 4,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Mingle(2, 8);
+                            return ("The shouting stops. Somebody takes a leaflet along with the bottle.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Take the stairs and walk",
+                        Outcome = _ => ("Fourteen blocks in the rain, and nobody notices you.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Cabbie, ReputationLevel = 15, Title = "The Cabbie",
+                Story = "The driver's eyes find yours in the mirror. \"I know you. You were on the news.\" He turns the radio down.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Tell him the true version (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Encourage(10);
+                                Sway(2);
+                                return ("He drives you the long way round to finish listening, and will not take the fare.", Tone.Good);
+                            }
+
+                            Heat(2);
+                            return ("He is quiet for six blocks, and then he is on the radio to his dispatcher.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Tip him well", Funds = 40,
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("He tells every fare for a week that he once drove somebody important.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Pretend to be somebody else",
+                        Outcome = _ =>
+                        {
+                            Heat(-1);
+                            return ("He nods, unconvinced, and turns the radio back up.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.NightCourt, ReputationLevel = 16, Title = "Night Court",
+                Story = "{name}'s cousin has been picked up for something small and is up before the night magistrate. {name} stands at the back, wringing a hat.",
+                Subject = () => Anyone(Ordinary),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Pay the fine", Funds = 100,
+                        Outcome = member =>
+                        {
+                            Devote(member!, 15);
+                            return ($"{member!.Name} says nothing at all, and does not need to.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Speak for the cousin (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = member =>
+                        {
+                            if (Persuades())
+                            {
+                                Devote(member!, 12);
+                                Sway(2);
+                                return ("The magistrate, tired, takes your word. The cousin is out by midnight.", Tone.Good);
+                            }
+
+                            Heat(3);
+                            Devote(member!, -4);
+                            return ("The magistrate asks, kindly, who you are. You do not have a good answer.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Leave it to the court",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -8);
+                            return ($"{member!.Name} sits on the steps until the sun comes up.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.RooftopParty, ReputationLevel = 18, Title = "Up on the Roof",
+                Story = "A stranger in a very good jacket is holding a door to a party that can be heard four floors up. \"You're the one with the temple. Come tell them.\"",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Go up and speak (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(3);
+                                Mingle(5, 12);
+                                int gifts = Scaled(dice.Range(30, 80));
+                                Cult.Funds += gifts;
+                                return ($"The roof falls quiet, and a hat goes round: {gifts.AsFunds}.", Tone.Good);
+                            }
+
+                            Sway(-1);
+                            return ("They are very polite, and the music is turned back up before you reach the stairs.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send a follower with a pamphlet", Supplies = 1,
+                        Outcome = _ =>
+                        {
+                            Mingle(2, 8);
+                            return ("It is read aloud as a joke, and then as something else.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Decline",
+                        Outcome = _ => ("The door closes on the noise.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Gala, ReputationLevel = 21, Title = "An Engraved Card",
+                Story = "A card on thick paper invites the prophet to a gala for the city's donors. It says black tie, and underneath, in another hand, \"Do come.\"",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Go, and give a speech (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(4);
+                                int pledged = Scaled(dice.Range(150, 300));
+                                Cult.Funds += pledged;
+                                Heat(-2);
+                                return ($"By dessert there are pledges of {pledged.AsFunds}, and a card of your own to hand round.", Tone.Good);
+                            }
+
+                            Heat(4);
+                            return ("Half the room wants your name, and the other half wants your coat.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send a donation instead", Funds = 200,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Heat(-2);
+                            return ("Your name is on page nine of the programme, in very small type.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Tear it up",
+                        Outcome = _ =>
+                        {
+                            Sway(-1);
+                            return ("The card is easy to tear. The handwriting stays with you.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
