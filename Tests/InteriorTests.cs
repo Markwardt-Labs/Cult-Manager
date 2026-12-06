@@ -38,6 +38,28 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryDoorHangsInAGapBetweenTwoRooms()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        int hung = 0;
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
+        {
+            foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
+            {
+                foreach ((Vector2I first, Vector2I second) in floor.Doors)
+                {
+                    floor.Doorways.ShouldContain((first, second), type.Kind.ToString());
+                    (first.DistanceSquaredTo(second) == 1).ShouldBeTrue(type.Kind.ToString());
+                    floor.RoomAt(first).ShouldNotBe(floor.RoomAt(second), type.Kind.ToString());
+                    hung++;
+                }
+            }
+        }
+
+        hung.ShouldBeGreaterThan(0);
+    }
+
+    [Test]
     public void HoweverAHomeIsDrawnItCanBeWalkedAndSleptIn()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();

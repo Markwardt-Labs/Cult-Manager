@@ -114,6 +114,11 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             .First()
             .pair;
         floor.Doorways.UnionWith(room.Open ? shared : [way]);
+        if (!room.Open)
+        {
+            floor.Doors.Add(way);
+        }
+
         kept.UnionWith([way.First, way.Second]);
     }
 

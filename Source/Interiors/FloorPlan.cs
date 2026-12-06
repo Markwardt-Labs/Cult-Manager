@@ -22,6 +22,9 @@ internal sealed record FloorPlan
     /// <summary>Gets the pairs of neighbouring cells with no wall between them though they belong to different rooms, the lower cell first.</summary>
     public HashSet<(Vector2I, Vector2I)> Doorways { get; } = [];
 
+    /// <summary>Gets the doorways with a door hung in them, which are the single gaps in a wall and not a room open along a whole side; the lower cell first.</summary>
+    public HashSet<(Vector2I, Vector2I)> Doors { get; } = [];
+
     /// <summary>Gets the furniture.</summary>
     public IReadOnlyList<Furnishing> Furnishings => furnishings;
 
