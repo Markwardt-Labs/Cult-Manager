@@ -36,5 +36,5 @@ internal sealed record Preferences
     public bool PlainWeather { get; init; }
 
     /// <summary>Gets whether the walls between rooms stand full height when looking inside, not cut down to be seen over.</summary>
-    public bool FullWalls { get; init; }
+    public bool FullWalls { get; init; } = true;
 }

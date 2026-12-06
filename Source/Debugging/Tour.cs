@@ -627,11 +627,11 @@ internal sealed partial class Tour : Node
         await PressNamed("Higher");
         Expect(Viewpoint.Floor == 1, "the button looks a floor higher");
         await PressNamed("Walls");
-        Expect(Preferences.Current.FullWalls, "the walls between rooms can be raised");
+        Expect(!Preferences.Current.FullWalls, "the walls between rooms can be cut down");
         await Wait(0.5);
-        await Shot("G1b-full-walls");
+        await Shot("G1b-half-walls");
         await Tap(Key.V);
-        Expect(!Preferences.Current.FullWalls, "and cut down again");
+        Expect(Preferences.Current.FullWalls, "and raised again");
         Viewpoint.Climb(-1);
         await Wait(0.5);
         Vector2 window = DisplayServer.WindowGetSize();

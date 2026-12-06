@@ -34,7 +34,7 @@ Plans that vary must still hold every bed wherever doorways fall, so beds are tr
 
 ## What hides what
 
-The walls between rooms are cut low by default, so that nothing hides anyone. The player can raise them to the height of the back walls (a preference, not part of the save), trading what is behind them for the look of real rooms; marks over people still show through. The two near edges stay open either way. Raised walls are painted like the back ones, without windows.
+The walls between rooms stand at the height of the back walls by default, for the look of real rooms; marks over people still show through. The player can cut them low (a preference, not part of the save), so that nothing hides anyone. The two near edges stay open either way. Full walls are painted like the back ones, without windows.
 
 Walls, furniture, people and candles are ordered by the floor each stands on, not by a single point: of two that overlap on screen, the one farther back along that part of the screen is drawn first. Sorting by one point goes wrong for anything long, as a wall beside the far end of a bed would be drawn over the bed. Somebody on a chair or a bed is drawn over it.
 
