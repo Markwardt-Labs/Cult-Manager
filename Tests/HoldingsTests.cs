@@ -18,6 +18,18 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheBanksGiftIsToldFromWhatItPays()
+    {
+        GameRig rig = new();
+        IHoldings holdings = rig.Get<IHoldings>();
+
+        string gift = holdings.Gift(SiteKind.Bank).ShouldNotBeNull();
+
+        gift.ShouldContain(holdings.BankLimit.AsFunds);
+        gift.ShouldContain($"{100 / holdings.BankShare}%");
+    }
+
+    [Test]
     public void EveryBusinessAndOfficeHasAHead()
     {
         GameRig rig = new();

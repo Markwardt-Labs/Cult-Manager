@@ -47,7 +47,6 @@ internal interface IDailyRound
 internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, INewsFeed news, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals) : IDailyRound
 {
     private readonly int campaignCost = 8000;
-    private readonly int bankLimit = 50000;
 
     /// <inheritdoc />
     public int Breaking { get; } = 15;
@@ -172,7 +171,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         {
             // A business whose head has joined is owned outright, and pays nothing on top.
             Protection = cult.Protected.Except(state.Controlled).Sum(id => session.Town.Sites[id].Type.Protection),
-            Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(bankLimit, cult.Funds / 20) : 0),
+            Business = state.Controlled.Sum(id => session.Town.Sites[id].Type.Income) + (holdings.Controls(SiteKind.Bank) ? Math.Min(holdings.BankLimit, cult.Funds / holdings.BankShare) : 0),
             Upkeep = Upkeep,
             SuppliesUsed = unlocks.Has(Feature.Supplies) && !cult.Works.Contains(PublicWork.SoupKitchen) ? followers.Count / 5 : 0,
             Cooling = cooling,

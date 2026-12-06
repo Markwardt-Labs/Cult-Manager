@@ -150,7 +150,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             bar.Value = washing ? person.Brainwash : person.Confidence;
             trust.Text = washing ? $"Trust {(int)person.Confidence}%, brainwashed {(int)person.Brainwash}%" : $"Trust {(int)person.Confidence}%";
             // Who is listed is told where they stand.
-            Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : string.Empty);
+            Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : worker is null && offer is null && reluctance is null ? "Nobody can see to them now." : string.Empty);
             string waiting = worker is not null && duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
             Say(work, worker is null ? string.Empty : $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}.{waiting}");
             stop.Visible = worker is not null;

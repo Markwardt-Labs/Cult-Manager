@@ -9,6 +9,7 @@ internal sealed partial class WeatherView : Node2D
     private readonly float easing = 4f;
     private readonly int area = 600;
     private readonly int banks = 12;
+    private readonly int shadows = 4;
     private readonly int ripplesPerArea = 9000;
     private readonly Texture2D bank;
     private readonly IRipples ripples = new Ripples();
@@ -60,6 +61,21 @@ internal sealed partial class WeatherView : Node2D
     public override void _Draw()
     {
         Vector2 size = GetViewportRect().Size;
+        float sun = Math.Clamp((light.R - 0.42f) / 0.58f, 0f, 1f) * (1f - Gloom);
+        if (sun > 0.05f)
+        {
+            Vector2 stretch = new(3f, 3f);
+            Vector2 span = size + (bank.GetSize() * stretch);
+            DrawSetTransform(Vector2.Zero, 0f, stretch);
+            for (int i = 0; i < shadows; i++)
+            {
+                float x = ((Scatter(i + 40, 1) * span.X) + ((float)time * (2f + (Scatter(i + 40, 3) * 3f)))) % span.X;
+                DrawTexture(bank, (new Vector2(x, Scatter(i + 40, 2) * span.Y) - (bank.GetSize() * stretch)) / stretch, new Color(0f, 0f, 0.1f, 0.09f * sun));
+            }
+
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+        }
+
         if (fog > 0f)
         {
             Color mist = new(0.74f * light.R, 0.77f * light.G, 0.82f * light.B);

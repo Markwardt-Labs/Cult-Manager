@@ -20,6 +20,16 @@ internal interface IHoldings
     string? Gift(SiteKind kind);
 
     /// <summary>
+    /// Gets the most that a bank in the cult's hands pays in a day.
+    /// </summary>
+    int BankLimit { get; }
+
+    /// <summary>
+    /// Gets the share of the funds held that a bank pays in a day, as one in so many.
+    /// </summary>
+    int BankShare { get; }
+
+    /// <summary>
     /// Gets who heads a place.
     /// </summary>
     /// <param name="site">The place.</param>
@@ -61,7 +71,6 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         [SiteKind.Laundromat] = $"Laundered {Icon.Funds.Glyph}: {Icon.Heat.Glyph} cools 6 more a day.",
         [SiteKind.PawnShop] = "No questions: burglary and petty theft pay half as much again.",
         [SiteKind.Hardware] = "Homes and rooms cost a fifth less.",
-        [SiteKind.Bank] = $"Interest of 5% a day, up to 50,000{Icon.Funds.Glyph}.",
         [SiteKind.PrintShop] = $"20{Icon.Pamphlets.Glyph} a day.",
         [SiteKind.AutoShop] = "Getaway cars: burglaries and the bank are safer.",
         [SiteKind.Nightclub] = "Open ears: trust is won faster.",
@@ -86,8 +95,14 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
 
     /// <inheritdoc />
+    public int BankLimit { get; } = 50000;
+
+    /// <inheritdoc />
+    public int BankShare { get; } = 20;
+
+    /// <inheritdoc />
     public string? Gift(SiteKind kind)
-        => gifts.GetValueOrDefault(kind);
+        => kind == SiteKind.Bank ? $"Interest of {100 / BankShare}% a day, up to {BankLimit.AsFunds}." : gifts.GetValueOrDefault(kind);
 
     /// <inheritdoc />
     public Person? Head(int site)
