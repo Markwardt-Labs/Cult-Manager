@@ -29,27 +29,27 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     // Saves name places by position in this list: move entries, never reorder them. Strays and unevenness are meant.
     private readonly (SiteKind Kind, int X, int Y)[] layout =
     [
-        (SiteKind.RadioStation, 4, 12), (SiteKind.House3, 18, 15),
+        (SiteKind.RadioStation, 4, 4), (SiteKind.House3, 18, 15),
         (SiteKind.House1, 39, 14), (SiteKind.House2, 48, 13), (SiteKind.House4, 55, 15), (SiteKind.House3, 64, 14),
         (SiteKind.House2, 40, 4), (SiteKind.House3, 49, 3), (SiteKind.House1, 58, 5),
         (SiteKind.House4, 83, 14), (SiteKind.House1, 94, 15), (SiteKind.House2, 104, 13),
         (SiteKind.House3, 83, 4), (SiteKind.House2, 91, 3), (SiteKind.House1, 157, 13),
-        (SiteKind.Church, 125, 7), (SiteKind.Cemetery, 136, 6),
-        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Apartments, 16, 47), (SiteKind.Motel, 4, 55),
+        (SiteKind.Church, 125, 2), (SiteKind.Cemetery, 136, 6),
+        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Apartments, 16, 47), (SiteKind.Motel, 0, 47),
         (SiteKind.Convenience, 39, 33), (SiteKind.PawnShop, 49, 34), (SiteKind.Hardware, 58, 33),
-        (SiteKind.Diner, 39, 53), (SiteKind.Laundromat, 51, 54), (SiteKind.Bar, 61, 53),
+        (SiteKind.Diner, 39, 49), (SiteKind.Laundromat, 51, 50), (SiteKind.Bar, 61, 49),
         (SiteKind.TownHall, 91, 32), (SiteKind.TownSquare, 84, 43),
         (SiteKind.FireStation, 126, 34), (SiteKind.PoliceStation, 129, 50),
         (SiteKind.GasStation, 15, 76), (SiteKind.House4, 4, 80), (SiteKind.AutoShop, 5, 90),
         (SiteKind.Bank, 39, 76), (SiteKind.Supermarket, 52, 74), (SiteKind.PrintShop, 39, 91), (SiteKind.House1, 51, 92), (SiteKind.House2, 61, 92),
-        (SiteKind.Library, 83, 76), (SiteKind.PostOffice, 99, 78), (SiteKind.Newspaper, 85, 90), (SiteKind.Clinic, 100, 90),
-        (SiteKind.School, 125, 76), (SiteKind.Warehouse, 127, 88),
+        (SiteKind.Library, 83, 74), (SiteKind.PostOffice, 99, 76), (SiteKind.Newspaper, 85, 88), (SiteKind.Clinic, 100, 88),
+        (SiteKind.School, 125, 74), (SiteKind.Warehouse, 127, 88),
         (SiteKind.Headquarters, 8, 114),
         (SiteKind.House1, 39, 123), (SiteKind.House2, 48, 124), (SiteKind.House3, 55, 125), (SiteKind.House4, 62, 123),
         (SiteKind.House3, 40, 113), (SiteKind.House2, 50, 111), (SiteKind.House1, 58, 112),
         (SiteKind.Park, 83, 111),
         (SiteKind.Factory, 126, 118),
-        (SiteKind.Billboard, 0, 58), (SiteKind.Billboard, 184, 58), (SiteKind.Billboard, 184, 96), (SiteKind.Billboard, 0, 96),
+        (SiteKind.Billboard, 0, 38), (SiteKind.Billboard, 184, 58), (SiteKind.Billboard, 184, 96), (SiteKind.Billboard, 0, 96),
 
         // Hillcrest, where the funds lives, and one old family that never moved there.
         (SiteKind.Mansion, 100, 2), (SiteKind.Mansion, 171, 9), (SiteKind.Mansion, 157, 35), (SiteKind.Mansion, 171, 33), (SiteKind.Mansion, 157, 50), (SiteKind.Mansion, 171, 49),
@@ -76,11 +76,17 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     // Where each lot, yard or garage forecourt is let through the pavement to the road, so that a car could drive in.
     private readonly (int X, int Y, int Width, int Depth, Ground Ground)[] gates =
     [
-        (36, 45, 3, 2, Ground.Aisle), (68, 45, 4, 2, Ground.Aisle), (70, 88, 2, 3, Ground.Aisle), (112, 155, 4, 3, Ground.Aisle),
+        (36, 44, 3, 2, Ground.Aisle), (68, 44, 4, 2, Ground.Aisle), (36, 59, 3, 2, Ground.Aisle), (68, 59, 4, 2, Ground.Aisle), (52, 62, 4, 2, Ground.Aisle),
+        (36, 88, 3, 3, Ground.Aisle), (70, 88, 2, 3, Ground.Aisle), (47, 100, 4, 2, Ground.Aisle),
+        (80, 85, 2, 3, Ground.Aisle), (114, 85, 2, 3, Ground.Aisle), (80, 97, 2, 3, Ground.Aisle), (114, 97, 2, 3, Ground.Aisle),
+        (114, 35, 2, 3, Ground.Aisle), (112, 155, 4, 3, Ground.Aisle), (154, 86, 2, 3, Ground.Aisle),
         (8, 100, 3, 2, Ground.Aisle), (22, 100, 3, 2, Ground.Aisle), (13, 72, 2, 4, Ground.Aisle), (25, 72, 2, 4, Ground.Aisle),
-        (24, 43, 6, 3, Ground.Aisle),
-        (122, 44, 2, 3, Ground.Aisle), (146, 44, 2, 3, Ground.Aisle), (122, 94, 2, 3, Ground.Aisle), (146, 94, 2, 3, Ground.Aisle),
+        (24, 43, 6, 3, Ground.Aisle), (28, 57, 2, 3, Ground.Aisle), (12, 62, 4, 2, Ground.Aisle), (6, 21, 3, 3, Ground.Aisle),
+        (122, 19, 2, 3, Ground.Aisle), (27, 129, 3, 2, Ground.Aisle),
+        (122, 44, 2, 3, Ground.Aisle), (146, 44, 2, 3, Ground.Aisle), (122, 85, 2, 3, Ground.Aisle), (146, 85, 2, 3, Ground.Aisle),
+        (122, 94, 2, 3, Ground.Aisle), (146, 94, 2, 3, Ground.Aisle),
         (122, 112, 2, 3, Ground.Aisle), (146, 112, 2, 3, Ground.Aisle), (122, 154, 2, 3, Ground.Aisle), (145, 154, 3, 3, Ground.Aisle),
+        (122, 167, 2, 3, Ground.Aisle), (145, 167, 3, 3, Ground.Aisle),
     ];
 
     private readonly string[] families =
@@ -143,20 +149,37 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         map.Pave(38, 142, 32, 28, Ground.Dirt);
         map.Pave(5, 111, 21, 20, Ground.Dirt);
         map.Pave(124, 142, 21, 28, Ground.Concrete);
-        PaveParking(map, 39, 42, 29, 9, [0, 6]);
-        // A planted strip down the middle of the big lot.
-        map.Pave(42, 45, 23, 2, Ground.Lawn);
-        PaveParking(map, 52, 87, 18, 4, [1]);
-        PaveParking(map, 96, 154, 16, 4, [1]);
-        PaveParking(map, 4, 99, 22, 1, []);
         map.Pave(13, 76, 14, 11, Ground.Concrete);
         map.Pave(4, 87, 16, 13, Ground.Concrete);
-        map.Pave(4, 43, 20, 3, Ground.Concrete);
         map.Pave(124, 32, 22, 30, Ground.Concrete);
-        map.Pave(124, 86, 22, 14, Ground.Concrete);
+        map.Pave(124, 88, 22, 12, Ground.Concrete);
         map.Pave(124, 110, 22, 22, Ground.Concrete);
         map.Pave(82, 32, 32, 11, Ground.Sidewalk);
         map.Pave(38, 85, 14, 2, Ground.Sidewalk);
+        map.Pave(52, 86, 18, 1, Ground.Sidewalk);
+        // Every business has a lot of its own on the side its door faces, let through the kerb by a gate below.
+        PaveParking(map, 39, 42, 29, 4, [0]);
+        PaveParking(map, 39, 57, 29, 5, [1]);
+        PaveParking(map, 4, 43, 20, 3, [1]);
+        PaveParking(map, 0, 54, 28, 8, [2, 6]);
+        PaveParking(map, 2, 13, 14, 8, [1, 5]);
+        PaveParking(map, 124, 16, 12, 6, [1]);
+        PaveParking(map, 105, 32, 9, 10, [1, 7]);
+        PaveParking(map, 124, 43, 22, 7, [4]);
+        PaveParking(map, 13, 84, 14, 3, [1]);
+        PaveParking(map, 4, 87, 15, 3, [1]);
+        PaveParking(map, 4, 99, 22, 1, []);
+        PaveParking(map, 39, 87, 31, 4, [1]);
+        PaveParking(map, 47, 91, 4, 9, [1, 5]);
+        PaveParking(map, 82, 84, 32, 4, [1]);
+        PaveParking(map, 82, 97, 32, 3, [1]);
+        PaveParking(map, 124, 84, 22, 4, [1]);
+        PaveParking(map, 124, 110, 22, 8, [1, 5]);
+        PaveParking(map, 5, 129, 22, 3, [1]);
+        PaveParking(map, 84, 154, 28, 4, [1]);
+        PaveParking(map, 156, 85, 12, 5, [1]);
+        PaveParking(map, 124, 153, 21, 5, [1]);
+        PaveParking(map, 124, 166, 21, 4, [1]);
     }
 
     // Each stall tile paints one line, so stalls two cells wide and deep need unpainted tiles between and around them.
@@ -351,6 +374,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         Traffic();
         Streetside();
         ParkCars();
+        KeepLotsClear();
         foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor).ToList())
         {
             Yard(site);
@@ -503,6 +527,21 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                 foreach (Street south in Streets.Where(street => !street.AlongX))
                 {
                     Put(PropKind.StopSign, south.End, east.Start - 1);
+                }
+            }
+        }
+
+        // Nothing but the cars is set down on a lot's aisles and stalls.
+        void KeepLotsClear()
+        {
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (map.GroundAt(new GridCell(x, y)) is Ground.Aisle or Ground.Parking)
+                    {
+                        taken.Add(new GridCell(x, y));
+                    }
                 }
             }
         }
@@ -781,7 +820,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             Dictionary<GridCell, GridCell> from = new() { [front] = front };
             Queue<GridCell> queue = new([front]);
             bool Bare(GridCell cell)
-                => map.Has(cell) && map.Walkable(cell) && map.SiteAt(cell) is not { Type.Outdoor: false } && map.GroundAt(cell) != Ground.Water && (!taken.Contains(cell) || ways.Contains(cell));
+                => map.Has(cell) && map.Walkable(cell) && map.SiteAt(cell) is not { Type.Outdoor: false } && map.GroundAt(cell) != Ground.Water && (!taken.Contains(cell) || ways.Contains(cell) || map.GroundAt(cell) is Ground.Aisle or Ground.Parking);
             if (!Bare(front))
             {
                 return false;

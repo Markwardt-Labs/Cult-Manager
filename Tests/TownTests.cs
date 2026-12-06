@@ -71,6 +71,55 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryBusinessHasAStallLotNearItsDoorThatMeetsARoad()
+    {
+        SiteKind[] businesses =
+        [
+            SiteKind.RadioStation, SiteKind.Church, SiteKind.Nightclub, SiteKind.Apartments, SiteKind.Motel, SiteKind.Convenience, SiteKind.PawnShop, SiteKind.Hardware,
+            SiteKind.Diner, SiteKind.Laundromat, SiteKind.Bar, SiteKind.TownHall, SiteKind.FireStation, SiteKind.PoliceStation, SiteKind.GasStation, SiteKind.AutoShop,
+            SiteKind.Bank, SiteKind.Supermarket, SiteKind.PrintShop, SiteKind.Library, SiteKind.PostOffice, SiteKind.Newspaper, SiteKind.Clinic, SiteKind.School,
+            SiteKind.Warehouse, SiteKind.Headquarters, SiteKind.Factory, SiteKind.Cafe, SiteKind.Cinema, SiteKind.BurgerBar, SiteKind.Gym,
+        ];
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            TownMap town = planner.Plan(seed);
+            bool Paved(GridCell cell)
+                => town.Has(cell) && town.GroundAt(cell) is Ground.Aisle or Ground.Parking or Ground.Concrete;
+            bool Road(GridCell cell)
+                => town.Has(cell) && town.GroundAt(cell) is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast;
+            GridCell[] steps = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+            foreach (Site site in town.Sites.Where(site => businesses.Contains(site.Kind)))
+            {
+                List<GridCell> stalls = [.. Enumerable.Range(site.Entrance.Y - 16, 33).SelectMany(y => Enumerable.Range(site.Entrance.X - 16, 33).Select(x => new GridCell(x, y))).Where(cell => town.Has(cell) && town.GroundAt(cell) == Ground.Parking)];
+                stalls.ShouldNotBeEmpty($"{site.Name} has no stalls near its door (seed {seed})");
+                HashSet<GridCell> seen = [.. stalls];
+                Queue<GridCell> queue = new(stalls);
+                bool reached = false;
+                while (queue.TryDequeue(out GridCell cell) && !reached)
+                {
+                    foreach (GridCell step in steps)
+                    {
+                        GridCell next = cell.Offset(step.X, step.Y);
+                        reached |= Road(next);
+                        if (Paved(next) && seen.Add(next))
+                        {
+                            queue.Enqueue(next);
+                        }
+                    }
+                }
+
+                reached.ShouldBeTrue($"the stalls by {site.Name} do not meet a road (seed {seed})");
+            }
+
+            foreach (Site site in town.Sites)
+            {
+                bool paintsStalls = Enumerable.Range(site.Origin.Y, site.Type.Depth).SelectMany(y => Enumerable.Range(site.Origin.X, site.Type.Width).Select(x => new GridCell(x, y))).Any(cell => town.GroundAt(cell) == Ground.Parking);
+                paintsStalls.ShouldBeFalse($"{site.Name} stands on stalls (seed {seed})");
+            }
+        }
+    }
+
+    [Test]
     public void EveryHomeButATentHasADrivewayToARoadAndAGarageKeepsItsCarInside()
     {
         foreach (int seed in new[] { 1, 2, 3 })

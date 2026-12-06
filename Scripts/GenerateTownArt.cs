@@ -5668,9 +5668,7 @@ static partial class Homes
     public static void Motel(Lot lot)
     {
         Scene s = lot.S;
-        lot.Base(Paving.Asphalt);
-        lot.Patch(Paving.Sidewalk, 0.25, 2.75, 13.5, 3.625);
-        lot.Stalls(0.75, 12.75, 4.25, 5.875);
+        lot.Base(Paving.Sidewalk);
 
         const double y1 = 2.75;
         Material wall = Mats.Stucco(Pal.Cream);
@@ -5784,9 +5782,7 @@ static class Shops
     public static void Diner(Lot lot)
     {
         Scene s = lot.S;
-        lot.Base(Paving.Asphalt);
-        lot.Patch(Paving.Sidewalk, 0.375, 0.625, 9.625, 5.75);
-        lot.Stalls(0.5, 9.5, 5.875, 6.9375);
+        lot.Base(Paving.Sidewalk);
 
         const double y1 = 4.75;
         (Face front, Face side) = s.Block(0.75, 1.0, 9.25, y1, 0, 29, Mats.Chrome());
@@ -5870,12 +5866,7 @@ static class Shops
     public static void Supermarket(Lot lot)
     {
         Scene s = lot.S;
-        lot.Base(Paving.Asphalt);
-        lot.Patch(Paving.Sidewalk, 0.25, 0.25, 15.75, 9.5);
-        lot.Stalls(0.75, 6.0, 10.0, 11.75);
-        lot.Stalls(8.5, 11.5, 10.0, 11.75);
-        lot.Patch(_ => Pal.Yellow.Darker(0.15), 6.0, 9.5, 6.0625, 11.9);
-        lot.Patch(_ => Pal.Yellow.Darker(0.15), 8.4375, 9.5, 8.5, 11.9);
+        lot.Base(Paving.Sidewalk);
 
         const double y1 = 8.75;
         const int h = 48;
@@ -6586,8 +6577,7 @@ static class Shops
     public static void Nightclub(Lot lot)
     {
         Scene s = lot.S;
-        lot.Base(Paving.Asphalt);
-        lot.Patch(Paving.Sidewalk, 0.25, 7.25, 9.75, 8.75);
+        lot.Base(Paving.Sidewalk);
 
         const double y1 = 7.25;
         const int h = 56;
@@ -6821,10 +6811,7 @@ static class Shops
     public static void BurgerBar(Lot lot)
     {
         Scene s = lot.S;
-        lot.Base(Paving.Asphalt);
-        lot.Patch(Paving.Sidewalk, 0.25, 0.25, 8.75, 5.75);
-        lot.Stalls(0.5, 3.5, 5.875, 6.9375);
-        lot.Stalls(5.5, 8.5, 5.875, 6.9375);
+        lot.Base(Paving.Sidewalk);
 
         double y1 = 5.0;
         int h = 28;
