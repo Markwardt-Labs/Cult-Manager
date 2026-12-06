@@ -2030,6 +2030,252 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.Busker, ReputationLevel = 2, Title = "A Man with a Guitar",
+                Story = "A busker has set up outside and a small crowd has formed around his open case.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Drop a coin in the case", Funds = 3,
+                        Outcome = _ =>
+                        {
+                            Mingle(1, 8);
+                            return ("He plays the cult's name into a song, badly, and the crowd laughs along.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Hand out pamphlets to the crowd",
+                        Outcome = _ =>
+                        {
+                            int given = Math.Min(Cult.Pamphlets, 8);
+                            Cult.Pamphlets -= given;
+                            Encourage(given);
+                            return given > 0 ? ($"{given}{Icon.Pamphlets.Glyph} go in a minute, to people with nowhere to be.", Tone.Good) : ("You have nothing to hand out, and say so loudly.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Walk on",
+                        Outcome = _ => ("The tune follows you down the street.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Heatwave, ReputationLevel = 5, Title = "The Heat",
+                Story = "Four days above forty. The faithful are wilting in the shade and the pavement shimmers.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Hand out cold water in the street", Supplies = 4,
+                        Outcome = _ =>
+                        {
+                            Devote(4);
+                            Sway(2);
+                            return ("Jugs of water and a line to the corner. Everybody remembers who stood there.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Open the doors to anyone who needs shade",
+                        Outcome = _ =>
+                        {
+                            Devote(1);
+                            Sway(1);
+                            return ("The cool rooms fill with strangers, who sit and say nothing.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Carry on as usual",
+                        Outcome = _ =>
+                        {
+                            Devote(-3);
+                            return ("Two of the faithful faint, and the rest hold it against you.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LostHiker, ReputationLevel = 3, Title = "Off the Trail",
+                Story = "{name} has walked in from the old road with a map that no longer matches anything.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role == Role.Drifter),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Walk them back to the road",
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Impress(person, 15);
+                            }
+
+                            return ("They wave twice from the bend.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Offer a bed and a hot meal", Supplies = 2,
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Impress(person, 35);
+                            }
+
+                            return ("They sleep like the dead and ask a great many questions over breakfast.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Point and leave",
+                        Outcome = _ => ("They go the wrong way.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.ChimneyFire, ReputationLevel = 6, Title = "Smoke on Elm Street",
+                Story = "Smoke is pouring out of a chimney down the street, and {name} is standing in the road, shouting for a bucket.",
+                Subject = () => Anyone(person => Outsider(person) && person.Role is Role.Retiree or Role.Clerk or Role.Worker),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Haul buckets with the flock (muscle)",
+                        Chance = _ => Might(),
+                        Outcome = person =>
+                        {
+                            if (Overpowers())
+                            {
+                                if (person is not null)
+                                {
+                                    Impress(person, 30);
+                                }
+
+                                Sway(5);
+                                return ("The fire is out before the brigade arrives, and the whole street has seen who did it.", Tone.Good);
+                            }
+
+                            Devote(-2);
+                            return ("The roof goes anyway. Your people stand in the ash, soaked and unthanked.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call the fire brigade",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("They come with the siren on. Nobody blames you.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Watch from the corner",
+                        Outcome = _ =>
+                        {
+                            Sway(-2);
+                            return ("Somebody notices who was standing there with their hands in their pockets.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Raffle, ReputationLevel = 4, Title = "The Church Raffle",
+                Story = "The church raffle is short of prizes, and the drawing is tonight.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Donate a prize from your stores", Supplies = 3,
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            Mingle(2, 10);
+                            return ("Your name is read aloud before the winning ticket.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Buy a handful of tickets", Funds = 30,
+                        Outcome = _ =>
+                        {
+                            if (dice.Chance(0.2))
+                            {
+                                int prize = Scaled(dice.Range(90, 150));
+                                Cult.Funds += prize;
+                                return ($"Your number comes up: {prize.AsFunds}.", Tone.Good);
+                            }
+
+                            Mingle(1, 6);
+                            return ("Nothing, but the people at the next table want to talk about it.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stay away",
+                        Outcome = _ => ("The prizes are mostly casseroles.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Sleepwalker, ReputationLevel = 9, Title = "Walking in Their Sleep",
+                Story = "{name} was found at the reservoir wall before dawn, barefoot, facing the water and humming.",
+                Subject = () => Anyone(Ordinary),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Wake them gently",
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Devote(person, 4);
+                            }
+
+                            return ("They remember nothing, and are grateful for the blanket.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Follow them and see where they go",
+                        Outcome = person =>
+                        {
+                            Cult.Essence += 6;
+                            if (person is not null)
+                            {
+                                Devote(person, -4);
+                            }
+
+                            return ($"They stop at a place you did not know was there. 6{Icon.Essence.Glyph}.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Lock the doors at night",
+                        Outcome = person =>
+                        {
+                            if (person is not null)
+                            {
+                                Devote(person, -2);
+                            }
+
+                            return ("They resent it, and still wake at the water.", Tone.Plain);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

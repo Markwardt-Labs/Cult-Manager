@@ -8,7 +8,7 @@ The first is due some hours after the reputation level that opens them, and each
 
 ## What waits
 
-Only which happening is pending and whom it concerns are saved, so one left unanswered comes back with the saved game. Choosing among the answers is the interface's business; the rules do not hold time themselves. Duties spend before a happening arises, and one still waiting after an answer is put again, since an unanswered one would block all that follow.
+Only which happening is pending and whom it concerns are saved, so one left unanswered comes back with the saved game. Choosing among the answers is the interface's business; the rules do not hold time themselves. When one arises a balloon marks the person it concerns, and the answer shows a balloon and an effect over that person, or the prophet, according to how it went. Duties spend before a happening arises, and one still waiting after an answer is put again, since an unanswered one would block all that follow.
 
 ## Deciding
 

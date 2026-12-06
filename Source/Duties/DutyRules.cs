@@ -226,7 +226,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     public double Search(DutyKind kind, Person? worker = null)
     {
         DutyDefinition duty = catalog.Get(kind);
-        double help = 1 + (holdings.Controls(SiteKind.Bar) ? 0.25 : 0) + (holdings.Controls(SiteKind.Library) ? 0.25 : 0) + (holdings.Controls(SiteKind.PostOffice) ? 0.35 : 0);
+        double help = 1 + (holdings.Controls(SiteKind.Bar) ? 0.25 : 0) + (holdings.Controls(SiteKind.Library) ? 0.25 : 0) + (holdings.Controls(SiteKind.PostOffice) ? 0.35 : 0) + (session.State.Cult.Works.Contains(PublicWork.ReadingRoom) ? 0.17 : 0);
         return duty.Search / (Prowess(worker, duty.Skill) * help);
     }
 

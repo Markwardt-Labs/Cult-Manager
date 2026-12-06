@@ -24,7 +24,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     private readonly int width = 188;
     private readonly int height = 172;
     // The rows of the car sheet anybody might own: all but the bus and the police cruiser.
-    private readonly int parkable = 6;
+    private readonly int[] parkable = [0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 15];
 
     // Saves name places by position in this list: move entries, never reorder them. Strays and unevenness are meant.
     private readonly (SiteKind Kind, int X, int Y)[] layout =
@@ -571,14 +571,14 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     if (map.GroundAt(cell) == Ground.Parking && map.Has(cell.Offset(0, 1)) && map.GroundAt(cell.Offset(0, 1)) == Ground.Parking
                         && map.GroundAt(cell.Offset(0, -1)) != Ground.Parking && random.Next(5) < 3)
                     {
-                        Put(PropKind.ParkedInStall, x + 1, y, random.Next(parkable) + (8 * (int)(random.Next(2) == 0 ? Facing.NorthEast : Facing.SouthWest)));
+                        Put(PropKind.ParkedInStall, x + 1, y, parkable[random.Next(parkable.Length)] + (16 * (int)(random.Next(2) == 0 ? Facing.NorthEast : Facing.SouthWest)));
                     }
                 }
             }
 
             Site police = map.First(SiteKind.PoliceStation);
-            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 2, 7 + (8 * (int)Facing.SouthEast));
-            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (8 * (int)Facing.SouthEast));
+            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 2, 7 + (16 * (int)Facing.SouthEast));
+            Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (16 * (int)Facing.SouthEast));
         }
 
         // Lots are let through the pavement, and every home gets a driveway down to the road, with a car on it unless it has a garage.
@@ -639,7 +639,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     int near = column < x ? column + 1 : column;
                     if (car && parks)
                     {
-                        Put(PropKind.ParkedAlongY, near, row, own.Next(parkable) + (8 * (int)Facing.SouthWest));
+                        Put(PropKind.ParkedAlongY, near, row, parkable[own.Next(parkable.Length)] + (16 * (int)Facing.SouthWest));
                     }
 
                     foreach (GridCell cell in route)

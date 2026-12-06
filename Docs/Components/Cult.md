@@ -24,7 +24,7 @@ Controlling a place is not stored: it follows from its head being a follower. Lo
 
 ## Good works
 
-Late in the game funds outrun what there is to buy. Three works take much of it, once each, from the same reputation level the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up and the pensions cool police attention.
+Late in the game funds outrun what there is to buy. Five works take much of it, once each, from the same reputation level the town's opinion starts to matter. Every one warms the town at once, and each also does something no business, room or boon does as fully: the soup kitchen ends the supply bill, the clinic wing halves the time the cult's own are laid up, the pensions cool police attention, the playground warms the town a little every hour and the reading room speeds investigations. Each flies its own emblem on a flag at the place it improves.
 
 ## Depths and ranks
 

@@ -201,6 +201,9 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         int before = session.State.Cult.Funds;
         (string words, Tone tone) = answer.Outcome(concerned);
         news.Post(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
+        Person marked = concerned ?? session.State.Prophet;
+        signals.Show(marked, tone switch { Tone.Good => Bubble.Heart, Tone.Bad => Bubble.Anger, Tone.Omen => Bubble.Eye, _ => Bubble.Speech });
+        signals.Show(tone switch { Tone.Good => EffectKind.Whisper, Tone.Bad => EffectKind.Smoke, Tone.Omen => EffectKind.Summon, _ => EffectKind.Whisper }, marked.Position);
         if (tone is Tone.Good or Tone.Bad)
         {
             signals.Play(tone == Tone.Good ? Cue.Success : Cue.Failure);
@@ -237,6 +240,11 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         }
 
         Schedule();
+        if (subject >= 0)
+        {
+            signals.Show(session.State.People[subject], Bubble.Exclaim);
+        }
+
         signals.Play(Cue.Knock);
         Arose?.Invoke();
     }

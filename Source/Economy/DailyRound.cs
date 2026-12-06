@@ -134,7 +134,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         Silence();
         GameState state = session.State;
         CultState cult = state.Cult;
-        double slides = holdings.Controls(SiteKind.Cinema) ? 0.8 : 0;
+        double slides = (holdings.Controls(SiteKind.Cinema) ? 0.8 : 0) + (cult.Works.Contains(PublicWork.Playground) ? 0.6 : 0);
         if (cult.Campaign == Campaign.None && cult.Billboards.Count == 0 && slides <= 0)
         {
             return;

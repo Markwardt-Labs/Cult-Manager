@@ -13,4 +13,10 @@ internal enum PublicWork
 
     /// <summary>A fund for retired police officers.</summary>
     PensionFund,
+
+    /// <summary>A playground built in the park.</summary>
+    Playground,
+
+    /// <summary>A reading room opened in the library.</summary>
+    ReadingRoom,
 }

@@ -160,4 +160,22 @@ internal enum HappeningKind
 
     /// <summary>A visiting choir offers to sing for the cult.</summary>
     Choir,
+
+    /// <summary>A street musician plays outside and draws a crowd.</summary>
+    Busker,
+
+    /// <summary>A heatwave wilts the faithful.</summary>
+    Heatwave,
+
+    /// <summary>A traveler has lost the trail into the valley.</summary>
+    LostHiker,
+
+    /// <summary>A neighbor's chimney catches fire.</summary>
+    ChimneyFire,
+
+    /// <summary>The church raffle is short of prizes.</summary>
+    Raffle,
+
+    /// <summary>A follower is found walking in their sleep.</summary>
+    Sleepwalker,
 }

@@ -2331,8 +2331,8 @@ static class CarArt
 
     public static Canvas Sheet()
     {
-        Canvas sheet = new(4 * CellW, 9 * CellH);
-        for (int model = 0; model < 9; model++)
+        Canvas sheet = new(4 * CellW, 16 * CellH);
+        for (int model = 0; model < 16; model++)
         {
             for (int heading = 0; heading < 4; heading++)
             {
@@ -2377,6 +2377,28 @@ static class CarArt
                 break;
             case 6:
                 Bus(car, yellow);
+                break;
+            case 9:
+                Sedan(car, Rgb.Of(232, 184, 40), null);
+                car.Prism(-0.3, 0.02, 17, 0.2, -0.3, 0.02, 20, 0.2, Rgb.Of(238, 234, 220));
+                break;
+            case 10:
+                Sedan(car, Rgb.Of(160, 164, 170), null);
+                break;
+            case 11:
+                Sedan(car, Rgb.Of(52, 96, 84), null);
+                break;
+            case 12:
+                Hatchback(car, Rgb.Of(116, 42, 58));
+                break;
+            case 13:
+                Pickup(car, Rgb.Of(62, 96, 142));
+                break;
+            case 14:
+                Van(car, Rgb.Of(128, 90, 60));
+                break;
+            case 15:
+                Hatchback(car, Rgb.Of(206, 118, 48));
                 break;
             default:
                 Sedan(car, black, white);

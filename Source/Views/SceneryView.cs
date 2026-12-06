@@ -295,7 +295,7 @@ internal sealed class SceneryView
         {
             Texture = shelf.Get<Texture2D>(TextureKeys.Cars),
             RegionEnabled = true,
-            RegionRect = new Rect2((prop.Look / 8) * 64, (prop.Look % 8) * 48, 64, 48),
+            RegionRect = new Rect2((prop.Look / 16) * 64, (prop.Look % 16) * 48, 64, 48),
             Centered = false,
             Offset = new Vector2(-32, -34),
             Position = projection.ToScreen(middle).Round(),

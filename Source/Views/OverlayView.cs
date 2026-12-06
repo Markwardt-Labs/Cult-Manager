@@ -423,6 +423,17 @@ internal sealed partial class OverlayView : Node2D
                 DrawRect(new Rect2(corner + new Vector2(3, 1), new Vector2(1, 4)), new Color(0.8f, 0.1f, 0.12f));
                 DrawRect(new Rect2(corner + new Vector2(2, 2), new Vector2(3, 1)), new Color(0.8f, 0.1f, 0.12f));
                 break;
+            case PublicWork.Playground:
+                DrawRect(new Rect2(corner + new Vector2(0, 0), new Vector2(7, 1)), new Color(0.2f, 0.45f, 0.2f));
+                DrawRect(new Rect2(corner + new Vector2(1, 1), new Vector2(1, 5)), white);
+                DrawRect(new Rect2(corner + new Vector2(5, 1), new Vector2(1, 5)), white);
+                DrawRect(new Rect2(corner + new Vector2(2, 5), new Vector2(3, 1)), new Color(0.9f, 0.55f, 0.15f));
+                break;
+            case PublicWork.ReadingRoom:
+                DrawRect(new Rect2(corner + new Vector2(0, 1), new Vector2(3, 5)), new Color(0.35f, 0.15f, 0.12f));
+                DrawRect(new Rect2(corner + new Vector2(4, 1), new Vector2(3, 5)), white);
+                DrawRect(new Rect2(corner + new Vector2(3, 0), new Vector2(1, 6)), new Color(0.08f, 0.05f, 0.08f));
+                break;
             default:
                 DrawRect(new Rect2(corner + new Vector2(1, 0), new Vector2(5, 6)), new Color(0.12f, 0.2f, 0.5f));
                 DrawRect(new Rect2(corner + new Vector2(3, 1), new Vector2(1, 4)), new Color(0.95f, 0.8f, 0.25f));

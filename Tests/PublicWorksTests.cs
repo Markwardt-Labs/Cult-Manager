@@ -11,7 +11,7 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
         rig = new GameRig();
         works = rig.Get<IPublicWorks>();
         rig.Cult.ReputationLevel = 11;
-        rig.Cult.Funds = 2000000;
+        rig.Cult.Funds = 5000000;
         rig.Cult.Supplies = 100;
     }
 
@@ -23,11 +23,11 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
 
         works.Fund(PublicWork.SoupKitchen).ShouldBeTrue();
 
-        rig.Cult.Funds.ShouldBe(1600000);
+        rig.Cult.Funds.ShouldBe(4600000);
         rig.Cult.Supplies.ShouldBe(80);
         stranger.Opinion.ShouldBe(Math.Min(100, thought + works.Goodwill));
         works.Fund(PublicWork.SoupKitchen).ShouldBeFalse();
-        rig.Cult.Funds.ShouldBe(1600000);
+        rig.Cult.Funds.ShouldBe(4600000);
     }
 
     [Test]
@@ -63,5 +63,28 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
         daily.Forecast().Cooling.ShouldBe(before.Cooling + 6);
         rig.Get<IFlock>().Hurt(follower, 12);
         follower.HurtUntil.ShouldBe(rig.State.Minutes + (6 * 60));
+    }
+
+    [Test]
+    public void TheReadingRoomSpeedsInvestigations()
+    {
+        IDutyRules rules = rig.Get<IDutyRules>();
+        double slow = rules.Search(DutyKind.StakeOut);
+
+        works.Fund(PublicWork.ReadingRoom).ShouldBeTrue();
+
+        rules.Search(DutyKind.StakeOut).ShouldBeLessThan(slow);
+    }
+
+    [Test]
+    public void ThePlaygroundWarmsTheTownEveryHour()
+    {
+        works.Fund(PublicWork.Playground).ShouldBeTrue();
+        Person stranger = rig.State.People.First(person => !person.IsProphet && !person.IsFollower);
+        stranger.Opinion = 0;
+
+        rig.Get<IDailyRound>().Hour();
+
+        stranger.Opinion.ShouldBeGreaterThan(0);
     }
 }

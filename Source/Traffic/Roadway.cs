@@ -52,6 +52,7 @@ internal sealed class Roadway(IGameSession session, ITrafficLights lights, ICrow
     private readonly List<Car> cars = [];
     private readonly List<Vector2> walkers = [];
     private readonly Random random = new(5);
+    private readonly int[] civilian = [0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14, 15];
     private readonly int busy = 20;
     private readonly int quiet = 7;
     private readonly float halfLength = 1.15f;
@@ -171,7 +172,7 @@ internal sealed class Roadway(IGameSession session, ITrafficLights lights, ICrow
         Car car = new()
         {
             // Two cruisers and a single school bus; the rest are anybody's.
-            Kind = index < 2 ? 7 : index == 2 ? 6 : random.Next(6),
+            Kind = index < 2 ? 7 : index == 2 ? 6 : civilian[random.Next(civilian.Length)],
             Street = street,
             Lane = lane,
             Direction = random.Next(2) == 0 ? 1 : -1,
