@@ -840,7 +840,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private void Chatter(Person person, double minutes)
     {
         // Where others come up to them, the bubbles are those of whoever comes, or of the talk itself.
-        if (person.Doing is DutyKind.Beg or DutyKind.BakeSale or DutyKind.Pamphlets or DutyKind.DoorKnocking or DutyKind.Befriend
+        if (person.Doing is DutyKind.Beg or DutyKind.BakeSale or DutyKind.Busk or DutyKind.Pamphlets or DutyKind.DoorKnocking or DutyKind.Befriend
             || !dice.Chance(minutes / 15) || !crowds.Visible(person))
         {
             return;

@@ -39,7 +39,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     {
         rig.Cult.ReputationLevel = 3;
 
-        duties.Offered.ShouldBe([DutyKind.StakeOut, DutyKind.OddJobs, DutyKind.Pamphlets, DutyKind.Print, DutyKind.DoorKnocking, DutyKind.Beg, DutyKind.Dig]);
+        duties.Offered.ShouldBe([DutyKind.StakeOut, DutyKind.OddJobs, DutyKind.Pamphlets, DutyKind.Print, DutyKind.DoorKnocking, DutyKind.Busk, DutyKind.Beg, DutyKind.Dig]);
     }
 
     [Test]
@@ -201,6 +201,22 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         rig.Cult.Supplies = eaten + 1;
         duties.Waiting(baker).ShouldNotBe($"The {Icon.Supplies.Glyph} are being kept for supper.");
+    }
+
+    [Test]
+    public void BuskingEarnsFundsFromPassers()
+    {
+        Person singer = Follower();
+        rig.Cult.ReputationLevel = 3;
+        rig.Cult.Funds = 0;
+        rig.State.Minutes = 12 * 60;
+
+        duties.Assign(singer, DutyKind.Busk);
+        rig.Run(4 * 60);
+
+        rig.Cult.Funds.ShouldBeGreaterThan(0);
+        duties.Assign(singer, DutyKind.Busk);
+        singer.Doing.ShouldBe(DutyKind.Busk);
     }
 
     [Test]

@@ -41,6 +41,9 @@ internal enum DutyKind
     /// <summary>Selling baking.</summary>
     BakeSale,
 
+    /// <summary>Singing for coins on the sidewalk.</summary>
+    Busk,
+
     /// <summary>Buying rounds for the lonely.</summary>
     NightRecruiting,
 

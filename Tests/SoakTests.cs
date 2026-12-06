@@ -10,9 +10,18 @@ internal sealed class SoakTests(Node testScene) : TestClass(testScene)
     public void ADayOfCityLifeKeepsEveryoneOnOpenGroundAndOnTheMap()
         => Soak(city: true);
 
-    private void Soak(bool city)
+    [Test]
+    public void AMarketSaturdayKeepsEveryoneOutOfTheStalls()
+        => Soak(city: false, saturday: true);
+
+    private void Soak(bool city, bool saturday = false)
     {
         GameRig rig = new();
+        if (saturday)
+        {
+            rig.State.Minutes = (5 * 1440) + (7 * 60);
+        }
+
         if (city)
         {
             rig.Cult.ReputationLevel = 13;

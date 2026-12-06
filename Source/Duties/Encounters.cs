@@ -96,6 +96,7 @@ internal sealed class Encounters : IEncounters
         {
             DutyKind.Beg => VisitKind.Give,
             DutyKind.BakeSale => VisitKind.Buy,
+            DutyKind.Busk => VisitKind.Give,
             DutyKind.Pamphlets => VisitKind.Take,
             DutyKind.Sermon => VisitKind.Listen,
             DutyKind.DoorKnocking => VisitKind.Answer,

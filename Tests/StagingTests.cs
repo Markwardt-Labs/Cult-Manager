@@ -140,7 +140,7 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
         TownMap town = rig.Session.Town;
         IDutyPosts posts = rig.Get<IDutyPosts>();
 
-        foreach (DutyKind kind in new[] { DutyKind.Beg, DutyKind.Pamphlets, DutyKind.BakeSale })
+        foreach (DutyKind kind in new[] { DutyKind.Beg, DutyKind.Busk, DutyKind.Pamphlets, DutyKind.BakeSale })
         {
             foreach (Site site in rig.Get<IDutyRules>().Places(kind).Where(site => kind == DutyKind.Beg || !site.Type.Outdoor))
             {

@@ -18,7 +18,7 @@ Whoever has a duty, the prophet included, goes to bed for the eight hours before
 
 ## Kinds
 
-- **Work** (begging, trash, odd jobs, pamphlets, printing, sermons, crime and the like) is shown at a place: the nearest suitable one, or the busiest for work with an audience, reconsidered hourly. A duty taken from a building's panel is shown there. Several people may share a kind.
+- **Work** (begging, trash, odd jobs, pamphlets, printing, busking, sermons, crime and the like) is shown at a place: the nearest suitable one, or the busiest for work with an audience, reconsidered hourly. A duty taken from a building's panel is shown there. Several people may share a kind.
 - **Winning somebody** means staying with them: talk or paid treats to build trust, then rites to brainwash. One person works on each prospect.
 
 For rites a prospect who is free to come is brought to wherever the cult lives and sits there. They are sent home if the work stops or the candles cannot be paid for.
@@ -39,7 +39,7 @@ No duty should be a poorer copy of another, so each earns its place by something
 
 - Begging needs nothing. Odd jobs pay more.
 - Investigations are the only way anybody becomes known, so they gate all winning of people. Each reaches a standing, matching the level at which that standing first listens, and costs more than the last. Searching trash is free and also turns up a few funds and a few supplies; it is done beside the bin nearest the building (every home is guaranteed one, with a clear way up to it), not a neighbor's or the street's.
-- Scavenging is the lawful bulk source of supplies, shoplifting adds funds for the risk, pickpocketing brings the most funds and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into funds.
+- Scavenging is the lawful bulk source of supplies, shoplifting adds funds for the risk, pickpocketing brings the most funds and reagents the only essence from a duty, a trickle beside what a rite or a sanctum gives. Baking turns supplies into funds. Busking, at level 3 with a Charm skill, earns a little from passers who stop to put coins in a hand, and warms the town a little, with no stock to spend.
 - Pamphlets, knocking, the bar and sermons lift what the whole town thinks of the cult and, done by somebody trusted, warm a few people already found, the listed first. Pamphlets cost stock, knocking is free and takes people further, the bar costs funds and takes them furthest, and a sermon reaches the most at once, asks more followers than knocking and brings a collection.
 
 ## Gradual results
