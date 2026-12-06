@@ -136,6 +136,9 @@ internal enum Icon
 
     /// <summary>Somebody found out about.</summary>
     Find,
+
+    /// <summary>Kindle.</summary>
+    Kindle,
 }
 
 /// <summary>

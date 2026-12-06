@@ -2985,7 +2985,7 @@ static class IconArt
         "Sanctum", "Town", "Spells", "Help", "Menu", "Whisper", "Veil",
         "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
         "Business", "Police", "Jail", "Warning", "Check", "Lock", "Sigil", "Prophet",
-        "Map", "Rain", "Fog", "Duties", "Find",
+        "Map", "Rain", "Fog", "Duties", "Find", "Kindle",
     ];
 
     // w cream, y gold, o orange, r red, g green, b blue, v violet, p pale violet, n tan, s skin, a grey,
@@ -3431,6 +3431,16 @@ static class IconArt
             ".wvppppppvwn..", "..wwppppwwnnn.",
             "....wwww..nnNn", "...........nnN",
             "............NN", "..............",
+        ],
+        // Kindle
+        [
+            "......y.......", "......yy......",
+            ".....yyy......", ".....yooy.....",
+            "....yooooy....", "...yoooooyy...",
+            "...yooowoooy..", "..yoooowwoooy.",
+            "..yooowwwwooy.", "..yooowwwwooy.",
+            "..yrooowwoory.", "...yrrooooory.",
+            "....yrrrrrry..", ".....yyyyyy...",
         ],
     ];
 

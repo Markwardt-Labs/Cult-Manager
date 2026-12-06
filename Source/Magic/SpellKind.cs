@@ -22,4 +22,7 @@ internal enum SpellKind
 
     /// <summary>Calls a shade to fight.</summary>
     Shade,
+
+    /// <summary>Warms the faithful's hearts.</summary>
+    Kindle,
 }

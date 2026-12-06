@@ -35,6 +35,31 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void KindlingWarmsTheLeastLoyalAndIsNotWastedOnAWarmFlock()
+    {
+        Person wavering = Follower();
+        Person devoted = Follower();
+        wavering.Loyalty = 40;
+        devoted.Loyalty = 97;
+        rig.Cult.DarkLevel = 2;
+        rig.Cult.Essence = 100;
+        ISorcery sorcery = rig.Get<ISorcery>();
+
+        sorcery.Cast(SpellKind.Kindle).ShouldBeTrue();
+
+        wavering.Loyalty.ShouldBe(52);
+        devoted.Loyalty.ShouldBe(97);
+        rig.Cult.Essence.ShouldBe(82);
+        foreach (Person person in rig.State.Followers)
+        {
+            person.Loyalty = 100;
+        }
+
+        rig.State.Minutes += 1440;
+        sorcery.Refusal(SpellKind.Kindle).ShouldBe("Every heart is already warm.");
+    }
+
+    [Test]
     public void NoMendingIsWastedOnAFightWithNobodyHurt()
     {
         Person defender = Follower();

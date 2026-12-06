@@ -483,6 +483,7 @@ internal static class UiExtensions
                 SpellKind.Hex => CultManager.Icon.Hex,
                 SpellKind.Mend => CultManager.Icon.Mend,
                 SpellKind.Dread => CultManager.Icon.Dread,
+                SpellKind.Kindle => CultManager.Icon.Kindle,
                 _ => CultManager.Icon.Shade,
             });
 

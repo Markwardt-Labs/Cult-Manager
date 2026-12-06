@@ -36,6 +36,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         new() { Kind = SpellKind.Veil, Name = "Veil", Effect = $"Witnesses forget. {Icon.Heat.Glyph} falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
         new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true, Reach = 3 },
         new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 1.6 },
+        new() { Kind = SpellKind.Kindle, Name = "Kindle", Effect = "Every follower's loyalty rises by 12, and those who were wavering the most are warmed first.", Level = 2, Cost = 18, Cooldown = 720 },
         new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Level = 3, Cost = 15, Cooldown = 3, CombatOnly = true },
         new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Level = 4, Cost = 25, Cooldown = 4, CombatOnly = true },
     ];
@@ -72,6 +73,11 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             return "Nobody is looking your way.";
         }
 
+        if (kind == SpellKind.Kindle && !session.State.Followers.Any(person => person.Loyalty < 95))
+        {
+            return "Every heart is already warm.";
+        }
+
         if (kind == SpellKind.Mend && battlefield.Current is null && !Hurt().Any())
         {
             return "Nobody is laid up.";
@@ -102,6 +108,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             SpellKind.Mend => Mend(),
             SpellKind.Dread => Dread(),
             SpellKind.Shade => Shade(),
+            SpellKind.Kindle => Kindle(),
             _ => false,
         };
         if (!took)
@@ -216,6 +223,24 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
     private IEnumerable<Person> Hurt()
         => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.HurtUntil > session.State.Minutes);
+
+    private bool Kindle()
+    {
+        List<Person> warmed = [.. session.State.Followers.Where(person => person.Loyalty < 95)];
+        signals.Show(EffectKind.Whisper, session.State.Prophet.Position);
+        foreach (Person person in warmed)
+        {
+            person.Loyalty = Math.Min(100, person.Loyalty + 12);
+            if (crowds.Visible(person))
+            {
+                signals.Show(EffectKind.Whisper, person.Position);
+                signals.Show(person, Bubble.Heart);
+            }
+        }
+
+        news.Post(warmed.Count == 1 ? "A warmth passes through 1 of the faithful." : $"A warmth passes through {warmed.Count} of the faithful.", Tone.Omen);
+        return true;
+    }
 
     private bool Dread()
     {
