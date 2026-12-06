@@ -250,6 +250,39 @@ internal sealed class TownMap
     }
 
     /// <summary>
+    /// Marks the bays of the square where the Saturday market sets up. Done after the furnishing so that no prop moves: the stalls take plaza cells that nothing else stands on, with nothing standing in front or to either side (so that no table or tree crowds its awning), nearest the square's edge, and are kept apart.
+    /// </summary>
+    public void ReservePitches()
+    {
+        Site square = First(SiteKind.TownSquare);
+        HashSet<GridCell> taken = [.. props.SelectMany(prop => Cells(prop.Cell.X, prop.Cell.Y, prop.Kind.Width, prop.Kind.Depth))];
+        bool Free(GridCell cell)
+            => Has(cell) && Walkable(cell) && !taken.Contains(cell) && GroundAt(cell) == Ground.Plaza;
+        bool Clear(GridCell cell)
+            => Has(cell) && Walkable(cell) && !taken.Contains(cell);
+        int Edge(GridCell cell)
+            => Math.Min(Math.Min(cell.X - square.Origin.X, square.Origin.X + square.Type.Width - 2 - cell.X), Math.Min(cell.Y - square.Origin.Y, square.Origin.Y + square.Type.Depth - 1 - cell.Y));
+
+        List<GridCell> candidates = [.. Cells(square.Origin.X, square.Origin.Y, square.Type.Width - 1, square.Type.Depth)
+            .Where(cell => Cells(cell.X, cell.Y, 2, 1).All(Free) && Cells(cell.X - 1, cell.Y, 4, 3).All(Clear))
+            .OrderBy(Edge)
+            .ThenBy(cell => cell.Y)
+            .ThenBy(cell => cell.X)];
+        foreach (GridCell cell in candidates)
+        {
+            if (Pitches.Count < 6 && Pitches.All(pitch => Math.Abs(pitch.X - cell.X) >= 4 || Math.Abs(pitch.Y - cell.Y) >= 3))
+            {
+                Pitches.Add(new GridRegion(cell.X, cell.Y, 2, 1));
+            }
+        }
+
+        foreach (GridRegion pitch in Pitches)
+        {
+            Wall(pitch);
+        }
+    }
+
+    /// <summary>
     /// Closes the map once everything is set down: all that stands on the ground becomes solid, and so does
     /// any ground that can then no longer be got to.
     /// </summary>
@@ -316,4 +349,7 @@ internal sealed class TownMap
 
     private int Index(GridCell cell)
         => (cell.Y * Width) + cell.X;
+
+    private IEnumerable<GridCell> Cells(int x, int y, int w, int h)
+        => from dy in Enumerable.Range(0, h) from dx in Enumerable.Range(0, w) select new GridCell(x + dx, y + dy);
 }

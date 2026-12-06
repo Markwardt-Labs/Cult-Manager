@@ -157,6 +157,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
         map.Wall(new GridRegion(0, 0, Width, map.Playable.Y));
         map.Wall(new GridRegion(0, map.Playable.Y + map.Playable.Height, Width, Height - map.Playable.Y - map.Playable.Height));
         Furnish(map, random);
+        map.ReservePitches();
         map.Close();
         return map;
     }

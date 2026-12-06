@@ -35,6 +35,26 @@ internal sealed class CityLayoutTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// The central square has market bays that nobody walks through, as the valley's has.
+    /// </summary>
+    [Test]
+    public void TheCentralSquareHasMarketBays()
+    {
+        foreach (int seed in new[] { 1, 77 })
+        {
+            TownMap city = rig.Get<ICityPlanner>().Plan(seed);
+            Site square = city.First(SiteKind.TownSquare);
+
+            city.Pitches.Count.ShouldBeGreaterThan(1, $"seed {seed}");
+            foreach (GridRegion pitch in city.Pitches)
+            {
+                city.Walkable(new GridCell(pitch.X, pitch.Y)).ShouldBeFalse();
+                city.SiteAt(new GridCell(pitch.X, pitch.Y)).ShouldBe(square);
+            }
+        }
+    }
+
+    /// <summary>
     /// Everything that can be picked stands inside the playable middle, and what only stands for looks stands outside it.
     /// </summary>
     [Test]
