@@ -22,6 +22,7 @@ internal sealed partial class WorldView : TextureRect
     private TrafficView traffic = null!;
     private OverlayView overlay = null!;
     private WeatherView weather = null!;
+    private PuddlesView puddles = null!;
     private Vector2 focus;
     // The pixels of the art that are shown.
     private Vector2I view;
@@ -213,6 +214,8 @@ internal sealed partial class WorldView : TextureRect
         }
 
         ground.AddChild(new WaterView(Shelf.Get<Texture2D>(TextureKeys.Shore), map, Shoreline, Projection));
+        puddles = new PuddlesView(map, new Puddles(), Projection) { Modulate = Colors.Transparent };
+        ground.AddChild(puddles);
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         _ = new Outskirts(map, Planner.Streets, Session.State.Seed, margin, Projection, scenery, far);
@@ -296,6 +299,7 @@ internal sealed partial class WorldView : TextureRect
         Color daylight = Light.Tint(state.Clock);
         weather.Update(delta, Weather.Now, daylight);
         Color light = weather.Shade(daylight);
+        puddles.Modulate = Colors.White with { A = weather.Wet };
         tint.Color = light;
         float darkness = Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f);
         scenery.Update(darkness, light);

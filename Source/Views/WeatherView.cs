@@ -31,6 +31,11 @@ internal sealed partial class WeatherView : Node2D
     }
 
     /// <summary>
+    /// Gets how wet the ground is, 0 to 1.
+    /// </summary>
+    public float Wet => rain;
+
+    /// <summary>
     /// Gets how much the weather has dimmed the day, 0 to 1.
     /// </summary>
     public float Gloom => Math.Max(rain, fog);
