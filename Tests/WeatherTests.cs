@@ -65,13 +65,16 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
         GameRig rig = new();
         ISkyWatch watch = rig.Get<ISkyWatch>();
         List<EffectKind> shown = [];
+        List<Cue> heard = [];
         rig.Get<ISignals>().Effected += (kind, _) => shown.Add(kind);
+        rig.Get<ISignals>().Cued += heard.Add;
         rig.State.Minutes = (6 * 1440) + (9 * 60);
 
         watch.Hour();
 
         rig.News.Any(item => item.Text == "The church bell rings for Sunday service.").ShouldBeTrue();
         shown.ShouldNotBeEmpty();
+        heard.ShouldContain(Cue.Bell);
         int told = rig.News.Count;
         rig.State.Minutes = (6 * 1440) + (11 * 60);
         watch.Hour();

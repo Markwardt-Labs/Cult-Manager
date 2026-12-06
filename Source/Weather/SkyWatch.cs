@@ -32,6 +32,7 @@ internal sealed class SkyWatch(IGameSession session, IWeather weather, IAlmanac 
             if (session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.Church) is Site church)
             {
                 signals.Show(EffectKind.Whisper, church.Entrance.Center);
+                signals.Play(Cue.Bell);
             }
         }
 

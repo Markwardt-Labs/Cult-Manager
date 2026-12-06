@@ -34,4 +34,7 @@ internal enum Cue
 
     /// <summary>Somebody at the door: something has happened that needs an answer.</summary>
     Knock,
+
+    /// <summary>The church bell rings.</summary>
+    Bell,
 }
