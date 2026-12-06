@@ -26,6 +26,60 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryLotYardAndDrivewayMeetsARoad()
+    {
+        foreach (int seed in new[] { 1, 2, 3 })
+        {
+            TownMap town = planner.Plan(seed);
+            bool Paved(GridCell cell)
+                => town.Has(cell) && town.GroundAt(cell) is Ground.Aisle or Ground.Parking or Ground.Concrete;
+            bool Road(GridCell cell)
+                => town.Has(cell) && town.GroundAt(cell) is Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast;
+            GridCell[] steps = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+            HashSet<GridCell> seen = [];
+            int lots = 0;
+            for (int y = 0; y < town.Height; y++)
+            {
+                for (int x = 0; x < town.Width; x++)
+                {
+                    GridCell start = new(x, y);
+                    if (!Paved(start) || town.SiteAt(start) is not null || !seen.Add(start))
+                    {
+                        continue;
+                    }
+
+                    List<GridCell> lot = [start];
+                    for (int next = 0; next < lot.Count; next++)
+                    {
+                        foreach (GridCell step in steps)
+                        {
+                            GridCell cell = lot[next].Offset(step.X, step.Y);
+                            if (Paved(cell) && seen.Add(cell))
+                            {
+                                lot.Add(cell);
+                            }
+                        }
+                    }
+
+                    lots++;
+                    lot.Any(cell => steps.Any(step => Road(cell.Offset(step.X, step.Y)))).ShouldBeTrue($"the paving at {start} meets no road (seed {seed})");
+                }
+            }
+
+            lots.ShouldBeGreaterThan(10);
+        }
+    }
+
+    [Test]
+    public void EveryParkedCarStandsOnPavingThatMeetsARoad()
+    {
+        TownMap town = planner.Plan(1);
+        List<Prop> cars = [.. town.Props.Where(prop => prop.Kind is PropKind.ParkedAlongY or PropKind.ParkedInStall)];
+        cars.ShouldNotBeEmpty();
+        cars.ShouldAllBe(car => town.GroundAt(car.Cell) == Ground.Concrete || town.GroundAt(car.Cell) == Ground.Parking || town.GroundAt(car.Cell) == Ground.Aisle);
+    }
+
+    [Test]
     public void EveryDoorCanBeReachedFromTheSanctum()
     {
         TownMap town = planner.Plan(1);

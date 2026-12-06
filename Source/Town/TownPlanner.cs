@@ -35,7 +35,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.House4, 83, 14), (SiteKind.House1, 94, 15), (SiteKind.House2, 104, 13),
         (SiteKind.House3, 83, 4), (SiteKind.House2, 91, 3), (SiteKind.House1, 157, 13),
         (SiteKind.Church, 125, 7), (SiteKind.Cemetery, 136, 6),
-        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Apartments, 14, 44), (SiteKind.Motel, 4, 55),
+        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Apartments, 16, 47), (SiteKind.Motel, 4, 55),
         (SiteKind.Convenience, 39, 33), (SiteKind.PawnShop, 49, 34), (SiteKind.Hardware, 58, 33),
         (SiteKind.Diner, 39, 53), (SiteKind.Laundromat, 51, 54), (SiteKind.Bar, 61, 53),
         (SiteKind.TownHall, 91, 32), (SiteKind.TownSquare, 84, 43),
@@ -71,6 +71,16 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.Tent, 6, 151), (SiteKind.Tent, 13, 150), (SiteKind.Tent, 20, 152),
         (SiteKind.Tent, 3, 158), (SiteKind.Tent, 10, 157), (SiteKind.Tent, 17, 159), (SiteKind.Tent, 23, 157),
         (SiteKind.Tent, 7, 164), (SiteKind.Tent, 18, 165), (SiteKind.Tent, 23, 88),
+    ];
+
+    // Where each lot, yard or garage forecourt is let through the pavement to the road, so that a car could drive in.
+    private readonly (int X, int Y, int Width, int Depth, Ground Ground)[] gates =
+    [
+        (36, 45, 3, 2, Ground.Aisle), (68, 45, 4, 2, Ground.Aisle), (70, 88, 2, 3, Ground.Aisle), (112, 155, 4, 3, Ground.Aisle),
+        (8, 100, 3, 2, Ground.Aisle), (22, 100, 3, 2, Ground.Aisle), (13, 72, 2, 4, Ground.Aisle), (25, 72, 2, 4, Ground.Aisle),
+        (24, 43, 6, 3, Ground.Aisle),
+        (122, 44, 2, 3, Ground.Aisle), (146, 44, 2, 3, Ground.Aisle), (122, 94, 2, 3, Ground.Aisle), (146, 94, 2, 3, Ground.Aisle),
+        (122, 112, 2, 3, Ground.Aisle), (146, 112, 2, 3, Ground.Aisle), (122, 154, 2, 3, Ground.Aisle), (145, 154, 3, 3, Ground.Aisle),
     ];
 
     private readonly string[] families =
@@ -337,6 +347,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         FurnishSquare();
         FurnishPark();
         FurnishCemetery();
+        Driveways();
         Traffic();
         Streetside();
         ParkCars();
@@ -510,14 +521,62 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             Site police = map.First(SiteKind.PoliceStation);
             Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 2, 7 + (8 * (int)Facing.SouthEast));
             Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (8 * (int)Facing.SouthEast));
+        }
 
-            // Cars drawn up beside some of the homes.
+        // Lots are let through the pavement, and some homes park a car on a driveway down to the road.
+        void Driveways()
+        {
+            foreach ((int x, int y, int w, int d, Ground ground) in gates)
+            {
+                map.Pave(x, y, w, d, ground);
+                taken.UnionWith(Area(x, y, w, d).Where(cell => map.Has(cell) && map.SiteAt(cell) is null));
+            }
+
             foreach (Site home in map.Sites.Where(site => site.Type.Residents > 0 && site.Kind is not (SiteKind.Tent or SiteKind.Apartments or SiteKind.Motel)))
             {
-                if (random.Next(2) == 0)
+                // Each home has its own dice, so that where a car stands never shifts what is set down elsewhere.
+                Random own = new((home.Origin.X * 7919) + home.Origin.Y);
+                if (own.Next(2) != 0)
                 {
-                    int side = random.Next(2) == 0 ? -1 : home.Type.Width;
-                    Put(PropKind.ParkedAlongY, home.Origin.X + side, home.Origin.Y + home.Type.Depth - 2, random.Next(parkable) + (8 * (int)Facing.SouthWest));
+                    continue;
+                }
+
+                int first = own.Next(2) == 0 ? -1 : home.Type.Width;
+                foreach (int side in new[] { first, first < 0 ? home.Type.Width : -1 })
+                {
+                    int column = home.Origin.X + side;
+                    int row = home.Origin.Y + home.Type.Depth - 2;
+                    List<GridCell> strip = [];
+                    bool reached = false;
+                    for (int y = row; y < row + 16 && !reached; y++)
+                    {
+                        GridCell cell = new(column, y);
+                        reached = map.Has(cell) && Road(map.GroundAt(cell));
+                        if (!map.Has(cell) || map.SiteAt(cell) is not null || !map.Walkable(cell) || (!reached && (map.GroundAt(cell) is Ground.Water or Ground.Plaza or Ground.Path || doorstep.Contains(cell) || ways.Contains(cell) || (y >= row + 2 && taken.Contains(cell)))))
+                        {
+                            break;
+                        }
+
+                        if (!reached)
+                        {
+                            strip.Add(cell);
+                        }
+                    }
+
+                    int beside = side < 0 ? -1 : 1;
+                    List<GridCell> drive = [.. strip.SelectMany(cell => new[] { cell, cell.Offset(beside, 0) }).Where(cell => map.Has(cell) && map.SiteAt(cell) is null && map.GroundAt(cell) is Ground.Lawn or Ground.Grass or Ground.Sidewalk or Ground.Dirt or Ground.Concrete && !taken.Contains(cell))];
+                    if (!reached || !Put(PropKind.ParkedAlongY, column, row, own.Next(parkable) + (8 * (int)Facing.SouthWest)))
+                    {
+                        continue;
+                    }
+
+                    foreach (GridCell cell in drive)
+                    {
+                        map.Pave(cell.X, cell.Y, 1, 1, Ground.Concrete);
+                        taken.Add(cell);
+                    }
+
+                    break;
                 }
             }
         }
