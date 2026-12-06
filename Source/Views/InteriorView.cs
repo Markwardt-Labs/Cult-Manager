@@ -26,6 +26,7 @@ internal sealed class InteriorView
     private Ceremony dressed;
     private readonly int seatHeight = 3;
     private readonly int partition = 9;
+    private readonly double loadBudget = 4;
     private readonly int bars = 20;
     private readonly int ceiling = 38;
     private readonly Node2D root = new() { Name = "Interior", Visible = false };
@@ -34,6 +35,9 @@ internal sealed class InteriorView
     private readonly Node2D things = new();
     private readonly Dictionary<Node, Footing> footings = [];
     private Footing[] arranged = [];
+    private readonly Queue<Action> laying = [];
+    private int generation;
+    private bool ordering;
     private readonly Node2D above = new() { ZIndex = 100 };
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, Vector2> feet = [];
@@ -192,10 +196,25 @@ internal sealed class InteriorView
         footings.Clear();
         arranged = [];
         FloorPlan plan = building.Floors[storey];
-        Shell(building, plan);
-        Furnish(plan);
-        Partitions(plan);
-        Spotlights(plan);
+        laying.Clear();
+        generation++;
+        ordering = false;
+        // The floor goes up a piece at a time over the frames that follow, and the things on it show once they are in their order.
+        things.Visible = false;
+        laying.Enqueue(() => Shell(building, plan));
+        laying.Enqueue(() => Furnish(plan));
+        laying.Enqueue(() => Partitions(plan));
+        laying.Enqueue(() => Spotlights(plan));
+    }
+
+    // Puts up as much of the floor as there is time for in a frame, but always a piece.
+    private void Load()
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (laying.Count > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds < loadBudget)
+        {
+            laying.Dequeue()();
+        }
     }
 
     // A coloured light wheels over every piece of dance floor, each its own colour.
@@ -337,6 +356,7 @@ internal sealed class InteriorView
         }
 
         time += delta;
+        Load();
         Flash();
         Animate();
         stage.Update([.. interiors.Occupants(site)], walking);
@@ -806,19 +826,51 @@ internal sealed class InteriorView
     // Walls, furniture, people and candles are drawn from the back to the front.
     private void Arrange()
     {
-        List<Node2D> standing = [.. things.GetChildren().OfType<Node2D>().Where(node => !node.IsQueuedForDeletion())];
-        Footing[] stood = [.. standing.Select(Stood)];
-        if (stood.AsSpan().SequenceEqual(arranged))
+        if (laying.Count > 0 || ordering)
         {
             return;
         }
 
+        List<Node2D> standing = [.. things.GetChildren().OfType<Node2D>().Where(node => !node.IsQueuedForDeletion())];
+        Footing[] stood = [.. standing.Select(Stood)];
+        if (stood.AsSpan().SequenceEqual(arranged))
+        {
+            things.Visible = true;
+            return;
+        }
+
+        bool fresh = arranged.Length == 0;
         arranged = stood;
-        IReadOnlyList<int> order = depths.Arrange(stood);
+        if (fresh)
+        {
+            // A whole floor takes a while to sort, so it is done on another thread and shown once it is.
+            Ordered(standing, stood, generation);
+            return;
+        }
+
+        Place(standing, depths.Arrange(stood));
+    }
+
+    private async void Ordered(List<Node2D> standing, Footing[] stood, int laid)
+    {
+        ordering = true;
+        IReadOnlyList<int> order = await Task.Run(() => depths.Arrange(stood));
+        if (laid != generation)
+        {
+            return;
+        }
+
+        ordering = false;
+        Place(standing, order);
+        things.Visible = true;
+    }
+
+    private void Place(List<Node2D> standing, IReadOnlyList<int> order)
+    {
         for (int place = 0; place < order.Count; place++)
         {
             Node2D node = standing[order[place]];
-            if (node.GetIndex() != place)
+            if (GodotObject.IsInstanceValid(node) && node.GetParent() == things && node.GetIndex() != place)
             {
                 things.MoveChild(node, place);
             }

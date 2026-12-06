@@ -39,6 +39,10 @@ internal sealed partial class WorldView : TextureRect
     private int shown = -1;
     private int shownSanctum;
     private int shownRooms;
+    private readonly Dictionary<int, Task> warming = [];
+    private (int Level, int Rooms) warmedHome = (-1, -1);
+    private int warmedHover = -1;
+    private double warmClock;
     private int lamplit = -1;
     private float lamps;
     private int roomZoom = 1;
@@ -288,6 +292,7 @@ internal sealed partial class WorldView : TextureRect
         }
 
         Viewpoint.Update();
+        Warm(delta);
         if (Viewpoint.Inside != shown || (shown >= 0 && (Session.State.Cult.SanctumLevel != shownSanctum || Session.State.Cult.Upgrades.Count != shownRooms)))
         {
             Switch();
@@ -347,8 +352,9 @@ internal sealed partial class WorldView : TextureRect
             return;
         }
 
-        if (press.DoubleClick && shown < 0 && !Simulation.Held && clicked.Building >= 0 && press.Position.DistanceTo(clicked.At) < 8 && Viewpoint.Enter(clicked.Building))
+        if (press.DoubleClick && shown < 0 && !Simulation.Held && clicked.Building >= 0 && press.Position.DistanceTo(clicked.At) < 8 && Interiors.Enterable(clicked.Building))
         {
+            Enter(clicked.Building);
             // A mission being planned is not thrown away for a look inside.
             if (Attention.Page != PageKind.Plan)
             {
@@ -902,9 +908,56 @@ internal sealed partial class WorldView : TextureRect
         focus = Projection.ToScreen(person >= 0 ? Session.State.People[person].Position : position);
     }
 
-    // Home is looked into at the cult's own room; out of doors it is only looked at.
-    private void GoHome()
+    // The insides of the places most likely to be looked into next are laid out in the background, the cult's own home first.
+    private void Warm(double delta)
     {
+        warmClock -= delta;
+        (int, int) home = (Session.State.Cult.SanctumLevel, Session.State.Cult.Upgrades.Count);
+        if (home != warmedHome || warmClock <= 0)
+        {
+            (warmedHome, warmClock) = (home, 3);
+            Prepare(Session.Town.Base(home.Item1).Id);
+        }
+
+        if (overlay.HoveredSite != warmedHover)
+        {
+            warmedHover = overlay.HoveredSite;
+            Prepare(warmedHover);
+        }
+    }
+
+    private void Prepare(int site)
+    {
+        if (site < 0 || !Interiors.Enterable(site) || Interiors.Ready(site) || (warming.TryGetValue(site, out Task? running) && !running.IsCompleted))
+        {
+            return;
+        }
+
+        warming[site] = Interiors.Prepare(site);
+    }
+
+    // Whatever is not laid out yet is waited for with the screen dimmed, while the game goes on.
+    private async void Enter(int building)
+    {
+        if (!Interiors.Ready(building))
+        {
+            veil.Color = new Color(0, 0, 0, 0.5f);
+            await Interiors.Prepare(building);
+        }
+
+        Viewpoint.Enter(building);
+    }
+
+    // Home is looked into at the cult's own room; out of doors it is only looked at.
+    private async void GoHome()
+    {
+        Site home = Session.Town.Base(Session.State.Cult.SanctumLevel);
+        if (Interiors.Enterable(home.Id) && !Interiors.Ready(home.Id))
+        {
+            veil.Color = new Color(0, 0, 0, 0.5f);
+            await Interiors.Prepare(home.Id);
+        }
+
         if (!Viewpoint.Home())
         {
             Look(-1, Session.Town.Base(Session.State.Cult.SanctumLevel).Entrance.Center);

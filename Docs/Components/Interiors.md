@@ -18,6 +18,12 @@ One service holds which building and floor are looked into and who is followed, 
 - Looking at a place (map, news, a fight) returns to the town. A person clicked on the map is followed, indoors if that is where they are.
 - Going home (the Home page, or news of the home with no fight at its door) opens the cult's own room, on its floor. A park bench has no inside, so it is looked at in the town.
 
+## Loading
+
+Laying out a building is the slow part of looking into it, so nothing waits for it on the frame it is asked for. The inside is laid out from a copy of what it depends on (who lives there, the cult's rung and rooms, the seed) and kept until that changes, so asking again is free. It is prepared on another thread ahead of need: the cult's home as soon as it or its rooms change, and a building as the pointer rests on it. Going home or double clicking a building not yet laid out dims the screen and goes in when it is ready, with the game running meanwhile.
+
+The view puts a floor up a piece at a time (floor, furniture, partitions, lights) within a few milliseconds of each frame, and sorts what stands on it back to front on another thread, showing it once sorted. Later sorting, as people walk, is quick and done at once.
+
 ## Buildings, floors and rooms
 
 A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. A tent is too small to go into and has no inside at all. A building has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung, and each room fitted to it adds a room of its own in a wing along the east side of every floor (a plain lounge upstairs), which opens off whichever existing room it touches most and leaves every other room's place and number as it was.

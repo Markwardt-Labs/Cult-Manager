@@ -345,6 +345,29 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         rig.State.People.Where(person => crowds.Visible(person) && interiors.Containing(person) >= 0).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// A building is laid out once, perhaps in the background, and again only when what it depends on changes.
+    /// </summary>
+    [Test]
+    public async Task AnInsideIsLaidOutOnceInTheBackgroundAndAgainOnlyWhenThingsChange()
+    {
+        rig.Cult.SanctumLevel = 3;
+        IInteriors interiors = rig.Get<IInteriors>();
+        Site home = rig.Session.Town.Base(3);
+        interiors.Ready(home.Id).ShouldBeFalse();
+
+        await interiors.Prepare(home.Id);
+
+        interiors.Ready(home.Id).ShouldBeTrue();
+        BuildingPlan plan = interiors.Plan(home.Id);
+        interiors.Plan(home.Id).ShouldBeSameAs(plan);
+
+        rig.Cult.Upgrades.Add(Upgrade.Pantry);
+
+        interiors.Ready(home.Id).ShouldBeFalse();
+        interiors.Plan(home.Id).ShouldNotBeSameAs(plan);
+    }
+
     [Test]
     public void GoingHomeOpensTheCultsOwnRoom()
     {
