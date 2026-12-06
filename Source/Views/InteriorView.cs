@@ -19,6 +19,7 @@ internal sealed class InteriorView
     private readonly IWardrobe wardrobe;
     private readonly ICeremonies ceremonies;
     private readonly IDepthOrder depths;
+    private readonly ITracking tracking;
     private readonly Dictionary<int, Polygon2D> bedrolls = [];
     private CeremonyDressing? dressing;
     private Ceremony dressed;
@@ -34,6 +35,7 @@ internal sealed class InteriorView
     private readonly Node2D above = new() { ZIndex = 100 };
     private readonly Dictionary<int, Sprite2D> sprites = [];
     private readonly Dictionary<int, Vector2> feet = [];
+    private readonly Dictionary<int, Vector2> grounds = [];
     private readonly List<Burst> bursts = [];
     private readonly Sprite2D hoverRing;
     private readonly Sprite2D pickRing;
@@ -59,8 +61,9 @@ internal sealed class InteriorView
     /// <param name="wardrobe">What people have on.</param>
     /// <param name="ceremonies">Where something is being observed.</param>
     /// <param name="depths">What is drawn over what.</param>
+    /// <param name="tracking">The grid moving things are placed on.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, IDepthOrder depths, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, IDepthOrder depths, ITracking tracking, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -74,6 +77,7 @@ internal sealed class InteriorView
         this.wardrobe = wardrobe;
         this.ceremonies = ceremonies;
         this.depths = depths;
+        this.tracking = tracking;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -167,12 +171,12 @@ internal sealed class InteriorView
         => building is null ? Vector2.Zero : Screen(building.At(address).Middle) - new Vector2(0, 10);
 
     /// <summary>
-    /// Gets where somebody's feet are drawn.
+    /// Gets exactly where somebody is on the floor, which falls between the pixels they are drawn on.
     /// </summary>
     /// <param name="person">Who.</param>
     /// <returns>The point in pixels, or null if they are not on the floor shown.</returns>
-    public Vector2? Feet(int person)
-        => feet.TryGetValue(person, out Vector2 at) ? at : null;
+    public Vector2? Ground(int person)
+        => grounds.TryGetValue(person, out Vector2 at) ? at : null;
 
     /// <summary>
     /// Tells which way the stairs drawn under a point lead.
@@ -236,6 +240,7 @@ internal sealed class InteriorView
         }
 
         feet.Clear();
+        grounds.Clear();
         HashSet<int> present = [];
         foreach (RoomActor actor in stage.Actors.Where(actor => actor.Floor == level))
         {
@@ -506,7 +511,8 @@ internal sealed class InteriorView
             : actor.Lying ? Pose.Lying(time, person.Id)
             : actor.Pose.Column(time, person.Id, actor.Companion, actor.Seated);
 
-        Vector2 ground = Screen(actor.Position).Round();
+        grounds[person.Id] = Screen(actor.Position);
+        Vector2 ground = tracking.Snap(grounds[person.Id]);
         Vector2 stood = ground - new Vector2(0, spot?.Raise ?? 0);
         sprite.RegionRect = livery.Frame(wardrobe.Look(person), actor.Facing, column);
         sprite.Position = ground;
@@ -642,7 +648,7 @@ internal sealed class InteriorView
             return;
         }
 
-        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Bubbles), RegionEnabled = true, RegionRect = new Rect2((int)bubble * 11, 0, 11, 11), Visible = false };
+        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Bubbles), RegionEnabled = true, RegionRect = new Rect2((int)bubble * 11, 0, 11, 11), Offset = new Vector2(0.5f, 0.5f), Visible = false };
         above.AddChild(sprite);
         bursts.Add(new Burst { Sprite = sprite, Over = person, Life = 1.8 });
     }

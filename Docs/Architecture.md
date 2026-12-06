@@ -32,6 +32,8 @@ Rules that finish a major task report it to `IReputation` as a `Deed`, without k
 
 The world is drawn into its own viewport at an integer zoom with nearest filtering, while the interface is drawn at window resolution. Scaling one canvas for both would blur one or the other.
 
+That viewport has the window's resolution though every coordinate in it is in pixels of the art, so the camera and whatever moves can sit between those pixels. They are all placed on one grid of screen pixels by `ITracking`, with the engine's own snapping off; what stands still must be placed on whole pixels of the art. Following somebody matches their movement outright and eases only the distance still to make up, after they have been moved on that frame. Trailing behind them, or snapping the camera apart from them, makes them shake against the ground.
+
 ## Light after dark
 
 Night is one tint over the whole world. Lit windows, signals, street lamps and headlights are divided by that tint so they shine through it; lamps and headlights are additive pools on the ground, which buildings and people stand over. Rain and fog are drawn on a layer of their own above the world, so they stay put as the camera moves.

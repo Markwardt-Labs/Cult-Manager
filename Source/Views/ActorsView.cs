@@ -4,7 +4,7 @@ namespace Markwardt.CultManager;
 /// Draws everybody who is out of doors, strangers passing through included.
 /// </summary>
 [ExcludeFromCodeCoverage]
-internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery, IWardrobe wardrobe)
+internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricProjection projection, ICrowds crowds, IBattlefield battlefield, Node entities, ILivery livery, IWardrobe wardrobe, ITracking tracking)
 {
     private readonly Dictionary<int, Sprite2D> sprites = [];
     // Looking a child up by name costs a new string for the engine each time, for everybody on every frame.
@@ -21,7 +21,15 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
     /// <param name="person">Who.</param>
     /// <returns>The world pixel.</returns>
     public Vector2 Feet(Person person)
-        => (projection.ToScreen(person.Position) + asides.GetValueOrDefault(person.Id)).Round();
+        => tracking.Snap(Ground(person));
+
+    /// <summary>
+    /// Gets exactly where a person stands, which falls between the pixels they are drawn on.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The point, in pixels of the art.</returns>
+    public Vector2 Ground(Person person)
+        => projection.ToScreen(person.Position) + asides.GetValueOrDefault(person.Id);
 
     /// <summary>
     /// Finds who is drawn under a world pixel.

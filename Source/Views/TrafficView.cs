@@ -10,6 +10,7 @@ internal sealed class TrafficView
     private readonly IIsometricProjection projection;
     private readonly IRoadway roadway;
     private readonly IBattlefield battlefield;
+    private readonly ITracking tracking;
     private readonly Node entities;
     private readonly Node floor;
     private readonly List<Sprite2D> sprites = [];
@@ -30,12 +31,14 @@ internal sealed class TrafficView
     /// <param name="streets">The town's streets.</param>
     /// <param name="floor">The node light on the road goes under.</param>
     /// <param name="entities">The y-sorted layer.</param>
-    public TrafficView(IShelf shelf, IIsometricProjection projection, IRoadway roadway, IBattlefield battlefield, TownMap town, IReadOnlyList<Street> streets, Node floor, Node entities)
+    /// <param name="tracking">The grid moving things are placed on.</param>
+    public TrafficView(IShelf shelf, IIsometricProjection projection, IRoadway roadway, IBattlefield battlefield, TownMap town, IReadOnlyList<Street> streets, Node floor, Node entities, ITracking tracking)
     {
         this.shelf = shelf;
         this.projection = projection;
         this.roadway = roadway;
         this.battlefield = battlefield;
+        this.tracking = tracking;
         this.floor = floor;
         this.entities = entities;
         foreach (Facing facing in Enum.GetValues<Facing>())
@@ -101,7 +104,7 @@ internal sealed class TrafficView
             // The cruisers flash their lights while there is trouble.
             int row = car.Kind == 7 && battlefield.Current is not null ? 7 + ((int)(time * 6) % 2) : car.Kind;
             sprites[i].RegionRect = new Rect2((int)roadway.FacingOf(car) * 64, row * 48, 64, 48);
-            sprites[i].Position = projection.ToScreen(roadway.PositionOf(car)).Round();
+            sprites[i].Position = tracking.Snap(projection.ToScreen(roadway.PositionOf(car)));
             beams[i].Texture = cones[roadway.FacingOf(car)];
             beams[i].Position = sprites[i].Position;
             beams[i].Modulate = headlight;

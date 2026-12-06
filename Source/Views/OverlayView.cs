@@ -22,6 +22,7 @@ internal sealed partial class OverlayView : Node2D
     private readonly IIdentityCatalog identities;
     private readonly GroundMarksView marks;
     private readonly ISorcery sorcery;
+    private readonly ITracking tracking;
     private readonly IPublicWorks publicWorks;
     private double time;
 
@@ -42,8 +43,10 @@ internal sealed partial class OverlayView : Node2D
     /// <param name="marks">The highlights on the ground.</param>
     /// <param name="sorcery">How far the spells reach.</param>
     /// <param name="publicWorks">What the cult has paid for.</param>
-    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks, ISorcery sorcery, IPublicWorks publicWorks)
+    /// <param name="tracking">The grid moving things are placed on.</param>
+    public OverlayView(IShelf shelf, IGameSession session, IIsometricProjection projection, IBattlefield battlefield, IAttention attention, ISignals signals, ICrowds crowds, IRecruiting recruiting, ActorsView actors, ILivery livery, IIdentityCatalog identities, GroundMarksView marks, ISorcery sorcery, IPublicWorks publicWorks, ITracking tracking)
     {
+        this.tracking = tracking;
         this.marks = marks;
         this.sorcery = sorcery;
         this.publicWorks = publicWorks;
@@ -157,7 +160,7 @@ internal sealed partial class OverlayView : Node2D
         foreach (Person person in state.People.Where(person => (person.Known || person.IsFollower) && !person.IsProphet && !fighting.Contains(person.Id) && crowds.Visible(person)))
         {
             Color color = Standing(person);
-            Vector2 head = (actors.Feet(person) - new Vector2(0, 23)).Round();
+            Vector2 head = actors.Feet(person) - new Vector2(0, 23);
             DrawRect(new Rect2(head - new Vector2(2, 2), new Vector2(4, 4)), new Color(0.08f, 0.05f, 0.08f));
             DrawRect(new Rect2(head - new Vector2(1, 1), new Vector2(2, 2)), color);
         }
@@ -165,14 +168,14 @@ internal sealed partial class OverlayView : Node2D
         if (crowds.Visible(state.Prophet) && battlefield.Current?.Fighters.Any(fighter => fighter.Person == 0) != true)
         {
             // A small golden arrow marks the player's own figure.
-            Vector2 above = (actors.Feet(state.Prophet) - new Vector2(0, 25 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0))).Round();
+            Vector2 above = actors.Feet(state.Prophet) - new Vector2(0, 25 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0));
             DrawColoredPolygon([above + new Vector2(-4, -5), above + new Vector2(4, -5), above], new Color(1f, 0.82f, 0.35f));
         }
 
         foreach (Fighter fighter in battlefield.Current?.Fighters.Where(fighter => !fighter.Down) ?? [])
         {
             // Short and framed, so that a crowd of them does not run together into one stripe.
-            Vector2 at = (projection.ToScreen(fighter.Position) - new Vector2(4, 24)).Round();
+            Vector2 at = tracking.Snap(projection.ToScreen(fighter.Position) - new Vector2(4, 24));
             DrawRect(new Rect2(at - Vector2.One, new Vector2(10, 4)), new Color(0.08f, 0.05f, 0.08f));
             DrawRect(new Rect2(at, new Vector2(MathF.Ceiling(8 * (float)(fighter.Health / fighter.MaxHealth)), 2)), fighter.Police ? new Color(0.35f, 0.6f, 1f) : new Color(0.9f, 0.25f, 0.3f));
         }
@@ -249,7 +252,7 @@ internal sealed partial class OverlayView : Node2D
 
     private void Balloon(Person person, Bubble bubble)
     {
-        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Bubbles), RegionEnabled = true, RegionRect = new Rect2((int)bubble * 11, 0, 11, 11), Visible = false };
+        Sprite2D sprite = new() { Texture = shelf.Get<Texture2D>(TextureKeys.Bubbles), RegionEnabled = true, RegionRect = new Rect2((int)bubble * 11, 0, 11, 11), Offset = new Vector2(0.5f, 0.5f), Visible = false };
         AddChild(sprite);
         bursts.Add(new Burst { Sprite = sprite, Over = person, Life = 1.8 });
     }
@@ -288,7 +291,7 @@ internal sealed partial class OverlayView : Node2D
             // On guard between blows, and a blow lands as the wait for the next begins.
             int column = fighter.Down ? Pose.Lying(time, i) : fighter.Advancing ? Pose.Walking((float)time, 7) : Pose.Striking(fighter.Cooldown > 0.7);
             fighters[i].RegionRect = livery.Frame(fighter.Look, fighter.Facing, column);
-            fighters[i].Position = projection.ToScreen(fighter.Position).Round();
+            fighters[i].Position = tracking.Snap(projection.ToScreen(fighter.Position));
             fighters[i].Modulate = fighter.Stunned > 0 ? new Color(0.7f, 0.6f, 1f) : Colors.White;
         }
     }
