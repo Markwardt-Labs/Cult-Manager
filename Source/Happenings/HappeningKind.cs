@@ -223,4 +223,7 @@ internal enum HappeningKind
 
     /// <summary>A child asks what the symbol on the banner means.</summary>
     ChildsQuestion,
+
+    /// <summary>A line of black cars stops at the cult's door.</summary>
+    Motorcade,
 }

@@ -2866,6 +2866,50 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.Motorcade, ReputationLevel = 22, Title = "Black Cars",
+                Story = "Three black cars stop in a line outside your door, engines running. Nobody gets out, and every window on the street has a face in it.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Walk out and knock on the glass (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(4);
+                                Mingle(5, 14);
+                                return ("The window comes down two inches. Whatever is said, the cars leave and the street talks of nothing else.", Tone.Good);
+                            }
+
+                            Heat(5);
+                            return ("The window stays up. You are photographed from three directions.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send out coffee and wait", Funds = 120,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Heat(-2);
+                            return ("Three cups come back empty and clean, one with a card under it.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Draw the curtains",
+                        Outcome = _ =>
+                        {
+                            Heat(2);
+                            return ("They are gone by morning. You are not sure they ever left.", Tone.Omen);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
