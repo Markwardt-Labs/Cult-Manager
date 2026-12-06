@@ -22,7 +22,7 @@ internal sealed class PreferenceTests(Node testScene) : TestClass(testScene)
     public async Task WhatIsChosenIsThereNextTime()
     {
         PreferenceStore store = new(options);
-        store.Change(new Preferences { Music = 0.25, Effects = 0, Fullscreen = true });
+        store.Change(new Preferences { Music = 0.25, Effects = 0, Fullscreen = true, FullWalls = true });
 
         (await store.Save()).ShouldBeTrue();
         PreferenceStore later = new(options);

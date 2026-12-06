@@ -64,10 +64,11 @@ internal sealed partial class Hud : CanvasLayer
     private Label hoverText = null!;
     private Label aimText = null!;
     private Button leave = null!;
-    private HBoxContainer storeys = null!;
+    private HBoxContainer indoorRow = null!;
     private Button lower = null!;
     private Button higher = null!;
     private Button storey = null!;
+    private Button walls = null!;
     private Label time = null!;
     private TextureRect sky = null!;
     private string sideSignature = string.Empty;
@@ -445,6 +446,9 @@ internal sealed partial class Hud : CanvasLayer
             case Key.Pagedown when Viewpoint.Inside >= 0:
                 Climb(-1);
                 break;
+            case Key.V when Viewpoint.Inside >= 0:
+                SwitchWalls();
+                break;
             case Key.Escape:
                 Pause();
                 break;
@@ -633,19 +637,22 @@ internal sealed partial class Hud : CanvasLayer
         leave.AnchorLeft = 0.5f;
         leave.AnchorRight = 0.5f;
 
-        // Under it, where a building has more than one floor.
-        storeys = new HBoxContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both };
-        root.AddChild(storeys);
-        storeys.AnchorLeft = 0.5f;
-        storeys.AnchorRight = 0.5f;
+        // Under it, how the walls are shown and, where a building has more than one, which floor.
+        indoorRow = new HBoxContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both };
+        root.AddChild(indoorRow);
+        indoorRow.AnchorLeft = 0.5f;
+        indoorRow.AnchorRight = 0.5f;
         lower = new Button { Name = "Lower", Text = "Down", TooltipText = "PgDn", FocusMode = Control.FocusModeEnum.None };
         lower.Pressed += () => Climb(-1);
-        storeys.AddChild(lower);
+        indoorRow.AddChild(lower);
         storey = new Button { FocusMode = Control.FocusModeEnum.None, MouseFilter = Control.MouseFilterEnum.Ignore };
-        storeys.AddChild(storey);
+        indoorRow.AddChild(storey);
         higher = new Button { Name = "Higher", Text = "Up", TooltipText = "PgUp", FocusMode = Control.FocusModeEnum.None };
         higher.Pressed += () => Climb(1);
-        storeys.AddChild(higher);
+        indoorRow.AddChild(higher);
+        walls = new Button { Name = "Walls", TooltipText = "V", FocusMode = Control.FocusModeEnum.None };
+        walls.Pressed += SwitchWalls;
+        indoorRow.AddChild(walls);
 
         hover = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(hover);
@@ -659,6 +666,13 @@ internal sealed partial class Hud : CanvasLayer
         {
             Signals.Play(Cue.Click);
         }
+    }
+
+    private async void SwitchWalls()
+    {
+        Signals.Play(Cue.Click);
+        Preferences.Change(Preferences.Current with { FullWalls = !Preferences.Current.FullWalls });
+        await Preferences.Save();
     }
 
     private void ToggleMap()
@@ -1250,7 +1264,7 @@ internal sealed partial class Hud : CanvasLayer
     private void Doorway()
     {
         leave.Visible = Viewpoint.Inside >= 0;
-        storeys.Visible = leave.Visible && Viewpoint.Floors > 1;
+        indoorRow.Visible = leave.Visible;
         if (!leave.Visible)
         {
             return;
@@ -1266,15 +1280,17 @@ internal sealed partial class Hud : CanvasLayer
         float aside = side.Visible ? side.OffsetLeft / 2 : 0;
         leave.OffsetLeft = aside;
         leave.OffsetRight = aside;
-        storeys.OffsetLeft = aside;
-        storeys.OffsetRight = aside;
+        indoorRow.OffsetLeft = aside;
+        indoorRow.OffsetRight = aside;
         leave.OffsetTop = barHeight;
         leave.OffsetBottom = leave.OffsetTop + leave.GetCombinedMinimumSize().Y;
-        if (!storeys.Visible)
+        string height = Preferences.Current.FullWalls ? "Walls: full" : "Walls: half";
+        if (walls.Text != height)
         {
-            return;
+            walls.Text = height;
         }
 
+        lower.Visible = storey.Visible = higher.Visible = Viewpoint.Floors > 1;
         string level = $"Floor {Viewpoint.Floor + 1} of {Viewpoint.Floors}";
         if (storey.Text != level)
         {
@@ -1283,8 +1299,8 @@ internal sealed partial class Hud : CanvasLayer
 
         lower.Disabled = Viewpoint.Floor == 0;
         higher.Disabled = Viewpoint.Floor == Viewpoint.Floors - 1;
-        storeys.OffsetTop = leave.OffsetBottom + 4;
-        storeys.OffsetBottom = storeys.OffsetTop + storeys.GetCombinedMinimumSize().Y;
+        indoorRow.OffsetTop = leave.OffsetBottom + 4;
+        indoorRow.OffsetBottom = indoorRow.OffsetTop + indoorRow.GetCombinedMinimumSize().Y;
     }
 
     // The list moves up under the pointer, where the second press of a double click would call off another.
@@ -1300,7 +1316,7 @@ internal sealed partial class Hud : CanvasLayer
     // Below whatever else stands at the top, so that it is not written across a fight or the ways out.
     private void Caption()
     {
-        Control? above = storeys.Visible ? storeys : leave.Visible ? leave : battlePanel.Visible ? battlePanel : null;
+        Control? above = indoorRow.Visible ? indoorRow : leave.Visible ? leave : battlePanel.Visible ? battlePanel : null;
         aimText.OffsetTop = Math.Max(160, above is null ? 0 : above.GetRect().End.Y + 6);
         aimText.OffsetBottom = aimText.OffsetTop + 30;
     }

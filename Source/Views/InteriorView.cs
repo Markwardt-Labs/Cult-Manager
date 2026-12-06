@@ -20,12 +20,14 @@ internal sealed class InteriorView
     private readonly ICeremonies ceremonies;
     private readonly IDepthOrder depths;
     private readonly ITracking tracking;
+    private readonly IPreferenceStore preferences;
     private readonly Dictionary<int, Polygon2D> bedrolls = [];
     private CeremonyDressing? dressing;
     private Ceremony dressed;
     private readonly int seatHeight = 3;
     private readonly int partition = 9;
     private readonly int bars = 20;
+    private readonly int ceiling = 38;
     private readonly Node2D root = new() { Name = "Interior", Visible = false };
     private readonly Node2D floor = new();
     private readonly Node2D underfoot = new();
@@ -44,6 +46,8 @@ internal sealed class InteriorView
     private BuildingPlan? building;
     private int site = -1;
     private int level = -1;
+    private bool full;
+    private float[] hung = [];
     private double time;
 
     /// <summary>
@@ -62,8 +66,9 @@ internal sealed class InteriorView
     /// <param name="ceremonies">Where something is being observed.</param>
     /// <param name="depths">What is drawn over what.</param>
     /// <param name="tracking">The grid moving things are placed on.</param>
+    /// <param name="preferences">How high the walls between rooms are wanted.</param>
     /// <param name="world">Where to draw.</param>
-    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, IDepthOrder depths, ITracking tracking, Node world)
+    public InteriorView(IShelf shelf, ILivery livery, IGameSession session, IAttention attention, ISignals signals, Func<Person, Color> standing, IInteriors interiors, IRoomStage stage, IViewpoint viewpoint, IWardrobe wardrobe, ICeremonies ceremonies, IDepthOrder depths, ITracking tracking, IPreferenceStore preferences, Node world)
     {
         this.shelf = shelf;
         this.livery = livery;
@@ -78,6 +83,7 @@ internal sealed class InteriorView
         this.ceremonies = ceremonies;
         this.depths = depths;
         this.tracking = tracking;
+        this.preferences = preferences;
         world.AddChild(root);
         root.AddChild(floor);
         root.AddChild(underfoot);
@@ -138,6 +144,7 @@ internal sealed class InteriorView
     private void Lay(BuildingPlan building, int storey)
     {
         level = storey;
+        full = preferences.Current.FullWalls;
         dressing?.Remove();
         dressing = null;
         dressed = Ceremony.None;
@@ -234,7 +241,7 @@ internal sealed class InteriorView
         }
 
         int looked = Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1);
-        if (looked != level)
+        if (looked != level || preferences.Current.FullWalls != full)
         {
             Lay(building, looked);
         }
@@ -315,7 +322,7 @@ internal sealed class InteriorView
 
         // The cult's colours hang on the back wall of its own room, with the wall left bare behind them.
         Rect2I own = building.At(building.Heart).Area;
-        float[] hung = building.Seat && building.Heart.Floor == level ? Hangings(plan, own) : [];
+        hung = building.Seat && building.Heart.Floor == level ? Hangings(plan, own) : [];
         int looks = Enum.GetValues<WallLook>().Length;
         for (int x = 0; x < plan.Width; x++)
         {
@@ -332,7 +339,19 @@ internal sealed class InteriorView
 
         foreach (float middle in hung)
         {
-            Hang(Screen(new(middle, own.Position.Y)).Round());
+            Vector2 foot = Screen(new(middle, own.Position.Y)).Round();
+            // On a wall between rooms raised to full height, a banner has to stand before it, not under it.
+            if (full && own.Position.Y > 0)
+            {
+                Node2D cloth = new() { Position = foot };
+                things.AddChild(cloth);
+                footings[cloth] = new Footing { Ground = new Rect2(middle - 0.65f, own.Position.Y + 0.01f, 1.3f, 0) };
+                Hang(cloth, Vector2.Zero);
+            }
+            else
+            {
+                Hang(floor, foot);
+            }
         }
 
         Room Of(int x, int y)
@@ -384,6 +403,14 @@ internal sealed class InteriorView
         List<(float From, float To)> hidden = [.. plan.Furnishings
             .Where(piece => piece.Kind.Tall && piece.Cell.Y == room.Position.Y)
             .Select(piece => ((float)piece.Cell.X - 1, (float)(piece.Cell.X + piece.Size.X)))];
+        // Nor can one hang where a raised wall has its doorway.
+        if (full && room.Position.Y > 0)
+        {
+            hidden.AddRange(Enumerable.Range(room.Position.X, room.Size.X)
+                .Where(x => plan.Joined(new(x, room.Position.Y - 1), new(x, room.Position.Y)))
+                .Select(x => ((float)x, x + 1f)));
+        }
+
         List<float> clear = [.. Enumerable.Range(0, (int)((right - left) * 4) + 1)
             .Select(step => left + (step * 0.25f))
             .Where(middle => hidden.All(span => Math.Min(middle + 0.65f, span.To) - Math.Max(middle - 0.65f, span.From) <= 0.2f))];
@@ -394,14 +421,14 @@ internal sealed class InteriorView
 
     // A banner lies flat against the wall that falls away to the right, one pixel down for every two across, so it
     // is put up a column at a time.
-    private void Hang(Vector2 foot)
+    private void Hang(Node2D wall, Vector2 foot)
     {
         AtlasTexture banner = livery.Banner();
         Rect2 cloth = banner.Region;
         int half = (int)cloth.Size.X / 2;
         for (int column = 0; column < (int)cloth.Size.X; column++)
         {
-            floor.AddChild(new Sprite2D
+            wall.AddChild(new Sprite2D
             {
                 Texture = banner.Atlas,
                 Centered = false,
@@ -412,7 +439,7 @@ internal sealed class InteriorView
         }
     }
 
-    // Low walls part the rooms, so that every one can be seen into.
+    // Walls part the rooms: cut low so that every one can be seen into, or raised to the height of the back walls.
     private void Partitions(FloorPlan plan)
     {
         for (int y = 0; y < plan.Depth; y++)
@@ -445,13 +472,20 @@ internal sealed class InteriorView
         if (plan.Rooms[plan.RoomAt(behind)].Use == RoomUse.Cells || plan.Rooms[plan.RoomAt(before)].Use == RoomUse.Cells)
         {
             Color iron = new(0.6f, 0.62f, 0.68f);
+            int tall = full ? ceiling : bars;
             foreach (float along in new[] { 0.17f, 0.5f, 0.83f })
             {
                 Vector2 foot = a.Lerp(b, along).Round();
-                wall.AddChild(new Line2D { Points = [foot, foot - new Vector2(0, bars)], Width = 1, DefaultColor = iron });
+                wall.AddChild(new Line2D { Points = [foot, foot - new Vector2(0, tall)], Width = 1, DefaultColor = iron });
             }
 
-            wall.AddChild(new Line2D { Points = [a - new Vector2(0, bars), b - new Vector2(0, bars)], Width = 2, DefaultColor = iron });
+            wall.AddChild(new Line2D { Points = [a - new Vector2(0, tall), b - new Vector2(0, tall)], Width = 2, DefaultColor = iron });
+            return;
+        }
+
+        if (full)
+        {
+            Raise(wall, plan, behind, before);
             return;
         }
 
@@ -459,6 +493,24 @@ internal sealed class InteriorView
         Vector2 up = new(0, -partition);
         wall.AddChild(new Polygon2D { Polygon = [a, b, b + up, a + up], Color = new Color(paint.R * shade, paint.G * shade, paint.B * shade) });
         wall.AddChild(new Line2D { Points = [a + up, b + up], Width = 2, DefaultColor = paint.Lightened(0.25f) });
+    }
+
+    // A piece of full wall, painted like the back walls on the side that faces the viewer.
+    private void Raise(Node2D wall, FloorPlan plan, Vector2I behind, Vector2I before)
+    {
+        Room room = plan.Rooms[plan.RoomAt(before)];
+        bool across = before.Y > behind.Y;
+        WallLook look = Look(across ? before.X - room.Area.Position.X : before.Y - room.Area.Position.Y, room);
+        bool bannered = across && before.Y == room.Area.Position.Y && hung.Any(middle => Math.Abs(before.X + 0.5f - middle) < 1.15f);
+        // There is no sky behind a wall between two rooms to put a window in.
+        if (look == WallLook.Window || bannered)
+        {
+            look = WallLook.Plain;
+        }
+
+        int column = (int)look + (across ? 0 : Enum.GetValues<WallLook>().Length);
+        Vector2 corner = Screen(before) - new Vector2(across ? 0 : 16, ceiling);
+        Sheet(wall, TextureKeys.Walls, new Rect2(column * 16, (int)room.Walls * 46, 16, 46), corner - wall.Position);
     }
 
     private Color Paint(WallStyle style)

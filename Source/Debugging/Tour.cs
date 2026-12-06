@@ -123,6 +123,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IMarches Marches { get; init; }
 
+    /// <summary>Gets how the player likes things to look.</summary>
+    [Inject]
+    public required IPreferenceStore Preferences { get; init; }
+
     /// <summary>Gets how people take to the cult.</summary>
     [Inject]
     public required IRecruiting Recruiting { get; init; }
@@ -616,6 +620,12 @@ internal sealed partial class Tour : Node
         Expect(Viewpoint.Floor == 0, "page down looks a floor lower");
         await PressNamed("Higher");
         Expect(Viewpoint.Floor == 1, "the button looks a floor higher");
+        await PressNamed("Walls");
+        Expect(Preferences.Current.FullWalls, "the walls between rooms can be raised");
+        await Wait(0.5);
+        await Shot("G1b-full-walls");
+        await Tap(Key.V);
+        Expect(!Preferences.Current.FullWalls, "and cut down again");
         Viewpoint.Climb(-1);
         await Wait(0.5);
         Vector2 window = DisplayServer.WindowGetSize();

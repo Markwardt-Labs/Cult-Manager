@@ -57,6 +57,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required ILivery Livery { get; init; }
 
+    /// <summary>Gets how the player likes things to look.</summary>
+    [Inject]
+    public required IPreferenceStore Preferences { get; init; }
+
     /// <summary>Gets what people have on.</summary>
     [Inject]
     public required IWardrobe Wardrobe { get; init; }
@@ -220,7 +224,7 @@ internal sealed partial class WorldView : TextureRect
         town.AddChild(rising);
         ceremonial = new CeremonyView(Ceremonies, Session, Spots, Projection, Livery, floor, entities, rising);
         town.AddChild(overlay);
-        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, Ceremonies, Depths, Tracking, world);
+        room = new InteriorView(Shelf, Livery, Session, Attention, Signals, overlay.Standing, Interiors, Stage, Viewpoint, Wardrobe, Ceremonies, Depths, Tracking, Preferences, world);
         // A layer of its own keeps the weather still as the camera moves.
         air = new CanvasLayer();
         world.AddChild(air);

@@ -24,7 +24,7 @@ A building is drawn inside to the scale of what it is, about a metre to a cell, 
 
 A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
 
-Each floor is shared out exactly into rooms, parted by low walls so that nothing hides anyone, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+Each floor is shared out exactly into rooms, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
 
 ## No two homes alike
 
@@ -33,6 +33,8 @@ Each home is numbered among its kind, and each flat and motel unit within its bu
 Plans that vary must still hold every bed wherever doorways fall, so beds are tried everywhere before being given up, and the tests go through every plan of every home. Two rooms of a strip that can swap places need different widths, or swapping them changes nothing. In the rooms of a home that vary, only furniture without a front goes against the right-hand side, since turned pieces face right.
 
 ## What hides what
+
+The walls between rooms are cut low by default, so that nothing hides anyone. The player can raise them to the height of the back walls (a preference, not part of the save), trading what is behind them for the look of real rooms; marks over people still show through. The two near edges stay open either way. Raised walls are painted like the back ones, without windows, and the cult's banners then stand before them and keep clear of doorways.
 
 Walls, furniture, people and candles are ordered by the floor each stands on, not by a single point: of two that overlap on screen, the one farther back along that part of the screen is drawn first. Sorting by one point goes wrong for anything long, as a wall beside the far end of a bed would be drawn over the bed. Somebody on a chair or a bed is drawn over it.
 

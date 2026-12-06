@@ -25,4 +25,7 @@ internal sealed record Preferences
 
     /// <summary>Gets whether a new player is told what to do when something stands idle.</summary>
     public bool Hints { get; init; } = true;
+
+    /// <summary>Gets whether the walls between rooms stand full height when looking inside, not cut down to be seen over.</summary>
+    public bool FullWalls { get; init; }
 }
