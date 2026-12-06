@@ -34,6 +34,7 @@ Canvas ground = GroundArt.Atlas();
 Save("Tiles/Ground.png", ground);
 Canvas decals = GroundArt.Decals();
 Save("Tiles/Decals.png", decals);
+Save("Tiles/Shore.png", GroundArt.Shore());
 Save("Interior/Floors.png", Interiors.Floors());
 Save("Interior/Walls.png", Interiors.Walls());
 Save("Interior/Furniture.png", Interiors.Furniture());
@@ -2430,6 +2431,19 @@ static class GroundArt
     }
 
     /// <summary>Small things scattered over lawn and wild grass, one to a 32x16 cell.</summary>
+    /// <summary>The colours the game paints ponds with: water along the first row, earth along the second.</summary>
+    public static Canvas Shore()
+    {
+        Canvas shades = new(Pal.Water.Length, 2);
+        for (int n = 0; n < Pal.Water.Length; n++)
+        {
+            shades.Set(n, 0, Pal.Water[n]);
+            shades.Set(n, 1, Pal.Dirt[n]);
+        }
+
+        return shades;
+    }
+
     public static Canvas Decals()
     {
         Canvas atlas = new(8 * 32, 16);

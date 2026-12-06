@@ -2,6 +2,7 @@ namespace Markwardt.CultManager;
 
 /// <summary>
 /// One square of ground tiles, drawn once. Past the edge of town it is the same turf, with the streets running on.
+/// Under water it is turf too, as ponds are painted over it whole.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class GroundView(Texture2D atlas, Texture2D decals, TownMap town, IReadOnlyList<Street> streets, IIsometricProjection projection, Rect2I cells) : Node2D
@@ -14,6 +15,7 @@ internal sealed partial class GroundView(Texture2D atlas, Texture2D decals, Town
             for (int x = cells.Position.X; x < cells.End.X; x++)
             {
                 Ground ground = At(new GridCell(x, y));
+                ground = ground == Ground.Water ? Ground.Lawn : ground;
                 uint hash = (((uint)x * 374761393u) ^ ((uint)y * 668265263u)) >> 7;
                 Vector2 corner = projection.ToScreen(new Vector2(x, y)) - new Vector2(16, 8);
                 DrawTextureRectRegion(atlas, new Rect2(corner, new Vector2(32, 16)), new Rect2((int)(hash & 3) * 32, (int)ground * 16, 32, 16));

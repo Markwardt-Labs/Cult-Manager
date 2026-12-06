@@ -40,6 +40,7 @@ internal sealed partial class GameServices : ServiceManager
 
         List<Func<IServiceProvider, Func<Task<(string Key, Resource Asset)>>>> shelved = [];
         Shelve<Texture2D>(TextureKeys.Ground, "res://Assets/Tiles/Ground.png");
+        Shelve<Texture2D>(TextureKeys.Shore, "res://Assets/Tiles/Shore.png");
         Shelve<Texture2D>(TextureKeys.People, "res://Assets/Characters/People.png");
         Shelve<Texture2D>(TextureKeys.Cars, "res://Assets/Vehicles/Cars.png");
         Shelve<Texture2D>(TextureKeys.Lamps, "res://Assets/Props/TrafficLamps.png");

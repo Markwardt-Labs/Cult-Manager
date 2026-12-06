@@ -229,6 +229,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IMapProjection MapProjection { get; init; }
 
+    /// <summary>Gets where water ends.</summary>
+    [Inject]
+    public required IShoreline Shoreline { get; init; }
+
     /// <summary>Gets the main menu.</summary>
     [Inject(SceneKeys.MainMenu)]
     public required ISceneAsset MenuScene { get; init; }
@@ -666,7 +670,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        map = new MapPanel(Session, MapProjection, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), spot =>
+        map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), spot =>
         {
             Attention.Watch(spot);
             CloseMap();

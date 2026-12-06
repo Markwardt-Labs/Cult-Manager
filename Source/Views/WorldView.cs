@@ -73,6 +73,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IIsometricProjection Projection { get; init; }
 
+    /// <summary>Gets where water ends.</summary>
+    [Inject]
+    public required IShoreline Shoreline { get; init; }
+
     /// <summary>Gets the town planner, for its streets.</summary>
     [Inject]
     public required ITownPlanner Planner { get; init; }
@@ -204,6 +208,7 @@ internal sealed partial class WorldView : TextureRect
             }
         }
 
+        ground.AddChild(new WaterView(Shelf.Get<Texture2D>(TextureKeys.Shore), map, Shoreline, Projection));
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
         _ = new Outskirts(map, Planner.Streets, Session.State.Seed, margin, Projection, scenery, far);

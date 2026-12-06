@@ -9,6 +9,7 @@ internal sealed partial class MapPanel : Control
 {
     private readonly IGameSession session;
     private readonly IMapProjection projection;
+    private readonly IShoreline shore;
     private readonly IIdentityCatalog identities;
     private readonly ICrowds crowds;
     private readonly IHeadquarters headquarters;
@@ -23,6 +24,7 @@ internal sealed partial class MapPanel : Control
     private readonly float reach = 8f;
     private readonly Color police = new(0.35f, 0.6f, 1f);
     private readonly Color tribute = new(0.95f, 0.5f, 0.1f);
+    private readonly Color pond = new(0.2f, 0.36f, 0.5f);
     private Control canvas = null!;
     private Label named = null!;
     private ImageTexture picture = null!;
@@ -34,6 +36,7 @@ internal sealed partial class MapPanel : Control
     /// </summary>
     /// <param name="session">The game.</param>
     /// <param name="projection">The map's projection.</param>
+    /// <param name="shore">Where water ends.</param>
     /// <param name="identities">The cult's colours.</param>
     /// <param name="crowds">Who is in view.</param>
     /// <param name="headquarters">The cult's home.</param>
@@ -44,10 +47,11 @@ internal sealed partial class MapPanel : Control
     /// <param name="picked">What a click on a grid position does.</param>
     /// <param name="sent">What a right-click on one does.</param>
     /// <param name="closed">What closing does.</param>
-    public MapPanel(IGameSession session, IMapProjection projection, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Action<Vector2> picked, Action<Vector2> sent, Action closed)
+    public MapPanel(IGameSession session, IMapProjection projection, IShoreline shore, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Action<Vector2> picked, Action<Vector2> sent, Action closed)
     {
         this.session = session;
         this.projection = projection;
+        this.shore = shore;
         this.identities = identities;
         this.crowds = crowds;
         this.headquarters = headquarters;
@@ -212,10 +216,12 @@ internal sealed partial class MapPanel : Control
         {
             for (int x = 0; x < size.X; x++)
             {
-                GridCell cell = GridCell.At(projection.ToGrid(town, new Vector2(x + 0.5f, y + 0.5f)));
+                Vector2 point = projection.ToGrid(town, new Vector2(x + 0.5f, y + 0.5f));
+                GridCell cell = GridCell.At(point);
                 if (town.Has(cell))
                 {
-                    image.SetPixel(x, y, ColorOf(town, cell, cloth));
+                    // Water has the same rounded edge here as in the world.
+                    image.SetPixel(x, y, ColorOf(town, cell, cloth, shore.Depth(town, point) > 0));
                 }
             }
         }
@@ -223,7 +229,7 @@ internal sealed partial class MapPanel : Control
         return ImageTexture.CreateFromImage(image);
     }
 
-    private Color ColorOf(TownMap town, GridCell cell, Color cloth)
+    private Color ColorOf(TownMap town, GridCell cell, Color cloth, bool wet)
     {
         if (town.SiteAt(cell) is Site site)
         {
@@ -243,15 +249,20 @@ internal sealed partial class MapPanel : Control
             }
         }
 
+        if (wet)
+        {
+            return pond;
+        }
+
         return town.GroundAt(cell) switch
         {
             Ground.Asphalt or Ground.YellowSouth or Ground.YellowEast or Ground.DashSouth or Ground.DashEast => new Color(0.2f, 0.19f, 0.21f),
             Ground.CrossingX or Ground.CrossingY => new Color(0.34f, 0.33f, 0.34f),
             Ground.Sidewalk or Ground.Plaza => new Color(0.52f, 0.5f, 0.46f),
-            Ground.Water => new Color(0.2f, 0.36f, 0.5f),
             Ground.Dirt or Ground.Path or Ground.Soil => new Color(0.46f, 0.37f, 0.26f),
             Ground.Concrete or Ground.Parking or Ground.Aisle => new Color(0.38f, 0.37f, 0.38f),
-            Ground.Lawn => new Color(0.29f, 0.4f, 0.22f),
+            // What the water leaves dry of its cells is grass.
+            Ground.Lawn or Ground.Water => new Color(0.29f, 0.4f, 0.22f),
             _ => new Color(0.23f, 0.33f, 0.2f),
         };
     }

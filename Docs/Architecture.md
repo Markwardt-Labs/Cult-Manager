@@ -42,6 +42,10 @@ Night is one tint over the whole world. Lit windows, signals, street lamps and h
 
 Tiles are 32x16 diamonds. Wide sprites are cut into tile-wide vertical strips, each sorted by its own depth, so people pass correctly in front of and behind large buildings. Highlights on the ground are cut and sorted the same way, so their far side is hidden by what stands on them and their near side stays in view.
 
+## Water
+
+The town marks water cell by cell, which walking and planning go by, but tiles of it showed the grid. `IShoreline` smooths those cells into one irregular edge, and a pond is painted over the ground as a single picture with an earth bank, in the art's colors; the town map follows the same edge. The edge keeps inside the water cells, so nobody on dry ground stands in it. It rounds water a few cells across; a channel narrower than that would not show.
+
 ## Generated assets
 
 Art and sound come from C# scripts in `Scripts/`, so style and sizes change in one place and nothing needs external licences. It also lets the art mark what the player may recolor.
