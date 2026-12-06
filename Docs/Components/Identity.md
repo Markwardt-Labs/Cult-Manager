@@ -20,7 +20,7 @@ A symbol changes shape, not just color, so everything that bears one is drawn on
 
 Every appearance is its own set of three rows on the people sheet, one per outfit, so a person's look stays a single number like everybody else's.
 
-The prophet wears what the player chooses. Rags are there from the start, the preacher's robe is earned at reputation level 5 and the vestments at the first depth of the dark arts; earning one changes nothing by itself. Only earned outfits are listed, so what is still to come stays unseen. A save with no choice gets the best one earned.
+The prophet wears what the player chooses. Rags are there from the start, the preacher's robe is earned at reputation level 5 and the vestments at the first depth of the dark arts; earning one changes nothing by itself. Only earned outfits can be gone through, so what is still to come stays unseen. A save with no choice gets the best one earned.
 
 ## Repainting
 

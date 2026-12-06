@@ -34,7 +34,7 @@ Buildings are far roomier inside than they look from the street: zoom out with t
 
 ## Your cult
 
-New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, with a preview, and how wary the town is, which is how hard the game is and cannot be changed later. Surprise me makes up the cult and prophet. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile. That is also where the prophet's outfit is picked, as the cult earns more of them.
+New game first asks for the cult's name, symbol and colors and the prophet's name, body, hair and skin, shown on a banner and on the prophet, and how wary the town is, which is how hard the game is and cannot be changed later. Surprise me makes up the cult and prophet. To change any of it later, click the cult's name at the top left or use the pause menu; time stands still meanwhile. The arrows beside the banner go through the symbols, and those beside the prophet through the outfits the cult has earned, so at first they are grayed.
 
 ## First steps
 

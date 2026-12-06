@@ -43,6 +43,10 @@ internal sealed partial class Tour : Node
     [Inject]
     public required IGameSession Session { get; init; }
 
+    /// <summary>Gets the cult's looks.</summary>
+    [Inject]
+    public required ILivery Livery { get; init; }
+
     /// <summary>Gets what the player looks at.</summary>
     [Inject]
     public required IAttention Attention { get; init; }
@@ -171,7 +175,8 @@ internal sealed partial class Tour : Node
         await Wait(0.5);
         await Shot("01b-founding");
         await Press("Woman");
-        await PressNamed("SymbolMoon");
+        await PressNamed("SymbolNext");
+        Expect(Livery.Identity.Symbol == CultSymbol.Moon, "the arrows beside the banner change the symbol");
         await PressNamed("ClothColorSapphire");
         await PressNamed("TrimColorSilver");
         await PressNamed("HairColorBlonde");
@@ -198,13 +203,17 @@ internal sealed partial class Tour : Node
         await Type("Daughters of the Deep");
         await Press("Woman");
         await Press("Tied back");
-        await PressNamed("SymbolTrident");
+        await PressNamed("SymbolPrevious");
         await PressNamed("ClothColorTeal");
         await PressNamed("TrimColorSilver");
         await PressNamed("RobeColorMidnight");
         await PressNamed("HairColorWhite");
         await PressNamed("SkinToneBrown");
-        await PressNamed("OutfitPreacher");
+        for (int i = 0; i < 3 && Livery.Identity.Outfit != ProphetOutfit.Preacher; i++)
+        {
+            await PressNamed("OutfitNext");
+        }
+
         await Shot("31b-restyle");
         await Press("Done");
         Expect(Find<IdentityPanel>(GetTree().Root) is null, "the identity screen closes");

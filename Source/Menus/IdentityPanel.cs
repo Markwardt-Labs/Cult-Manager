@@ -2,7 +2,8 @@ namespace Markwardt.CultManager;
 
 /// <summary>
 /// The screen where the cult is named and the prophet is given a face. It covers whatever is behind it,
-/// shows each choice at once, and puts the old looks back if it is left without confirming.
+/// shows each choice at once on the banner and the prophet, and puts the old looks back if it is left without
+/// confirming.
 /// </summary>
 [ExcludeFromCodeCoverage]
 internal sealed partial class IdentityPanel : Control
@@ -69,10 +70,9 @@ internal sealed partial class IdentityPanel : Control
         middle.AddChild(panel);
         VBoxContainer all = panel.Column(8);
         all.Heading(title).HorizontalAlignment = HorizontalAlignment.Center;
-        HBoxContainer columns = all.Row(12);
-        BuildCult(Part(columns, "The cult", 300));
-        BuildProphet(Part(columns, "The prophet", 330));
-        BuildPreview(Part(columns, "How you will be seen", 300));
+        HBoxContainer columns = all.Row(10);
+        BuildCult(Part(columns, "The cult"));
+        BuildProphet(Part(columns, "The prophet"));
 
         HBoxContainer buttons = all.Row(10);
         buttons.Action("Back", Leave);
@@ -113,108 +113,112 @@ internal sealed partial class IdentityPanel : Control
         }
     }
 
-    private VBoxContainer Part(HBoxContainer columns, string title, int width)
+    private VBoxContainer Part(HBoxContainer columns, string title)
     {
-        PanelContainer card = new() { ThemeTypeVariation = "Card", CustomMinimumSize = new Vector2(width, 0) };
+        PanelContainer card = new() { ThemeTypeVariation = "Card", CustomMinimumSize = new Vector2(340, 0) };
         columns.AddChild(card);
-        VBoxContainer column = card.Column(5);
-        column.Heading(title);
+        VBoxContainer column = card.Column(8);
+        column.Heading(title).HorizontalAlignment = HorizontalAlignment.Center;
         return column;
     }
 
     private void BuildCult(VBoxContainer into)
     {
-        into.Text("Name", "Faint");
-        cultName = Field(into, draft.Name, text => draft = draft with { Name = text });
-        into.Text("Symbol", "Faint");
-        GridContainer symbols = new() { Columns = 4 };
-        into.AddChild(symbols);
-        foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())
-        {
-            CultSymbol choice = symbol;
-            Button button = Choice(symbols, string.Empty, () => draft with { Symbol = choice }, () => draft.Symbol == choice);
-            button.Icon = livery.Symbol(choice);
-            button.ExpandIcon = true;
-            button.TextureFilter = TextureFilterEnum.Nearest;
-            button.IconAlignment = HorizontalAlignment.Center;
-            button.CustomMinimumSize = new Vector2(66, 46);
-            button.TooltipText = choice.ToString();
-            button.Name = $"Symbol{choice}";
-        }
+        CultSymbol[] symbols = Enum.GetValues<CultSymbol>();
+        TextureRect banner = Showcase(into, "Symbol", livery.Banner(), new Vector2(84, 128), step => draft with { Symbol = Beside(symbols, draft.Symbol, step) });
+        refreshes.Add(() => banner.TooltipText = draft.Symbol.ToString());
 
-        into.Text("Banners and sashes", "Faint");
-        Swatches(into, Enum.GetValues<ClothColor>(), identities.Of, () => draft.Cloth, cloth => draft with { Cloth = cloth });
-        into.Text("Trim", "Faint");
-        Swatches(into, Enum.GetValues<TrimColor>(), identities.Of, () => draft.Trim, trim => draft with { Trim = trim });
-        into.Text("Robes", "Faint");
-        Swatches(into, Enum.GetValues<RobeColor>(), identities.Of, () => draft.Robe, robe => draft with { Robe = robe });
+        GridContainer rows = Rows(into);
+        cultName = Field(Line(rows, "Name"), draft.Name, text => draft = draft with { Name = text });
+        Swatches(Line(rows, "Cloth", "Banners and sashes"), Enum.GetValues<ClothColor>(), identities.Of, () => draft.Cloth, cloth => draft with { Cloth = cloth });
+        Swatches(Line(rows, "Trim"), Enum.GetValues<TrimColor>(), identities.Of, () => draft.Trim, trim => draft with { Trim = trim });
+        Swatches(Line(rows, "Robes"), Enum.GetValues<RobeColor>(), identities.Of, () => draft.Robe, robe => draft with { Robe = robe });
     }
 
     private void BuildProphet(VBoxContainer into)
     {
-        into.Text("Name", "Faint");
-        prophetName = Field(into, draft.Prophet, text => draft = draft with { Prophet = text });
-        into.Text("Outfit", "Faint");
-        Wardrobe(into);
-        into.Text("Body", "Faint");
-        HBoxContainer bodies = into.Row();
+        // Only what has been earned is gone through.
+        ProphetOutfit[] earned = [.. outfits];
+        AtlasTexture likeness = livery.Likeness(draft.Look(draft.Outfit!.Value));
+        TextureRect prophet = Showcase(into, "Outfit", likeness, new Vector2(72, 120), step => draft with { Outfit = Beside(earned, draft.Outfit!.Value, step) }, earned.Length > 1 ? null : "No other outfit has been earned yet.");
+        refreshes.Add(() =>
+        {
+            likeness.Region = livery.Frame(draft.Look(draft.Outfit!.Value), Facing.SouthEast);
+            prophet.TooltipText = draft.Outfit.Value.ToString();
+        });
+
+        GridContainer rows = Rows(into);
+        prophetName = Field(Line(rows, "Name"), draft.Prophet, text => draft = draft with { Prophet = text });
+        HBoxContainer bodies = Line(rows, "Body").Row(3);
         foreach (ProphetBody body in Enum.GetValues<ProphetBody>())
         {
             ProphetBody choice = body;
-            Choice(bodies, choice.ToString(), () => draft with { Body = choice }, () => draft.Body == choice).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            Choice(bodies, choice.ToString(), () => draft with { Body = choice }, () => draft.Body == choice);
         }
 
-        into.Text("Hair style", "Faint");
-        GridContainer styles = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        into.AddChild(styles);
+        HBoxContainer styles = Line(rows, "Style").Row(3);
         for (int i = 0; i < 4; i++)
         {
             int style = i;
             Button button = Choice(styles, string.Empty, () => draft with { Style = style }, () => draft.Style == style);
-            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             refreshes.Add(() => button.Text = identities.Styles(draft.Body)[style]);
         }
 
-        into.Text("Hair color", "Faint");
-        Swatches(into, Enum.GetValues<HairColor>(), identities.Of, () => draft.Hair, hair => draft with { Hair = hair });
-        into.Text("Skin", "Faint");
-        Swatches(into, Enum.GetValues<SkinTone>(), identities.Of, () => draft.Skin, skin => draft with { Skin = skin });
+        Swatches(Line(rows, "Hair"), Enum.GetValues<HairColor>(), identities.Of, () => draft.Hair, hair => draft with { Hair = hair });
+        Swatches(Line(rows, "Skin"), Enum.GetValues<SkinTone>(), identities.Of, () => draft.Skin, skin => draft with { Skin = skin });
     }
 
-    private void BuildPreview(VBoxContainer into)
+    // A picture of what is being chosen, with an arrow to either side to go through the choices.
+    private TextureRect Showcase(VBoxContainer into, string name, Texture2D picture, Vector2 size, Func<int, CultIdentity> turned, string? refusal = null)
     {
-        AtlasTexture likeness = livery.Likeness(draft.Look(draft.Outfit!.Value));
-        into.AddChild(UiExtensions.Picture(likeness, new Vector2(72, 120)));
-        refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(draft.Outfit!.Value), Facing.SouthEast));
-        into.AddChild(UiExtensions.Picture(livery.Banner(), new Vector2(105, 160)));
-        // The lot is wide and mostly ground, so the house in the middle of it is shown closer.
-        AtlasTexture home = new() { Atlas = livery.Sanctum(5), Region = new Rect2(64, 30, 320, 200) };
-        into.AddChild(UiExtensions.Picture(home, new Vector2(280, 130), "The compound you may one day raise"));
+        HBoxContainer row = into.Row(16);
+        row.Alignment = BoxContainer.AlignmentMode.Center;
+        Arrow(row, $"{name}Previous", "\u2039", () => turned(-1), refusal, $"Previous {name.ToLowerInvariant()}");
+        CenterContainer stage = new() { CustomMinimumSize = new Vector2(100, 128) };
+        row.AddChild(stage);
+        TextureRect shown = UiExtensions.Picture(picture, size);
+        stage.AddChild(shown);
+        Arrow(row, $"{name}Next", "\u203a", () => turned(1), refusal, $"Next {name.ToLowerInvariant()}");
+        return shown;
     }
 
-    // Only what has been earned is shown, each as it would look on them.
-    private void Wardrobe(VBoxContainer into)
+    private void Arrow(HBoxContainer into, string name, string glyph, Func<CultIdentity> chosen, string? refusal, string tooltip)
     {
-        HBoxContainer row = into.Row(3);
-        foreach (ProphetOutfit outfit in outfits)
+        Button button = into.Action(glyph, () => Change(chosen()), refusal, tooltip);
+        button.Name = name;
+        button.CustomMinimumSize = new Vector2(32, 56);
+        button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        button.AddThemeFontSizeOverride("font_size", 28);
+    }
+
+    // Round and round, so that either arrow reaches everything.
+    private T Beside<T>(T[] choices, T current, int step)
+        => choices[(Array.IndexOf(choices, current) + step + choices.Length) % choices.Length];
+
+    private GridContainer Rows(VBoxContainer into)
+    {
+        GridContainer rows = new() { Columns = 2 };
+        rows.AddThemeConstantOverride("h_separation", 8);
+        rows.AddThemeConstantOverride("v_separation", 6);
+        into.AddChild(rows);
+        return rows;
+    }
+
+    // The words that say what a line chooses, and the room beside them.
+    private HBoxContainer Line(GridContainer rows, string words, string tooltip = "")
+    {
+        Label label = rows.Tag(words, "Faint");
+        if (tooltip.Length > 0)
         {
-            ProphetOutfit choice = outfit;
-            AtlasTexture likeness = livery.Likeness(draft.Look(choice));
-            Button button = Choice(row, string.Empty, () => draft with { Outfit = choice }, () => draft.Outfit == choice);
-            button.Icon = likeness;
-            button.ExpandIcon = true;
-            button.IconAlignment = HorizontalAlignment.Center;
-            button.TextureFilter = TextureFilterEnum.Nearest;
-            button.CustomMinimumSize = new Vector2(46, 56);
-            button.TooltipText = choice.ToString();
-            button.Name = $"Outfit{choice}";
-            refreshes.Add(() => likeness.Region = livery.Frame(draft.Look(choice), Facing.SouthEast));
+            label.Explain(tooltip);
         }
+
+        return rows.Row(0);
     }
 
-    private LineEdit Field(VBoxContainer into, string text, Action<string> changed)
+    private LineEdit Field(Container into, string text, Action<string> changed)
     {
-        LineEdit field = new() { Text = text, MaxLength = identities.NameLength, SelectAllOnFocus = true };
+        LineEdit field = new() { Text = text, MaxLength = identities.NameLength, SelectAllOnFocus = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         field.TextChanged += value => changed(value);
         field.TextSubmitted += _ => field.ReleaseFocus();
         into.AddChild(field);
@@ -224,11 +228,12 @@ internal sealed partial class IdentityPanel : Control
     private Button Choice(Container into, string text, Func<CultIdentity> chosen, Func<bool> isChosen)
     {
         Button button = into.Action(text, () => Change(chosen()));
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         refreshes.Add(() => button.ThemeTypeVariation = isChosen() ? "Chosen" : string.Empty);
         return button;
     }
 
-    private void Swatches<T>(VBoxContainer into, T[] choices, Func<T, Color> colour, Func<T> current, Func<T, CultIdentity> chosen)
+    private void Swatches<T>(Container into, T[] choices, Func<T, Color> colour, Func<T> current, Func<T, CultIdentity> chosen)
         where T : struct, Enum
     {
         HBoxContainer row = into.Row(3);
