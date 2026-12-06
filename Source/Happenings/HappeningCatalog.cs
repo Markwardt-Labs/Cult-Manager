@@ -2510,6 +2510,129 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.BakeSale, ReputationLevel = 3, Title = "The Bake Sale",
+                Story = "The school's bake sale stands on the green with a table of cakes and almost no buyers.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Buy up the lot", Funds = 30,
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            Encourage(3);
+                            return ("The children count the coins twice. The cakes go to your followers.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Run the table for an hour (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Mingle(2, 10);
+                                return ("A queue forms, and some of it stays to talk.", Tone.Good);
+                            }
+
+                            Sway(-1);
+                            return ("You sell three buns and drop the tray.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Walk past",
+                        Outcome = _ => ("The cakes go stale on the table.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.FlatTyre, ReputationLevel = 4, Title = "A Flat Tyre",
+                Story = "A woman in a good coat stands beside a car with a flat tyre on the valley road, checking her watch.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Change it yourselves (muscle)",
+                        Chance = _ => Might(),
+                        Outcome = _ =>
+                        {
+                            if (Overpowers())
+                            {
+                                Sway(2);
+                                Mingle(1, 12);
+                                return ("She drives off waving, and asks the garage about you the next day.", Tone.Good);
+                            }
+
+                            Sway(-1);
+                            return ("The jack slips. She calls a tow after all.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Call her a tow", Funds = 20,
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            Encourage(2);
+                            return ("She takes your name. The tow takes twenty minutes.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Drive on",
+                        Outcome = _ => ("She watches the car go by.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.MarchingBand, ReputationLevel = 6, Title = "The Marching Band",
+                Story = "A marching band comes down the main street with a crowd walking behind it, all the way to the square.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Fall in behind it",
+                        Outcome = _ =>
+                        {
+                            Sway(3);
+                            Devote(1);
+                            return ("You march a mile with the faithful. Windows open as you pass.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Hand out pamphlets along the route", Supplies = 2,
+                        Outcome = _ =>
+                        {
+                            Mingle(3, 8);
+                            return ("Every hand takes one. A few are read.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stand in the road and preach (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Mingle(4, 12);
+                                return ("The drums falter, and the crowd turns to listen.", Tone.Good);
+                            }
+
+                            Sway(-3);
+                            Heat(2);
+                            return ("The drum major takes it badly. So does the sergeant.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

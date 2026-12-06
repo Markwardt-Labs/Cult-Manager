@@ -19,4 +19,10 @@ internal enum PowerKind
 
     /// <summary>The radio station airs the cult's message to the whole town.</summary>
     Broadcast,
+
+    /// <summary>The supermarket hands out a food drive's supplies.</summary>
+    FoodDrive,
+
+    /// <summary>The library pulls the town's files on a few people nobody has found out about.</summary>
+    Records,
 }

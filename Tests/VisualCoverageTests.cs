@@ -31,6 +31,8 @@ internal sealed class VisualCoverageTests(Node testScene) : TestClass(testScene)
             flock.Join(holdings.Head(rig.Session.Town.First(SiteKind.Clinic).Id)!);
             flock.Join(holdings.Head(rig.Session.Town.First(SiteKind.Newspaper).Id)!);
             flock.Join(holdings.Head(rig.Session.Town.First(SiteKind.RadioStation).Id)!);
+            flock.Join(holdings.Head(rig.Session.Town.First(SiteKind.Supermarket).Id)!);
+            flock.Join(holdings.Head(rig.Session.Town.First(SiteKind.Library).Id)!);
             rig.Cult.Heat = 50;
             rig.Cult.ElectionWon = true;
             flock.Jail(patient, 3);

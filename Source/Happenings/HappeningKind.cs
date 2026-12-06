@@ -196,4 +196,13 @@ internal enum HappeningKind
 
     /// <summary>Somebody has sprayed the cult's symbol on a wall.</summary>
     Graffiti,
+
+    /// <summary>The school's bake sale is short of buyers.</summary>
+    BakeSale,
+
+    /// <summary>A driver is stranded with a flat tyre.</summary>
+    FlatTyre,
+
+    /// <summary>A marching band comes down the main street.</summary>
+    MarchingBand,
 }

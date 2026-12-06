@@ -239,6 +239,8 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
                 PowerKind.DropCharges => "Mayor: drop the charges",
                 PowerKind.Retraction => "Paper: print a retraction",
                 PowerKind.Broadcast => "Radio: air your word",
+                PowerKind.FoodDrive => "Supermarket: hold a food drive",
+                PowerKind.Records => "Library: pull the files",
                 _ => "Clinic: heal the hurt",
             };
             string effect = power switch
@@ -246,6 +248,8 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
                 PowerKind.ReleasePrisoners => holdings.Controls(SiteKind.PoliceStation) ? $"Sets every one of yours free. Not again for {Waits(power)}." : $"Sets one of yours free. Not again for {Waits(power)}.",
                 PowerKind.DropCharges or PowerKind.Retraction => $"{Icon.Heat.Glyph} falls by {holdings.Relief}. Not again for {Waits(power)}.",
                 PowerKind.Broadcast => $"The whole town thinks better of you. Not again for {Waits(power)}.",
+                PowerKind.FoodDrive => $"{holdings.DriveSupplies}{Icon.Supplies.Glyph} at once. Not again for {Waits(power)}.",
+                PowerKind.Records => $"Finds out about {holdings.RecordsFound} more strangers. Not again for {Waits(power)}.",
                 _ => $"Heals everybody laid up. Not again for {Waits(power)}.",
             };
             offered.Small(words, () => holdings.Use(power), holdings.Refusal(power), effect);

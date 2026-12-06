@@ -1790,10 +1790,11 @@ static class Gear
     {
         for (int n = 0; n < count; n++)
         {
-            s.Drum(x, y, 5.5, n * 4, (n * 4) + 3, Rgb.Of(40, 36, 38), Rgb.Of(62, 56, 56));
+            s.Drum(x, y, 5.5, n * 4, (n * 4) + 3, Rgb.Of(62, 58, 62), Rgb.Of(104, 98, 98));
+            s.Drum(x, y, 5.6, (n * 4) + 1, (n * 4) + 2, Rgb.Of(44, 41, 44));
         }
 
-        s.Disc(x, y, (count * 4) - 1, 2.5, (_, _, _) => Pal.Black);
+        s.Disc(x, y, (count * 4) - 1, 2.6, (_, _, _) => Rgb.Of(24, 22, 24));
     }
 
     public static void TrashCan(this Scene s, double x, double y, Rgb? paint = null)

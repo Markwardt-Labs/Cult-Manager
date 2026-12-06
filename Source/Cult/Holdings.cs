@@ -21,6 +21,16 @@ internal interface IHoldings
     int Relief { get; }
 
     /// <summary>
+    /// Gets the supplies a food drive brings in.
+    /// </summary>
+    int DriveSupplies { get; }
+
+    /// <summary>
+    /// Gets how many strangers the library's files reveal at a time.
+    /// </summary>
+    int RecordsFound { get; }
+
+    /// <summary>
     /// Tells whether the cult controls a kind of place.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -76,7 +86,6 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
     {
         [SiteKind.Diner] = "Coffee and hot meals to give away cost nothing.",
         [SiteKind.Motel] = "Spare rooms: 4 more followers.",
-        [SiteKind.Supermarket] = $"6{Icon.Supplies.Glyph} a day.",
         [SiteKind.Convenience] = $"3{Icon.Supplies.Glyph} a day.",
         [SiteKind.GasStation] = "Fuel: your people travel much faster.",
         [SiteKind.Bar] = "Loose tongues: investigations go a quarter faster.",
@@ -89,7 +98,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         [SiteKind.Warehouse] = "Loading dock: smuggling pays half as much again.",
         [SiteKind.Factory] = "Shift bosses: odd jobs pay a quarter more.",
         [SiteKind.Church] = "The pulpit: sermons and meetings are half as strong again.",
-        [SiteKind.Library] = "The records: investigations go a quarter faster, and the Codex is easier to reach.",
+        [SiteKind.Library] = "The records: investigations go a quarter faster, the Codex is easier to reach, and the files on a few strangers can be pulled when you ask.",
         [SiteKind.Clinic] = "House calls: heal everybody laid up.",
         [SiteKind.PostOffice] = "Opened letters: investigations go a third faster.",
         [SiteKind.PoliceStation] = $"Weapons for your fighters, jailed followers set free and less {Icon.Heat.Glyph}.",
@@ -114,12 +123,23 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
     public int Relief { get; } = 40;
 
     /// <inheritdoc />
+    public int DriveSupplies { get; } = 40;
+
+    /// <inheritdoc />
+    public int RecordsFound { get; } = 3;
+
+    /// <inheritdoc />
     public bool Controls(SiteKind kind)
         => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
 
     /// <inheritdoc />
     public string? Gift(SiteKind kind)
-        => kind == SiteKind.Bank ? $"Interest of {100 / BankShare}% a day, up to {BankLimit.AsFunds}." : gifts.GetValueOrDefault(kind);
+        => kind switch
+        {
+            SiteKind.Bank => $"Interest of {100 / BankShare}% a day, up to {BankLimit.AsFunds}.",
+            SiteKind.Supermarket => $"6{Icon.Supplies.Glyph} a day, and a food drive of {DriveSupplies}{Icon.Supplies.Glyph} when you ask.",
+            _ => gifts.GetValueOrDefault(kind),
+        };
 
     /// <inheritdoc />
     public int Days(PowerKind power)
@@ -161,6 +181,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.DropCharges when state.Cult.Heat < 1 => "There are no charges to drop.",
             PowerKind.HouseCalls when !Hurt().Any() => "Nobody is laid up.",
             PowerKind.Retraction when state.Cult.Heat < 1 => "There is nothing to retract.",
+            PowerKind.Records when !Unknown().Any() => "There is nobody left to find out about.",
             _ => null,
         };
     }
@@ -219,6 +240,26 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
                 news.Post("The station airs your words at drive time. The town hums them all day.", Tone.Good);
                 Echo(SiteKind.RadioStation, EffectKind.Whisper, Bubble.Speech);
                 break;
+            case PowerKind.FoodDrive:
+                state.Cult.Supplies += DriveSupplies;
+                foreach (Person neighbour in state.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone))
+                {
+                    neighbour.Opinion = Math.Min(100, neighbour.Opinion + 1);
+                }
+
+                news.Post($"The supermarket's shelves are emptied into boxes for the cult. {DriveSupplies}{Icon.Supplies.Glyph} come in.", Tone.Good);
+                Echo(SiteKind.Supermarket, EffectKind.Mend, Bubble.Heart);
+                break;
+            case PowerKind.Records:
+                foreach (Person stranger in Unknown().Take(RecordsFound).ToList())
+                {
+                    stranger.Known = true;
+                    signals.Show(stranger, Bubble.Eye);
+                }
+
+                news.Post("The librarian slides a folder across the desk: names, addresses, habits.", Tone.Good);
+                Echo(SiteKind.Library, EffectKind.Whisper, Bubble.Eye);
+                break;
             default:
                 foreach (Person person in Hurt().ToList())
                 {
@@ -245,8 +286,13 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.DropCharges => Controls(SiteKind.TownHall) || session.State.Cult.ElectionWon,
             PowerKind.Retraction => Controls(SiteKind.Newspaper),
             PowerKind.Broadcast => Controls(SiteKind.RadioStation),
+            PowerKind.FoodDrive => Controls(SiteKind.Supermarket),
+            PowerKind.Records => Controls(SiteKind.Library),
             _ => Controls(SiteKind.Clinic),
         };
+
+    private IEnumerable<Person> Unknown()
+        => session.State.People.Where(person => !person.Known && !person.IsFollower && !person.IsProphet && !person.Gone);
 
     private IEnumerable<Person> Jailed()
         => session.State.People.Where(person => (person.IsFollower || person.IsProphet) && person.JailedUntil > session.State.Minutes);

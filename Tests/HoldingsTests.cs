@@ -121,6 +121,27 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
         stranger.Opinion.ShouldBeGreaterThan(0);
     }
 
+    [Test]
+    public void TheSupermarketGivesSuppliesAndTheLibraryFindsStrangers()
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        IHoldings holdings = rig.Get<IHoldings>();
+        int supplies = rig.Cult.Supplies;
+        holdings.Use(PowerKind.FoodDrive).ShouldBeFalse();
+        holdings.Use(PowerKind.Records).ShouldBeFalse();
+
+        flock.Join(Head(rig, SiteKind.Supermarket));
+        flock.Join(Head(rig, SiteKind.Library));
+        int unknown = rig.State.People.Count(person => !person.Known && !person.IsProphet && !person.IsFollower);
+
+        holdings.Use(PowerKind.FoodDrive).ShouldBeTrue();
+        rig.Cult.Supplies.ShouldBe(supplies + holdings.DriveSupplies);
+        holdings.Use(PowerKind.FoodDrive).ShouldBeFalse();
+        holdings.Use(PowerKind.Records).ShouldBeTrue();
+        rig.State.People.Count(person => !person.Known && !person.IsProphet && !person.IsFollower).ShouldBe(unknown - holdings.RecordsFound);
+    }
+
     private int Gains(bool school)
     {
         GameRig rig = new();
