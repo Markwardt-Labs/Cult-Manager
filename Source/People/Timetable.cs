@@ -15,6 +15,20 @@ internal interface ITimetable
     Stretch At(Person person, double minutes);
 
     /// <summary>
+    /// Gets how many hours of every day somebody is up.
+    /// </summary>
+    double Waking { get; }
+
+    /// <summary>
+    /// Tells whether somebody kept at a duty is in bed: the eight hours before they rise, the same every day so that
+    /// each day has the same hours of work in it.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <param name="minutes">The game time.</param>
+    /// <returns>Whether they are.</returns>
+    bool Asleep(Person person, double minutes);
+
+    /// <summary>
     /// Tells why somebody cannot be asked anywhere just now.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -40,6 +54,13 @@ internal sealed class Timetable : ITimetable
     private readonly double settling = 90;
     private readonly double leaving = 45;
     private readonly double travelling = 20;
+
+    /// <inheritdoc />
+    public double Waking => waking / 60;
+
+    /// <inheritdoc />
+    public bool Asleep(Person person, double minutes)
+        => (((minutes - person.Rises) % day) + day) % day >= waking;
 
     /// <inheritdoc />
     public Stretch At(Person person, double minutes)

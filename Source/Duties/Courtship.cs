@@ -360,7 +360,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
         if (kind == DutyKind.Rite)
         {
-            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles ? "There are no funds for candles." : null);
+            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles * rules.Pace ? "There are no funds for candles." : null);
         }
 
         bool reluctant = recruiting.Reluctance(subject) is not null;
@@ -390,7 +390,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
     private bool Affordable(Approach approach, Person subject)
     {
-        double price = rules.Price(approach);
+        double price = rules.Price(approach) * rules.Pace;
         return price <= 0 || approach switch
         {
             Approach.Coffee or Approach.Meal => Spare() >= price * hours,

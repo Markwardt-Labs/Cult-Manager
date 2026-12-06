@@ -54,39 +54,64 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void BeggingCarriesOnByDayAndNightWithoutBeingAskedAgain()
+    public void ADayBringsItsFullTakeAndNothingIsDoneAsleep()
     {
+        // The prophet is up from seven to eleven at night.
         Person prophet = rig.State.Prophet;
         rig.Cult.Funds = 0;
-
         duties.Assign(prophet, DutyKind.Beg).ShouldBeNull();
-        rig.Run(3 * 60);
-        int morning = rig.Cult.Funds;
-        // The small hours, past the rent falling due.
-        rig.State.Minutes = 1440 + 60;
-        rig.Cult.Funds = 100;
-        rig.Run(3 * 60);
+        IDutyRules rules = rig.Get<IDutyRules>();
+        double day = rules.Yields(DutyKind.Beg, prophet)[Goods.Funds] * 24;
+        duties.Hourly()[Goods.Funds].ShouldBe(day / 16, 0.001);
 
-        (rig.Cult.Funds - 100).ShouldBeInRange(morning - 1, morning + 1);
-        prophet.Doing.ShouldBe(DutyKind.Beg);
-        rig.State.Missions.ShouldBeEmpty();
+        Pass(7 * 60, 23 * 60);
+        int atBed = rig.Cult.Funds;
+        Pass(23 * 60, 31 * 60);
+
+        ((double)atBed).ShouldBe(day, 1.5);
+        rig.Cult.Funds.ShouldBe(atBed);
+        prophet.Activity.ShouldBe(Activity.Sleeping);
+        duties.Resting(prophet).ShouldBe("Asleep until 07:00.");
+
+        Pass(31 * 60, 33 * 60);
+
+        rig.Cult.Funds.ShouldBeGreaterThan(atBed);
+        prophet.Activity.ShouldNotBe(Activity.Sleeping);
+        duties.Resting(prophet).ShouldBeNull();
+    }
+
+    [Test]
+    public void WhoeverSitsThroughRitesGoesHomeForTheNight()
+    {
+        Person drifter = Stranger();
+        drifter.Known = true;
+        drifter.Confidence = rig.Get<IRecruiting>().Trust;
+        duties.Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
+        rig.Run(60);
+        drifter.Attending.ShouldBeTrue();
+        double washed = drifter.Brainwash;
+
+        Pass((23 * 60) + 30, (24 * 60) + 30);
+
+        drifter.Attending.ShouldBeFalse();
+        drifter.Brainwash.ShouldBe(washed);
     }
 
     [Test]
     public void ADutyBringsItsRateFromTheMomentItIsGivenWhateverIsSeen()
     {
-        // The small hours: shops shut, streets empty and nobody arrived anywhere.
+        // Barely up: shops shut, streets empty and nobody arrived anywhere.
         rig.Cult.ReputationLevel = 6;
-        rig.State.Minutes = 3 * 60;
+        rig.State.Minutes = 7 * 60;
         rig.Cult.Funds = 0;
         Person prophet = rig.State.Prophet;
         duties.Assign(prophet, DutyKind.Shoplift).ShouldBeNull();
         double rate = rig.Get<IDutyRules>().Yields(DutyKind.Shoplift, prophet)[Goods.Funds];
-        duties.Hourly()[Goods.Funds].ShouldBe(rate, 0.001);
+        duties.Hourly()[Goods.Funds].ShouldBe(rate * 1.5, 0.001);
 
         rig.Get<IDutyWork>().Update(30);
 
-        rig.Cult.Funds.ShouldBe((int)(rate / 2));
+        rig.Cult.Funds.ShouldBe((int)(rate * 0.75));
         duties.Waiting(prophet).ShouldBeNull();
     }
 
@@ -207,7 +232,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         prophet.Approach = Approach.Meal;
         IDutyRules rules = rig.Get<IDutyRules>();
 
-        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("7 funds");
+        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("10.5 funds an hour awake");
 
         rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBeNull();
         rig.Cult.Funds = 0;
@@ -354,7 +379,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(prophet, DutyKind.Befriend, drifter.Id, Approach.Meal).ShouldBeNull();
         rig.Meet(prophet, drifter);
 
-        rig.Get<IDutyWork>().Update(120);
+        rig.Get<IDutyWork>().Update(80);
 
         rig.Cult.Funds.ShouldBeInRange(185, 187);
         drifter.Confidence.ShouldBeGreaterThan(10);
@@ -500,7 +525,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         Person drifter = Stranger();
         drifter.Known = true;
         drifter.Confidence = rig.Get<IRecruiting>().Trust;
-        drifter.Brainwash = 85;
+        drifter.Brainwash = 75;
         Person prophet = rig.State.Prophet;
         duties.Ready.ShouldContain(drifter);
 
@@ -700,6 +725,17 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         rig.Cult.Count(Counter.Arrests).ShouldBe(1);
         follower.Doing.ShouldBeNull();
+    }
+
+    // Carries duties on through a stretch of the clock, with nothing else of the game going on.
+    private void Pass(int from, int to)
+    {
+        IDutyWork work = rig.Get<IDutyWork>();
+        for (int minute = from; minute < to; minute += 5)
+        {
+            rig.State.Minutes = minute;
+            work.Update(5);
+        }
     }
 
     private Person Follower()

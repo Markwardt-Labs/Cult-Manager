@@ -18,7 +18,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     public string Title => "Supply";
 
     /// <inheritdoc />
-    public string About => "What a day brings and takes as things stand: duties at their set rates, around the clock, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.";
+    public string About => "What a day brings and takes as things stand: duties at their set rates through everybody's waking hours, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.";
 
     /// <inheritdoc />
     public string Signature()

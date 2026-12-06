@@ -36,14 +36,27 @@ internal interface IDutyRules
     double Prowess(Person? worker, Skill skill);
 
     /// <summary>
-    /// Gets what a way of winning trust costs in an hour now.
+    /// Gets how many of the catalog's hours of work are done in an hour awake. The catalog's figures are a day's work
+    /// over 24 hours, and all of it is done while up.
+    /// </summary>
+    double Pace { get; }
+
+    /// <summary>
+    /// Tells whether somebody is in bed, and so getting nothing done.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <returns>Whether they are.</returns>
+    bool Asleep(Person worker);
+
+    /// <summary>
+    /// Gets what a way of winning trust costs for an hour of work now.
     /// </summary>
     /// <param name="approach">Which.</param>
     /// <returns>The dollars.</returns>
     double Price(Approach approach);
 
     /// <summary>
-    /// Gets what an hour of somebody's duty uses up.
+    /// Gets what an hour of work at somebody's duty uses up.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="approach">The way of winning trust, where it is that.</param>
@@ -51,7 +64,7 @@ internal interface IDutyRules
     IReadOnlyDictionary<Goods, double> Uses(DutyKind kind, Approach approach = Approach.Talk);
 
     /// <summary>
-    /// Gets what an hour of a duty brings in, which only who does it and what the cult owns can change.
+    /// Gets what an hour of work at a duty brings in, which only who does it and what the cult owns can change.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="worker">Who does it, or null for anybody.</param>
@@ -75,7 +88,7 @@ internal interface IDutyRules
     string? Barren(DutyKind kind, int site = -1);
 
     /// <summary>
-    /// Gets how many minutes it takes somebody to find a stranger out.
+    /// Gets how many minutes of work it takes somebody to find a stranger out.
     /// </summary>
     /// <param name="kind">The investigation.</param>
     /// <param name="worker">Who does it, or null for anybody.</param>
@@ -98,14 +111,14 @@ internal interface IDutyRules
     string? Short(DutyKind kind, Approach approach = Approach.Talk);
 
     /// <summary>
-    /// Gets the chance that an hour of crime ends in handcuffs.
+    /// Gets the chance that an hour of work at crime ends in handcuffs.
     /// </summary>
     /// <param name="worker">Who.</param>
     /// <returns>The chance, 0 for lawful work.</returns>
     double Risk(Person worker);
 
     /// <summary>
-    /// Gets words for what an hour of a duty brings and costs.
+    /// Gets words for what an hour awake at a duty brings and costs.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="worker">Who does it, or null for anybody.</param>
@@ -122,10 +135,17 @@ internal interface IDutyRules
 }
 
 /// <inheritdoc />
-internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily) : IDutyRules
+internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily, ITimetable timetable) : IDutyRules
 {
     private readonly int enoughPamphlets = 60;
     private readonly double arrests = 0.04;
+
+    /// <inheritdoc />
+    public double Pace => 24 / timetable.Waking;
+
+    /// <inheritdoc />
+    public bool Asleep(Person worker)
+        => timetable.Asleep(worker, session.State.Minutes);
 
     /// <inheritdoc />
     public IReadOnlyList<Site> Places(DutyKind kind)
@@ -281,20 +301,20 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     /// <inheritdoc />
     public string Rate(DutyKind kind, Person? worker = null)
     {
-        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value))];
-        List<string> costs = [.. Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => Amount(use.Key, use.Value))];
-        string brings = parts.Count > 0 ? $"Brings {string.Join(", ", parts)} an hour." : string.Empty;
-        string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour." : string.Empty;
+        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value * Pace))];
+        List<string> costs = [.. Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => Amount(use.Key, use.Value * Pace))];
+        string brings = parts.Count > 0 ? $"Brings {string.Join(", ", parts)} an hour awake." : string.Empty;
+        string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour awake." : string.Empty;
         string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
-        string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / 5) * 5:0} minutes." : string.Empty;
-        return string.Join(' ', new[] { finds, brings, uses, Reaching(kind, worker), notice }.Where(words => words.Length > 0));
+        string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / Pace / 5) * 5:0} minutes awake." : string.Empty;
+        return string.Join(' ', new[] { finds, brings, uses, Reaching(kind, worker), notice, "Nothing is done asleep." }.Where(words => words.Length > 0));
     }
 
     /// <inheritdoc />
     public string Brief(DutyKind kind, Person? worker = null)
     {
-        List<string> figures = [.. Yields(kind, worker).Select(yield => $"+{Amount(yield.Key, yield.Value)}")];
-        figures.AddRange(Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => $"-{Amount(use.Key, use.Value)}"));
+        List<string> figures = [.. Yields(kind, worker).Select(yield => $"+{Amount(yield.Key, yield.Value * Pace)}")];
+        figures.AddRange(Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => $"-{Amount(use.Key, use.Value * Pace)}"));
         List<string> parts = [];
         if (figures.Count > 0)
         {
@@ -303,7 +323,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
 
         if (catalog.Get(kind).Uncovers is not null)
         {
-            parts.Add($"a find every {Math.Round(Search(kind, worker) / 5) * 5:0} min");
+            parts.Add($"a find every {Math.Round(Search(kind, worker) / Pace / 5) * 5:0} min");
         }
 
         if (unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0)

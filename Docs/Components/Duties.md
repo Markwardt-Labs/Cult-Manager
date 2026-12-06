@@ -4,13 +4,17 @@
 
 ## Why continuous
 
-A day is two real hours long, so everyday work that had to be re-ordered after each run would be most of what the player does. A duty is assigned once and lasts until stopped, day and night, with no cooldowns. What takes planning, risk or an occasion stays a mission.
+A day is two real hours long, so everyday work that had to be re-ordered after each run would be most of what the player does. A duty is assigned once and lasts until stopped, day after day, with no cooldowns. What takes planning, risk or an occasion stays a mission.
 
 ## Set rates, staged looks
 
-Every duty has a fixed rate of what it uses and brings: funds, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, schedules, the weather and the time of day are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
+Every duty has a fixed amount it uses and brings in a day: funds, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given, except while its holder sleeps. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, shifts, the weather and anybody else's hours are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
 
 Only what the player chooses changes a rate: who does it (talent and charm) and which businesses the cult owns.
+
+## Sleep
+
+Whoever has a duty, the prophet included, goes to bed for the eight hours before they rise, and nothing is gained, used or risked then. The day's amount is done in the sixteen hours awake, each hour doing one and a half of the catalog's 24 hourly shares, so sleeping changes when things come in and not how much. The eight hours are the same every day, without the small daily drift of everybody else's timetable, so that every day totals the same. Sleep does not hold a duty up: it counts in the day's account as ever. Somebody sitting through rites goes home while the one holding them sleeps.
 
 ## Kinds
 
@@ -40,7 +44,7 @@ No duty should be a poorer copy of another, so each earns its place by something
 
 ## Gradual results
 
-Progress is made in steps of a few game minutes, so funds, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
+Progress is made in steps of a few minutes of work, so funds, goods, trust and brainwashing climb as the player watches. Costs are bought a whole unit at a time as they are needed. Gains are held until they add up to a whole one.
 
 ## The list
 
@@ -67,8 +71,8 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Reporting
 
-Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. The duties panel shows the hourly rate of everything under way and the police attention it would draw if kept up.
+Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. The duties panel shows what everything under way comes to in an hour awake, and the police attention it would draw in a day.
 
 ## The supply account
 
-`Supply` adds up a day as things stand: every duty under way and not held up at its rate for 24 hours, and what each midnight settles. Because rates are fixed it needs no history or sampling. Missions, spells and other one-off takings and costs are left out, and held up duties are listed apart so a missing figure explains itself.
+`Supply` adds up a day as things stand: a day's amount of every duty under way and not held up, and what each midnight settles. Because rates are fixed it needs no history or sampling. Missions, spells and other one-off takings and costs are left out, and held up duties are listed apart so a missing figure explains itself.

@@ -18,7 +18,7 @@ Within free time people change their mind every couple of hours, choosing among 
 
 ## The faithful at home
 
-Once the cult has a roof, followers sleep under it and spend home and free time there instead of about town, indoors or on the ground out front, the latter only by day and in dry weather. Jobs and studies go on as before, and duties still fill the whole day. Where somebody sleeps is worked out from whether they follow and the cult's home, never stored, so whoever is cast out goes back to their own bed.
+Once the cult has a roof, followers sleep under it and spend home and free time there instead of about town, indoors or on the ground out front, the latter only by day and in dry weather. Jobs and studies go on as before, and duties fill every waking hour. Where somebody sleeps is worked out from whether they follow and the cult's home, never stored, so whoever is cast out goes back to their own bed.
 
 ## Drawing on free time
 

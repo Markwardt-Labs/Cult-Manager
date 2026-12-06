@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// Does the work of every duty, a little at a time. What an hour uses and brings is fixed from the moment the
-/// duty is taken up; what is seen of it in the town is staged alongside and changes none of it.
+/// Does the work of every duty, a little at a time while whoever has it is up. What a day uses and brings is fixed
+/// from the moment the duty is taken up; what is seen of it in the town is staged alongside and changes none of it.
 /// </summary>
 internal interface IDutyWork
 {
@@ -39,13 +39,21 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             {
                 continue;
             }
-            else if (catalog.Get(person.Doing!.Value).ForPerson)
+            else if (rules.Asleep(person))
             {
-                Attend(person, minutes);
+                Retire(person);
             }
             else
             {
-                Toil(person, minutes);
+                Rouse(person);
+                if (catalog.Get(person.Doing!.Value).ForPerson)
+                {
+                    Attend(person, minutes);
+                }
+                else
+                {
+                    Toil(person, minutes);
+                }
             }
         }
 
@@ -58,7 +66,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     {
         foreach (Person person in session.State.People.Where(person => person.Attending))
         {
-            if (!session.State.People.Any(worker => worker.Doing == DutyKind.Rite && worker.Subject == person.Id && flock.Free(worker)))
+            if (!session.State.People.Any(worker => worker.Doing == DutyKind.Rite && worker.Subject == person.Id && flock.Free(worker) && !rules.Asleep(worker)))
             {
                 Dismiss(person);
             }
@@ -77,6 +85,27 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         {
             subject.Goal = -1;
             subject.Activity = Activity.Waiting;
+        }
+    }
+
+    // Whoever has a duty goes to bed for the night and takes it up again on rising.
+    private void Retire(Person worker)
+    {
+        int bed = session.Town.Lodging(worker, session.State.Cult.SanctumLevel);
+        // Sent once, and again if the walk was lost, as by a load.
+        if (worker.Activity != Activity.Sleeping || worker.Goal != bed || (worker.At < 0 && !worker.IsMoving && !worker.Led))
+        {
+            life.Send(worker, bed, Activity.Sleeping);
+        }
+
+        worker.Outside = false;
+    }
+
+    private void Rouse(Person worker)
+    {
+        if (worker.Activity == Activity.Sleeping)
+        {
+            worker.Activity = Activity.Waiting;
         }
     }
 
@@ -637,7 +666,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     // Splits time that passed into steps small enough that nothing overshoots.
     private IEnumerable<double> Steps(Person person, double minutes)
     {
-        person.Labor.Minutes += minutes;
+        person.Labor.Minutes += minutes * rules.Pace;
         while (person.Labor.Minutes >= step && person.Doing is not null)
         {
             person.Labor.Minutes -= step;

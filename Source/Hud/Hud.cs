@@ -1018,7 +1018,7 @@ internal sealed partial class Hud : CanvasLayer
         Person prophet = Session.State.Prophet;
         List<DutyKind> errands = [.. new[] { DutyKind.Beg, DutyKind.Dig }.Where(kind => DutyKinds.Get(kind).ReputationLevel <= Session.State.Cult.ReputationLevel)];
         string? words = Duties.Words(prophet);
-        string? waiting = Duties.Waiting(prophet);
+        string? waiting = Duties.Waiting(prophet) ?? Duties.Resting(prophet);
         double minutes = Session.State.Minutes;
         bool jailed = prophet.JailedUntil > minutes;
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;

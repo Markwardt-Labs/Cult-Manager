@@ -1,8 +1,8 @@
 namespace Markwardt.CultManager;
 
 /// <summary>
-/// One kind of duty. What an hour of it uses and brings is fixed here; where it is done, when and among whom
-/// only decides what is shown in the town.
+/// One kind of duty. What a day of it uses and brings is fixed here, as 24 hours of work done in the waking ones;
+/// where it is done, when and among whom only decides what is shown in the town.
 /// </summary>
 internal sealed record DutyDefinition
 {

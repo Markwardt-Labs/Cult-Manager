@@ -107,7 +107,8 @@ internal sealed class StagingTests(Node testScene) : TestClass(testScene)
     public void CoffeeIsTakenWhereItIsServedAtThatHour()
     {
         Person prophet = rig.State.Prophet;
-        // Somebody who lives by night, so is up at every hour tried here.
+        // Two who live by night, so are up at every hour tried here.
+        prophet.Rises = 13 * 60;
         Person drifter = rig.State.People.First(person => person.Role == Role.Drifter && person.Rises >= 16 * 60);
         drifter.Known = true;
         rig.State.Minutes = (20 * 60) + 30;

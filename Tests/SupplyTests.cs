@@ -25,7 +25,7 @@ internal sealed class SupplyTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
-    /// What is said to come in a day is what the duty brings, hour for hour.
+    /// What is said to come in a day is what the duty brings over the sixteen hours its worker is up.
     /// </summary>
     [Test]
     public void ADayOfADutyIsWhatItsHoursBring()
@@ -36,7 +36,7 @@ internal sealed class SupplyTests(Node testScene) : TestClass(testScene)
         double daily = supply.Flows().Single(flow => flow.Source == rig.Get<IDutyCatalog>().Get(DutyKind.Beg).Name).Daily;
         rig.Run(6 * 60);
 
-        ((double)rig.Cult.Funds).ShouldBe(daily / 4, 1.5);
+        ((double)rig.Cult.Funds).ShouldBe(daily * 6 / 16, 1.5);
     }
 
     /// <summary>

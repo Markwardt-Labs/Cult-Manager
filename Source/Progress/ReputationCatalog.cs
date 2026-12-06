@@ -46,7 +46,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             {
                 Level = 1, Worth = 1, Needed = 16, Reaches = 0, Title = "Unheard Of", Reveals = [Feature.Speed, Feature.Prospects, Feature.Followers],
                 Story = "You sleep on a bench in Willow Park. You have seen what turns over beneath this valley, you own the clothes you stand in, and nobody has heard of you.",
-                Advice = "Reputation is how the cult rises. Each level asks for its own major tasks, listed at the top left; nothing smaller earns any. For now that is finding people out: press \"Search the Trash\" at the bottom left, which turns up drifters and the retired. \"Beg\" pays by the hour, day and night. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
+                Advice = "Reputation is how the cult rises. Each level asks for its own major tasks, listed at the top left; nothing smaller earns any. For now that is finding people out: press \"Search the Trash\" at the bottom left, which turns up drifters and the retired. \"Beg\" pays by the hour for as long as you are up. Time runs slowly here; the buttons at the top right (or 2 and 3) hurry it along.",
                 Sources = [new(Deed.Discovery, 4, "Find out about somebody") { Lead = found }],
             },
             new()

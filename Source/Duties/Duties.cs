@@ -130,19 +130,26 @@ internal interface IDuties
     string? Waiting(Person worker);
 
     /// <summary>
-    /// Gets everybody whose duty is using and bringing at its rate just now: free, with the means, and not waiting
-    /// on somebody who cannot be had.
+    /// Tells that somebody with a duty is in bed. Unlike what holds a duty up, it is part of every day.
+    /// </summary>
+    /// <param name="worker">Who.</param>
+    /// <returns>The words, or null if they are up, held up or have no duty.</returns>
+    string? Resting(Person worker);
+
+    /// <summary>
+    /// Gets everybody whose duty is using and bringing at its rate day by day: free, with the means, and not waiting
+    /// on somebody who cannot be had. Those in bed for the night are among them.
     /// </summary>
     IReadOnlyList<Person> Working { get; }
 
     /// <summary>
-    /// Gets what every duty under way together brings in an hour, less what it uses up.
+    /// Gets what every duty under way together brings in an hour awake, less what it uses up.
     /// </summary>
     /// <returns>The amounts that are not nothing.</returns>
     IReadOnlyDictionary<Goods, double> Hourly();
 
     /// <summary>
-    /// Gets the police attention every duty together draws in an hour.
+    /// Gets the police attention every duty together draws in a day.
     /// </summary>
     /// <returns>The attention.</returns>
     double Notice();
@@ -454,6 +461,10 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
     }
 
     /// <inheritdoc />
+    public string? Resting(Person worker)
+        => worker.Doing is not null && rules.Asleep(worker) && Waiting(worker) is null ? $"Asleep until {worker.Rises / 60:00}:{worker.Rises % 60:00}." : null;
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<Goods, double> Hourly()
     {
         Dictionary<Goods, double> totals = [];
@@ -464,13 +475,13 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
             {
                 foreach ((Goods good, double amount) in rules.Yields(kind, person))
                 {
-                    totals[good] = totals.GetValueOrDefault(good) + amount;
+                    totals[good] = totals.GetValueOrDefault(good) + (amount * rules.Pace);
                 }
             }
 
             foreach ((Goods good, double amount) in rules.Uses(kind, person.Approach))
             {
-                totals[good] = totals.GetValueOrDefault(good) - amount;
+                totals[good] = totals.GetValueOrDefault(good) - (amount * rules.Pace);
             }
         }
 
@@ -479,7 +490,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public double Notice()
-        => Working.Sum(person => catalog.Get(person.Doing!.Value).Heat) * session.State.Wariness.Notice;
+        => Working.Sum(person => catalog.Get(person.Doing!.Value).Heat) * session.State.Wariness.Notice * 24;
 
     /// <inheritdoc />
     public void Hour(int hour)

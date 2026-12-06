@@ -45,8 +45,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         Person person = session.State.People[attention.Person];
         string actions = string.Join(',', Ways(person).Select(way => $"{way.Name}{way.Refusal ?? "ok"}{way.Worker?.Id}"));
         string duty = person.IsFollower || person.IsProphet
-            ? $"{duties.Words(person)}{duties.Waiting(person)}{flock.Free(person)}{string.Join(',', duties.Offered.Select(kind => duties.Refusal(person, kind)))}"
-            : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}" : string.Empty;
+            ? $"{duties.Words(person)}{duties.Waiting(person)}{duties.Resting(person)}{flock.Free(person)}{string.Join(',', duties.Offered.Select(kind => duties.Refusal(person, kind)))}"
+            : duties.Worker(person.Id) is Person worker ? $"{worker.Id}{duties.Words(worker)}{duties.Waiting(worker)}{duties.Resting(worker)}" : string.Empty;
         string status = person.Status(session.State.Minutes, duties.Words(person));
         string looks = $"{string.Join(',', Looks(person).Select(look => $"{look.Place}{look.Refusal ?? "ok"}{look.Worker?.Id}"))}{string.Join(',', Looking(person).Select(by => $"{by.Id}{duties.Words(by)}"))}";
         string rounds = $"{courtship.Words(person)}{courtship.RoundsRefusal(person)}{courtship.Listed.Count}{courtship.Listed.ToList().IndexOf(person)}";
@@ -249,7 +249,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             HBoxContainer under = card.Row();
             under.Line($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}", "Value").Explain($"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}");
             under.Small("Stop", () => duties.Stop(worker), tooltip: worker.Stopping);
-            if (duties.Waiting(worker) is string waiting)
+            if ((duties.Waiting(worker) ?? duties.Resting(worker)) is string waiting)
             {
                 card.Note(waiting, Palette.Gold);
             }
@@ -302,8 +302,8 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
         foreach (ApproachDefinition way in duties.Approaches)
         {
-            double price = rules.Price(way.Approach);
-            string name = price > 0 ? $"{way.Name}  {price:#,0} funds/h" : way.Name;
+            double price = rules.Price(way.Approach) * rules.Pace;
+            string name = price > 0 ? $"{way.Name}  {price:#,0.#} funds/h" : way.Name;
             Person worker = Sent(person, DutyKind.Befriend, way.Approach);
             yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach) ?? Unpaid(person, DutyKind.Befriend, way.Approach));
         }
@@ -312,7 +312,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
-            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  {rite.Uses[Goods.Funds]:#,0} funds/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  {rite.Uses[Goods.Funds] * rules.Pace:#,0.#} funds/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
         }
     }
 
@@ -419,7 +419,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
         if (person.Doing is DutyKind held)
         {
-            if (duties.Waiting(person) is string waiting)
+            if ((duties.Waiting(person) ?? duties.Resting(person)) is string waiting)
             {
                 card.Note(waiting, Palette.Gold);
             }

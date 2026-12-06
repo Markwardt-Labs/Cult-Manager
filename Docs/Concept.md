@@ -95,7 +95,7 @@ A day lasts two real hours at normal speed, and time can be run ten or sixty tim
 
 ## Duties and missions
 
-The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, petty crime and, for the prophet and Acolytes, recruiting or staying with one person until they trust the cult or join it. The prophet wins people over by hand; once followers are raised, prospects can be lined up for them to work through one after another. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken. Each duty uses and brings a set amount an hour, and what is seen of it in town is only a picture, so the cult's income and costs can be read off one supply panel.
+The prophet and followers are assigned an activity and keep at it, gaining a little at a time, until told otherwise: begging, work, petty crime and, for the prophet and Acolytes, recruiting or staying with one person until they trust the cult or join it. The prophet wins people over by hand; once followers are raised, prospects can be lined up for them to work through one after another. Managing the cult is deciding who does what, not repeating orders. Missions are the occasions that need a plan, a team or a risk taken. Each duty uses and brings a set amount a day, all of it in the sixteen hours its holder is awake, and what is seen of it in town is only a picture, so the cult's income and costs can be read off one supply panel.
 
 ## Weather and the week
 

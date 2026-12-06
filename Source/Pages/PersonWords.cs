@@ -56,7 +56,7 @@ internal static class PersonWords
 
             if (duty is not null)
             {
-                return duty;
+                return person.Activity == Activity.Sleeping ? "Asleep" : duty;
             }
 
             if (person.Attending)

@@ -23,7 +23,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     public string Aside => session.State.Followers.Any() ? $"{duties.Idle} of {session.State.Followers.Count()} idle" : "No followers";
 
     /// <inheritdoc />
-    public string About => "Whoever has a duty keeps at it, day and night, until you say otherwise.";
+    public string About => "Whoever has a duty keeps at it until you say otherwise, going to bed for eight hours a day, when nothing comes of it.";
 
     /// <inheritdoc />
     public string Signature()
@@ -55,7 +55,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         live.Clear();
         HBoxContainer summary = into.Row();
         Label totals = summary.Note(string.Empty, Palette.Good);
-        Keep(() => totals.Text = Totals() is { Length: > 0 } amounts ? $"Each hour: {amounts}" : string.Empty);
+        Keep(() => totals.Text = Totals() is { Length: > 0 } amounts ? $"Each hour awake: {amounts}" : string.Empty);
         if (Busy())
         {
             summary.Small("Stop all followers", duties.StopAll);
@@ -149,7 +149,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             Person worker = person;
             Keep(() =>
             {
-                string waiting = duties.Waiting(worker) is string reason ? $": {reason}" : string.Empty;
+                string waiting = (duties.Waiting(worker) ?? duties.Resting(worker)) is string reason ? $": {reason}" : string.Empty;
                 button.Text = $"{(worker.IsProphet ? "You" : worker.Name)}{waiting}  \u00bb";
                 button.TooltipText = button.Text.Wrapped;
             });
@@ -232,7 +232,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             Keep(() =>
             {
                 doing.Text = $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}";
-                Say(waiting, duties.Waiting(worker) ?? string.Empty);
+                Say(waiting, duties.Waiting(worker) ?? duties.Resting(worker) ?? string.Empty);
                 bar.Value = Progress(worker);
                 words.Text = $"{(worker.Doing == DutyKind.Rite ? "Brainwashed" : "Trust")} {Progress(worker)}%";
             });
@@ -279,7 +279,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     {
         double notice = duties.Notice();
         return unlocks.Has(Feature.Heat) && notice > 0
-            ? $"Police attention +{(notice * 24).ToString("0", CultureInfo.InvariantCulture)} a day"
+            ? $"Police attention +{notice.ToString("0", CultureInfo.InvariantCulture)} a day"
             : string.Empty;
     }
 }
