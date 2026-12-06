@@ -703,7 +703,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), LookAt, spot =>
+        map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), () => Attention.Person, LookAt, spot =>
         {
             if (GetNode<WorldView>(World).Walk(spot))
             {

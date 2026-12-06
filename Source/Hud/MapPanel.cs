@@ -17,6 +17,7 @@ internal sealed partial class MapPanel : Control
     private readonly IMissionCatalog missions;
     private readonly Func<Person, string> described;
     private readonly Func<Vector2[]> view;
+    private readonly Func<int> chosen;
     private readonly Action<Vector2, Person?, Site?> picked;
     private readonly Action<Vector2> sent;
     private readonly Action closed;
@@ -44,10 +45,11 @@ internal sealed partial class MapPanel : Control
     /// <param name="missions">What missions are called.</param>
     /// <param name="described">Gets what is said of somebody under the pointer.</param>
     /// <param name="view">Gets the corners of what the camera shows, in grid positions, going round.</param>
+    /// <param name="chosen">Gets whose page is open, or -1.</param>
     /// <param name="picked">What a click on a grid position does, given whoever or whatever place is under it.</param>
     /// <param name="sent">What a right-click on one does.</param>
     /// <param name="closed">What closing does.</param>
-    public MapPanel(IGameSession session, IMapProjection projection, IShoreline shore, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Action<Vector2, Person?, Site?> picked, Action<Vector2> sent, Action closed)
+    public MapPanel(IGameSession session, IMapProjection projection, IShoreline shore, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Func<int> chosen, Action<Vector2, Person?, Site?> picked, Action<Vector2> sent, Action closed)
     {
         this.session = session;
         this.projection = projection;
@@ -58,6 +60,7 @@ internal sealed partial class MapPanel : Control
         this.unlocks = unlocks;
         this.missions = missions;
         this.described = described;
+        this.chosen = chosen;
         this.view = view;
         this.picked = picked;
         this.sent = sent;
@@ -328,6 +331,10 @@ internal sealed partial class MapPanel : Control
         }
 
         Dot(town, state.Prophet.Position, Colors.White, 5.5f);
+        if (chosen() is int id and >= 0 && state.People[id] is Person marked && (Shade(marked) is not null || marked.IsProphet))
+        {
+            canvas.DrawArc(At(town, marked.Position), 8f, 0f, Mathf.Tau, 20, Colors.White, 1.5f);
+        }
 
         // Over the prophet, and wide enough there to ring their dot, since they often go along.
         foreach (Mission mission in state.Missions)
