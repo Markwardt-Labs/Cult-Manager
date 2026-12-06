@@ -103,10 +103,6 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
     };
 
     /// <inheritdoc />
-    public bool Controls(SiteKind kind)
-        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
-
-    /// <inheritdoc />
     public int BankLimit { get; } = 50000;
 
     /// <inheritdoc />
@@ -114,6 +110,10 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
 
     /// <inheritdoc />
     public int Relief { get; } = 40;
+
+    /// <inheritdoc />
+    public bool Controls(SiteKind kind)
+        => session.State.Controlled.Any(site => session.Town.Sites[site].Kind == kind);
 
     /// <inheritdoc />
     public string? Gift(SiteKind kind)

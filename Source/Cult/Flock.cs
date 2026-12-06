@@ -31,6 +31,11 @@ internal interface IFlock
     int Wavering { get; }
 
     /// <summary>
+    /// Gets the level past which a talent grows no further by use.
+    /// </summary>
+    int Mastery { get; }
+
+    /// <summary>
     /// Tells whether somebody is able to act now.
     /// </summary>
     /// <param name="person">Who.</param>
@@ -63,11 +68,6 @@ internal interface IFlock
     /// <param name="person">Who.</param>
     /// <param name="hours">For how long.</param>
     void Hurt(Person person, double hours);
-
-    /// <summary>
-    /// Gets the level past which a talent grows no further by use.
-    /// </summary>
-    int Mastery { get; }
 
     /// <summary>
     /// Credits somebody with experience in a talent.
@@ -115,6 +115,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
 
     /// <inheritdoc />
     public int Wavering => session.State.Followers.Count(person => person.Loyalty < Shaky);
+
+    /// <inheritdoc />
+    public int Mastery => mastery;
 
     /// <inheritdoc />
     public bool Free(Person person)
@@ -196,9 +199,6 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
         person.HurtUntil = session.State.Minutes + (hours * (tended ? 30 : 60));
         person.Goal = -1;
     }
-
-    /// <inheritdoc />
-    public int Mastery => mastery;
 
     /// <inheritdoc />
     public void Train(Person person, Skill skill)
