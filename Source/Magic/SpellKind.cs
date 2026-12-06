@@ -25,4 +25,7 @@ internal enum SpellKind
 
     /// <summary>Warms the faithful's hearts.</summary>
     Kindle,
+
+    /// <summary>Fills the larder.</summary>
+    Bounty,
 }

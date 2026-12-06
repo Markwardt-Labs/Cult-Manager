@@ -37,6 +37,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true, Reach = 3 },
         new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 1.6 },
         new() { Kind = SpellKind.Kindle, Name = "Kindle", Effect = "Every follower's loyalty rises by 12, and those who were wavering the most are warmed first.", Level = 2, Cost = 18, Cooldown = 720 },
+        new() { Kind = SpellKind.Bounty, Name = "Bounty", Effect = $"The larder fills: 2{Icon.Supplies.Glyph} for every follower, and never fewer than 10.", Level = 3, Cost = 25, Cooldown = 1440 },
         new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Level = 3, Cost = 15, Cooldown = 3, CombatOnly = true },
         new() { Kind = SpellKind.Shade, Name = "Call the Shade", Effect = "Something from below fights beside you.", Level = 4, Cost = 25, Cooldown = 4, CombatOnly = true },
     ];
@@ -109,6 +110,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
             SpellKind.Dread => Dread(),
             SpellKind.Shade => Shade(),
             SpellKind.Kindle => Kindle(),
+            SpellKind.Bounty => Bounty(),
             _ => false,
         };
         if (!took)
@@ -239,6 +241,16 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
         }
 
         news.Post(warmed.Count == 1 ? "A warmth passes through 1 of the faithful." : $"A warmth passes through {warmed.Count} of the faithful.", Tone.Omen);
+        return true;
+    }
+
+    private bool Bounty()
+    {
+        int plenty = Math.Max(10, session.State.Followers.Count() * 2);
+        session.State.Cult.Supplies += plenty;
+        signals.Show(EffectKind.Whisper, session.State.Prophet.Position);
+        signals.Float(session.State.Prophet, $"+{plenty}{Icon.Supplies.Glyph}", Tone.Good);
+        news.Post($"Loaves multiply in the larder: {plenty}{Icon.Supplies.Glyph}.", Tone.Omen);
         return true;
     }
 

@@ -60,6 +60,29 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void BountyFillsTheLarderByTheNumberOfFollowersWithAFloor()
+    {
+        rig.Cult.DarkLevel = 3;
+        rig.Cult.Essence = 100;
+        rig.Cult.Supplies = 0;
+        ISorcery sorcery = rig.Get<ISorcery>();
+
+        sorcery.Cast(SpellKind.Bounty).ShouldBeTrue();
+
+        rig.Cult.Supplies.ShouldBe(10);
+        rig.Cult.Essence.ShouldBe(75);
+        sorcery.Refusal(SpellKind.Bounty).ShouldNotBeNull();
+        for (int i = 0; i < 8; i++)
+        {
+            Follower();
+        }
+
+        rig.State.Minutes += 1440;
+        sorcery.Cast(SpellKind.Bounty).ShouldBeTrue();
+        rig.Cult.Supplies.ShouldBe(10 + (2 * rig.State.Followers.Count()));
+    }
+
+    [Test]
     public void NoMendingIsWastedOnAFightWithNobodyHurt()
     {
         Person defender = Follower();

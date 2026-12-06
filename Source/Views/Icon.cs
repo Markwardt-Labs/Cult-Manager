@@ -139,6 +139,9 @@ internal enum Icon
 
     /// <summary>Kindle.</summary>
     Kindle,
+
+    /// <summary>Bounty.</summary>
+    Bounty,
 }
 
 /// <summary>

@@ -1390,7 +1390,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
-        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind is not (SpellKind.Whisper or SpellKind.Veil or SpellKind.Kindle))];
+        List<SpellDefinition> spells = [.. Sorcery.All.Where(spell => spell.Level <= Session.State.Cult.DarkLevel && spell.Kind is not (SpellKind.Whisper or SpellKind.Veil or SpellKind.Kindle or SpellKind.Bounty))];
         int faithful = skirmish.Fighters.Count(fighter => !fighter.Police && !fighter.Down);
         int police = skirmish.Fighters.Count(fighter => fighter.Police && !fighter.Down);
         bool inside = Viewpoint.Inside >= 0;
