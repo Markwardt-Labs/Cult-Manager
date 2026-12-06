@@ -54,6 +54,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
         PublicWorkDefinition definition = All.First(definition => definition.Kind == work);
         return !unlocks.Has(Feature.Support) ? "The town would not take it from you yet."
             : cult.Works.Contains(work) ? "That is done already."
+            : cult.LastWorkDay == session.State.Evening ? "The town needs till tomorrow to take in the last one."
             : cult.Funds < definition.Funds ? $"You need {definition.Funds.AsFunds}."
             : cult.Supplies < definition.Supplies ? $"You need {definition.Supplies}{Icon.Supplies.Glyph}."
             : null;
@@ -72,6 +73,7 @@ internal sealed class PublicWorks(IGameSession session, IUnlocks unlocks, INewsF
         state.Cult.Funds -= definition.Funds;
         state.Cult.Supplies -= definition.Supplies;
         state.Cult.Works.Add(work);
+        state.Cult.LastWorkDay = state.Evening;
         foreach (WorkPlot plot in session.Town.Works.Where(plot => plot.Work == work))
         {
             session.Town.Wall(plot.Region);

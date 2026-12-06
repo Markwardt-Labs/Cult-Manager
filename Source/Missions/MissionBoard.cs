@@ -153,6 +153,7 @@ internal interface IMissionBoard
 /// <inheritdoc />
 internal sealed class MissionBoard : IMissionBoard
 {
+    private readonly MissionKind[] nightly = [MissionKind.Curse, MissionKind.MidnightRite, MissionKind.Blackmail, MissionKind.RaiseBillboard, MissionKind.Rally];
     private readonly double patience = 480;
     private readonly double rally = 120;
     private readonly float afar = 8f;
@@ -308,7 +309,7 @@ internal sealed class MissionBoard : IMissionBoard
             MissionKind.Curse when cult.DarkLevel < 2 => "Needs the second depth of dark magic.",
             MissionKind.FinalRite when cult.DarkLevel < 4 => "Needs the fourth depth of dark magic.",
             MissionKind.Meeting when cult.LastMeetingDay == state.Evening => "You have held a meeting this evening.",
-            MissionKind.Curse when cult.LastCurseDay == state.Evening => "You have laid a curse this evening.",
+            _ when nightly.Contains(kind) && cult.Evenings.GetValueOrDefault(kind.ToString()) == state.Evening => $"{definition.Name} has been done this evening.",
             MissionKind.Vigil when cult.LastVigilDay == state.Evening => "You have kept a vigil this evening.",
             MissionKind.Vigil when !Invitees(kind).Any() => "Nobody who trusts you completely is rested and able to come.",
             MissionKind.Meeting when !Invitees(kind).Any() => "Nobody you know who still needs persuading is free to come just now.",
@@ -555,11 +556,13 @@ internal sealed class MissionBoard : IMissionBoard
             case MissionKind.Vigil:
                 cult.LastVigilDay = state.Evening;
                 break;
-            case MissionKind.Curse:
-                cult.LastCurseDay = state.Evening;
-                break;
             default:
                 break;
+        }
+
+        if (nightly.Contains(kind))
+        {
+            cult.Evenings[kind.ToString()] = state.Evening;
         }
 
         Mission mission = Begin(kind, site, team);

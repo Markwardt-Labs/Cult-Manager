@@ -57,12 +57,26 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
         foreach (PublicWorkDefinition work in works.All)
         {
             works.Fund(work.Kind).ShouldBeTrue();
+            rig.State.Minutes += 1440;
         }
 
         daily.Forecast().SuppliesUsed.ShouldBe(0);
         daily.Forecast().Cooling.ShouldBe(before.Cooling + 6);
         rig.Get<IFlock>().Hurt(follower, 12);
         follower.HurtUntil.ShouldBe(rig.State.Minutes + (6 * 60));
+    }
+
+    [Test]
+    public void OnlyOneGoodWorkIsPaidForAnEvening()
+    {
+        works.Fund(PublicWork.Playground).ShouldBeTrue();
+
+        works.Refusal(PublicWork.ReadingRoom).ShouldBe("The town needs till tomorrow to take in the last one.");
+        works.Fund(PublicWork.ReadingRoom).ShouldBeFalse();
+
+        rig.State.Minutes += 1440;
+
+        works.Refusal(PublicWork.ReadingRoom).ShouldBeNull();
     }
 
     [Test]

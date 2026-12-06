@@ -407,7 +407,7 @@ internal sealed class CultBot(GameRig rig)
         }
 
         // Petty crime pays many times what honest work does, until the syndicate's jobs pay far more and want the police quiet.
-        DutyKind earning = Level is 6 or 7 && calm ? DutyKind.Pickpocket : Level >= 4 && Cult.Supplies > 40 ? DutyKind.BakeSale : Level >= 3 ? DutyKind.OddJobs : DutyKind.Beg;
+        DutyKind earning = Level is 6 or 7 && Cult.Heat < (Level == 6 ? 20 : 45) ? DutyKind.Pickpocket : Level >= 4 && Cult.Supplies > 40 ? DutyKind.BakeSale : Level >= 3 ? DutyKind.OddJobs : DutyKind.Beg;
         foreach (Person follower in hands)
         {
             DutyKind choice = wanted.FirstOrDefault(kind => Duties.Refusal(follower, kind) is null && (kind != DutyKind.Pamphlets || Cult.Pamphlets > 0), poor ? earning : DutyKind.Beg);

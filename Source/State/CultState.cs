@@ -92,8 +92,11 @@ internal sealed class CultState
     /// <summary>Gets or sets the day before which the police are too bruised to raid.</summary>
     public int RaidsHeldTo { get; set; }
 
-    /// <summary>Gets or sets the evening a curse was last laid.</summary>
-    public int LastCurseDay { get; set; }
+    /// <summary>Gets or sets the evening each mission that happens once an evening was last sent, by mission name.</summary>
+    public Dictionary<string, int> Evenings { get; set; } = [];
+
+    /// <summary>Gets or sets the evening a good work was last paid for.</summary>
+    public int LastWorkDay { get; set; }
 
     /// <summary>Gets or sets the game minute from which the patrols come out again to be ambushed.</summary>
     public double PatrolsOutAt { get; set; }

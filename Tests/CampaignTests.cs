@@ -14,6 +14,10 @@ internal sealed class CampaignTests(Node testScene) : TestClass(testScene)
 
             GD.Print($"Seed {seed}: {bot.Report()}");
             (rig.State.Level > rig.Get<IReputationCatalog>().Valley).ShouldBeTrue(bot.Report());
+            foreach (int level in new[] { 8, 9, 10, 11 })
+            {
+                (bot.Reached[level + 1] - bot.Reached[level]).ShouldBeGreaterThanOrEqualTo(level == 10 ? 3 : 2, $"level {level} was got through too fast: {bot.Report()}");
+            }
         }
     }
 }

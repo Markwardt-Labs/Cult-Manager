@@ -116,7 +116,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
                 Level = 8, Worth = 100, Needed = 500, Reaches = 3, Title = "Crime Syndicate",
                 Story = "{cult} does not beg any more. It directs.",
                 Advice = $"Move contraband by night, and rob the bank when its vault is full. Both need a crew, and the bank needs {Icon.Funds.Glyph} laid out first.",
-                Sources = [new(Deed.Smuggling, 80, "Move contraband (2 people, at night)") { Lead = Planning(MissionKind.Smuggling) }, new(Deed.BankJob, 200, "Rob the bank (3 people)") { Lead = Planning(MissionKind.BankJob) }],
+                Sources = [new(Deed.Smuggling, 100, "Move contraband (2 people, at night)") { Lead = Planning(MissionKind.Smuggling) }, new(Deed.BankJob, 200, "Rob the bank (3 people)") { Lead = Planning(MissionKind.BankJob) }],
             },
             new()
             {
@@ -134,7 +134,7 @@ internal sealed class ReputationCatalog : IReputationCatalog
             },
             new()
             {
-                Level = 11, Worth = 100, Needed = 1600, Reaches = 4, Title = "Political Force", Reveals = [Feature.Support],
+                Level = 11, Worth = 100, Needed = 2000, Reaches = 4, Title = "Political Force", Reveals = [Feature.Support],
                 Story = "With the police cowed, the council is next. Whoever speaks on the radio and prints the paper decides what happened yesterday.",
                 Advice = "Blackmail officials, raise billboards and pay for good works from the Town panel. All of it is dear. Whoever heads a business or office counts when they join, and the heads of the radio station or the newspaper let you campaign on air.",
                 Sources = [new(Deed.Blackmail, 150, "Blackmail an official") { Lead = Planning(MissionKind.Blackmail) }, new(Deed.Billboard, 120, "Raise a billboard") { Lead = Planning(MissionKind.RaiseBillboard) }, new(Deed.GoodWorks, 200, "Pay for a good work") { Lead = town }, new(Deed.Takeover, 150, "Win over the head of a business or office") { Lead = prospects }],
