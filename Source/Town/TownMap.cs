@@ -52,6 +52,9 @@ internal sealed class TownMap
     /// <summary>Gets the plots kept for the cult's public works, which only the valley has.</summary>
     public List<WorkPlot> Works { get; } = [];
 
+    /// <summary>Gets the bays in the town square where the Saturday market sets up its stalls, each shut to walkers all week.</summary>
+    public List<GridRegion> Pitches { get; } = [];
+
     /// <summary>Gets the buildings that stand past the edge of play, drawn but never chosen or entered.</summary>
     public List<Backdrop> Backdrops { get; } = [];
 

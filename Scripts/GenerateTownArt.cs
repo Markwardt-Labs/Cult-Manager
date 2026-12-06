@@ -2381,6 +2381,9 @@ static partial class Plans
         new("Playground", 3, 2, WorksArt.Playground),
         new("ReadingKiosk", 2, 1, WorksArt.ReadingKiosk, 10),
         new("CommunityGarden", 3, 2, WorksArt.CommunityGarden, 14),
+        new("MarketStall", 2, 1, lot => WorksArt.MarketStall(lot, Pal.Red, 0), 14),
+        new("MarketStall2", 2, 1, lot => WorksArt.MarketStall(lot, Pal.Blue, 1), 14),
+        new("MarketStall3", 2, 1, lot => WorksArt.MarketStall(lot, Pal.Green, 2), 14),
         new("Bench2", 1, 1, PropArt.Bench2),
         new("Bench3", 1, 1, PropArt.Bench3),
         new("Hydrant2", 1, 1, PropArt.Hydrant2),
@@ -15412,6 +15415,30 @@ static class WorksArt
         s.Box(0.3, 1.2, 0, 1.5, 1.8, 4, Pal.Wood[3]);
         s.Quad(0.35, 1.25, 1.45, 1.75, 4, Pal.Cream[3]);
         s.Drum(1.1, 1.5, 3, 4, 7, Pal.Red, Pal.Red.Lighter(0.2));
+    }
+
+    public static void MarketStall(Lot lot, Rgb awning, int variety)
+    {
+        Scene s = lot.S;
+        foreach (double x in new[] { 0.1, 1.9 })
+        {
+            s.Post(x, 0.15, 0, 32, Pal.Wood[3], 2);
+            s.Post(x, 0.85, 0, 26, Pal.Wood[3], 2);
+        }
+
+        s.Box(0.1, 0.3, 0, 1.9, 0.8, 11, Pal.Wood[2]);
+        s.Quad(0.14, 0.34, 1.86, 0.76, 11, Pal.Cream[3]);
+        Rgb[] goods = [Pal.Red, Pal.Yellow, Pal.Green, Pal.Orange, Pal.Green.Lighter(0.25)];
+        for (int crate = 0; crate < 4; crate++)
+        {
+            double x0 = 0.2 + (crate * 0.42);
+            s.Box(x0, 0.38, 11, x0 + 0.34, 0.72, 14, Pal.Wood[3]);
+            s.Quad(x0 + 0.03, 0.41, x0 + 0.31, 0.69, 14, goods[(crate + variety) % goods.Length]);
+            s.Dot(x0 + 0.17, 0.55, 16, 0, 0, goods[(crate + 1 + variety) % goods.Length]);
+        }
+
+        s.Awning(0.0, 2.0, 0.1, 0.8, 34, 8, awning, Pal.Whitewash[4], 4);
+        s.Box(0.2, 0.05, 0, 0.7, 0.3, 8, Pal.Wood[3]);
     }
 
     public static void CommunityGarden(Lot lot)

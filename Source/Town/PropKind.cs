@@ -296,6 +296,9 @@ internal enum PropKind
     /// <summary>Raised beds of vegetables behind a scarecrow, the cult's community garden.</summary>
     CommunityGarden,
 
+    /// <summary>A stall under a striped awning, set up in the town square for the Saturday market.</summary>
+    MarketStall,
+
     /// <summary>A car left standing along X. It is drawn from the car sheet.</summary>
     ParkedAlongX,
 

@@ -150,6 +150,10 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IWeather Weather { get; init; }
 
+    /// <summary>Gets the calendar.</summary>
+    [Inject]
+    public required IAlmanac Almanac { get; init; }
+
     /// <summary>Gets where the player is looking from.</summary>
     [Inject]
     public required IViewpoint Viewpoint { get; init; }
@@ -225,7 +229,7 @@ internal sealed partial class WorldView : TextureRect
         puddles = new PuddlesView(map, new Puddles(), Projection) { Modulate = Colors.Transparent };
         ground.AddChild(puddles);
         Livery.Dress(Session.State.Identity);
-        scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery, Lights);
+        scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery, Lights, Almanac);
         if (map.Quarters.Count == 0)
         {
             _ = new Outskirts(map, map.Streets, Session.State.Seed, margin, Projection, scenery, far);

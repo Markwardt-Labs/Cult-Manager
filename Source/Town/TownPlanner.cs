@@ -142,6 +142,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         PavePaths(map);
         ReserveWorks(map);
         Furnish(map, random);
+        ReservePitches(map);
         map.Streets = Streets;
         map.Close();
         return map;
@@ -1062,6 +1063,35 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     Put(kind, cell.X, cell.Y);
                 }
             }
+        }
+    }
+
+    // Done after the furnishing so that no prop moves: the stalls take plaza cells that nothing else stands on, with open ground in front and to either side, nearest the square's edge, and are kept apart.
+    private void ReservePitches(TownMap map)
+    {
+        Site square = map.First(SiteKind.TownSquare);
+        HashSet<GridCell> taken = [.. map.Props.SelectMany(prop => Area(prop.Cell.X, prop.Cell.Y, prop.Kind.Width, prop.Kind.Depth))];
+        bool Free(GridCell cell)
+            => map.Has(cell) && map.Walkable(cell) && !taken.Contains(cell) && map.GroundAt(cell) == Ground.Plaza;
+        int Edge(GridCell cell)
+            => Math.Min(Math.Min(cell.X - square.Origin.X, square.Origin.X + square.Type.Width - 2 - cell.X), Math.Min(cell.Y - square.Origin.Y, square.Origin.Y + square.Type.Depth - 1 - cell.Y));
+
+        List<GridCell> candidates = [.. Area(square.Origin.X, square.Origin.Y, square.Type.Width - 1, square.Type.Depth)
+            .Where(cell => Area(cell.X, cell.Y, 2, 2).All(Free) && Free(cell.Offset(-1, 0)) && Free(cell.Offset(2, 0)))
+            .OrderBy(Edge)
+            .ThenBy(cell => cell.Y)
+            .ThenBy(cell => cell.X)];
+        foreach (GridCell cell in candidates)
+        {
+            if (map.Pitches.Count < 6 && map.Pitches.All(pitch => Math.Abs(pitch.X - cell.X) >= 4 || Math.Abs(pitch.Y - cell.Y) >= 3))
+            {
+                map.Pitches.Add(new GridRegion(cell.X, cell.Y, 2, 1));
+            }
+        }
+
+        foreach (GridRegion pitch in map.Pitches)
+        {
+            map.Wall(pitch);
         }
     }
 

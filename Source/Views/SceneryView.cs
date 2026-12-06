@@ -28,6 +28,8 @@ internal sealed class SceneryView
     private StandingThing sanctum = null!;
     private readonly Dictionary<Upgrade, StandingThing> annexes = [];
     private readonly Dictionary<PublicWork, StandingThing> works = [];
+    private readonly Dictionary<int, StandingThing> stalls = [];
+    private readonly IAlmanac almanac;
     private readonly HeldDecor decor;
     private int sanctumLevel;
     private int sanctumRooms;
@@ -42,8 +44,10 @@ internal sealed class SceneryView
     /// <param name="entities">The y-sorted layer.</param>
     /// <param name="livery">The pictures in the cult's colours.</param>
     /// <param name="building">Which buildings have their lights on.</param>
-    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities, ILivery livery, IBuildingLights building)
+    /// <param name="almanac">The calendar, which says when the market is on.</param>
+    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities, ILivery livery, IBuildingLights building, IAlmanac almanac)
     {
+        this.almanac = almanac;
         this.building = building;
         this.shelf = shelf;
         this.livery = livery;
@@ -77,6 +81,11 @@ internal sealed class SceneryView
         foreach (Prop prop in session.Town.Props)
         {
             Place(prop);
+        }
+
+        foreach (GridRegion pitch in session.Town.Pitches)
+        {
+            Mark(pitch);
         }
     }
 
@@ -129,6 +138,7 @@ internal sealed class SceneryView
 
         decor.Update(delta);
         Build();
+        Market();
         if (session.State.Cult.SanctumLevel != sanctumLevel || session.State.Cult.Upgrades.Count != sanctumRooms)
         {
             sanctumLevel = session.State.Cult.SanctumLevel;
@@ -383,6 +393,36 @@ internal sealed class SceneryView
         {
             annexes[annex.Upgrade] = Stand(-1, livery.Annex(annex.Upgrade), annex.Origin, annex.Width, annex.Depth);
         }
+    }
+
+    // The market's stalls go up on their bays when it opens and come down when it closes.
+    private void Market()
+    {
+        for (int pitch = 0; pitch < session.Town.Pitches.Count; pitch++)
+        {
+            bool open = almanac.Market;
+            if (open && !stalls.ContainsKey(pitch))
+            {
+                GridRegion bay = session.Town.Pitches[pitch];
+                stalls[pitch] = Stand(-1, livery.Prop(PropKind.MarketStall, pitch % PropKind.MarketStall.Looks), new GridCell(bay.X, bay.Y), bay.Width, bay.Height);
+            }
+            else if (!open && stalls.Remove(pitch, out StandingThing? down))
+            {
+                foreach (Sprite2D strip in down.Strips)
+                {
+                    strip.QueueFree();
+                }
+
+                things.Remove(down);
+            }
+        }
+    }
+
+    // Each bay is painted on the paving, so that a bare one is not an unexplained gap.
+    private void Mark(GridRegion bay)
+    {
+        Vector2[] corners = [projection.ToScreen(new Vector2(bay.X, bay.Y)), projection.ToScreen(new Vector2(bay.X + bay.Width, bay.Y)), projection.ToScreen(new Vector2(bay.X + bay.Width, bay.Y + bay.Height)), projection.ToScreen(new Vector2(bay.X, bay.Y + bay.Height))];
+        floor.AddChild(new Line2D { Points = [.. corners.Select(corner => corner.Round()), corners[0].Round()], Width = 1, DefaultColor = new Color(0.93f, 0.9f, 0.8f, 0.45f) });
     }
 
     private Image PixelsOf(Texture2D texture)

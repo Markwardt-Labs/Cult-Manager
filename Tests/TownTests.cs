@@ -26,6 +26,24 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheMarketHasBaysOnTheSquareThatNobodyWalksThrough()
+    {
+        foreach (int seed in new[] { 1, 2, 3, 4 })
+        {
+            TownMap town = planner.Plan(seed);
+            Site square = town.First(SiteKind.TownSquare);
+
+            town.Pitches.Count.ShouldBeGreaterThan(2, $"seed {seed}: {town.Pitches.Count}");
+            foreach (GridRegion pitch in town.Pitches)
+            {
+                town.Walkable(new GridCell(pitch.X, pitch.Y)).ShouldBeFalse();
+                town.GroundAt(new GridCell(pitch.X, pitch.Y)).ShouldBe(Ground.Plaza);
+                town.SiteAt(new GridCell(pitch.X, pitch.Y)).ShouldBe(square);
+            }
+        }
+    }
+
+    [Test]
     public void EveryLotYardAndDrivewayMeetsARoad()
     {
         foreach (int seed in new[] { 1, 2, 3 })

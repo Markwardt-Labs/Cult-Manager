@@ -14,7 +14,7 @@ internal static class PropFootprints
             PropKind.Pool or PropKind.Crypt or PropKind.Container or PropKind.BusShelter or PropKind.Playground or PropKind.CommunityGarden => 3,
             PropKind.SubwayEntrance or PropKind.HotdogCart or PropKind.Dumpster or PropKind.PicnicTable or PropKind.Shed or PropKind.VegetableBed or PropKind.Clothesline or PropKind.PatioSet
                 or PropKind.Log or PropKind.Statue or PropKind.Pipes or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongX
-                or PropKind.ParkedInStall or PropKind.SoupStall or PropKind.FieldClinic or PropKind.ReadingKiosk => 2,
+                or PropKind.ParkedInStall or PropKind.SoupStall or PropKind.FieldClinic or PropKind.ReadingKiosk or PropKind.MarketStall => 2,
             _ => 1,
         };
 
@@ -49,6 +49,7 @@ internal static class PropFootprints
             PropKind.Billboard => 4,
             PropKind.Bench or PropKind.TrashCan or PropKind.Dumpster or PropKind.StreetPlanter => 3,
             PropKind.Hydrant => 2,
+            PropKind.MarketStall => 3,
             _ => 1,
         };
 
