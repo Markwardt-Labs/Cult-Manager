@@ -2448,7 +2448,9 @@ static partial class Plans
         new("ParkingMeter", 1, 1, YardArt.ParkingMeter),
         new("BusShelter", 3, 1, YardArt.BusShelter),
         new("PhoneBooth", 1, 1, YardArt.PhoneBooth),
-        new("CafeTable", 1, 1, YardArt.CafeTable),
+        new("CafeTable", 1, 1, lot => YardArt.CafeTable(lot, Pal.Red)),
+        new("CafeTable2", 1, 1, lot => YardArt.CafeTable(lot, Pal.Green)),
+        new("CafeTable3", 1, 1, lot => YardArt.CafeTable(lot, Pal.Blue)),
         new("VendingMachine", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Blue, Pal.Red)),
         new("VendingMachine2", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Red, Pal.Cream[3])),
         new("VendingMachine3", 1, 1, lot => YardArt.VendingMachine(lot, Pal.Green.Darker(0.1), Pal.Yellow)),
@@ -10812,14 +10814,14 @@ static class YardArt
         s.Box(0.25, 0.25, 30, 0.75, 0.75, 33, red);
     }
 
-    public static void CafeTable(Lot lot)
+    public static void CafeTable(Lot lot, Rgb cover)
     {
         Scene s = lot.S;
         Chair(s, 0.22, 0.5, Pal.Iron[3], false);
         s.Post(0.55, 0.55, 0, 9, Pal.Metal[3], 2);
         s.Drum(0.55, 0.55, 6, 9, 11, Pal.Whitewash[3], Pal.Whitewash[5]);
-        s.Drum(0.45, 0.55, 1.5, 11, 14, Pal.Red);
-        Parasol(s, 0.55, 0.55, 24, 12, Pal.Red, Pal.Cream[5]);
+        s.Drum(0.45, 0.55, 1.5, 11, 14, cover);
+        Parasol(s, 0.55, 0.55, 24, 12, cover, Pal.Cream[5]);
     }
 
     public static void VendingMachine(Lot lot, Rgb body, Rgb band)
