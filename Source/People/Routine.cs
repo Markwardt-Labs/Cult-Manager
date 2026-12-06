@@ -59,8 +59,8 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
             return new ScheduleStep(home, Activity.AtHome);
         }
 
-        // Three officers in four walk the town while the rest hold the desk.
-        if (person.Role == Role.Officer && person.Id % 4 != 0)
+        // Half the officers walk the town while the rest hold the desk.
+        if (person.Role == Role.Officer && person.Id % 2 != 0)
         {
             return new ScheduleStep(town.First(rounds[Hash(person.Id, day, (int)(hour * 2)) % (uint)rounds.Length]).Id, Activity.Patrolling);
         }
@@ -106,7 +106,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
             }
         }
 
-        int home = hour is >= 23 or < 7 ? 6 : 8;
+        int home = hour is >= 23 or < 7 ? 6 : 5;
         choices.Add((new ScheduleStep(person.Home, Activity.AtHome), home));
         total += home;
 
@@ -166,7 +166,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         yield return (SiteKind.Cafe, Activity.Drinking, hour < 11 ? 5 : 2);
         yield return (SiteKind.BurgerBar, Activity.Eating, night ? 5 : meal ? 3 : 1);
         yield return (SiteKind.Bar, Activity.Drinking, hour is >= 6 and < 17 ? 0 : (revel ? 6 : 3) + (rough ? 3 : 0));
-        yield return (SiteKind.Nightclub, Activity.Drinking, old ? 0 : (young ? 6 : 2) + (revel ? 3 : 0));
+        yield return (SiteKind.Nightclub, Activity.Drinking, old ? 0 : (young ? 8 : 3) + (revel ? 3 : 0));
         yield return (SiteKind.Cinema, Activity.Relaxing, rough ? 0 : 3);
         yield return (SiteKind.Gym, Activity.Relaxing, old || rough ? 0 : person.Role is Role.Officer or Role.Firefighter || young ? 4 : 2);
         yield return (SiteKind.Library, Activity.Relaxing, young || person.Role == Role.Teacher ? 4 : 2);
@@ -178,8 +178,15 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         yield return (SiteKind.PostOffice, Activity.Shopping, 1);
         yield return (SiteKind.Laundromat, Activity.Shopping, person.Wealth <= 2 ? 2 : 0);
         yield return (SiteKind.PawnShop, Activity.Shopping, person.Wealth <= 2 ? 1 : 0);
-        yield return (SiteKind.Church, Activity.Praying, day % 7 == 6 && hour < 12 ? 5 : old ? 3 : 1);
+        yield return (SiteKind.Church, Activity.Praying, day % 7 == 6 && hour < 12 ? 10 : old ? 3 : 1);
         yield return (SiteKind.Cemetery, Activity.Praying, night ? 0 : old ? 2 : 0);
+        // Errands that take somebody into the places that sell nothing over the counter.
+        yield return (SiteKind.Clinic, Activity.Visiting, old ? 3 : 1);
+        yield return (SiteKind.TownHall, Activity.Visiting, young ? 0 : 2);
+        yield return (SiteKind.PoliceStation, Activity.Visiting, young || rough ? 0 : 1);
+        yield return (SiteKind.Newspaper, Activity.Visiting, young || rough ? 0 : 1);
+        yield return (SiteKind.PrintShop, Activity.Shopping, rough ? 0 : 1);
+        yield return (SiteKind.AutoShop, Activity.Visiting, young || rough || old ? 0 : 1);
     }
 
     private uint Hash(int a, int b, int c)

@@ -14,7 +14,7 @@ internal static class PersonWords
             Role.Postal => "Mail carrier",
             Role.Officer => person.Owns >= 0 ? "Police chief" : "Police officer",
             Role.Worker => "Plant worker",
-            Role.Clerk => "Shop clerk",
+            Role.Clerk => "Clerk",
             _ => person.Role.ToString(),
         };
 

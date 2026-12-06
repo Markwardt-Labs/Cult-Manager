@@ -17,8 +17,11 @@ internal sealed record RoomDraft
     /// <summary>Gets whether it is open along the whole of the wall it shares with that room.</summary>
     public bool Open { get; init; }
 
-    /// <summary>Gets how many beds it has for people who live in it.</summary>
+    /// <summary>Gets how many single beds it has for people who live in it.</summary>
     public int Beds { get; init; }
+
+    /// <summary>Gets how many double beds it has for people who live in it.</summary>
+    public int Doubles { get; init; }
 
     /// <summary>Gets which lodging of several rooms on its floor it is part of, or zero for none.</summary>
     public int Suite { get; init; }

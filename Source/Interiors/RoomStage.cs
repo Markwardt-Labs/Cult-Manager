@@ -127,7 +127,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             return;
         }
 
-        if (actor.Seated && actor.Partner is null && person.Activity is Activity.AtHome or Activity.Relaxing or Activity.Drinking or Activity.Waiting)
+        if (actor.Seated && actor.Partner is null && person.Activity is Activity.AtHome or Activity.Relaxing or Activity.Drinking or Activity.Waiting or Activity.Visiting)
         {
             actor.Companion = Beside(actor);
         }
@@ -417,6 +417,12 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
             return spots.FirstOrDefault(spot => spot.Use == SpotUse.Bed && Open(building, spot)) ?? Bedroll(building, person.Id, taken);
         }
 
+        // Callers wait where they are meant to, not wherever in the building a seat happens to be free.
+        if (activity == Activity.Visiting && mine is null && Pick(spots.Where(spot => Open(building, spot) && building.At(Address(building, spot)).Use == RoomUse.Waiting), activity, person.Id) is Spot waiting)
+        {
+            return waiting;
+        }
+
         // Others' beds are left to them.
         return Pick(spots.Where(spot => Open(building, spot)), activity, person.Id)
             ?? Spare(building, person.Id, taken, null)
@@ -457,7 +463,7 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
     private Spot? Pick(IEnumerable<Spot> spots, Activity activity, int person)
     {
         List<Spot> among = [.. spots];
-        foreach (SpotUse use in Wants(activity))
+        foreach (SpotUse use in Wants(activity, person))
         {
             List<Spot> open = [.. among.Where(spot => spot.Use == use)];
             if (open.Count > 0)
@@ -497,9 +503,11 @@ internal sealed class RoomStage(IRoomRoutes routes) : IRoomStage
         return null;
     }
 
-    private IReadOnlyList<SpotUse> Wants(Activity activity)
+    private IReadOnlyList<SpotUse> Wants(Activity activity, int person)
         => activity switch
         {
+            // Where there is a dance floor most of those out for the night take to it, and the rest sit it out.
+            Activity.Drinking => person % 4 == 0 ? [SpotUse.Seat, SpotUse.Stand, SpotUse.Dance] : [SpotUse.Dance, SpotUse.Seat, SpotUse.Stand],
             Activity.Working => [SpotUse.Work, SpotUse.Stand],
             Activity.Sleeping or Activity.Recovering => [SpotUse.Bed, SpotUse.Seat],
             Activity.AtHome => [SpotUse.Seat, SpotUse.Stand],

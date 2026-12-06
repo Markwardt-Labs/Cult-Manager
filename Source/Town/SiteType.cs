@@ -32,6 +32,12 @@ internal sealed record SiteType
     /// <summary>Gets how many people live here.</summary>
     public int Residents { get; init; }
 
+    /// <summary>
+    /// Gets how many bedrooms have a double bed, each sleeping a couple or one on their own; every other
+    /// resident has a bed to themselves.
+    /// </summary>
+    public int Doubles { get; init; }
+
     /// <summary>Gets the hour the doors open.</summary>
     public int OpenHour { get; init; } = 8;
 

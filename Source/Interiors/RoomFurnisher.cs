@@ -85,7 +85,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
                 break;
             case RoomUse.Servery:
                 Row(nook, 0, FurnitureKind.BottleShelf, FurnitureKind.Cooler, FurnitureKind.BottleShelf);
-                foreach (int x in Every(1, width - 3, 2))
+                foreach (int x in Every(1, width - 2, 2))
                 {
                     Serve(nook, x, 2);
                 }
@@ -564,9 +564,17 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         int width = nook.Width;
         int depth = nook.Depth;
         int beds = 0;
+        if (nook.Room.Doubles > 0 && DoubleBed(nook, 1, 0))
+        {
+            Put(nook, FurnitureKind.Nightstand, 0, 0);
+            Put(nook, FurnitureKind.Nightstand, 3, 0);
+        }
+
+        // A room with no double bed has at least one single, whether or not anybody is to live in it.
+        int singles = nook.Room.Doubles > 0 ? nook.Room.Beds : Math.Max(1, nook.Room.Beds);
         foreach (int x in Enumerable.Range(0, width / 3).Select(place => (place * 3) + 1))
         {
-            if (beds < Math.Max(1, nook.Room.Beds) && Bed(nook, x, 0))
+            if (beds < singles && Bed(nook, x, 0))
             {
                 beds++;
                 Put(nook, FurnitureKind.Nightstand, x - 1, 0);
@@ -580,6 +588,18 @@ internal sealed class RoomFurnisher : IRoomFurnisher
 
         Side(nook, 0, 2, 0, FurnitureKind.Wardrobe);
         Side(nook, width - 1, 1, 0, FurnitureKind.Dresser, FurnitureKind.FloorLamp);
+        // A room this size is somebody's sitting room too.
+        if (width >= 8 && depth >= 7)
+        {
+            Row(nook, 0, 5, 1, FurnitureKind.Bookshelf, FurnitureKind.Fireplace, FurnitureKind.Plant);
+            if (Sofa(nook, width - 5, depth - 4))
+            {
+                Put(nook, FurnitureKind.Rug, width - 5, depth - 3);
+                Put(nook, FurnitureKind.CoffeeTable, width - 5, depth - 3);
+                _ = Armchair(nook, width - 3, depth - 3);
+            }
+        }
+
         Put(nook, nook.Room.Area.Position.X % 2 == 0 ? FurnitureKind.Rug : FurnitureKind.BlueRug, (width / 2) - 1, depth - 3);
         _ = Chair(nook, width - 1, depth - 1, false);
         Put(nook, FurnitureKind.Basket, 0, depth - 1);
@@ -705,7 +725,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         Table(nook, width - 1, 2);
         Right(width, x => Put(nook, FurnitureKind.Jukebox, x, 0));
         Side(nook, width - 1, 4, 2, FurnitureKind.Plant, FurnitureKind.CoatRack, FurnitureKind.VendingMachine);
-        Row(nook, depth - 1, 2, 4, FurnitureKind.Plant, FurnitureKind.Bench);
+        // A bench to wait for a table on.
+        _ = Bench(nook, 2, depth - 1);
+        Row(nook, depth - 1, 5, 4, FurnitureKind.Plant);
     }
 
     private void Barroom(Nook nook)
@@ -728,12 +750,19 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             }
         }
 
-        foreach (int y in Every(6, depth - 1, 3))
+        foreach (int y in Every(6, depth, 3))
         {
             foreach (int x in Every(2, width - 7, 3))
             {
                 Table(nook, x, y);
             }
+        }
+
+        // Those who find no stool stand about with their drinks, behind the stools and between the tables.
+        foreach (int x in Every(1, (width / 2) + 1, 2))
+        {
+            Stand(nook, x + 1f, 4.6f, Facing.NorthEast, Pose.Drink);
+            Stand(nook, x + 1.5f, 7.5f, x % 4 == 1 ? Facing.SouthEast : Facing.NorthWest, Pose.Drink);
         }
 
         SideBooth(nook, 0, depth - 3);
@@ -753,8 +782,8 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             foreach (int x in Every(4, width - 5, 2))
             {
                 Put(nook, FurnitureKind.DanceFloor, x, y);
-                Stand(nook, x + 0.6f, y + 0.7f, Facing.SouthEast, Pose.Dance);
-                Stand(nook, x + 1.4f, y + 1.2f, Facing.SouthWest, Pose.Dance);
+                Dancer(nook, x + 0.6f, y + 0.7f, Facing.SouthEast);
+                Dancer(nook, x + 1.4f, y + 1.2f, Facing.SouthWest);
             }
         }
 
@@ -790,7 +819,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             SiteKind.Clinic => [FurnitureKind.Cabinet, FurnitureKind.Goods],
             _ => [FurnitureKind.Cooler],
         });
-        foreach ((int y, int row) in Every(2, depth - 4, 2).Select((y, row) => (y, row)))
+        foreach ((int y, int row) in Every(2, Math.Max(depth - 4, 5), 2).Select((y, row) => (y, row)))
         {
             foreach (int x in Every(1, width - 2, 3))
             {
@@ -1007,6 +1036,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         {
             Counter(nook, x, 2);
             Put(nook, FurnitureKind.RopePost, x + 1, 4);
+            // Those waiting their turn stand in line beside the rope.
+            Stand(nook, x + 0.5f, 4.5f, Facing.NorthEast);
+            Stand(nook, x + 0.5f, 5.5f, Facing.NorthEast);
         }
 
         Row(nook, 0, 0, 1, nook.Site switch
@@ -1557,6 +1589,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     private bool Put(Nook nook, FurnitureKind kind, int x, int y, bool turned = false)
         => Place(nook, [Piece(nook, kind, x, y, turned)], []);
 
+    private bool Dancer(Nook nook, float x, float y, Facing facing)
+        => Place(nook, [], [At(nook, SpotUse.Dance, x, y, facing, Pose.Dance)]);
+
     private bool Stand(Nook nook, float x, float y, Facing facing, Pose pose = Pose.None)
         => Place(nook, [], [At(nook, SpotUse.Stand, x, y, facing, pose)]);
 
@@ -1571,6 +1606,12 @@ internal sealed class RoomFurnisher : IRoomFurnisher
 
     private bool Bed(Nook nook, int x, int y)
         => Place(nook, [Piece(nook, FurnitureKind.Bed, x, y)], [At(nook, SpotUse.Bed, x + 0.5f, y + 1.1f, Facing.SouthWest, raise: 8)]);
+
+    private bool DoubleBed(Nook nook, int x, int y)
+        => Place(
+            nook,
+            [Piece(nook, FurnitureKind.DoubleBed, x, y)],
+            [At(nook, SpotUse.Bed, x + 0.5f, y + 1.1f, Facing.SouthWest, raise: 8), At(nook, SpotUse.Bed, x + 1.5f, y + 1.1f, Facing.SouthWest, raise: 8)]);
 
     private bool Stove(Nook nook, int x, int y)
         => Place(nook, [Piece(nook, FurnitureKind.Stove, x, y)], [At(nook, SpotUse.Work, x + 0.5f, y + 1.5f, Facing.NorthEast, Pose.Work)]);

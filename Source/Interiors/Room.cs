@@ -20,8 +20,11 @@ internal sealed record Room
     /// <summary>Gets whether only those who belong there use its places.</summary>
     public bool Private { get; init; }
 
-    /// <summary>Gets how many beds it has for people who live in it.</summary>
+    /// <summary>Gets how many single beds it has for people who live in it.</summary>
     public int Beds { get; init; }
+
+    /// <summary>Gets how many double beds it has for people who live in it.</summary>
+    public int Doubles { get; init; }
 
     /// <summary>Gets which lodging of several rooms on its floor it is part of, or zero for none.</summary>
     public int Suite { get; init; }

@@ -27,7 +27,7 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 13,
                 4,
                 [
-                    Hub(RoomUse.Living, 0, 7, 10, 6), Off(RoomUse.Corridor, 0, 5, 12, 2, open: true), Off(RoomUse.Bedroom, 0, 0, 5, 5, via: 1, beds: 1),
+                    Hub(RoomUse.Living, 0, 7, 10, 6), Off(RoomUse.Corridor, 0, 5, 12, 2, open: true), Off(RoomUse.Bedroom, 0, 0, 5, 5, via: 1, doubles: 1),
                     Off(RoomUse.Bedroom, 5, 0, 4, 5, via: 1, beds: 2), Off(RoomUse.Washroom, 9, 0, 3, 5, via: 1), Off(RoomUse.DiningRoom, 10, 7, 8, 6),
                     Off(RoomUse.Kitchen, 12, 0, 6, 7, via: 5),
                 ]),
@@ -40,8 +40,8 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                     Off(RoomUse.Study, 0, 0, 5, 6), Off(RoomUse.Utility, 5, 0, 3, 6),
                 ],
                 [
-                    Hub(RoomUse.Lobby, 0, 6, 9, 6), Off(RoomUse.Bedroom, 0, 0, 5, 6, beds: 2), Off(RoomUse.Washroom, 5, 0, 4, 6),
-                    Off(RoomUse.Bedroom, 9, 0, 5, 6, via: 4, beds: 2), Off(RoomUse.Study, 9, 6, 5, 6),
+                    Hub(RoomUse.Lobby, 0, 6, 9, 6), Off(RoomUse.Bedroom, 0, 0, 5, 6, doubles: 1), Off(RoomUse.Washroom, 5, 0, 4, 6),
+                    Off(RoomUse.Bedroom, 9, 0, 5, 6, via: 4, doubles: 1), Off(RoomUse.Bedroom, 9, 6, 5, 6, beds: 2),
                 ]) with
             { Stairs = new(6, 7) },
             SiteKind.House3 => Plan(
@@ -49,8 +49,8 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 11,
                 3,
                 [
-                    Hub(RoomUse.Living, 0, 6, 8, 5), Off(RoomUse.Kitchen, 8, 6, 6, 5), Off(RoomUse.Bedroom, 0, 0, 5, 6, beds: 1),
-                    Off(RoomUse.Bedroom, 5, 0, 5, 6, beds: 1), Off(RoomUse.Washroom, 10, 0, 4, 6, via: 1),
+                    Hub(RoomUse.Living, 0, 6, 8, 5), Off(RoomUse.Kitchen, 8, 6, 6, 5), Off(RoomUse.Bedroom, 0, 0, 5, 6, doubles: 1),
+                    Off(RoomUse.Bedroom, 5, 0, 5, 6, beds: 2), Off(RoomUse.Washroom, 10, 0, 4, 6, via: 1),
                 ]),
             SiteKind.House4 => Plan(
                 20,
@@ -58,8 +58,8 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 9,
                 [
                     Hub(RoomUse.Living, 5, 6, 9, 6), Off(RoomUse.Corridor, 0, 4, 20, 2, open: true), Off(RoomUse.Kitchen, 14, 6, 6, 6),
-                    Off(RoomUse.Workshop, 0, 6, 5, 6), Off(RoomUse.Bedroom, 0, 0, 6, 4, via: 1, beds: 1), Off(RoomUse.Bedroom, 6, 0, 6, 4, via: 1, beds: 2),
-                    Off(RoomUse.Washroom, 12, 0, 3, 4, via: 1), Off(RoomUse.Study, 15, 0, 5, 4, via: 1),
+                    Off(RoomUse.Workshop, 0, 6, 5, 6), Off(RoomUse.Bedroom, 0, 0, 6, 4, via: 1, doubles: 1), Off(RoomUse.Bedroom, 6, 0, 6, 4, via: 1, beds: 2),
+                    Off(RoomUse.Washroom, 12, 0, 3, 4, via: 1), Off(RoomUse.Bedroom, 15, 0, 5, 4, via: 1, beds: 2),
                 ]),
             SiteKind.Tent => Plan(
                 4,
@@ -70,7 +70,7 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 14,
                 5,
                 6,
-                [Hub(RoomUse.Living, 4, 0, 5, 5), Off(RoomUse.Bedroom, 0, 0, 4, 5, beds: 2), Off(RoomUse.Kitchen, 9, 0, 3, 5, open: true), Off(RoomUse.Washroom, 12, 0, 2, 5, via: 2)]),
+                [Hub(RoomUse.Living, 4, 0, 5, 5), Off(RoomUse.Bedroom, 0, 0, 4, 5, doubles: 1), Off(RoomUse.Kitchen, 9, 0, 3, 5, open: true), Off(RoomUse.Washroom, 12, 0, 2, 5, via: 2)]),
             SiteKind.Mansion => Mansion(),
             SiteKind.Apartments => Apartments(),
             SiteKind.Motel => Motel(),
@@ -276,7 +276,8 @@ internal sealed class BuildingLayouts : IBuildingLayouts
         int living = rooms.Count;
         rooms.Add(Off(RoomUse.Living, x, near, 6, 5, suite: suite));
         rooms.Add(Off(RoomUse.Kitchen, x + 6, near, width - 6, 5, via: living, open: true, suite: suite));
-        rooms.Add(Off(RoomUse.Bedroom, x, far, bedroom, 5, via: living, beds: 1, suite: suite));
+        // The back flats are couples' flats; those at the front are shared.
+        rooms.Add(Off(RoomUse.Bedroom, x, far, bedroom, 5, via: living, beds: suite <= 3 ? 0 : 2, suite: suite, doubles: suite <= 3 ? 1 : 0));
         rooms.Add(Off(RoomUse.Washroom, x + bedroom, far, width - bedroom, 5, via: living + 2, suite: suite));
     }
 
@@ -317,9 +318,9 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 Off(RoomUse.DiningRoom, 19, 0, 11, 9), Off(RoomUse.Kitchen, 19, 9, 11, 7), Off(RoomUse.Washroom, 19, 16, 4, 6), Off(RoomUse.Utility, 23, 16, 7, 6, via: 5),
             ],
             [
-                Hub(RoomUse.Lobby, 11, 0, 8, 22), Off(RoomUse.Bedroom, 0, 0, 11, 8, beds: 1), Off(RoomUse.Washroom, 0, 8, 5, 6, via: 1), Off(RoomUse.Study, 5, 8, 6, 6),
-                Off(RoomUse.Bedroom, 0, 14, 11, 8, beds: 1), Off(RoomUse.Bedroom, 19, 0, 11, 8, beds: 1), Off(RoomUse.Washroom, 24, 8, 6, 6, via: 5),
-                Off(RoomUse.Lounge, 19, 8, 5, 6), Off(RoomUse.Bedroom, 19, 14, 11, 8, beds: 1),
+                Hub(RoomUse.Lobby, 11, 0, 8, 22), Off(RoomUse.Bedroom, 0, 0, 11, 8, doubles: 1), Off(RoomUse.Washroom, 0, 8, 5, 6, via: 1), Off(RoomUse.Study, 5, 8, 6, 6),
+                Off(RoomUse.Bedroom, 0, 14, 11, 8, doubles: 1), Off(RoomUse.Bedroom, 19, 0, 11, 8, doubles: 1), Off(RoomUse.Washroom, 24, 8, 6, 6, via: 5),
+                Off(RoomUse.Lounge, 19, 8, 5, 6), Off(RoomUse.Bedroom, 19, 14, 11, 8, doubles: 1),
             ]) with
         { Stairs = new(14, 3) };
 
@@ -399,6 +400,6 @@ internal sealed class BuildingLayouts : IBuildingLayouts
     private RoomDraft Hub(RoomUse use, int x, int y, int width, int depth)
         => new() { Area = new(x, y, width, depth), Use = use, Via = -1 };
 
-    private RoomDraft Off(RoomUse use, int x, int y, int width, int depth, int via = 0, bool open = false, int beds = 0, int suite = 0)
-        => new() { Area = new(x, y, width, depth), Use = use, Via = via, Open = open, Beds = beds, Suite = suite };
+    private RoomDraft Off(RoomUse use, int x, int y, int width, int depth, int via = 0, bool open = false, int beds = 0, int suite = 0, int doubles = 0)
+        => new() { Area = new(x, y, width, depth), Use = use, Via = via, Open = open, Beds = beds, Doubles = doubles, Suite = suite };
 }

@@ -61,7 +61,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     private readonly float arm = 1.3f;
     // How many may set out on their daily round at once, and how many more for each game minute a step covers.
     private readonly int setting = 6;
-    private readonly double settingPerMinute = 20;
+    private readonly double settingPerMinute = 30;
 
     /// <inheritdoc />
     public void Update(double minutes)

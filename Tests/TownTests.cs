@@ -143,7 +143,14 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
         people.Select(person => person.Id).ShouldBe(Enumerable.Range(0, people.Count));
         people.Select(person => person.Name).ShouldBeUnique();
         people.ShouldAllBe(person => person.Home >= 0);
-        people.Count(person => person.Role == Role.Officer).ShouldBe(12);
+        people.Count(person => person.Role == Role.Officer).ShouldBe(18);
+        List<Person> coupled = [.. people.Where(person => person.Spouse >= 0)];
+        coupled.Count.ShouldBeGreaterThan(people.Count / 3);
+        coupled.ShouldAllBe(person => people[person.Spouse].Spouse == person.Id && people[person.Spouse].Home == person.Home && person.Spouse != person.Id);
+        coupled.ShouldAllBe(person => person.Role != Role.Student && person.Role != Role.Drifter);
+        // No home takes more than it sleeps, nor more couples than it has double beds.
+        town.Sites.Where(site => people.Count(person => person.Home == site.Id && !person.IsProphet) > site.Type.Residents).ShouldBeEmpty();
+        town.Sites.Where(site => coupled.Count(person => person.Home == site.Id) > site.Type.Doubles * 2).ShouldBeEmpty();
     }
 
     // Those somewhere solid. A bench is solid but sat on.

@@ -41,6 +41,9 @@ internal sealed class Person
     /// <summary>Gets or sets how readily they are swayed; about 1 is ordinary.</summary>
     public double Susceptibility { get; set; } = 1;
 
+    /// <summary>Gets or sets who they share a bed with, or -1. Both of a couple name each other.</summary>
+    public int Spouse { get; set; } = -1;
+
     /// <summary>Gets or sets how well off they are, 1 to 5.</summary>
     public int Wealth { get; set; } = 2;
 

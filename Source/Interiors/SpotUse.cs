@@ -28,4 +28,7 @@ internal enum SpotUse
 
     /// <summary>Trains.</summary>
     Exercise,
+
+    /// <summary>A place on a dance floor.</summary>
+    Dance,
 }

@@ -12,15 +12,16 @@ internal interface IInteriorPlanner
     /// <param name="sanctum">The rung of the prophet's homes, which sizes and dresses the cult's own.</param>
     /// <param name="seat">Whether it is where the cult makes its home just now.</param>
     /// <param name="lodgers">Those who live in it, the prophet aside, in the order rooms are given out.</param>
+    /// <param name="couples">Who shares a bed with whom, each of a couple naming the other.</param>
     /// <returns>The inside.</returns>
-    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null);
+    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null);
 }
 
 /// <inheritdoc />
 internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher furnisher) : IInteriorPlanner
 {
     /// <inheritdoc />
-    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null)
+    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null)
     {
         BuildingLayout layout = layouts.Of(type, sanctum);
         // The cult's own room is the one kept back for it, or the main hall of its own house.
@@ -37,7 +38,7 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Heart = own ?? new RoomAddress(0, floors[0].RoomAt(doorCell)),
             Seat = own is not null,
         };
-        Lodge(plan, layout, lodgers ?? []);
+        Lodge(plan, layout, lodgers ?? [], couples ?? new Dictionary<int, int>());
         return plan;
     }
 
@@ -158,21 +159,39 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Walls = walls,
             Private = draft.Suite > 0 || use is RoomUse.Unit or RoomUse.Bedroom or RoomUse.Shrine or RoomUse.Camp,
             Beds = draft.Beds,
+            Doubles = draft.Doubles,
             Suite = draft.Suite,
         };
     }
 
     // Beds are dealt out floor by floor, leaving the cult's own for the prophet.
-    private void Lodge(BuildingPlan plan, BuildingLayout layout, IReadOnlyList<int> lodgers)
+    private void Lodge(BuildingPlan plan, BuildingLayout layout, IReadOnlyList<int> lodgers, IReadOnlyDictionary<int, int> couples)
     {
-        List<RoomAddress> beds =
+        List<(RoomAddress Address, Room Room)> rooms =
         [
-            .. plan.Floors.SelectMany((floor, level) => floor.Rooms.SelectMany((room, index) => Enumerable.Repeat(new RoomAddress(level, index), room.Beds)))
-                .Where(address => layout.Reserved is not RoomAddress kept || !Together(plan, address, kept)),
+            .. plan.Floors.SelectMany((floor, level) => floor.Rooms.Select((room, index) => (Address: new RoomAddress(level, index), Room: room)))
+                .Where(entry => layout.Reserved is not RoomAddress kept || !Together(plan, entry.Address, kept)),
         ];
-        foreach ((int person, RoomAddress bed) in lodgers.Zip(beds))
+        Queue<RoomAddress> doubles = new(rooms.SelectMany(entry => Enumerable.Repeat(entry.Address, entry.Room.Doubles)));
+        List<int> alone = [];
+        foreach (int person in lodgers.Where(person => !plan.Lodgings.ContainsKey(person)))
         {
-            plan.Lodgings[person] = bed;
+            if (couples.TryGetValue(person, out int other) && lodgers.Contains(other) && doubles.TryDequeue(out RoomAddress shared))
+            {
+                plan.Lodgings[person] = shared;
+                plan.Lodgings[other] = shared;
+            }
+            else
+            {
+                alone.Add(person);
+            }
+        }
+
+        // One to a single bed, then one to each double left over, and only then two strangers to a double.
+        List<RoomAddress> places = [.. rooms.SelectMany(entry => Enumerable.Repeat(entry.Address, entry.Room.Beds)), .. doubles, .. doubles];
+        foreach ((int person, RoomAddress place) in alone.Zip(places))
+        {
+            plan.Lodgings[person] = place;
         }
 
         if (plan.Seat)

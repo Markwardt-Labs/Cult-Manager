@@ -3239,6 +3239,7 @@ static class Interiors
         (1, 1, Runner),
         (1, 1, Toys),
         (1, 1, Luggage),
+        (2, 2, DoubleBed),
     ];
 
     /// <summary>
@@ -3439,6 +3440,17 @@ static class Interiors
         s.Box(0.24, 0.24, 7, 0.76, 0.52, 9, Pal.White);
         s.Box(0.12, 0.62, 5, 0.88, 1.9, 8, blanket);
         s.Line(0.12, 0.72, 8, 0.88, 0.72, 8, Pal.Whitewash[4]);
+    }
+
+    private static void DoubleBed(Scene s)
+    {
+        s.Box(0.1, 0.05, 0, 1.9, 0.18, 14, Pal.Wood[2]);
+        s.Box(0.12, 0.18, 0, 1.88, 1.9, 5, Pal.Wood[3]);
+        s.Box(0.14, 0.18, 5, 1.86, 0.62, 7, Pal.Whitewash[3]);
+        s.Box(0.24, 0.24, 7, 0.82, 0.52, 9, Pal.White);
+        s.Box(1.18, 0.24, 7, 1.76, 0.52, 9, Pal.White);
+        s.Box(0.12, 0.62, 5, 1.88, 1.9, 8, Pal.Crimson[3] with { Tag = 0 });
+        s.Line(0.12, 0.72, 8, 1.88, 0.72, 8, Pal.Whitewash[4]);
     }
 
     private static void Desk(Scene s)

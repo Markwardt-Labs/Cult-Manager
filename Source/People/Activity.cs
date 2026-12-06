@@ -52,4 +52,7 @@ internal enum Activity
 
     /// <summary>Keeping up the cult's home.</summary>
     Chores,
+
+    /// <summary>Calling on a place with business of their own.</summary>
+    Visiting,
 }

@@ -30,14 +30,14 @@ internal sealed class SiteCatalog : ISiteCatalog
     {
         All =
         [
-            Home(SiteKind.House1, "House", 7, 6, 3, 3) with { Looks = 4 },
-            Home(SiteKind.House2, "House", 6, 6, 2, 4) with { Looks = 4 },
-            Home(SiteKind.House3, "Bungalow", 6, 5, 2, 2) with { Looks = 4 },
-            Home(SiteKind.House4, "Ranch House", 8, 6, 4, 3) with { Looks = 4 },
+            Home(SiteKind.House1, "House", 7, 6, 3, 4, 1) with { Looks = 4 },
+            Home(SiteKind.House2, "House", 6, 6, 2, 6, 2) with { Looks = 4 },
+            Home(SiteKind.House3, "Bungalow", 6, 5, 2, 4, 1) with { Looks = 4 },
+            Home(SiteKind.House4, "Ranch House", 8, 6, 4, 6, 1) with { Looks = 4 },
             Home(SiteKind.Tent, "Tent", 3, 3, 1, 1) with { Looks = 4, Blurb = "Canvas, cardboard and somebody who has nowhere else." },
-            Home(SiteKind.Trailer, "Trailer", 6, 4, 2, 2) with { Looks = 4, Blurb = "A home on blocks. The rent is still late." },
-            Home(SiteKind.Mansion, "Manor", 12, 9, 5, 4) with { Looks = 3, Blurb = "Old money behind trimmed hedges." },
-            Home(SiteKind.Apartments, "Maple Court Apartments", 12, 8, 5, 18) with { Looks = 2 },
+            Home(SiteKind.Trailer, "Trailer", 6, 4, 2, 2, 1) with { Looks = 4, Blurb = "A home on blocks. The rent is still late." },
+            Home(SiteKind.Mansion, "Manor", 12, 9, 5, 8, 4) with { Looks = 3, Blurb = "Old money behind trimmed hedges." },
+            Home(SiteKind.Apartments, "Maple Court Apartments", 12, 8, 5, 38, 11) with { Looks = 2 },
             Home(SiteKind.Motel, "Sleepy Pines Motel", 16, 6, 2, 8) with { Public = true, Protection = 4000, Income = 13000, Price = 1500 },
             Shop(SiteKind.Diner, "Dot's Diner", 10, 7, 4, 6, 22, "Coffee, pie and gossip.") with { Protection = 4500, Income = 15000, Price = 1400 },
             Shop(SiteKind.Supermarket, "ValuMart", 16, 12, 7, 7, 22, "The big grocery everybody passes through.") with { Income = 25000 },
@@ -83,8 +83,8 @@ internal sealed class SiteCatalog : ISiteCatalog
     public SiteType Get(SiteKind kind)
         => byKind[kind];
 
-    private SiteType Home(SiteKind kind, string name, int width, int depth, int door, int residents)
-        => new() { Kind = kind, Name = name, Width = width, Depth = depth, Door = door, Residents = residents, OpenHour = 0, CloseHour = 24, Blurb = "Somebody's home." };
+    private SiteType Home(SiteKind kind, string name, int width, int depth, int door, int residents, int doubles = 0)
+        => new() { Kind = kind, Name = name, Width = width, Depth = depth, Door = door, Residents = residents, Doubles = doubles, OpenHour = 0, CloseHour = 24, Blurb = "Somebody's home." };
 
     private SiteType Shop(SiteKind kind, string name, int width, int depth, int door, int open, int close, string blurb)
         => new() { Kind = kind, Name = name, Width = width, Depth = depth, Door = door, Public = true, OpenHour = open, CloseHour = close, Blurb = blurb };

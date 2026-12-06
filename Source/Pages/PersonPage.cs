@@ -116,7 +116,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
 
         VBoxContainer card = into.Card();
         card.Section($"{person.Mind}.");
-        card.Note($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.");
+        card.Note($"{person.Importance}. {Living(person)}");
         (ProgressBar trust, Label _) = card.Meter(person.Confidence, $"Trust {(int)person.Confidence}%");
         if (unlocks.Has(Feature.Faithful))
         {
@@ -328,11 +328,17 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
                 ? worker
                 : duties.Best(kind, subject.Id, approach) ?? duties.Worker(subject.Id) ?? session.State.Prophet;
 
+    private string Living(Person person)
+    {
+        string home = $"Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.";
+        return person.Spouse >= 0 && session.State.People[person.Spouse] is { Gone: false } partner ? $"{home} Partner: {partner.Name}." : home;
+    }
+
     private void Faithful(VBoxContainer into, Person person)
     {
         VBoxContainer card = into.Card();
         Loyalty(card, person);
-        card.Note($"{person.Importance}. Lives at {headquarters.NameOf(session.Town.Sites[session.Town.Lodging(person, session.State.Cult.SanctumLevel)])}.");
+        card.Note($"{person.Importance}. {Living(person)}");
         Standing(card, person);
         if (unlocks.Has(Feature.Ranks) && person.Rank != Rank.HighPriest)
         {

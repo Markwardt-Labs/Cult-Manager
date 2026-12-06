@@ -17,9 +17,9 @@ internal interface IPopulationBuilder
 /// <inheritdoc />
 internal sealed class PopulationBuilder : IPopulationBuilder
 {
-    private readonly int retirees = 36;
-    private readonly int wealthyRetirees = 12;
-    private readonly int drifters = 18;
+    private readonly int retirees = 56;
+    private readonly int wealthyRetirees = 22;
+    private readonly int drifters = 22;
     private readonly SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4];
     private readonly string[] firstNames =
     [
@@ -38,15 +38,15 @@ internal sealed class PopulationBuilder : IPopulationBuilder
 
     private readonly (SiteKind Site, Role Role, int Count)[] jobs =
     [
-        (SiteKind.Motel, Role.Clerk, 2), (SiteKind.PoliceStation, Role.Officer, 12), (SiteKind.TownHall, Role.Mayor, 1), (SiteKind.TownHall, Role.Councillor, 4),
-        (SiteKind.Church, Role.Priest, 1), (SiteKind.Diner, Role.Cook, 2), (SiteKind.Diner, Role.Clerk, 4), (SiteKind.Bar, Role.Bartender, 4),
-        (SiteKind.Nightclub, Role.Bartender, 5), (SiteKind.Supermarket, Role.Clerk, 9), (SiteKind.Bank, Role.Banker, 3), (SiteKind.Library, Role.Librarian, 2),
-        (SiteKind.RadioStation, Role.Host, 3), (SiteKind.Newspaper, Role.Reporter, 3), (SiteKind.Clinic, Role.Doctor, 1), (SiteKind.Clinic, Role.Nurse, 4),
-        (SiteKind.School, Role.Teacher, 4), (SiteKind.School, Role.Student, 14), (SiteKind.GasStation, Role.Clerk, 4), (SiteKind.Convenience, Role.Clerk, 4),
-        (SiteKind.Hardware, Role.Clerk, 3), (SiteKind.PrintShop, Role.Clerk, 2), (SiteKind.PawnShop, Role.Clerk, 2), (SiteKind.Laundromat, Role.Clerk, 2),
-        (SiteKind.AutoShop, Role.Mechanic, 4), (SiteKind.PostOffice, Role.Postal, 4), (SiteKind.FireStation, Role.Firefighter, 6),
-        (SiteKind.Warehouse, Role.Worker, 10), (SiteKind.Factory, Role.Worker, 16), (SiteKind.Cafe, Role.Cook, 1), (SiteKind.Cafe, Role.Clerk, 3),
-        (SiteKind.BurgerBar, Role.Cook, 3), (SiteKind.BurgerBar, Role.Clerk, 5), (SiteKind.Cinema, Role.Clerk, 5), (SiteKind.Gym, Role.Clerk, 3),
+        (SiteKind.Motel, Role.Clerk, 3), (SiteKind.PoliceStation, Role.Officer, 18), (SiteKind.TownHall, Role.Mayor, 1), (SiteKind.TownHall, Role.Councillor, 4),
+        (SiteKind.TownHall, Role.Clerk, 8), (SiteKind.Church, Role.Priest, 1), (SiteKind.Diner, Role.Cook, 4), (SiteKind.Diner, Role.Clerk, 6), (SiteKind.Bar, Role.Bartender, 7),
+        (SiteKind.Nightclub, Role.Bartender, 9), (SiteKind.Supermarket, Role.Clerk, 18), (SiteKind.Bank, Role.Banker, 6), (SiteKind.Library, Role.Librarian, 4),
+        (SiteKind.RadioStation, Role.Host, 5), (SiteKind.Newspaper, Role.Reporter, 8), (SiteKind.Clinic, Role.Doctor, 3), (SiteKind.Clinic, Role.Nurse, 9),
+        (SiteKind.School, Role.Teacher, 8), (SiteKind.School, Role.Student, 34), (SiteKind.GasStation, Role.Clerk, 5), (SiteKind.Convenience, Role.Clerk, 5),
+        (SiteKind.Hardware, Role.Clerk, 6), (SiteKind.PrintShop, Role.Clerk, 5), (SiteKind.PawnShop, Role.Clerk, 4), (SiteKind.Laundromat, Role.Clerk, 3),
+        (SiteKind.AutoShop, Role.Mechanic, 9), (SiteKind.PostOffice, Role.Postal, 8), (SiteKind.FireStation, Role.Firefighter, 10),
+        (SiteKind.Warehouse, Role.Worker, 22), (SiteKind.Factory, Role.Worker, 36), (SiteKind.Cafe, Role.Cook, 2), (SiteKind.Cafe, Role.Clerk, 5),
+        (SiteKind.BurgerBar, Role.Cook, 5), (SiteKind.BurgerBar, Role.Clerk, 8), (SiteKind.Cinema, Role.Clerk, 7), (SiteKind.Gym, Role.Clerk, 5),
     ];
 
     /// <inheritdoc />
@@ -72,11 +72,17 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         roster.AddRange(Enumerable.Range(0, retirees).Select(i => (Role.Retiree, (SiteKind?)null, i, i < wealthyRetirees ? 4 : WealthOf(Role.Retiree))));
         roster.AddRange(Enumerable.Range(0, drifters).Select(i => (Role.Drifter, (SiteKind?)null, i, WealthOf(Role.Drifter))));
 
-        (Site Home, string Family)[] homes = HousePeople(roster, town, random);
+        (Site Home, string Family, int Partner)[] homes = HousePeople(roster, town, random);
         HashSet<string> used = [];
         for (int i = 0; i < roster.Count; i++)
         {
-            Add(homes[i], roster[i]);
+            Add((homes[i].Home, homes[i].Family), roster[i]);
+        }
+
+        for (int i = 0; i < roster.Count; i++)
+        {
+            // The prophet is first, so everybody's identifier is one past their place on the roster.
+            people[i + 1].Spouse = homes[i].Partner < 0 ? -1 : homes[i].Partner + 1;
         }
 
         // A few lost souls are always there for the taking, so a new cult can find its first member.
@@ -134,41 +140,68 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         }
     }
 
-    // Deals out beds by means: manors to the wealthy, tents to drifters, trailers and flats to the rest of the poor.
-    private (Site Home, string Family)[] HousePeople(List<(Role Role, SiteKind? Work, int Index, int Wealth)> roster, TownMap town, Random random)
+    // Deals out rooms by means: manors to the wealthy, tents to drifters, trailers and flats to the rest of the
+    // poor. A room with a double bed goes to a couple while there are two of a class to pair off, and those who
+    // stay single are given beds of their own while any are left.
+    private (Site Home, string Family, int Partner)[] HousePeople(List<(Role Role, SiteKind? Work, int Index, int Wealth)> roster, TownMap town, Random random)
     {
-        List<(Site Home, string Family)> free = [];
+        List<(Site Home, string Family, bool Double)> free = [];
         foreach (Site home in town.Sites.Where(site => site.Type.Residents > 0))
         {
-            // A household in a house shares its name; everywhere else each has their own.
+            // A household in a house shares its name; everywhere else each room has its own.
             string? family = houses.Contains(home.Kind) || home.Kind == SiteKind.Mansion ? home.Name.Split(' ')[0] : null;
-            for (int i = 0; i < home.Type.Residents; i++)
+            for (int i = 0; i < home.Type.Residents - home.Type.Doubles; i++)
             {
-                free.Add((home, family ?? lastNames[random.Next(lastNames.Length)]));
+                free.Add((home, family ?? lastNames[random.Next(lastNames.Length)], i < home.Type.Doubles));
             }
         }
 
         free = [.. free.OrderBy(_ => random.Next())];
-        (Site Home, string Family)[] dealt = new (Site, string)[roster.Count];
-        foreach (int i in Enumerable.Range(0, roster.Count).OrderBy(i => Class(roster[i])))
+        (Site Home, string Family, int Partner)[] dealt = new (Site, string, int)[roster.Count];
+        foreach (IGrouping<int, int> sharing in Enumerable.Range(0, roster.Count).GroupBy(i => Class(roster[i])).OrderBy(group => group.Key))
         {
-            SiteKind[] wanted = Class(roster[i]) switch
+            // Shuffled, or couples would all be workmates.
+            List<int> waiting = [.. sharing.OrderBy(_ => random.Next())];
+            // Any bed in one group is taken before any in the next, so the wealthy have a manor even to themselves.
+            SiteKind[][] wanted = sharing.Key switch
             {
-                0 => [SiteKind.Mansion, .. houses],
-                1 => [SiteKind.Tent, SiteKind.Motel, SiteKind.Trailer],
-                2 => [SiteKind.Apartments, SiteKind.Motel, SiteKind.Trailer, .. houses],
-                3 => [.. houses, SiteKind.Apartments, SiteKind.Trailer],
-                _ => [SiteKind.Trailer, SiteKind.Apartments, .. houses, SiteKind.Motel],
+                0 => [[SiteKind.Mansion], houses],
+                1 => [[SiteKind.Tent, SiteKind.Motel, SiteKind.Trailer, SiteKind.Apartments]],
+                2 => [[SiteKind.Apartments, SiteKind.Motel, SiteKind.Trailer, .. houses]],
+                3 => [[.. houses, SiteKind.Apartments, SiteKind.Trailer, SiteKind.Motel]],
+                _ => [[SiteKind.Trailer, SiteKind.Apartments, .. houses, SiteKind.Motel]],
             };
-            // The houses are one kind of home between them, taken as they come.
-            int bed = wanted
-                .Select(kind => free.FindIndex(spot => houses.Contains(kind) ? houses.Contains(spot.Home.Kind) : spot.Home.Kind == kind))
-                .First(found => found >= 0);
-            dealt[i] = free[bed];
-            free.RemoveAt(bed);
+            while (waiting.Count > 0)
+            {
+                int one = waiting[0];
+                waiting.RemoveAt(0);
+                int other = Pairs(roster[one]) ? waiting.FindIndex(i => Pairs(roster[i])) : -1;
+                int room = Find(wanted, other >= 0);
+                (Site home, string family, bool twin) = free[room];
+                free.RemoveAt(room);
+                dealt[one] = (home, family, -1);
+                if (twin && other >= 0)
+                {
+                    int two = waiting[other];
+                    waiting.RemoveAt(other);
+                    dealt[one].Partner = two;
+                    dealt[two] = (home, family, one);
+                }
+            }
         }
 
         return dealt;
+
+        // The houses are one kind of home between them, taken as they come.
+        int Find(SiteKind[][] wanted, bool couple)
+            => wanted
+                .SelectMany(group => new[] { couple, !couple }
+                    .SelectMany(twin => group.Select(kind => free.FindIndex(room => room.Double == twin && (houses.Contains(kind) ? houses.Contains(room.Home.Kind) : room.Home.Kind == kind)))))
+                .First(found => found >= 0);
+
+        // Students and drifters sleep on their own.
+        bool Pairs((Role Role, SiteKind? Work, int Index, int Wealth) entry)
+            => entry.Role is not (Role.Student or Role.Drifter);
 
         int Class((Role Role, SiteKind? Work, int Index, int Wealth) entry)
             => entry.Wealth >= 4 ? 0 : entry.Role == Role.Drifter ? 1 : entry.Role == Role.Student ? 2 : entry.Wealth == 3 ? 3 : 4;

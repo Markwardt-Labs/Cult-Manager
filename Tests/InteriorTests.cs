@@ -47,7 +47,8 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         BuildingPlan before = interiors.Plan(apartments.Id);
         before.Floors.Count.ShouldBe(4);
         before.Seat.ShouldBeFalse();
-        residents.Select(id => before.Lodgings[id]).ShouldBeUnique();
+        // A flat's bedroom is shared by two.
+        residents.GroupBy(id => before.Lodgings[id]).ShouldAllBe(room => room.Count() <= 2);
         before.Lodgings.Count.ShouldBe(residents.Count);
 
         rig.State.Cult.SanctumLevel = 2;
@@ -57,6 +58,30 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         after.Lodgings[0].ShouldBe(after.Heart);
         // Nobody is turned out of their room, nor moved, to make way.
         residents.ShouldAllBe(id => after.Lodgings[id] == before.Lodgings[id] && after.Lodgings[id] != after.Heart);
+    }
+
+    [Test]
+    public void ACoupleSharesADoubleBedAndStrangersDoNotWhileThereAreOtherBeds()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        SiteType house = rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.House1);
+
+        BuildingPlan plan = planner.Plan(house, 0, false, [1, 2, 3, 4], new Dictionary<int, int> { [3] = 4, [4] = 3 });
+
+        plan.Lodgings[3].ShouldBe(plan.Lodgings[4]);
+        plan.Lodgings[1].ShouldNotBe(plan.Lodgings[3]);
+        plan.Lodgings[2].ShouldNotBe(plan.Lodgings[3]);
+        FloorPlan floor = plan.Floors[plan.Lodgings[3].Floor];
+        floor.Furnishings.ShouldContain(piece => piece.Kind == FurnitureKind.DoubleBed && floor.RoomAt(piece.Cell + new Vector2(0.5f, 0.5f)) == plan.Lodgings[3].Room);
+
+        IRoomStage stage = rig.Get<IRoomStage>();
+        List<Person> couple = [rig.State.People[3], rig.State.People[4]];
+        couple.ForEach(person => person.Activity = Activity.Sleeping);
+        stage.Open(plan);
+        stage.Update(couple, 0);
+        stage.Actors.ShouldAllBe(actor => actor.Lying);
+        // Side by side, a cell apart.
+        stage.Actors.First().Position.DistanceTo(stage.Actors.Last().Position).ShouldBe(1, 0.01f);
     }
 
     [Test]
@@ -264,6 +289,35 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         come.Position.DistanceTo(there.Position).ShouldBeLessThan(1.1f);
         come.Facing.ShouldBe((there.Position - come.Position).ToFacing());
         there.Facing.ShouldBe((come.Position - there.Position).ToFacing());
+    }
+
+    [Test]
+    public void MostOfThoseOutAtTheClubDance()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Nightclub), 0);
+        List<Person> revellers = [.. rig.State.People.Skip(1).Take(8)];
+        revellers.ForEach(person => person.Activity = Activity.Drinking);
+
+        stage.Open(plan);
+        stage.Update(revellers, 0);
+
+        stage.Actors.Count(actor => actor.Pose == Pose.Dance && !actor.Seated).ShouldBe(6);
+        stage.Actors.Count(actor => actor.Seated).ShouldBe(2);
+    }
+
+    [Test]
+    public void CallersWaitInTheWaitingRoom()
+    {
+        IRoomStage stage = rig.Get<IRoomStage>();
+        BuildingPlan plan = rig.Get<IInteriorPlanner>().Plan(rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Clinic), 0);
+        List<Person> callers = [.. rig.State.People.Skip(1).Take(8)];
+        callers.ForEach(person => person.Activity = Activity.Visiting);
+
+        stage.Open(plan);
+        stage.Update(callers, 0);
+
+        stage.Actors.ShouldAllBe(actor => plan.Floors[actor.Floor].Rooms[plan.Floors[actor.Floor].RoomAt(actor.Position)].Use == RoomUse.Waiting);
     }
 
     [Test]

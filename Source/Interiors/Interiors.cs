@@ -58,8 +58,10 @@ internal sealed class Interiors(IGameSession session, IBattlefield battlefield, 
         Site place = session.Town.Sites[site];
         int level = session.State.Cult.SanctumLevel;
         // Those who are gone still count, so that nobody else is moved about for it.
-        List<int> lodgers = [.. session.State.People.Where(person => person.Home == site && !person.IsProphet).Select(person => person.Id)];
-        return planner.Plan(place.Type, level, session.Town.Base(level).Id == site && !place.Type.Outdoor, lodgers);
+        List<Person> residents = [.. session.State.People.Where(person => person.Home == site && !person.IsProphet)];
+        List<int> lodgers = [.. residents.Select(person => person.Id)];
+        Dictionary<int, int> couples = residents.Where(person => person.Spouse >= 0).ToDictionary(person => person.Id, person => person.Spouse);
+        return planner.Plan(place.Type, level, session.Town.Base(level).Id == site && !place.Type.Outdoor, lodgers, couples);
     }
 
     /// <inheritdoc />
