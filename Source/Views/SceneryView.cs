@@ -27,6 +27,7 @@ internal sealed class SceneryView
     private int hidden = -1;
     private StandingThing sanctum = null!;
     private readonly HomeYard yard;
+    private readonly HeldDecor decor;
     private int sanctumLevel;
     private int sanctumRooms;
 
@@ -51,6 +52,7 @@ internal sealed class SceneryView
         this.floor = floor;
         glow = new Glare().Texture;
         yard = new HomeYard(livery);
+        decor = new HeldDecor(session, projection, livery, entities);
         Sheet = new PropSheet(livery);
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
@@ -124,6 +126,7 @@ internal sealed class SceneryView
             light.Modulate = lamplight;
         }
 
+        decor.Update(delta);
         if (session.State.Cult.SanctumLevel != sanctumLevel || session.State.Cult.Upgrades.Count != sanctumRooms)
         {
             sanctumLevel = session.State.Cult.SanctumLevel;

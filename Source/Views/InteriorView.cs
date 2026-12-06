@@ -52,6 +52,7 @@ internal sealed class InteriorView
     private int level = -1;
     private bool full;
     private float[] hung = [];
+    private bool held;
     private double time;
     private bool partying;
     private Color washed = Colors.White;
@@ -168,6 +169,7 @@ internal sealed class InteriorView
     {
         level = storey;
         full = preferences.Current.FullWalls;
+        held = session.State.Controlled.Contains(site);
         dressing?.Remove();
         dressing = null;
         dressed = Ceremony.None;
@@ -367,7 +369,7 @@ internal sealed class InteriorView
         }
 
         int looked = Math.Clamp(viewpoint.Floor, 0, building.Floors.Count - 1);
-        if (looked != level || preferences.Current.FullWalls != full)
+        if (looked != level || preferences.Current.FullWalls != full || session.State.Controlled.Contains(site) != held)
         {
             Lay(building, looked);
         }
@@ -446,9 +448,9 @@ internal sealed class InteriorView
             }
         }
 
-        // The cult's colours hang on the back wall of its own room, with the wall left bare behind them.
+        // The cult's colours hang on the back wall of its own room, or of the main room of a place it holds, with the wall left bare behind them.
         Rect2I own = building.At(building.Heart).Area;
-        hung = building.Seat && building.Heart.Floor == level ? Hangings(plan, own) : [];
+        hung = (building.Seat || held) && building.Heart.Floor == level ? Hangings(plan, own) : [];
         int looks = Enum.GetValues<WallLook>().Length;
         for (int x = 0; x < plan.Width; x++)
         {
