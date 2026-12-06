@@ -1849,6 +1849,40 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.Pilgrim, ReputationLevel = 10, Title = "A Pilgrim",
+                Story = "A woman with a staff has walked three days to the door, having heard that {cult} keeps a book of the dark.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Let her read a page",
+                        Outcome = _ =>
+                        {
+                            Cult.Essence += 6;
+                            Heat(2);
+                            return ($"She leaves shaken, and the page seems lighter. 6{Icon.Essence.Glyph}.", Tone.Omen);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Ask for a donation first",
+                        Outcome = _ =>
+                        {
+                            int gift = Scaled(dice.Range(60, 120));
+                            Cult.Funds += gift;
+                            Sway(-2);
+                            return ($"She pays {gift.AsFunds}, and remembers it.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Send her on her way",
+                        Outcome = _ => ("She bows and walks back the way she came.", Tone.Plain),
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

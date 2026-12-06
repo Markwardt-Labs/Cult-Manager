@@ -145,4 +145,7 @@ internal enum HappeningKind
 
     /// <summary>A follower asks the faithful to sit up for a relative's anniversary.</summary>
     Anniversary,
+
+    /// <summary>A pilgrim has walked a long way to see the Codex.</summary>
+    Pilgrim,
 }
