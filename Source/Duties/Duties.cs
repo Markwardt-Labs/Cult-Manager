@@ -6,7 +6,7 @@ namespace Markwardt.CultManager;
 internal interface IDuties
 {
     /// <summary>
-    /// Gets the general duties learned at the present stage.
+    /// Gets the general duties learned at the present stage, the most lately learned first.
     /// </summary>
     IReadOnlyList<DutyKind> Offered { get; }
 
@@ -169,7 +169,7 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
     /// <inheritdoc />
     public IReadOnlyList<DutyKind> Offered
-        => [.. catalog.All.Where(duty => !duty.ForPerson && duty.ReputationLevel <= session.State.Cult.ReputationLevel).Select(duty => duty.Kind)];
+        => [.. catalog.All.Where(duty => !duty.ForPerson && duty.ReputationLevel <= session.State.Cult.ReputationLevel).OrderByDescending(duty => duty.ReputationLevel).Select(duty => duty.Kind)];
 
     /// <inheritdoc />
     public IReadOnlyList<ApproachDefinition> Approaches

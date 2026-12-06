@@ -35,6 +35,14 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void WhatWasLearnedLatestIsOfferedFirst()
+    {
+        rig.Cult.ReputationLevel = 3;
+
+        duties.Offered.ShouldBe([DutyKind.StakeOut, DutyKind.OddJobs, DutyKind.Pamphlets, DutyKind.Print, DutyKind.DoorKnocking, DutyKind.Beg, DutyKind.Dig]);
+    }
+
+    [Test]
     public void ATreatThatRunsOutOfFundsIsReportedOnceForAWhile()
     {
         Person prophet = rig.State.Prophet;

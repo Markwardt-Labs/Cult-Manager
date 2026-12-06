@@ -1033,7 +1033,7 @@ internal sealed partial class Tour : Node
         cult.Funds = Math.Max(cult.Funds, 200);
         Session.State.Minutes = (Session.State.Day * 1440) + 600;
         await Page(PageKind.Duties, "13e-duties");
-        // Further down are the ways of winning people, which followers may not take up yet.
+        // Preaching is one of the ways of winning people, which followers may not take up yet.
         Label? sermon = GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => label.Text == "Street Sermon" && label.IsVisibleInTree());
         Node? scroll = sermon?.GetParent();
         while (scroll is not null and not ScrollContainer)
@@ -1049,7 +1049,10 @@ internal sealed partial class Tour : Node
             await Shot("13e2-duties-preaching");
         }
 
-        await Press(button => button.Text == "All" && !button.Disabled, "all idle followers");
+        // What was learned first is listed last, so the buttons are found by the duty they stand beside.
+        bool Begging(Button button)
+            => button.GetParent().GetChildren().OfType<Label>().Any(label => label.Text == "Beg for Change");
+        await Press(button => button.Text == "All" && !button.Disabled && Begging(button), "all idle followers");
         Expect(Session.State.Followers.All(person => person.Doing == DutyKind.Beg), "everyone is given the duty");
         Clock.Speed = Clock.Fastest;
         await Wait(5);
@@ -1068,10 +1071,9 @@ internal sealed partial class Tour : Node
         await Press(button => button.Text == "None", "None");
         Expect(bound.Doing is null, "somebody can be relieved of a duty");
         await Page(PageKind.Duties, "13h-duties-after");
-        await Press(button => button.Text == "+", "one more");
+        await Press(button => button.Text == "+" && Begging(button), "one more");
         Expect(Duties.Doing(DutyKind.Beg).Count == Session.State.Followers.Count(), "an idle follower is added");
-        // The reputation box has a button of the same face.
-        await Press(button => button.Text == "-" && button.TooltipText == "Take one follower off it.", "one fewer");
+        await Press(button => button.Text == "-" && Begging(button), "one fewer");
         Expect(Duties.Idle == 1, "and taken off again");
         await Press("Stop all followers");
         Expect(Duties.Idle == Session.State.Followers.Count(), "everybody can be called off at once");

@@ -96,7 +96,7 @@ While you are jailed or laid up, the corner above your own buttons says for how 
 Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour its holder is awake, from the moment it is given, changed only by who does it and what the cult owns. Funds, supplies, pamphlets, dark essence, police attention and town support are written as their icons (the top bar and How to Play say which is which). A duty's figures are always what an awake hour brings, or takes where negative, so no unit is written; the magnifier counts people found out about. The walking, meetings and passers-by you see are a picture of it: weather and opening hours change nothing. Treats and rites that run out of money wait for more, and the news says so.
 
 - Yourself: the buttons at the bottom left, your own page or Do it on the duties panel.
-- Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page.
+- Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page. Duties are listed with the most lately learned at the top, there and on every other page.
 - At one place: Duties here on a building's panel, which is how to choose where it is seen or whom to look into.
 - On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
 
