@@ -1701,6 +1701,81 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.HarvestFair, ReputationLevel = 8, Title = "The Harvest Fair",
+                Story = "The valley's harvest fair is on, and the organizers have a spare table for anyone who asks.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Take a stall and give out bread", Funds = 300,
+                        Outcome = _ =>
+                        {
+                            Sway(6);
+                            Encourage(4);
+                            return ("The bread goes in an hour, and people stay to talk.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Walk the fair and listen",
+                        Outcome = _ =>
+                        {
+                            Sway(2);
+                            return ("A few good conversations, and nobody the wiser.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Stay away",
+                        Outcome = _ => ("The fair goes on without you.", Tone.Plain),
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.LettersPage, ReputationLevel = 8, Title = "The Letters Page",
+                Story = "The valley paper has given a whole column to letters about {cult}. Most of them are unkind.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Write a reply (charm)",
+                        Chance = _ => Persuasion(),
+                        Outcome = _ =>
+                        {
+                            if (Persuades())
+                            {
+                                Sway(5);
+                                return ("Your reply is read aloud in the bar, and not unkindly.", Tone.Good);
+                            }
+
+                            Sway(-4);
+                            Heat(3);
+                            return ("The reply is quoted back as proof.", Tone.Bad);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Buy the space beside it", Funds = 500,
+                        Outcome = _ =>
+                        {
+                            Sway(4);
+                            return ("An advertisement sits quietly beside the complaints.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say nothing",
+                        Outcome = _ =>
+                        {
+                            Sway(-2);
+                            return ("The letters keep coming for a week.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }

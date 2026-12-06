@@ -133,4 +133,10 @@ internal enum HappeningKind
 
     /// <summary>Somebody wants to make a film about the cult.</summary>
     FilmCrew,
+
+    /// <summary>The valley's harvest fair has a spare table.</summary>
+    HarvestFair,
+
+    /// <summary>The paper's letters page runs against the cult.</summary>
+    LettersPage,
 }
