@@ -68,6 +68,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Floors, "res://Assets/Interior/Floors.png");
         Shelve<Texture2D>(TextureKeys.Walls, "res://Assets/Interior/Walls.png");
         Shelve<Texture2D>(TextureKeys.Furniture, "res://Assets/Interior/Furniture.png");
+        Shelve<Texture2D>(TextureKeys.Animations, "res://Assets/Interior/Animations.png");
         Shelve<Texture2D>(TextureKeys.Decals, "res://Assets/Tiles/Decals.png");
         // Whatever bears the cult's symbol is drawn once for each symbol.
         string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];

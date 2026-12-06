@@ -413,6 +413,45 @@ internal static class FurnitureKindExtensions
             };
 
         /// <summary>
+        /// Gets where its frames lie among the rows of the animation sheet, in the order the art script draws them, or minus one if it never moves.
+        /// </summary>
+        public int Animation => kind switch
+        {
+            FurnitureKind.Fireplace => 0,
+            FurnitureKind.Candles => 1,
+            FurnitureKind.Television => 2,
+            FurnitureKind.Aquarium => 3,
+            FurnitureKind.Jukebox => 4,
+            FurnitureKind.Arcade => 5,
+            FurnitureKind.Monitor => 6,
+            FurnitureKind.GrandfatherClock => 7,
+            FurnitureKind.Washer => 8,
+            FurnitureKind.Font => 9,
+            _ => -1,
+        };
+
+        /// <summary>
+        /// Gets how many frames it changes by each second.
+        /// </summary>
+        public float Tempo => kind switch
+        {
+            FurnitureKind.Fireplace => 9,
+            FurnitureKind.Candles => 7,
+            FurnitureKind.Television => 3,
+            FurnitureKind.Arcade => 5,
+            FurnitureKind.Washer => 6,
+            FurnitureKind.Jukebox => 4,
+            FurnitureKind.GrandfatherClock or FurnitureKind.Font => 3,
+            FurnitureKind.Aquarium => 2.5f,
+            _ => 2,
+        };
+
+        /// <summary>
+        /// Gets whether its frames come in no set order, like flames and a changing picture, in place of a cycle.
+        /// </summary>
+        public bool Flickers => kind is FurnitureKind.Fireplace or FurnitureKind.Candles or FurnitureKind.Television or FurnitureKind.Arcade;
+
+        /// <summary>
         /// Gets whether it stands high enough to hide what hangs on the wall behind it.
         /// </summary>
         public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes or FurnitureKind.StorageRack or FurnitureKind.ToiletStall or FurnitureKind.ScreenLeft or FurnitureKind.ScreenMiddle or FurnitureKind.ScreenRight;

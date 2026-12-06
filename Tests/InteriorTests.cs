@@ -21,6 +21,16 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryAnimatedPieceHasItsOwnRowOfFramesOnTheSheet()
+    {
+        int[] rows = [.. Enum.GetValues<FurnitureKind>().Select(kind => kind.Animation).Where(row => row >= 0).Order()];
+        rows.ShouldBe(Enumerable.Range(0, rows.Length));
+        Image sheet = Image.LoadFromFile("res://Assets/Interior/Animations.png");
+        sheet.GetHeight().ShouldBe(rows.Length * 80);
+        sheet.GetWidth().ShouldBe(6 * 64);
+    }
+
+    [Test]
     public void EveryFloorOfEveryBuildingCanBeWalked()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();

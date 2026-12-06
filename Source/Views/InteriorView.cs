@@ -54,6 +54,9 @@ internal sealed class InteriorView
     private readonly Texture2D glare = new Glare().Texture;
     private readonly Node2D beams = new() { ZIndex = 90, Visible = false };
     private readonly List<(Sprite2D Sprite, Vector2 Centre, float Phase, float Reach)> lamps = [];
+    private readonly Node2D hearths = new() { ZIndex = 90 };
+    private readonly List<(Sprite2D Sprite, Furnishing Piece, int Seed)> moving = [];
+    private readonly List<(Sprite2D Glow, int Seed)> fires = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteriorView"/> class.
@@ -94,6 +97,7 @@ internal sealed class InteriorView
         root.AddChild(underfoot);
         root.AddChild(things);
         root.AddChild(beams);
+        root.AddChild(hearths);
         root.AddChild(above);
         above.AddChild(arrow);
         hoverRing = Ring(new Color(1, 1, 1, 0.55f));
@@ -173,12 +177,14 @@ internal sealed class InteriorView
             child.QueueFree();
         }
 
-        foreach (Node child in beams.GetChildren())
+        foreach (Node child in beams.GetChildren().Concat(hearths.GetChildren()))
         {
             child.QueueFree();
         }
 
         lamps.Clear();
+        moving.Clear();
+        fires.Clear();
         sprites.Clear();
         feet.Clear();
         footings.Clear();
@@ -200,6 +206,35 @@ internal sealed class InteriorView
             beams.AddChild(sprite);
             lamps.Add((sprite, middle, ((piece.Cell.X * 0.19f) + (piece.Cell.Y * 0.31f)) % 1f, 6));
         }
+    }
+
+    // What can move does, a few frames at a time, each piece out of step with the next.
+    private void Animate()
+    {
+        foreach ((Sprite2D sprite, Furnishing piece, int seed) in moving)
+        {
+            int frame = Frame(piece.Kind, seed);
+            sprite.RegionRect = new Rect2(frame * 64, piece.Kind.Animation * 80, 64, 80);
+        }
+
+        foreach ((Sprite2D glow, int seed) in fires)
+        {
+            float flare = 0.5f + (0.5f * Frame(FurnitureKind.Fireplace, seed) / 5f);
+            Color tint = new(1f / Math.Max(washed.R, 0.25f), 0.55f / Math.Max(washed.G, 0.25f), 0.2f / Math.Max(washed.B, 0.25f), 0.07f + (0.09f * flare));
+            glow.Modulate = tint;
+        }
+    }
+
+    private int Frame(FurnitureKind kind, int seed)
+    {
+        int tick = (int)((time * kind.Tempo) + (seed % 7));
+        if (!kind.Flickers)
+        {
+            return tick % 6;
+        }
+
+        uint mixed = unchecked(((uint)tick * 2654435761u) ^ ((uint)seed * 40503u));
+        return (int)((mixed >> 13) % 6);
     }
 
     private void Flash()
@@ -288,6 +323,7 @@ internal sealed class InteriorView
 
         time += delta;
         Flash();
+        Animate();
         stage.Update([.. interiors.Occupants(site)], walking);
         if (stage.Actors.FirstOrDefault(actor => actor.Person == viewpoint.Following) is RoomActor followed)
         {
@@ -653,8 +689,24 @@ internal sealed class InteriorView
             // Where the footprint's back corner lies within the piece's box on the sheet.
             Vector2 anchor = new(32 + ((size.Y - size.X) * 8), 76 - ((size.X + size.Y) * 8));
             Vector2 corner = Screen(new(piece.Cell.X, piece.Cell.Y)) - anchor;
-            Sprite2D sprite = Sheet(piece.Kind.Flat ? floor : things, TextureKeys.Furniture, new Rect2((index % 8) * 64, (index / 8) * 80, 64, 80), corner);
+            int moves = piece.Kind.Animation;
+            Sprite2D sprite = moves >= 0
+                ? Sheet(things, TextureKeys.Animations, new Rect2(0, moves * 80, 64, 80), corner)
+                : Sheet(piece.Kind.Flat ? floor : things, TextureKeys.Furniture, new Rect2((index % 8) * 64, (index / 8) * 80, 64, 80), corner);
             sprite.FlipH = piece.Turned;
+            if (moves >= 0)
+            {
+                int seed = (piece.Cell.X * 31) + (piece.Cell.Y * 17) + 1;
+                moving.Add((sprite, piece, seed));
+                if (piece.Kind == FurnitureKind.Fireplace)
+                {
+                    Vector2 front = piece.Turned ? Screen(new(piece.Cell.X + 0.8f, piece.Cell.Y + 1f)) : Screen(new(piece.Cell.X + 1f, piece.Cell.Y + 0.8f));
+                    Sprite2D glow = new() { Texture = glare, Position = front - new Vector2(0, 8), Scale = new Vector2(0.8f, 0.8f), Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+                    hearths.AddChild(glow);
+                    fires.Add((glow, seed));
+                }
+            }
+
             if (piece.Kind.Back is FurnitureKind back)
             {
                 int behind = (int)back;

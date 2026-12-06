@@ -21,6 +21,7 @@ internal static class TextureKeys
     internal const string Floors = nameof(Floors);
     internal const string Walls = nameof(Walls);
     internal const string Furniture = nameof(Furniture);
+    internal const string Animations = nameof(Animations);
     internal const string Decals = nameof(Decals);
     internal const string Shore = nameof(Shore);
 

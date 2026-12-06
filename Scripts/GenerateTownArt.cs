@@ -38,6 +38,7 @@ Save("Tiles/Shore.png", GroundArt.Shore());
 Save("Interior/Floors.png", Interiors.Floors());
 Save("Interior/Walls.png", Interiors.Walls());
 Save("Interior/Furniture.png", Interiors.Furniture());
+Save("Interior/Animations.png", Interiors.Animations());
 
 // Draws a plan and saves it. Whatever bears the cult's symbol is drawn once for each symbol, under Cult/.
 Canvas Build(Plan plan, string folder)
@@ -1674,7 +1675,7 @@ static class Gear
         s.Canvas.Set(cx, cy - 7, iron);
     }
 
-    public static void Candle(this Scene s, double x, double y, double z, int height = 5)
+    public static void Candle(this Scene s, double x, double y, double z, int height = 5, int frame = -1)
     {
         Pt p = s.P(x, y, z);
         int cx = (int)p.X;
@@ -1683,6 +1684,20 @@ static class Gear
         {
             s.Canvas.Set(cx, cy - up, Pal.White);
             s.Canvas.Set(cx + 1, cy - up, Pal.White.Darker(0.25));
+        }
+
+        if (frame >= 0)
+        {
+            int lean = (int)(Dither.Hash01(cx, frame, 61) * 3) - 1;
+            int tall = 2 + (int)(Dither.Hash01(frame, cy, 62) * 2);
+            s.Canvas.Set(cx, cy - height, Pal.Yellow);
+            s.Canvas.Set(cx, cy - height - 1, Pal.Yellow);
+            for (int up = 2; up <= tall; up++)
+            {
+                s.Canvas.Set(cx + (up == tall ? lean : 0), cy - height - up, up == tall ? Pal.Orange : Pal.Yellow);
+            }
+
+            return;
         }
 
         s.Canvas.Set(cx, cy - height, Pal.Glow);
@@ -3304,6 +3319,56 @@ static class Interiors
         return atlas;
     }
 
+    private static readonly (int W, int D, Action<Scene, int> Draw)[] Animated =
+    [
+        (2, 1, Fireplace),
+        (1, 1, CandleStand),
+        (1, 1, Television),
+        (2, 1, Aquarium),
+        (1, 1, Jukebox),
+        (1, 1, Arcade),
+        (1, 1, Monitor),
+        (1, 1, GrandfatherClock),
+        (1, 1, Washer),
+        (1, 1, Font),
+    ];
+
+    /// <summary>
+    /// The frames of every animated piece, six to a row in the order of <see cref="Animated"/>, each in the same kind of box as the furniture.
+    /// </summary>
+    public static Canvas Animations()
+    {
+        int frames = 6;
+        Canvas atlas = new(frames * PieceWidth, Animated.Length * PieceHeight);
+        for (int row = 0; row < Animated.Length; row++)
+        {
+            (int w, int d, Action<Scene, int> draw) = Animated[row];
+            for (int frame = 0; frame < frames; frame++)
+            {
+                int height = ((w + d) * 8) + 64;
+                Scene scene = new(w, d, height);
+                draw(scene, frame);
+                scene.Canvas.SelectiveOutline(Pal.Outline, 0.55);
+                int left = (frame * PieceWidth) + ((PieceWidth - ((w + d) * 16)) / 2);
+                int top = (row * PieceHeight) + PieceHeight - 4 - height;
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < (w + d) * 16; x++)
+                    {
+                        if (scene.Canvas.IsOpaque(x, y))
+                        {
+                            atlas.Set(left + x, top + y, scene.Canvas.Get(x, y));
+                        }
+                    }
+                }
+
+                atlas.Lose(scene.Canvas.Clipped);
+            }
+        }
+
+        return atlas;
+    }
+
     private static void Legs(Scene s, double x0, double y0, double x1, double y1, int height, Rgb color)
     {
         s.Post(x0, y0, 0, height, color);
@@ -3681,10 +3746,13 @@ static class Interiors
         s.Line(0.5, 0.2, 17, 0.5, 0.38, 17, Pal.Chrome[4]);
     }
 
-    private static void Washer(Scene s)
+    private static void Washer(Scene s) => Washer(s, 0);
+
+    private static void Washer(Scene s, int frame)
     {
         s.Box(0.12, 0.15, 0, 0.88, 0.75, 14, Pal.Whitewash[3]);
         Pt door = s.P(0.5, 0.75, 6);
+        Rgb[] clothes = [Pal.Blue, Pal.White, Pal.Pink];
         for (int y = -4; y <= 4; y++)
         {
             for (int x = -4; x <= 4; x++)
@@ -3692,7 +3760,8 @@ static class Interiors
                 double r = Math.Sqrt((x * x) + (y * y));
                 if (r <= 4.4)
                 {
-                    s.Canvas.Set((int)door.X + x, (int)door.Y + y + (x / 2), r > 2.8 ? Pal.Chrome[2] : Pal.Blue);
+                    int band = (int)Math.Floor((Math.Atan2(y, x) / Math.Tau * 12) + (frame * 2) + 24) % 3;
+                    s.Canvas.Set((int)door.X + x, (int)door.Y + y + (x / 2), r > 2.8 ? Pal.Chrome[2] : clothes[band]);
                 }
             }
         }
@@ -3700,14 +3769,27 @@ static class Interiors
         s.Line(0.2, 0.75, 12, 0.5, 0.75, 12, Pal.Iron[3]);
     }
 
-    private static void Television(Scene s)
+    private static void Television(Scene s) => Television(s, 0);
+
+    private static void Television(Scene s, int frame)
     {
         s.Box(0.1, 0.2, 0, 0.9, 0.6, 6, Pal.Wood[2]);
         s.Box(0.15, 0.3, 6, 0.85, 0.45, 18, Pal.Iron[1]);
         for (int z = 8; z < 16; z++)
         {
-            s.Line(0.2, 0.45, z, 0.8, 0.45, z, z > 13 ? Pal.Sky : z > 10 ? Pal.Reflect : Pal.Blue);
+            Rgb row = frame switch
+            {
+                0 => z > 13 ? Pal.Sky : z > 10 ? Pal.Reflect : Pal.Blue,
+                1 => Dither.Hash01(z, frame, 41) < 0.5 ? Pal.White : Pal.Iron[4],
+                2 => z > 13 ? Pal.Yellow : z > 10 ? Pal.Orange : Pal.Brick[3],
+                3 => z > 12 ? Pal.Sky : Pal.Lawn[2],
+                4 => z == 11 || z == 12 ? Pal.White : Pal.Iron[0],
+                _ => z > 12 ? Pal.Pink : Pal.Violet,
+            };
+            s.Line(0.2, 0.45, z, 0.8, 0.45, z, row);
         }
+
+        s.Dot(0.8, 0.45, 5, 0, 0, frame % 2 == 0 ? Pal.Red : Pal.Iron[2]);
     }
 
     private static void Plant(Scene s)
@@ -3729,17 +3811,21 @@ static class Interiors
         }
     }
 
-    private static void Jukebox(Scene s)
+    private static void Jukebox(Scene s) => Jukebox(s, 0);
+
+    private static void Jukebox(Scene s, int frame)
     {
         s.Box(0.15, 0.2, 0, 0.85, 0.65, 22, Pal.Terracotta[1]);
-        s.Box(0.2, 0.25, 22, 0.8, 0.6, 25, Pal.Gold);
+        s.Box(0.2, 0.25, 22, 0.8, 0.6, 25, frame % 2 == 0 ? Pal.Gold : Pal.Yellow);
+        Rgb[] lights = [Pal.Violet, Pal.Pink, Pal.Sky, Pal.Yellow];
         for (int z = 12; z < 19; z++)
         {
-            s.Line(0.25, 0.65, z, 0.75, 0.65, z, z % 2 == 0 ? Pal.Violet : Pal.Pink);
+            s.Line(0.25, 0.65, z, 0.75, 0.65, z, lights[(z + frame) % lights.Length]);
         }
 
         s.Line(0.25, 0.65, 6, 0.75, 0.65, 6, Pal.Yellow);
         s.Line(0.25, 0.65, 3, 0.75, 0.65, 3, Pal.Chrome[3]);
+        s.Dot(0.5, 0.65, 9, frame % 3 - 1, 0, Pal.White);
     }
 
     private static void PoolTable(Scene s)
@@ -3965,14 +4051,16 @@ static class Interiors
     private static void Mat(Scene s) => s.Quad(0.1, 0.25, 0.9, 0.95, 0, h =>
         h.Gx < 0.18 || h.Gx > 0.82 || h.Gy < 0.33 || h.Gy > 0.87 ? Pal.Wood[1] : Dither.Pick(Pal.Dirt, 1.6 + ((Dither.Hash01(h.X, h.Y, 62) - 0.5) * 1.2), h.X, h.Y));
 
-    private static void CandleStand(Scene s)
+    private static void CandleStand(Scene s) => CandleStand(s, 0);
+
+    private static void CandleStand(Scene s, int frame)
     {
         s.Drum(0.5, 0.5, 5, 0, 2, Pal.Iron[2]);
         s.Post(0.5, 0.5, 2, 12, Pal.Iron[3], 2);
         s.Disc(0.5, 0.5, 12, 7, (_, _, r) => r > 0.7 ? Pal.Iron[4] : Pal.Iron[1]);
-        s.Candle(0.35, 0.55, 12);
-        s.Candle(0.55, 0.4, 12, 8);
-        s.Candle(0.65, 0.65, 12, 4);
+        s.Candle(0.35, 0.55, 12, 5, frame);
+        s.Candle(0.55, 0.4, 12, 8, frame + 2);
+        s.Candle(0.65, 0.65, 12, 4, frame + 4);
     }
 
     private static void Bathtub(Scene s)
@@ -4065,23 +4153,81 @@ static class Interiors
         s.Drum(1.55, 0.45, 2, 13, 15, Pal.Orange);
     }
 
-    private static void Fireplace(Scene s)
+    private static void Fireplace(Scene s) => Fireplace(s, 0);
+
+    private static void Fireplace(Scene s, int frame)
     {
-        s.Box(0.1, 0.05, 0, 1.9, 0.4, 20, Pal.Brick[3]);
-        s.Box(0.02, 0.02, 20, 1.98, 0.5, 23, Pal.GreyStone[4]);
-        s.Box(0.5, 0.1, 23, 1.5, 0.3, 38, Pal.Brick[2]);
-        for (int z = 1; z < 13; z++)
+        double heat = 0.26 + (0.06 * Dither.Hash01(frame, 1, 91));
+        s.Quad(0.0, 0.4, 2.0, 0.9, 0, h =>
         {
-            s.Line(0.55, 0.4, z, 1.45, 0.4, z, Pal.Black);
+            double warm = Math.Abs(h.Gx - 1.0) / 1.1 + Math.Abs(h.Gy - 0.5) / 0.6;
+            bool joint = (int)(h.Gx * 4) % 2 == 0 ? (int)(h.Gy * 8) % 4 == 0 : (int)(h.Gy * 8) % 4 == 2;
+            return warm < heat * 3 && Dither.Hash01(h.X, h.Y, 17 + frame) < 0.7 ? Pal.TanBrick[4] : joint ? Pal.GreyStone[2] : Pal.GreyStone[3];
+        });
+        s.Box(0.1, 0.05, 0, 1.9, 0.4, 20, Pal.Brick[3]);
+        s.LeftFace(0.4, [(0.1, 0), (1.9, 0), (1.9, 20), (0.1, 20)], h =>
+        {
+            int row = (int)(h.Z / 3);
+            bool mortar = h.Z % 3 < 1 || (int)((h.Gx * 16) + (row % 2 * 6)) % 12 == 0;
+            return mortar ? Pal.GreyStone[3] : Dither.Hash01(h.X, h.Y, 7) < 0.25 ? Pal.Brick[4] : Dither.Hash01(h.X, h.Y, 8) < 0.2 ? Pal.Brick[2] : Pal.Brick[3];
+        });
+        (double A, double Z)[] opening = [(0.55, 0), (1.45, 0), (1.45, 9), (1.37, 11.5), (1.0, 13), (0.63, 11.5), (0.55, 9)];
+        s.LeftFace(0.4, opening, h => h.Z > 9 ? Pal.Black : Dither.Hash01(h.X, h.Y, 21) < 0.15 ? Pal.Iron[0] : Pal.Black);
+        for (int n = 0; n < opening.Length - 1; n++)
+        {
+            s.Line(opening[n].A, 0.41, opening[n].Z, opening[n + 1].A, 0.41, opening[n + 1].Z, Pal.GreyStone[4]);
         }
 
-        for (int n = 0; n < 5; n++)
+        s.Line(0.55, 0.41, 9, 0.63, 0.41, 11.5, Pal.GreyStone[4]);
+        s.Dot(1.0, 0.41, 14, 0, 0, Pal.GreyStone[4]);
+        s.Dot(1.0, 0.41, 14, 0, -1, Pal.GreyStone[3]);
+        s.Box(0.02, 0.02, 20, 1.98, 0.5, 23, Pal.GreyStone[4]);
+        s.Line(0.02, 0.5, 20, 1.98, 0.5, 20, Pal.GreyStone[2]);
+        s.Box(0.5, 0.1, 23, 1.5, 0.3, 38, Pal.Brick[2]);
+        s.LeftFace(0.3, [(0.5, 23), (1.5, 23), (1.5, 38), (0.5, 38)], h =>
         {
-            s.Post(0.7 + (n * 0.15), 0.4, 2, 5 + (int)(Dither.Hash01(n, 3, 5) * 5), n % 2 == 0 ? Pal.Orange : Pal.Yellow, 2);
+            int row = (int)((h.Z - 23) / 3);
+            bool mortar = (h.Z - 23) % 3 < 1 || (int)((h.Gx * 16) + (row % 2 * 6)) % 12 == 0;
+            return mortar ? Pal.GreyStone[3] : Dither.Hash01(h.X, h.Y, 9) < 0.25 ? Pal.Brick[3] : Pal.Brick[2];
+        });
+        s.Box(0.45, 0.08, 38, 1.55, 0.32, 40, Pal.GreyStone[3]);
+        s.Line(0.55, 0.42, 3, 1.45, 0.42, 3, Pal.Wood[0]);
+        s.Line(0.6, 0.42, 4, 1.4, 0.42, 4, Pal.Wood[1]);
+        s.Line(0.7, 0.42, 5, 1.3, 0.42, 5, Pal.Wood[2]);
+        s.Dot(0.58, 0.42, 4, 0, 0, Pal.Wood[4]);
+        s.Dot(1.42, 0.42, 4, 0, 0, Pal.Wood[4]);
+        s.Post(0.58, 0.43, 0, 6, Pal.Iron[2]);
+        s.Post(1.42, 0.43, 0, 6, Pal.Iron[2]);
+        s.Dot(0.58, 0.43, 6, 0, 0, Pal.Brass);
+        s.Dot(1.42, 0.43, 6, 0, 0, Pal.Brass);
+        for (int n = 0; n < 7; n++)
+        {
+            double fx = 0.68 + (n * 0.105);
+            double centre = 1.0 - (Math.Abs(n - 3) / 4.0);
+            int lick = 3 + (int)((2 + (centre * 4) + (Dither.Hash01(n, frame, 5) * 4)));
+            s.Post(fx, 0.43, 5, 5 + lick, Pal.Red, 2);
+            s.Post(fx, 0.44, 5, 5 + lick - 1, Pal.Orange, 2);
+            s.Post(fx, 0.45, 5, 5 + (lick * 2 / 3), Pal.Yellow);
+            s.Post(fx, 0.45, 5, 6, Pal.White);
+        }
+
+        for (int n = 0; n < 6; n++)
+        {
+            s.Dot(0.65 + (n * 0.14), 0.43, 2, 0, 0, Dither.Hash01(n, frame, 12) < 0.5 ? Pal.Orange : Pal.Red);
+        }
+
+        for (int n = 0; n < 2; n++)
+        {
+            int rise = 8 + (int)(Dither.Hash01(n, frame, 13) * 4);
+            s.Dot(0.8 + (Dither.Hash01(frame, n, 14) * 0.4), 0.45, rise + 6, 0, 0, Pal.Yellow);
         }
 
         s.Drum(0.35, 0.25, 2.5, 23, 28, Pal.Teal);
-        s.Candle(1.7, 0.3, 23);
+        s.Dot(0.35, 0.25, 28, 0, 0, Pal.Green);
+        s.Box(0.85, 0.3, 23, 1.15, 0.42, 28, Pal.Wood[2]);
+        s.Dot(1.0, 0.42, 26, 0, 0, Pal.White);
+        s.Dot(1.0, 0.42, 26, 1, 0, Pal.Iron[0]);
+        s.Candle(1.7, 0.3, 23, 4, frame);
     }
 
     private static void Piano(Scene s)
@@ -4099,7 +4245,9 @@ static class Interiors
         s.Box(0.8, 0.25, 20, 1.2, 0.3, 24, Pal.White);
     }
 
-    private static void GrandfatherClock(Scene s)
+    private static void GrandfatherClock(Scene s) => GrandfatherClock(s, 0);
+
+    private static void GrandfatherClock(Scene s, int frame)
     {
         s.Box(0.3, 0.15, 0, 0.7, 0.45, 32, Pal.Wood[1]);
         s.Box(0.26, 0.12, 32, 0.74, 0.5, 35, Pal.Wood[3]);
@@ -4109,18 +4257,34 @@ static class Interiors
             s.Dot(0.5, 0.45, 26, dx, dy, Pal.White);
         }
 
-        s.Line(0.5, 0.45, 8, 0.5, 0.45, 17, Pal.Brass);
-        s.Dot(0.5, 0.45, 8, 0, 0, Pal.Gold);
+        s.Line(0.5, 0.45, 26, 0.5, 0.45, 28, Pal.Black);
+        s.Line(0.5, 0.45, 26, 0.56, 0.45, 26, Pal.Black);
+        double swing = 0.13 * Math.Sin(frame * Math.Tau / 6);
+        s.Line(0.5, 0.46, 21, 0.5 + swing, 0.46, 9, Pal.Brass);
+        s.Dot(0.5 + swing, 0.46, 9, 0, 0, Pal.Gold);
+        s.Dot(0.5 + swing, 0.46, 8, 0, 0, Pal.Gold);
     }
 
-    private static void Aquarium(Scene s)
+    private static void Aquarium(Scene s) => Aquarium(s, 0);
+
+    private static void Aquarium(Scene s, int frame)
     {
         s.Box(0.2, 0.2, 0, 1.8, 0.7, 9, Pal.Wood[1]);
         s.Box(0.2, 0.2, 9, 1.8, 0.7, 22, Pal.Water[3]);
         s.Box(0.18, 0.18, 22, 1.82, 0.72, 24, Pal.Iron[2]);
-        foreach ((double gx, int z, Rgb color) in new[] { (0.5, 14, Pal.Orange), (1.0, 18, Pal.Yellow), (1.45, 13, Pal.Red) })
+        double turn = frame * Math.Tau / 6;
+        foreach ((double gx, int z, Rgb color, double lag) in new[] { (0.75, 14, Pal.Orange, 0.0), (1.1, 18, Pal.Yellow, 2.1), (1.2, 13, Pal.Red, 4.2) })
         {
-            s.Line(gx, 0.7, z, gx + 0.14, 0.7, z, color);
+            double fx = gx + (0.3 * Math.Sin(turn + lag));
+            bool right = Math.Cos(turn + lag) > 0;
+            s.Line(fx, 0.7, z, fx + 0.14, 0.7, z, color);
+            s.Dot(fx + (right ? 0.14 : 0), 0.7, z, right ? 1 : -1, -1, Pal.White);
+            s.Dot(fx + (right ? 0 : 0.14), 0.7, z, right ? -1 : 1, 0, color.Darker(0.2));
+        }
+
+        for (int n = 0; n < 3; n++)
+        {
+            s.Dot(0.35 + (n * 0.55), 0.7, 11 + ((frame * 2) + (n * 4)) % 10, 0, 0, Pal.Reflect);
         }
 
         s.Post(0.35, 0.7, 10, 16, Pal.Green);
@@ -4378,18 +4542,21 @@ static class Interiors
         s.Box(2.4, 0.4, 22, 2.7, 0.65, 25, Pal.Blue);
     }
 
-    private static void Arcade(Scene s)
+    private static void Arcade(Scene s) => Arcade(s, 0);
+
+    private static void Arcade(Scene s, int frame)
     {
         s.Box(0.2, 0.2, 0, 0.8, 0.65, 28, Pal.Purple.Darker(0.3));
         for (int z = 15; z < 23; z++)
         {
-            s.Line(0.28, 0.65, z, 0.72, 0.65, z, z % 3 == 0 ? Pal.Pink : Pal.Black);
+            s.Line(0.28, 0.65, z, 0.72, 0.65, z, (z + frame) % 3 == 0 ? Pal.Pink : Pal.Black);
         }
 
+        s.Dot(0.3 + (0.08 * ((frame * 2) % 5)), 0.65, 17 + (frame % 4), 0, 0, Pal.Yellow);
         s.Box(0.2, 0.65, 10, 0.8, 0.8, 12, Pal.Iron[2]);
-        s.Dot(0.4, 0.72, 13, 0, 0, Pal.Red);
-        s.Dot(0.6, 0.72, 13, 0, 0, Pal.Yellow);
-        s.Box(0.22, 0.22, 25, 0.78, 0.68, 28, Pal.Yellow);
+        s.Dot(0.4, 0.72, 13, 0, 0, frame % 2 == 0 ? Pal.Red : Pal.Brick[3]);
+        s.Dot(0.6, 0.72, 13, 0, 0, frame % 3 == 0 ? Pal.Yellow : Pal.Gold.Darker(0.3));
+        s.Box(0.22, 0.22, 25, 0.78, 0.68, 28, frame % 2 == 0 ? Pal.Yellow : Pal.Orange);
     }
 
     private static void Popcorn(Scene s)
@@ -4467,14 +4634,18 @@ static class Interiors
         }
     }
 
-    private static void Monitor(Scene s)
+    private static void Monitor(Scene s) => Monitor(s, 0);
+
+    private static void Monitor(Scene s, int frame)
     {
         s.Drum(0.35, 0.5, 3.5, 0, 2, Pal.Iron[2]);
         s.Post(0.35, 0.5, 2, 16, Pal.Chrome[3]);
         s.Box(0.2, 0.35, 16, 0.55, 0.6, 23, Pal.Whitewash[3]);
         s.Line(0.24, 0.6, 19, 0.5, 0.6, 19, Pal.Green.Lighter(0.4));
+        s.Line(0.24, 0.6, 21, 0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, Pal.Green.Lighter(0.4));
+        s.Dot(0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, 2, 0, frame % 2 == 0 ? Pal.White : Pal.Green.Darker(0.5));
         s.Post(0.75, 0.5, 0, 28, Pal.Chrome[2]);
-        s.Box(0.68, 0.46, 22, 0.84, 0.54, 27, Pal.Sky.Lighter(0.3));
+        s.Box(0.68, 0.46, 22, 0.84, 0.54, 27, frame % 3 == 0 ? Pal.Sky.Lighter(0.5) : Pal.Sky.Lighter(0.3));
     }
 
     private static void Curtain(Scene s)
@@ -4534,12 +4705,14 @@ static class Interiors
         s.Quad(0.4, 0.42, 1.6, 0.6, 10, Pal.White);
     }
 
-    private static void Font(Scene s)
+    private static void Font(Scene s) => Font(s, 0);
+
+    private static void Font(Scene s, int frame)
     {
         s.Drum(0.5, 0.5, 5, 0, 3, Pal.GreyStone[2]);
         s.Drum(0.5, 0.5, 3, 3, 10, Pal.GreyStone[3]);
         s.Drum(0.5, 0.5, 7, 10, 14, Pal.GreyStone[4]);
-        s.Disc(0.5, 0.5, 14, 5, (_, _, _) => Pal.Water[4]);
+        s.Disc(0.5, 0.5, 14, 5, (x, y, r) => Dither.Hash01(x, y, 70 + frame) < 0.1 ? Pal.White : r > 0.6 ? Pal.Water[3] : Pal.Water[4]);
     }
 
     private static void Palm(Scene s)
