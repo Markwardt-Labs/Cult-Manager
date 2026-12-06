@@ -35,7 +35,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.House4, 83, 14), (SiteKind.House1, 94, 15), (SiteKind.House2, 104, 13),
         (SiteKind.House3, 83, 4), (SiteKind.House2, 91, 3), (SiteKind.House1, 157, 13),
         (SiteKind.Church, 125, 7), (SiteKind.Cemetery, 136, 6),
-        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Motel, 5, 46), (SiteKind.Apartments, 11, 53),
+        (SiteKind.Nightclub, 5, 34), (SiteKind.House3, 19, 36), (SiteKind.Apartments, 14, 44), (SiteKind.Motel, 4, 55),
         (SiteKind.Convenience, 39, 33), (SiteKind.PawnShop, 49, 34), (SiteKind.Hardware, 58, 33),
         (SiteKind.Diner, 39, 53), (SiteKind.Laundromat, 51, 54), (SiteKind.Bar, 61, 53),
         (SiteKind.TownHall, 91, 32), (SiteKind.TownSquare, 84, 43),
