@@ -21,27 +21,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     private readonly double rite = 9;
     private readonly double quiet = 360;
     private readonly int trainingHours = 8;
-    private readonly Dictionary<DutyKind, Deed> deeds = new()
-    {
-        [DutyKind.Beg] = Deed.Beg,
-        [DutyKind.Pamphlets] = Deed.Pamphlets,
-        [DutyKind.DoorKnocking] = Deed.DoorKnocking,
-        [DutyKind.BakeSale] = Deed.BakeSale,
-        [DutyKind.Sermon] = Deed.Sermon,
-        [DutyKind.NightRecruiting] = Deed.Bar,
-        [DutyKind.Shoplift] = Deed.PettyCrime,
-        [DutyKind.Pickpocket] = Deed.PettyCrime,
-        [DutyKind.Reagents] = Deed.Reagents,
-    };
-
-    // Talk costs nothing, so an hour of it builds no name for anybody.
-    private readonly Dictionary<Approach, Deed> treats = new()
-    {
-        [CultManager.Approach.Coffee] = Deed.Treat,
-        [CultManager.Approach.Meal] = Deed.Treat,
-        [CultManager.Approach.Present] = Deed.Present,
-        [CultManager.Approach.Lavish] = Deed.Lavish,
-    };
     private readonly string laidUp = "They are laid up.";
     private readonly string jailed = "They are in a cell.";
     private readonly string occupied = "They are occupied just now.";
@@ -327,11 +306,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 break;
         }
 
-        if (deeds.TryGetValue(duty.Kind, out Deed deed))
-        {
-            reputation.Earn(deed, person);
-        }
-
         Lesson(person, duty);
         // Crowds move on, so those who follow them look again.
         if (duty.Crowded)
@@ -426,11 +400,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             Tell(person, hour);
             if (hour)
             {
-                if (treats.TryGetValue(person.Approach, out Deed deed))
-                {
-                    reputation.Earn(deed, person);
-                }
-
                 Lesson(person, catalog.Get(DutyKind.Befriend));
             }
 
@@ -588,7 +557,6 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
             Tell(person, hour);
             if (hour)
             {
-                reputation.Earn(Deed.Rite, person);
                 Lesson(person, catalog.Get(DutyKind.Rite));
             }
         }

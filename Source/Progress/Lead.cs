@@ -22,7 +22,4 @@ internal sealed record Lead
 
     /// <summary>Gets whether to look for the prospect furthest along, whose own page has every way to win them.</summary>
     public bool Prospect { get; init; }
-
-    /// <summary>Gets the duty to bring into sight on the page opened, or null.</summary>
-    public DutyKind? Duty { get; init; }
 }

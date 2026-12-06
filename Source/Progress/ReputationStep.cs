@@ -8,10 +8,7 @@ internal sealed record ReputationStep
     /// <summary>Gets the level, from 1.</summary>
     public required int Level { get; init; }
 
-    /// <summary>Gets the act it belongs to, from 1.</summary>
-    public required int Act { get; init; }
-
-    /// <summary>Gets the title.</summary>
+    /// <summary>Gets what the cult is by now, in a few words.</summary>
     public required string Title { get; init; }
 
     /// <summary>Gets what happens.</summary>

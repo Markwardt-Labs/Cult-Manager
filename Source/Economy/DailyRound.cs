@@ -39,7 +39,7 @@ internal interface IDailyRound
 }
 
 /// <inheritdoc />
-internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, INewsFeed news, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals, IReputation reputation) : IDailyRound
+internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums, IFlock flock, INewsFeed news, IHoldings holdings, IRecruiting recruiting, IUnlocks unlocks, ISignals signals) : IDailyRound
 {
     private readonly int campaignCost = 8000;
     private readonly int bankLimit = 50000;
@@ -69,7 +69,6 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         GameState state = session.State;
         CultState cult = state.Cult;
         Accounts accounts = Reckon(0);
-        bool aired = cult.CampaignOwed;
         cult.CampaignOwed = false;
         cult.CalmingHours = 0;
         bool unpaid = cult.Funds + accounts.Net < 0;
@@ -80,10 +79,6 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             news.Post("The bills could not be paid.", Tone.Bad);
             signals.Play(Cue.Failure);
             signals.Alarm();
-        }
-        else if (aired)
-        {
-            reputation.Earn(Deed.AirTime, state.Prophet);
         }
 
         cult.Pamphlets += accounts.PamphletsGained;

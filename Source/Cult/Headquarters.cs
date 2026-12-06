@@ -57,7 +57,7 @@ internal interface IHeadquarters
 }
 
 /// <inheritdoc />
-internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, ITownLife life, INewsFeed news, ISignals signals) : IHeadquarters
+internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctums, ITownLife life, INewsFeed news, ISignals signals, IReputation reputation) : IHeadquarters
 {
     /// <inheritdoc />
     public event Action? Rebuilt;
@@ -118,6 +118,7 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         }
 
         news.Post($"You move into {next.Phrase}.", Tone.Omen, site: Base.Id);
+        reputation.Earn(Deed.MoveIn, session.State.Prophet);
         signals.Play(Cue.Stage);
         Rebuilt?.Invoke();
         return true;

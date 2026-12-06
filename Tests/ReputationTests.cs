@@ -17,30 +17,31 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void EachDeedAndFeatureBelongsToOneLevel()
+    public void EveryDeedCountsSomewhereAndEachFeatureOpensOnce()
     {
         levels.All.Select(step => step.Level).ShouldBe(Enumerable.Range(1, 12));
-        levels.All.SelectMany(step => step.Sources).Select(source => source.Deed).ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
+        levels.All.SelectMany(step => step.Sources).Select(source => source.Deed).Distinct().ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
+        levels.All.ShouldAllBe(step => step.Sources.Select(source => source.Deed).Distinct().Count() == step.Sources.Count);
         levels.All.SelectMany(step => step.Reveals).ShouldBe(Enum.GetValues<Feature>(), ignoreOrder: true);
     }
 
     [Test]
     public void OnlyThisLevelsDeedsCount()
     {
-        reputation.Earn(Deed.Beg);
-        reputation.Earn(Deed.Treat);
-        rig.Cult.Reputation.ShouldBe(2);
+        reputation.Earn(Deed.Discovery);
+        reputation.Earn(Deed.Convert);
+        rig.Cult.Reputation.ShouldBe(4);
 
         rig.Cult.ReputationLevel = 2;
-        reputation.Earn(Deed.Beg);
-        reputation.Earn(Deed.Treat);
-        rig.Cult.Reputation.ShouldBe(6);
+        reputation.Earn(Deed.Discovery);
+        reputation.Earn(Deed.Convert);
+        rig.Cult.Reputation.ShouldBe(20);
     }
 
     [Test]
     public void FillingALevelRisesToTheNextFromNothing()
     {
-        rig.Cult.Reputation = 15;
+        rig.Cult.Reputation = 12;
         progression.Check();
         rig.Cult.ReputationLevel.ShouldBe(1);
 
@@ -54,7 +55,7 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void AnHourOfBeggingIsADeed()
+    public void EverydayWorkEarnsNothing()
     {
         rig.State.Minutes = 12 * 60;
         rig.State.NextHappening = 1e12;
@@ -62,7 +63,8 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
 
         rig.Run(4 * 60);
 
-        rig.Cult.Reputation.ShouldBeGreaterThan(0);
+        rig.Cult.Count(Counter.Begs).ShouldBeGreaterThan(0);
+        rig.Cult.Reputation.ShouldBe(0);
     }
 
     [Test]
@@ -76,6 +78,29 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
         rig.Get<IMissionOutcomes>().Apply(job, true);
 
         rig.Cult.Reputation.ShouldBe(40);
+    }
+
+    [Test]
+    public void MovingIntoTheHomeALevelOffersIsADeed()
+    {
+        rig.Cult.ReputationLevel = 3;
+        rig.Cult.Funds = 1000;
+        reputation.Exhausted(Deed.MoveIn).ShouldBeFalse();
+
+        rig.Get<IHeadquarters>().Expand().ShouldBeTrue();
+
+        rig.Cult.Reputation.ShouldBe(30);
+        reputation.Exhausted(Deed.MoveIn).ShouldBeTrue();
+    }
+
+    [Test]
+    public void WinningOverWhoeverHeadsABusinessIsADeed()
+    {
+        rig.Cult.ReputationLevel = 7;
+
+        rig.Get<IFlock>().Join(rig.State.People.First(person => person.Owns >= 0));
+
+        rig.Cult.Reputation.ShouldBe(120);
     }
 
     [Test]

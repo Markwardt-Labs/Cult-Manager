@@ -50,7 +50,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
         string idle = "You are idle";
         if (session.State.Cult.ReputationLevel == 1)
         {
-            return (idle, "Beg or Search the Trash, below: both build your reputation.");
+            return (idle, "Search the Trash, below, to build reputation, or Beg.");
         }
 
         if (duties.Ready is [Person ready, ..])

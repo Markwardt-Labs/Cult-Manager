@@ -135,6 +135,10 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
         signals.Play(Cue.Join);
         session.State.Cult.Tally(Counter.Joined);
         reputation.Earn(Deed.Convert, person);
+        if (person.Owns >= 0)
+        {
+            reputation.Earn(Deed.Takeover, person);
+        }
     }
 
     /// <inheritdoc />

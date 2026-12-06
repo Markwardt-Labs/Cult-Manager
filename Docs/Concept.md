@@ -17,32 +17,30 @@ A new cult is founded in a sleepy, ordinary or watchful town, for good. It is th
 3. **Befriend.** The prophet stays with them, talking and treating them, until they trust completely.
 4. **Brainwash.** Hold rites until they join.
 5. **Grow.** Followers do the basic work and back the prophet in bigger ways of winning people. A better home holds more of them.
-6. **Rise.** Deeds build the cult's reputation, which opens what comes next.
+6. **Rise.** Major tasks build the cult's reputation, which opens what comes next.
 
 At first only the prophet can win trust or brainwash. Much later, followers raised in rank can too.
 
 ## Reputation
 
-Reputation is the one measure of progress. The cult has a level from 1 to 12, and each level has its own few deeds that earn reputation: an hour of some duty, a job gone well or a thing paid for. Filling the bar raises the level, and what earned it before earns nothing more, so there is no single task that must be done and no rising by repeating what is already easy. Each level's deeds ask more than the last (funds, supplies, essence, followers and so a bigger home), so on arriving there is usually something to build up first.
+Reputation is the one measure of progress. The cult has a level from 1 to 12, titled for what the cult is by then, and each level has its own few major tasks that earn reputation: somebody found or won, a bigger home moved into, a job gone well, a great thing paid for. Everyday work earns none, however long it runs; it is how the cult gets ready for those tasks. Filling the bar raises the level, and a task no longer listed earns nothing, so there is no rising by repeating what is already easy. Each level's deeds ask more than the last (funds, supplies, essence, followers and so a bigger home), so on arriving there is usually something to build up first.
 
 The level decides what the cult can do (duties, ways of winning trust, missions, rooms and homes on offer, what happens to it) and who will take it seriously enough to be won. The home decides only how many followers there is room for.
 
 | Level | Title | Earns reputation | Opens | Who now listens |
 | --- | --- | --- | --- | --- |
-| 1 | Rock Bottom | Begging, finding people out | Begging, searching the trash, talk | Drifters and retirees |
-| 2 | Small Kindnesses | Coffee and meals, rites, a new follower | Treats, rites | |
-| 3 | Spreading the Word | Pamphlets, knocking on doors | Motel room, followers' duties, stake-outs | Ordinary folk |
-| 4 | A Place of Our Own | Meetings, bake sales, presents | Apartment, missions, supplies | |
-| 5 | Raising Voices | Vigils, sermons, working a bar | Shack, press, pantry, asking around | Professionals |
-| 6 | Sticky Fingers | Petty crime, burglary | Crime, bail | |
-| 7 | Respectable Company | Protection, lavish gifts | Meeting House, businesses, informants | Owners and officials |
-| 8 | The Syndicate | Smuggling, the bank | Safehouse | |
-| 9 | The Black Codex | Reagents, the Codex, offerings, midnight rites | Dark magic, ranks | |
-| 10 | Blood and Badges | Beating patrols, curses, the precinct | Compound, armory, phone taps | The heads of the town |
-| 11 | Friends in High Places | Blackmail, billboards, good works, air time | Town support, propaganda | |
-| 12 | The Town Is Ours | Rallies, the election, the Final Rite | Black Temple | |
-
-Levels 1-5 are the first act (The Street Prophet), 6-8 The Syndicate, 9-10 The Dark Awakening and 11-12 Dominion.
+| 1 | Unheard Of | Finding people out | Begging, searching the trash, talk | Drifters and retirees |
+| 2 | Cult of One | A first follower | Treats, rites | |
+| 3 | Fledgling Circle | Motel room, new followers | Motel room, followers' duties, stake-outs | Ordinary folk |
+| 4 | Small Gathering | Apartment, meetings, new followers | Apartment, missions, supplies | |
+| 5 | Local Curiosity | Shack, vigils, new followers | Shack, press, pantry, asking around | Professionals |
+| 6 | Street Gang | Burglary | Crime, bail | |
+| 7 | Racketeers | Protection, the Meeting House, winning a business owner | Meeting House, businesses, informants | Owners and officials |
+| 8 | Crime Syndicate | Smuggling, the bank | Safehouse | |
+| 9 | Occult Order | The Codex, offerings, midnight rites | Dark magic, ranks | |
+| 10 | Outlaw Sect | Beating patrols, curses, the precinct | Compound, armory, phone taps | The heads of the town |
+| 11 | Political Force | Blackmail, billboards, good works, winning heads of businesses and offices | Town support, propaganda | |
+| 12 | Ruling Power | Rallies, the election, the Final Rite | Black Temple | |
 
 ## Learning curve
 

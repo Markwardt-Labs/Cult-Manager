@@ -16,7 +16,7 @@ Nothing can be looked up while one waits, so what an answer turns on is put in f
 
 ## Loyalty late on
 
-A fed and housed flock only grows surer, so by the last act nobody would ever waver. Some late happenings put loyalty, or a follower or two, back at stake.
+A fed and housed flock only grows surer, so late in the game nobody would ever waver. Some late happenings put loyalty, or a follower or two, back at stake.
 
 ## Choosing who
 

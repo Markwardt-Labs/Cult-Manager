@@ -26,7 +26,7 @@ Each reputation level lists the features it reveals, and `IUnlocks` answers whet
 
 ## Earning reputation
 
-Rules that do something worth noting report it to `IReputation` as a `Deed`, without knowing whether it counts; the level list alone says which deeds do and for how much, so moving one between levels touches nothing else. Rising is left to `IProgression` on the next tick, which keeps `IReputation` free of dependencies that the rules reporting to it also use.
+Rules that finish a major task report it to `IReputation` as a `Deed`, without knowing whether it counts; the level list alone says which deeds do and for how much, and may list one at several levels, so moving one between levels touches nothing else. Hourly work is never a deed. Rising is left to `IProgression` on the next tick, which keeps `IReputation` free of dependencies that the rules reporting to it also use.
 
 ## Pixel world, sharp interface
 

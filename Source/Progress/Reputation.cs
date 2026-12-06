@@ -28,7 +28,7 @@ internal interface IReputation
 }
 
 /// <inheritdoc />
-internal sealed class Reputation(IGameSession session, IReputationCatalog levels, ISignals signals) : IReputation
+internal sealed class Reputation(IGameSession session, IReputationCatalog levels, ISanctumCatalog sanctums, ISignals signals) : IReputation
 {
     /// <inheritdoc />
     public int Worth(Deed deed)
@@ -58,6 +58,8 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
         CultState cult = state.Cult;
         return deed switch
         {
+            // The grandest home on offer at this level is already theirs.
+            Deed.MoveIn => cult.SanctumLevel >= sanctums.Levels.Last(home => home.ReputationLevel <= cult.ReputationLevel).Level,
             Deed.Codex => cult.Relics.Contains(Relic.BlackCodex),
             Deed.Offering => cult.DarkLevel >= 4,
             Deed.Blackmail => state.NextOfficial is null,

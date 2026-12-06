@@ -863,10 +863,9 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         HBoxContainer header = reputationPanel.Row();
-        header.Line($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", "Faint");
+        header.Heading($"{step.Level}. {step.Title}");
         header.Action(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation");
         header.Help(state.Identity.Speak(step.Advice));
-        reputationPanel.Heading($"{step.Level}. {step.Title}");
         reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
         reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Cult.Reputation, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         if (sourcesHidden)
@@ -897,7 +896,7 @@ internal sealed partial class Hud : CanvasLayer
         }
     }
 
-    private async void Follow(Lead lead)
+    private void Follow(Lead lead)
     {
         if (dialogs.Open || editor is not null || settings is not null)
         {
@@ -908,16 +907,6 @@ internal sealed partial class Hud : CanvasLayer
         Guide.Follow(lead);
         seenTabs.Add(Attention.Page);
         Refresh();
-        if (lead.Duty is DutyKind duty)
-        {
-            // Once the page has been laid out and its scroll put back.
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            if (sideContent.FindChildren("*", nameof(Label), true, false).OfType<Label>().FirstOrDefault(label => !label.IsQueuedForDeletion() && label.Text == DutyKinds.Get(duty).Name) is Label heading)
-            {
-                sideScroll.ScrollVertical += (int)(heading.GlobalPosition.Y - sideScroll.GlobalPosition.Y) - 8;
-            }
-        }
     }
 
     private void MissionBox()
@@ -1455,17 +1444,6 @@ internal sealed partial class Hud : CanvasLayer
     private void Advanced(ReputationStep step)
     {
         ReputationStep last = Levels.Get(step.Level - 1);
-        if (step.Act != last.Act)
-        {
-            dialogs.Ask($"Act {step.Act}: {Levels.Acts[step.Act - 1]}", step.Act switch
-            {
-                2 => "They are no longer a curiosity. They are an organization, and organizations need funds. Not all of it will be given freely.",
-                3 => "The funds, the muscle and the silence were only ever the means. Now comes the thing itself.",
-                4 => "The police have learned to look away. What remains is to make the town look toward you.",
-                _ => string.Empty,
-            });
-        }
-
         List<string> news = [];
         if (step.Reveals.Select(News).Where(words => words.Length > 0).ToList() is { Count: > 0 } revealed)
         {
