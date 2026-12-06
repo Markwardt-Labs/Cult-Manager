@@ -50,7 +50,7 @@ internal static class PropFootprints
             PropKind.Bench or PropKind.TrashCan or PropKind.Dumpster or PropKind.StreetPlanter => 3,
             PropKind.Hydrant => 2,
             PropKind.VendingMachine or PropKind.Barrel or PropKind.CafeTable or PropKind.Mailbox or PropKind.NewsBox or PropKind.PhoneBooth => 3,
-            PropKind.MarketStall => 3,
+            PropKind.MarketStall or PropKind.PicnicTable or PropKind.Crates or PropKind.Grill or PropKind.Doghouse or PropKind.LawnChair => 3,
             _ => 1,
         };
 

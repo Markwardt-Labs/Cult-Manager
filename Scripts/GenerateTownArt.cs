@@ -2409,6 +2409,8 @@ static partial class Plans
         new("Soapbox", 1, 1, PropArt.Soapbox),
         new("NewsStand", 1, 1, PropArt.NewsStand),
         new("PicnicTable", 2, 2, PropArt.PicnicTable),
+        new("PicnicTable2", 2, 2, lot => PropArt.PicnicTable(lot, Pal.Blue)),
+        new("PicnicTable3", 2, 2, lot => PropArt.PicnicTable(lot, Pal.Green)),
         new("Rock", 1, 1, PropArt.Rock),
         new("RitualCircle", 4, 4, PropArt.RitualCircle),
         new("Candles", 1, 1, PropArt.Candles),
@@ -2416,6 +2418,8 @@ static partial class Plans
         new("Barrel2", 1, 1, lot => lot.S.Barrel(0.5, 0.5, 0, Pal.Blue.Darker(0.1))),
         new("Barrel3", 1, 1, lot => lot.S.Barrel(0.5, 0.5, 0, Pal.Green.Darker(0.2))),
         new("Crates", 1, 1, PropArt.Crates),
+        new("Crates2", 1, 1, lot => PropArt.Crates(lot, 1)),
+        new("Crates3", 1, 1, lot => PropArt.Crates(lot, 2)),
         new("Billboard2", 4, 1, AdArt.UsedCars),
         new("Billboard3", 4, 1, AdArt.Lawyer),
         new("Billboard4", 4, 1, AdArt.Lake),
@@ -2425,10 +2429,16 @@ static partial class Plans
         new("Clothesline", 2, 1, YardArt.Clothesline),
         new("PatioSet", 2, 2, YardArt.PatioSet),
         new("Grill", 1, 1, YardArt.Grill),
+        new("Grill2", 1, 1, lot => YardArt.Grill(lot, Pal.Black.Lighter(0.2))),
+        new("Grill3", 1, 1, lot => YardArt.Grill(lot, Pal.Green.Darker(0.2))),
         new("WoodPile", 1, 1, YardArt.WoodPile),
         new("Doghouse", 1, 1, YardArt.Doghouse),
+        new("Doghouse2", 1, 1, lot => YardArt.Doghouse(lot, Pal.Slate)),
+        new("Doghouse3", 1, 1, lot => YardArt.Doghouse(lot, Pal.Wood)),
         new("Birdbath", 1, 1, YardArt.Birdbath),
         new("LawnChair", 1, 1, YardArt.LawnChair),
+        new("LawnChair2", 1, 1, lot => YardArt.LawnChair(lot, Pal.Blue)),
+        new("LawnChair3", 1, 1, lot => YardArt.LawnChair(lot, Pal.Pink)),
         new("HedgeX", 1, 1, YardArt.HedgeX),
         new("HedgeY", 1, 1, YardArt.HedgeY),
         new("Planter", 1, 1, YardArt.Planter),
@@ -9496,6 +9506,9 @@ static class PropArt
     }
 
     public static void PicnicTable(Lot lot)
+        => PicnicTable(lot, Pal.Red);
+
+    public static void PicnicTable(Lot lot, Rgb cloth)
     {
         Scene s = lot.S;
         void Bench(double y)
@@ -9511,7 +9524,7 @@ static class PropArt
         s.Line(0.5, 1.35, 0, 0.5, 1.0, 11, Pal.Wood[2]);
         s.Line(1.5, 1.35, 0, 1.5, 1.0, 11, Pal.Wood[2]);
         s.Box(0.25, 0.6875, 10, 1.75, 1.3125, 12, Pal.Wood[4]);
-        s.Quad(0.625, 0.6875, 1.375, 1.3125, 12, hit => ((int)Math.Floor(hit.U + 800) % 5) < 2 ? Pal.Red : Pal.Cream[5]);
+        s.Quad(0.625, 0.6875, 1.375, 1.3125, 12, hit => ((int)Math.Floor(hit.U + 800) % 5) < 2 ? cloth : Pal.Cream[5]);
         s.Box(0.9, 0.9, 12, 1.1, 1.1, 17, Pal.Sky);
         s.Box(1.45, 0.85, 12, 1.65, 1.05, 14, Pal.Orange);
         Bench(1.5);
@@ -9610,8 +9623,27 @@ static class PropArt
     public static void Barrel(Lot lot) => lot.S.Barrel(0.5, 0.5);
 
     public static void Crates(Lot lot)
+        => Crates(lot, 0);
+
+    public static void Crates(Lot lot, int arrangement)
     {
         Scene s = lot.S;
+        if (arrangement == 1)
+        {
+            s.Crate(0.1, 0.1, 0, 0.5);
+            s.Crate(0.1, 0.1, 7, 0.5, Pal.Wood[3]);
+            s.Crate(0.55, 0.45, 0, 0.4, Pal.Wood[3]);
+            return;
+        }
+
+        if (arrangement == 2)
+        {
+            s.Crate(0.05, 0.3, 0, 0.4);
+            s.Crate(0.5, 0.3, 0, 0.4, Pal.Wood[3]);
+            s.Crate(0.28, 0.35, 7, 0.4, Pal.Wood[3]);
+            return;
+        }
+
         s.Crate(0.0625, 0.125, 0, 0.4375);
         s.Crate(0.5, 0.125, 0, 0.4375, Pal.Wood[3]);
         s.Crate(0.25, 0.5, 0, 0.4375, Pal.Wood[3]);
@@ -10498,14 +10530,17 @@ static class YardArt
     }
 
     public static void Grill(Lot lot)
+        => Grill(lot, Pal.Red.Darker(0.15));
+
+    public static void Grill(Lot lot, Rgb lid)
     {
         Scene s = lot.S;
         s.Line(0.35, 0.6, 0, 0.5, 0.5, 9, Pal.Metal[2]);
         s.Line(0.65, 0.4, 0, 0.5, 0.5, 9, Pal.Metal[2]);
         s.Line(0.65, 0.65, 0, 0.5, 0.5, 9, Pal.Metal[3]);
         s.Drum(0.5, 0.5, 7, 9, 13, Pal.Black.Lighter(0.1));
-        s.Drum(0.5, 0.5, 6, 13, 15, Pal.Red.Darker(0.15));
-        s.Drum(0.5, 0.5, 3.5, 15, 17, Pal.Red.Darker(0.15));
+        s.Drum(0.5, 0.5, 6, 13, 15, lid);
+        s.Drum(0.5, 0.5, 3.5, 15, 17, lid);
         s.Dot(0.5, 0.5, 18, 0, 0, Pal.Metal[4]);
     }
 
@@ -10526,9 +10561,12 @@ static class YardArt
     }
 
     public static void Doghouse(Lot lot)
+        => Doghouse(lot, Pal.BarnRed);
+
+    public static void Doghouse(Lot lot, Rgb[] paint)
     {
         Scene s = lot.S;
-        Material wall = Mats.Planks(Pal.BarnRed, 88, 3.2);
+        Material wall = Mats.Planks(paint, 88, 3.2);
         (Face front, Face _) = s.Block(0.2, 0.2, 0.8, 0.8, 0, 10, wall);
         s.GableY(0.2, 0.2, 0.8, 0.8, 10, 7, 0.08, Pal.Shingle, wall);
         Face door = s.Front(0.8, 0.2, 0.8);
@@ -10550,13 +10588,16 @@ static class YardArt
     }
 
     public static void LawnChair(Lot lot)
+        => LawnChair(lot, Pal.Yellow);
+
+    public static void LawnChair(Lot lot, Rgb stripe)
     {
         Scene s = lot.S;
         s.Post(0.3, 0.7, 0, 5, Pal.Metal[3]);
         s.Post(0.7, 0.7, 0, 5, Pal.Metal[2]);
         s.Post(0.7, 0.35, 0, 5, Pal.Metal[2]);
-        s.Slope([new V3(0.3, 0.15, 15), new V3(0.7, 0.15, 15), new V3(0.7, 0.4, 5), new V3(0.3, 0.4, 5)], 5 + (40 * 0.4), 0, -40, hit => ((hit.X / 2) & 1) == 0 ? Pal.Yellow : Pal.White);
-        s.Quad(0.3, 0.4, 0.7, 0.75, 5, hit => ((hit.X / 2) & 1) == 0 ? Pal.Yellow : Pal.White);
+        s.Slope([new V3(0.3, 0.15, 15), new V3(0.7, 0.15, 15), new V3(0.7, 0.4, 5), new V3(0.3, 0.4, 5)], 5 + (40 * 0.4), 0, -40, hit => ((hit.X / 2) & 1) == 0 ? stripe : Pal.White);
+        s.Quad(0.3, 0.4, 0.7, 0.75, 5, hit => ((hit.X / 2) & 1) == 0 ? stripe : Pal.White);
         s.Line(0.3, 0.75, 5, 0.7, 0.75, 5, Pal.Metal[4]);
         s.Line(0.7, 0.4, 9, 0.7, 0.75, 9, Pal.Metal[4]);
     }
