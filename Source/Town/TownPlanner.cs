@@ -65,12 +65,6 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.Trailer, 17, 3), (SiteKind.Trailer, 39, 144), (SiteKind.Trailer, 47, 146), (SiteKind.Trailer, 55, 143),
         (SiteKind.Trailer, 63, 145), (SiteKind.Trailer, 40, 153), (SiteKind.Trailer, 48, 152), (SiteKind.Trailer, 56, 155),
         (SiteKind.Trailer, 63, 152), (SiteKind.Trailer, 39, 162), (SiteKind.Trailer, 47, 163), (SiteKind.Trailer, 57, 161),
-
-        // The tent camp, and one tent pitched behind the gas station.
-        (SiteKind.Tent, 4, 145), (SiteKind.Tent, 10, 143), (SiteKind.Tent, 16, 146), (SiteKind.Tent, 23, 144),
-        (SiteKind.Tent, 6, 151), (SiteKind.Tent, 13, 150), (SiteKind.Tent, 20, 152),
-        (SiteKind.Tent, 3, 158), (SiteKind.Tent, 10, 157), (SiteKind.Tent, 17, 159), (SiteKind.Tent, 23, 157),
-        (SiteKind.Tent, 7, 164), (SiteKind.Tent, 18, 165), (SiteKind.Tent, 23, 88),
     ];
 
     // Where each lot, yard or garage forecourt is let through the pavement to the road, so that a car could drive in.
@@ -121,7 +115,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             string name = kind switch
             {
                 SiteKind.House1 or SiteKind.House2 or SiteKind.House3 or SiteKind.House4 or SiteKind.Mansion => $"{families[house++ % families.Length]} {type.Name}",
-                SiteKind.Trailer or SiteKind.Tent => $"{type.Name} {map.AllOf(kind).Count() + 1}",
+                SiteKind.Trailer => $"{type.Name} {map.AllOf(kind).Count() + 1}",
                 SiteKind.Apartments when map.AllOf(kind).Any() => "Cedar Flats",
                 _ => type.Name,
             };
@@ -145,8 +139,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
     private void PaveYards(TownMap map)
     {
         map.Pave(0, 0, width, height, Ground.Lawn);
-        // Bare earth at the tent camp, the trailer park and the cult's lot, concrete about the works.
-        map.Pave(3, 142, 24, 28, Ground.Dirt);
+        // Bare earth at the trailer park and the cult's lot, concrete about the works.
         map.Pave(38, 142, 32, 28, Ground.Dirt);
         map.Pave(5, 111, 21, 20, Ground.Dirt);
         map.Pave(124, 142, 21, 28, Ground.Concrete);
@@ -269,10 +262,10 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         map.Pave(cemetery.Origin.X + 4, cemetery.Origin.Y, 1, cemetery.Type.Depth + 3, Ground.Path);
     }
 
-    // Every door but a tent's has a path to the pavement of a street, round whatever stands between.
+    // Every door has a path to the pavement of a street, round whatever stands between.
     private void PavePaths(TownMap map)
     {
-        foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent))
+        foreach (Site site in map.Sites.Where(site => !site.Type.Outdoor))
         {
             Ground paving = site.Kind is SiteKind.House1 or SiteKind.House3 or SiteKind.Trailer ? Ground.Path : Ground.Sidewalk;
             foreach (GridCell cell in WayToStreet(map, site.Entrance))
@@ -360,7 +353,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         }
 
         // The ways from the doors, which nothing is set down on.
-        HashSet<GridCell> ways = [.. map.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent).SelectMany(site => WayToStreet(map, site.Entrance)).Where(cell => !Pavement(map, cell))];
+        HashSet<GridCell> ways = [.. map.Sites.Where(site => !site.Type.Outdoor).SelectMany(site => WayToStreet(map, site.Entrance)).Where(cell => !Pavement(map, cell))];
 
         int billboards = 0;
         foreach (Site billboard in map.AllOf(SiteKind.Billboard))
@@ -568,7 +561,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             Put(PropKind.ParkedAlongX, police.Origin.X - 3, police.Origin.Y + 5, 7 + (8 * (int)Facing.SouthEast));
         }
 
-        // Lots are let through the pavement, and every home but a tent gets a driveway down to the road, with a car on it unless it has a garage.
+        // Lots are let through the pavement, and every home gets a driveway down to the road, with a car on it unless it has a garage.
         void Driveways()
         {
             foreach ((int x, int y, int w, int d, Ground ground) in gates)
@@ -742,10 +735,6 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
                     Around(site, 5, [PropKind.PropaneTank, PropKind.Flamingo, PropKind.LawnChair, PropKind.Clothesline, PropKind.Grill, PropKind.Barrel, PropKind.WoodPile, PropKind.Doghouse, PropKind.Rock]);
                     Put(PropKind.TrashCan, x + w, y + 1);
                     break;
-                case SiteKind.Tent:
-                    Around(site, 4, [PropKind.Campfire, PropKind.Cardboard, PropKind.ShoppingCart, PropKind.Crates, PropKind.Barrel, PropKind.TrashCan, PropKind.LawnChair]);
-                    Around(site, random.Next(4) == 0 ? 1 : 0, [PropKind.Tarp]);
-                    break;
                 case SiteKind.Supermarket:
                     Around(site, 8, [PropKind.ShoppingCart, PropKind.Pallets, PropKind.Dumpster, PropKind.VendingMachine, PropKind.TrashCan]);
                     Set(PropKind.ShoppingCart, x, y, (w, d - 1), (w, d - 2), (-1, d - 1));
@@ -829,7 +818,8 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 
             while (queue.TryDequeue(out GridCell cell) && from.Count < 400)
             {
-                if (map.GroundAt(cell) is Ground.Sidewalk or Ground.Aisle or Ground.Parking)
+                // Paving only counts as the street if it leads on, not into a pocket between props.
+                if (map.GroundAt(cell) is Ground.Sidewalk or Ground.Aisle or Ground.Parking && new[] { cell.Offset(0, 1), cell.Offset(1, 0), cell.Offset(-1, 0), cell.Offset(0, -1) }.Any(next => next != from[cell] && Bare(next) && Pavement(map, next)))
                 {
                     for (GridCell step = cell; ; step = from[step])
                     {

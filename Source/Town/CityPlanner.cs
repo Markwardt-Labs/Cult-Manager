@@ -66,7 +66,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
         new()
         {
             Name = "Harbor Row", Seat = SiteKind.Warehouse, Features = [], Held = Hold.Tide,
-            Required = [SiteKind.Tent, SiteKind.Tent, SiteKind.Tent, SiteKind.Tent, SiteKind.Warehouse, SiteKind.Warehouse, SiteKind.Factory, SiteKind.Bar, SiteKind.Diner, SiteKind.PawnShop, SiteKind.Laundromat, SiteKind.Apartments, SiteKind.Hardware, SiteKind.AutoShop, SiteKind.Apartments, SiteKind.GasStation, SiteKind.Apartments, SiteKind.Apartments],
+            Required = [SiteKind.Warehouse, SiteKind.Warehouse, SiteKind.Factory, SiteKind.Bar, SiteKind.Diner, SiteKind.PawnShop, SiteKind.Laundromat, SiteKind.Apartments, SiteKind.Hardware, SiteKind.AutoShop, SiteKind.Apartments, SiteKind.GasStation, SiteKind.Apartments, SiteKind.Apartments],
             Filler = [SiteKind.Apartments, SiteKind.Apartments, SiteKind.Apartments, SiteKind.Apartments, SiteKind.Apartments, SiteKind.Warehouse, SiteKind.Laundromat],
         },
         new()
@@ -240,21 +240,8 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
             }
 
             map.Pave(x, y + rowDepth, blockWidth, alley, Ground.Sidewalk);
-            if (required.Contains(SiteKind.Tent))
-            {
-                Camp(map, required, x, y, built, random);
-            }
-
             Row(map, random, plan, required, x, y, false, built, 0);
             Row(map, random, plan, required, x, y, true, built, taken);
-        }
-    }
-
-    private void Camp(TownMap map, List<SiteKind> required, int x, int y, Dictionary<SiteKind, int> built, Random random)
-    {
-        for (int tent = 0; tent < 4 && required.Remove(SiteKind.Tent); tent++)
-        {
-            Add(map, SiteKind.Tent, new GridCell(x + 3 + (tent * 6), y + rowDepth), built, random);
         }
     }
 
@@ -276,7 +263,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
             {
                 SiteKind[] options = [.. plan.Filler.Where(next => Fits(next, room) && built.GetValueOrDefault(next) < Cap(next))];
                 options = options.Length > 0 ? options : [.. anywhere.Where(next => Fits(next, room) && built.GetValueOrDefault(next) < Cap(next))];
-                                if (options.Length == 0)
+                if (options.Length == 0)
                 {
                     break;
                 }
@@ -369,7 +356,7 @@ internal sealed class CityPlanner(ISiteCatalog sites) : ICityPlanner
             SiteKind.Cemetery => "Old Quarter Cemetery",
             SiteKind.Warehouse => $"Pier {count + 1} Depot",
             SiteKind.Factory => $"{families[(count * 5) % families.Length]} Mills",
-            SiteKind.Headquarters or SiteKind.Billboard or SiteKind.Tent or SiteKind.Trailer => type.Name,
+            SiteKind.Headquarters or SiteKind.Billboard or SiteKind.Trailer => type.Name,
             SiteKind.Nightclub => count == 0 ? type.Name : $"Club {adjectives[(count * 3) % adjectives.Length]}",
             SiteKind.Supermarket => count == 0 ? type.Name : $"{families[(count * 3) % families.Length]} Market",
             SiteKind.Bank => count == 0 ? "First Harvest Bank" : $"{adjectives[(count * 3) % adjectives.Length]} Trust Bank",

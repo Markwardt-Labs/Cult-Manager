@@ -4,7 +4,7 @@
 
 ## Neighborhoods
 
-Homes follow means. The wealthy live in the manors of Hillcrest, in the northeast; the middle in houses and apartments; the poorer mostly in the trailer park and apartments; drifters in the tent camp in the southwest and the motel. There are more beds than people, and no home holds more than it sleeps. Homes with double bedrooms house couples, who share a family name and know each other as partners; students and drifters are single, as is anyone left over, and the wealthy always get a manor. Neighborhoods are not pure: a few homes stand among neighbours of other means.
+Homes follow means. The wealthy live in the manors of Hillcrest, in the northeast; the middle in houses and apartments; the poorer mostly in the trailer park and apartments. Drifters have no home at all: each lies down to sleep on the ground in front of one business, the same one every night, and lounges there between outings. The valley has a handful of them; the city has many. There are more beds than people, and no home holds more than it sleeps. Homes with double bedrooms house couples, who share a family name and know each other as partners; students are single, as is anyone left over, and the wealthy always get a manor. Neighborhoods are not pure: a few homes stand among neighbours of other means.
 
 ## Shifts
 

@@ -38,14 +38,15 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
     public void EverybodyHasAHomeWithRoomForThemSuitedToTheirMeans()
     {
         TownMap town = rig.Session.Town;
-        foreach (IGrouping<int, Person> household in Townsfolk().GroupBy(person => person.Home))
+        foreach (IGrouping<int, Person> household in Townsfolk().Where(person => person.Home >= 0).GroupBy(person => person.Home))
         {
             household.Count().ShouldBeLessThanOrEqualTo(town.Sites[household.Key].Type.Residents);
         }
 
-        Townsfolk().Where(person => town.Sites[person.Home].Kind == SiteKind.Mansion).ShouldAllBe(person => person.Wealth >= 4);
+        Townsfolk().Where(person => person.Home >= 0 && town.Sites[person.Home].Kind == SiteKind.Mansion).ShouldAllBe(person => person.Wealth >= 4);
         Townsfolk().Where(person => person.Wealth >= 4).ShouldAllBe(person => town.Sites[person.Home].Kind == SiteKind.Mansion);
-        Townsfolk().Where(person => town.Sites[person.Home].Kind == SiteKind.Tent).ShouldAllBe(person => person.Wealth == 1);
+        Townsfolk().Where(person => person.Home < 0).ShouldAllBe(person => person.Role == Role.Drifter);
+        Townsfolk().Where(person => person.Role == Role.Drifter).ShouldAllBe(person => person.Home < 0);
     }
 
     [Test]
@@ -58,6 +59,24 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
             // A week holds work, sleep, home and time of their own.
             HashSet<TimeBlock> week = [.. Enumerable.Range(0, 7 * 96).Select(quarter => timetable.At(person, quarter * 15).Block)];
             week.Count.ShouldBe(4, $"{person.Name}, {timetable.Hours(person)}");
+        }
+    }
+
+    [Test]
+    public void DriftersSleepOnTheGroundInFrontOfABusinessAndLaterGetUp()
+    {
+        IRoutine routine = rig.Get<IRoutine>();
+        TownMap town = rig.Session.Town;
+        foreach (Person drifter in Townsfolk().Where(person => person.Role == Role.Drifter))
+        {
+            double night = Enumerable.Range(0, 48).Select(half => half * 30.0).First(minutes => timetable.At(drifter, minutes).Block == TimeBlock.Sleep);
+            ScheduleStep asleep = routine.Next(drifter, town, night, 0, Sky.Clear);
+
+            asleep.Activity.ShouldBe(Activity.Sleeping);
+            asleep.Outside.ShouldBeTrue();
+            asleep.Site.ShouldBe(town.Roost(drifter).Id);
+            town.Sites[asleep.Site].Type.Outdoor.ShouldBeFalse();
+            Enumerable.Range(0, 48).Select(half => routine.Next(drifter, town, half * 30.0, 0, Sky.Clear)).Any(step => step.Activity != Activity.Sleeping).ShouldBeTrue();
         }
     }
 

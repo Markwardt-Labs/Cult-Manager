@@ -64,7 +64,8 @@ internal sealed class RulesTests(Node testScene) : TestClass(testScene)
         board.Refusal(MissionKind.Meeting).ShouldBe("Needs 3 free people.");
         Helpers(rig, 3);
 
-        List<Person> drifters = [.. rig.State.People.Where(person => person.Role == Role.Drifter).Take(2)];
+        ITimetable timetable = rig.Get<ITimetable>();
+        List<Person> drifters = [.. rig.State.People.Where(person => person.Role == Role.Drifter && timetable.Occupied(person, rig.State.Minutes) is null).Take(2)];
         foreach (Person drifter in drifters)
         {
             drifter.Known = true;

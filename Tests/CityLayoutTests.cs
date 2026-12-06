@@ -29,7 +29,8 @@ internal sealed class CityLayoutTests(Node testScene) : TestClass(testScene)
             city.Quarters.ShouldAllBe(quarter => quarter.Seat >= 0);
             List<Person> people = rig.Get<IPopulationBuilder>().Populate(city, seed);
             people.Count.ShouldBeGreaterThan(3 * rig.State.People.Count);
-            people.ShouldAllBe(person => person.Home >= 0 && person.Home < city.Sites.Count);
+            people.ShouldAllBe(person => person.Home < city.Sites.Count && (person.Home >= 0 || person.Role == Role.Drifter));
+            people.Count(person => person.Role == Role.Drifter).ShouldBeGreaterThan(5 * rig.State.People.Count(person => person.Role == Role.Drifter));
         }
     }
 
@@ -67,14 +68,14 @@ internal sealed class CityLayoutTests(Node testScene) : TestClass(testScene)
         TownMap city = rig.Get<ICityPlanner>().Plan(1234);
         city.AllOf(SiteKind.Clinic).Count().ShouldBe(1);
         city.AllOf(SiteKind.Clinic).Single().Name.ShouldBe("General Hospital");
-        foreach (Site site in city.Sites.Where(site => !site.Type.Outdoor && site.Kind is not (SiteKind.Tent or SiteKind.Headquarters)))
+        foreach (Site site in city.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Headquarters))
         {
             site.Type.Metropolitan.ShouldBeTrue(site.Name);
             SiteType small = catalog.Get(site.Kind);
             (site.Type.Width * site.Type.Depth).ShouldBeGreaterThan(small.Width * small.Depth, site.Name);
         }
 
-        int footprints = city.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent).Sum(site => site.Type.Width * site.Type.Depth);
+        int footprints = city.Sites.Where(site => !site.Type.Outdoor).Sum(site => site.Type.Width * site.Type.Depth);
         int blocks = 36 * 38 * 30;
         footprints.ShouldBeGreaterThan(blocks / 2);
         city.Sites.Where(site => site.Kind == SiteKind.Apartments).ShouldAllBe(site => site.Type.Storeys >= 4);

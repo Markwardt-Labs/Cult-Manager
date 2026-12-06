@@ -10,10 +10,10 @@ internal sealed class ShorelineTests(Node testScene) : TestClass(testScene)
         TownMap town = rig.Session.Town;
 
         IEnumerable<GridCell> flooded = from y in Enumerable.Range(0, town.Height)
-            from x in Enumerable.Range(0, town.Width)
-            let cell = new GridCell(x, y)
-            where town.GroundAt(cell) != Ground.Water && shore.Depth(town, new Vector2(x, y)) > -0.05f
-            select cell;
+                                        from x in Enumerable.Range(0, town.Width)
+                                        let cell = new GridCell(x, y)
+                                        where town.GroundAt(cell) != Ground.Water && shore.Depth(town, new Vector2(x, y)) > -0.05f
+                                        select cell;
 
         flooded.ShouldBeEmpty();
     }

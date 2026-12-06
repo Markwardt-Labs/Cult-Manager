@@ -22,7 +22,7 @@ internal interface IRoutine
 internal sealed class Routine(ITimetable timetable) : IRoutine
 {
     private readonly SiteKind[] lunches = [SiteKind.Diner, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.TownSquare];
-    private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner, SiteKind.Cinema, SiteKind.BurgerBar, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Tent];
+    private readonly SiteKind[] rounds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Bank, SiteKind.Supermarket, SiteKind.Bar, SiteKind.School, SiteKind.GasStation, SiteKind.Warehouse, SiteKind.Cemetery, SiteKind.TownHall, SiteKind.Diner, SiteKind.Cinema, SiteKind.BurgerBar, SiteKind.Trailer, SiteKind.Mansion];
     // How long somebody stays with one pastime before thinking of another.
     private readonly double spell = 120;
     // Kept from one call to the next, since everybody with time to themselves is asked on every tick.
@@ -44,8 +44,8 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
 
         return stretch.Block switch
         {
-            TimeBlock.Sleep => new ScheduleStep(home, Activity.Sleeping),
-            TimeBlock.Home => new ScheduleStep(home, Activity.AtHome),
+            TimeBlock.Sleep => Rest(person, town, home, Activity.Sleeping),
+            TimeBlock.Home => Rest(person, town, home, Activity.AtHome),
             TimeBlock.Work => Job(person, town, stretch, day, hour, home),
             _ when housed => HomeLife(person, home, minutes, hour, sky),
             _ => Leisure(person, town, minutes, day, hour, sky),
@@ -56,7 +56,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
     {
         if (person.Work < 0)
         {
-            return new ScheduleStep(home, Activity.AtHome);
+            return Rest(person, town, home, Activity.AtHome);
         }
 
         // Half the officers walk the town while the rest hold the desk.
@@ -92,12 +92,17 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         return new ScheduleStep(person.Work, Activity.Working);
     }
 
+    // Somebody with no roof lies down, and lounges, on the ground in front of their own business.
+    private ScheduleStep Rest(Person person, TownMap town, int home, Activity activity)
+        => home >= 0 ? new ScheduleStep(home, activity) : new ScheduleStep(town.Roost(person).Id, activity == Activity.AtHome ? Activity.Relaxing : activity, true);
+
     private ScheduleStep Leisure(Person person, TownMap town, double minutes, int day, double hour, Sky sky)
     {
+        Vector2 around = person.Home >= 0 ? town.Sites[person.Home].Center : town.Roost(person).Center;
         // The Saturday market draws half of whoever is free.
         if (sky != Sky.Rain && day % 7 == 5 && hour is >= 9 and < 15 && Hash(person.Id, day, 12) % 2 == 0)
         {
-            return new ScheduleStep(town.Near(SiteKind.TownSquare, town.Sites[person.Home].Center)!.Id, Activity.Shopping);
+            return new ScheduleStep(town.Near(SiteKind.TownSquare, around)!.Id, Activity.Shopping);
         }
 
         choices.Clear();
@@ -105,7 +110,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         foreach ((SiteKind kind, Activity activity, int weight) in Pastimes(person, day, (int)hour))
         {
             // Nobody idles out of doors in the rain, and nobody goes where the door is locked.
-            if (weight > 0 && town.Near(kind, town.Sites[person.Home].Center) is Site site && site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !site.Type.Outdoor))
+            if (weight > 0 && town.Near(kind, around) is Site site && site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !site.Type.Outdoor))
             {
                 choices.Add((new ScheduleStep(site.Id, activity), weight));
                 total += weight;
@@ -114,7 +119,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
 
         // Whoever is up late and is not old enough to mind would sooner be out than home.
         int home = hour is >= 21 or < 3 && person.Role != Role.Retiree ? 2 : hour is >= 23 or < 7 ? 6 : 5;
-        choices.Add((new ScheduleStep(person.Home, Activity.AtHome), home));
+        choices.Add((Rest(person, town, person.Home, Activity.AtHome), home));
         total += home;
 
         return Choose(person, minutes, total);

@@ -5,8 +5,21 @@ namespace Markwardt.CultManager;
 /// </summary>
 internal static class BaseSites
 {
+    private static readonly SiteKind[] roosts = [SiteKind.Warehouse, SiteKind.Factory, SiteKind.Laundromat, SiteKind.GasStation, SiteKind.PawnShop, SiteKind.Bar, SiteKind.Diner, SiteKind.Hardware, SiteKind.AutoShop];
+
     extension(TownMap town)
     {
+        /// <summary>
+        /// Gets the place somebody with no home lies down to sleep: on the ground in front of one of the businesses that stand about town.
+        /// </summary>
+        /// <param name="person">Who.</param>
+        /// <returns>The place, which is always the same for the same person.</returns>
+        public Site Roost(Person person)
+        {
+            List<Site> places = [.. town.AllOf(roosts[person.Id % roosts.Length])];
+            return places.Count == 0 ? town.Base(0) : places[person.Id / roosts.Length % places.Count];
+        }
+
         /// <summary>
         /// Gets the place the cult calls home.
         /// </summary>
@@ -22,12 +35,12 @@ internal static class BaseSites
             });
 
         /// <summary>
-        /// Gets where somebody sleeps: under the cult's roof for the faithful once it has one, otherwise their own.
+        /// Gets where somebody sleeps: under the cult's roof for the faithful once it has one, otherwise their own, or the park for somebody with none.
         /// </summary>
         /// <param name="person">Who.</param>
         /// <param name="level">The rung of the prophet's homes.</param>
         /// <returns>The place.</returns>
         public int Lodging(Person person, int level)
-            => person.IsFollower && level > 0 ? town.Base(level).Id : person.Home;
+            => person.IsFollower && level > 0 ? town.Base(level).Id : person.Home >= 0 ? person.Home : town.Base(0).Id;
     }
 }

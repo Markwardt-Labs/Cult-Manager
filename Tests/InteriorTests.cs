@@ -31,22 +31,12 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void ATentCannotBeLookedInto()
-    {
-        IInteriors interiors = rig.Get<IInteriors>();
-        Site tent = rig.Session.Town.First(SiteKind.Tent);
-
-        interiors.Enterable(tent.Id).ShouldBeFalse();
-        interiors.Enterable(rig.Session.Town.First(SiteKind.Trailer).Id).ShouldBeTrue();
-    }
-
-    [Test]
     public void EveryFloorOfEveryBuildingCanBeWalked()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         // Everything wrong with every kind is gathered, to be put right at once.
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor))
         {
             bool home = type.Kind is SiteKind.Motel or SiteKind.Apartments or SiteKind.Headquarters;
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
@@ -92,7 +82,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         int hung = 0;
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind is not (SiteKind.Headquarters or SiteKind.Tent)))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
         {
             foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
             {
@@ -113,7 +103,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void OnlyASideWallIsEverLeftOut()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind is not (SiteKind.Headquarters or SiteKind.Tent)))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
         {
             foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
             {
@@ -212,7 +202,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor))
         {
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
             {

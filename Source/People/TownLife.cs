@@ -337,6 +337,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     private Pose Pastime(Person person)
         => person.Activity switch
         {
+            Activity.Sleeping => Pose.Sleep,
             Activity.Eating => Pose.Eat,
             Activity.Drinking => Pose.Drink,
             Activity.Studying => Pose.Read,

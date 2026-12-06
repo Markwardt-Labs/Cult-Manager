@@ -20,7 +20,7 @@ Every block is packed corner to corner: two rows of towers with a four cell serv
 
 The city is dirty. Props fill the alleys and pavements with bins, bags, heaps of rubbish, litter, newspaper boxes, vendors and street trees, and `GroundView` overlays rubbish, stains, cracks and soot from the grime sheet over pavement, road, concrete and plaza tiles.
 
-`PopulationBuilder` fills the whole map: jobs at every site, heads for every site that has one, and more retirees and drifters. When beds run short it doubles up rather than dropping people.
+`PopulationBuilder` fills the whole map: jobs at every site, heads for every site that has one, and more retirees and many more drifters, who have no beds and sleep out. When beds run short it doubles up rather than dropping people.
 
 Every person on a map this size needs their own walks, so the city is the costly part of the simulation. The path search is made slightly hurried there, and the nearest place of a kind to a spot is remembered, which together cut a city day's time by more than half.
 

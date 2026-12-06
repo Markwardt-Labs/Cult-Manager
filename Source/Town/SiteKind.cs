@@ -110,9 +110,6 @@ internal enum SiteKind
     /// <summary>A roadside billboard.</summary>
     Billboard,
 
-    /// <summary>A tent in the homeless camp.</summary>
-    Tent,
-
     /// <summary>A home in the trailer park.</summary>
     Trailer,
 

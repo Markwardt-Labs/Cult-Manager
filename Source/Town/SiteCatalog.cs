@@ -48,7 +48,6 @@ internal sealed class SiteCatalog : ISiteCatalog
             Home(SiteKind.House2, "House", 6, 6, 2, 6, 2) with { Looks = 4 },
             Home(SiteKind.House3, "Bungalow", 6, 5, 2, 4, 1) with { Looks = 4 },
             Home(SiteKind.House4, "Ranch House", 8, 6, 4, 6, 1) with { Looks = 4 },
-            Home(SiteKind.Tent, "Tent", 3, 3, 1, 1) with { Looks = 4, Blurb = "Canvas, cardboard and somebody who has nowhere else." },
             Home(SiteKind.Trailer, "Trailer", 6, 4, 2, 2, 1) with { Looks = 4, Blurb = "A home on blocks. The rent is still late." },
             Home(SiteKind.Mansion, "Manor", 12, 9, 5, 8, 4) with { Looks = 3, Blurb = "Old money behind trimmed hedges." },
             Home(SiteKind.Apartments, "Maple Court Apartments", 12, 8, 5, 38, 11) with { Looks = 2 },

@@ -19,7 +19,8 @@ internal sealed class PopulationBuilder : IPopulationBuilder
 {
     private readonly int retirees = 56;
     private readonly int wealthyRetirees = 22;
-    private readonly int drifters = 22;
+    private readonly int drifters = 8;
+    private readonly int cityDrifters = 160;
     private readonly SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4];
     private readonly string[] firstNames =
     [
@@ -88,12 +89,12 @@ internal sealed class PopulationBuilder : IPopulationBuilder
 
         int retired = city ? retirees * 3 : retirees;
         int wealthy = city ? wealthyRetirees * 3 : wealthyRetirees;
-        int drifting = city ? drifters * 3 : drifters;
+        int drifting = city ? cityDrifters : drifters;
         roster.AddRange(Enumerable.Range(0, retired).Select(i => (Role.Retiree, (SiteKind?)null, i, i < wealthy ? 4 : WealthOf(Role.Retiree))));
         roster.AddRange(Enumerable.Range(0, drifting).Select(i => (Role.Drifter, (SiteKind?)null, i, WealthOf(Role.Drifter))));
         workplaces.AddRange(Enumerable.Repeat<Site?>(null, retired + drifting));
 
-        (Site Home, string Family, int Partner)[] homes = HousePeople(roster, town, random);
+        (Site? Home, string Family, int Partner)[] homes = HousePeople(roster, town, random);
         HashSet<string> used = [];
         for (int i = 0; i < roster.Count; i++)
         {
@@ -133,7 +134,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
 
         return people;
 
-        void Add((Site Home, string Family) bed, (Role Role, SiteKind? Work, int Index, int Wealth) entry, Site? work)
+        void Add((Site? Home, string Family) bed, (Role Role, SiteKind? Work, int Index, int Wealth) entry, Site? work)
         {
             string name;
             int tries = 0;
@@ -149,25 +150,33 @@ internal sealed class PopulationBuilder : IPopulationBuilder
                 Id = people.Count,
                 Name = name,
                 Role = entry.Role,
-                Home = bed.Home.Id,
+                Home = bed.Home?.Id ?? -1,
                 Work = work?.Id ?? -1,
                 Look = LookOf(entry.Role, name.Split(' ')[0], faces),
                 Susceptibility = SusceptibilityOf(entry.Role, random),
                 Wealth = entry.Wealth,
                 Skills = SkillsOf(entry.Role, random),
-                At = bed.Home.Id,
-                Goal = bed.Home.Id,
-                Position = bed.Home.Entrance.Center,
             };
+            if (bed.Home is Site home)
+            {
+                (person.At, person.Goal, person.Position) = (home.Id, home.Id, home.Entrance.Center);
+            }
+            else
+            {
+                // Somebody with no roof starts where they will lie down, and takes their own spot on the ground at the first tick.
+                Site roost = town.Roost(person);
+                (person.At, person.Goal, person.Position, person.Outside) = (-1, -1, roost.Entrance.Center, true);
+            }
+
             Schedule(person, work?.Type, entry.Index, random);
             people.Add(person);
         }
     }
 
-    // Deals out rooms by means: manors to the wealthy, tents to drifters, trailers and flats to the rest of the
-    // poor. A room with a double bed goes to a couple while there are two of a class to pair off, and those who
+    // Deals out rooms by means: manors to the wealthy, trailers and flats to the poor. Drifters get none and sleep
+    // on the ground. A room with a double bed goes to a couple while there are two of a class to pair off, and those who
     // stay single are given beds of their own while any are left.
-    private (Site Home, string Family, int Partner)[] HousePeople(List<(Role Role, SiteKind? Work, int Index, int Wealth)> roster, TownMap town, Random random)
+    private (Site? Home, string Family, int Partner)[] HousePeople(List<(Role Role, SiteKind? Work, int Index, int Wealth)> roster, TownMap town, Random random)
     {
         List<(Site Home, string Family, bool Double)> free = [];
         foreach (Site home in town.Sites.Where(site => site.Type.Residents > 0))
@@ -181,16 +190,25 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         }
 
         free = [.. free.OrderBy(_ => random.Next())];
-        (Site Home, string Family, int Partner)[] dealt = new (Site, string, int)[roster.Count];
+        (Site? Home, string Family, int Partner)[] dealt = new (Site?, string, int)[roster.Count];
         foreach (IGrouping<int, int> sharing in Enumerable.Range(0, roster.Count).GroupBy(i => Class(roster[i])).OrderBy(group => group.Key))
         {
+            if (sharing.Key == 1)
+            {
+                foreach (int drifter in sharing)
+                {
+                    dealt[drifter] = (null, lastNames[random.Next(lastNames.Length)], -1);
+                }
+
+                continue;
+            }
+
             // Shuffled, or couples would all be workmates.
             List<int> waiting = [.. sharing.OrderBy(_ => random.Next())];
             // Any bed in one group is taken before any in the next, so the wealthy have a manor even to themselves.
             SiteKind[][] wanted = sharing.Key switch
             {
                 0 => [[SiteKind.Mansion], houses],
-                1 => [[SiteKind.Tent, SiteKind.Motel, SiteKind.Trailer, SiteKind.Apartments]],
                 2 => [[SiteKind.Apartments, SiteKind.Motel, SiteKind.Trailer, .. houses]],
                 3 => [[.. houses, SiteKind.Apartments, SiteKind.Trailer, SiteKind.Motel]],
                 _ => [[SiteKind.Trailer, SiteKind.Apartments, .. houses, SiteKind.Motel]],
@@ -229,9 +247,9 @@ internal sealed class PopulationBuilder : IPopulationBuilder
                 .Append(0)
                 .First(found => found >= 0);
 
-        // Students and drifters sleep on their own.
+        // Students sleep on their own.
         bool Pairs((Role Role, SiteKind? Work, int Index, int Wealth) entry)
-            => entry.Role is not (Role.Student or Role.Drifter);
+            => entry.Role != Role.Student;
 
         int Class((Role Role, SiteKind? Work, int Index, int Wealth) entry)
             => entry.Wealth >= 4 ? 0 : entry.Role == Role.Drifter ? 1 : entry.Role == Role.Student ? 2 : entry.Wealth == 3 ? 3 : 4;

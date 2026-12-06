@@ -135,7 +135,7 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public void EveryHomeButATentHasADrivewayToARoadAndAGarageKeepsItsCarInside()
+    public void EveryHomeHasADrivewayToARoadAndAGarageKeepsItsCarInside()
     {
         foreach (int seed in new[] { 1, 2, 3 })
         {
@@ -174,7 +174,7 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
             bool Near(Site site, GridCell cell, int reach)
                 => cell.X >= site.Origin.X - reach && cell.X < site.Origin.X + site.Type.Width + reach && cell.Y >= site.Origin.Y - reach && cell.Y < site.Origin.Y + site.Type.Depth + reach;
 
-            List<string> without = [.. town.Sites.Where(site => site.Type.Residents > 0 && site.Kind != SiteKind.Tent && !open.Any(cell => Near(site, cell, 2))).Select(site => $"{site.Name} {site.Kind} {site.Origin}")];
+            List<string> without = [.. town.Sites.Where(site => site.Type.Residents > 0 && !open.Any(cell => Near(site, cell, 2))).Select(site => $"{site.Name} {site.Kind} {site.Origin}")];
             without.ShouldBeEmpty($"homes without a driveway to a road (seed {seed})");
 
             foreach (Site garaged in town.AllOf(SiteKind.House4))
@@ -326,7 +326,7 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
         people[0].IsProphet.ShouldBeTrue();
         people.Select(person => person.Id).ShouldBe(Enumerable.Range(0, people.Count));
         people.Select(person => person.Name).ShouldBeUnique();
-        people.ShouldAllBe(person => person.Home >= 0);
+        people.Where(person => person.Home < 0).ShouldAllBe(person => person.Role == Role.Drifter);
         people.Count(person => person.Role == Role.Officer).ShouldBe(18);
         List<Person> coupled = [.. people.Where(person => person.Spouse >= 0)];
         coupled.Count.ShouldBeGreaterThan(people.Count / 3);

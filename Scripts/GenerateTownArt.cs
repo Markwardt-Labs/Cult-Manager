@@ -2300,7 +2300,6 @@ static partial class Plans
         new("Newspaper", 10, 8, Works.Newspaper),
         new("Warehouse", 16, 11, Works.Warehouse),
         new("Factory", 16, 12, Works.Factory),
-        new("Tent", 3, 3, Homes.Tent),
         new("Trailer", 6, 4, Homes.Trailer),
         new("Mansion", 12, 9, Homes.Mansion),
         new("Cafe", 8, 7, Shops.Cafe),
@@ -2329,9 +2328,6 @@ static partial class Plans
         new("Trailer_1", 6, 4, Homes.Trailer1),
         new("Trailer_2", 6, 4, Homes.Trailer2),
         new("Trailer_3", 6, 4, Homes.Trailer3),
-        new("Tent_1", 3, 3, Homes.Tent1),
-        new("Tent_2", 3, 3, Homes.Tent2),
-        new("Tent_3", 3, 3, Homes.Tent3),
         new("Apartments_1", 12, 8, Homes.CedarFlats),
     ];
 
@@ -5408,97 +5404,6 @@ static partial class Homes
         s.TrashCan(10.25, 7.35);
         s.TrashCan(10.85, 7.35);
         s.Hydrant(6.8, 7.6);
-    }
-
-    public static void Tent(Lot lot)
-    {
-        Scene s = lot.S;
-        lot.Patch(Paving.Dirt, 0.05, 0.05, 2.95, 2.95, true);
-        lot.Patch(Paving.Soil, 0.9, 2.0, 2.1, 2.7, true);
-        lot.Weeds(0.35, 0.35, false);
-        lot.Weeds(0.2, 1.9, false);
-
-        Rgb[] cloth = [Rgb.Of(62, 58, 42), Rgb.Of(84, 80, 56), Rgb.Of(108, 102, 70), Rgb.Of(132, 124, 86), Rgb.Of(154, 146, 104), Rgb.Of(174, 166, 124)];
-        double x0 = 0.45;
-        double x1 = 2.55;
-        double middle = 1.5;
-        double y0 = 0.45;
-        double y1 = 2.15;
-        int ridge = 22;
-        double k = ridge / (x1 - middle);
-
-        // A trash bag and a broken umbrella lie behind.
-        s.Drum(0.3, 1.35, 4.5, 0, 6, Rgb.Of(54, 52, 60));
-        s.Drum(0.3, 1.35, 2.0, 6, 8, Rgb.Of(54, 52, 60));
-        s.Line(middle, y0, ridge, middle, 0.05, 0, Pal.Weathered[5]);
-
-        // Only the east side and the open front of so steep a tent can be seen.
-        s.Slope([new V3(middle, y0, ridge), new V3(x1, y0, 0), new V3(x1, y1, 0), new V3(middle, y1, ridge)], ridge + (k * middle), -k, 0, hit =>
-        {
-            double down = (hit.Gx - middle) / (x1 - middle);
-            bool Patch(double from, double to, double top, double bottom) => hit.Gy >= from && hit.Gy < to && down >= top && down < bottom;
-            bool Stitch(double from, double to, double top, double bottom) =>
-                Patch(from, to, top, bottom) && !Patch(from + 0.07, to - 0.07, top + 0.08, bottom - 0.08) && (hit.X + hit.Y) % 3 == 0;
-            double idx = 2.4 + ((Dither.Hash01(hit.X / 2, hit.Y / 2, 91) - 0.5) * 0.7) - (down > 0.85 ? 0.8 : 0) - (Math.Abs(hit.Gy - 1.35 - (down * 0.2)) < 0.05 ? 1.1 : 0);
-            if (Stitch(0.65, 1.2, 0.25, 0.65) || Stitch(1.55, 2.0, 0.5, 0.9))
-            {
-                return Pal.Dark;
-            }
-
-            if (Patch(0.65, 1.2, 0.25, 0.65))
-            {
-                return Dither.Pick(Pal.BlueSiding, idx + 0.3, hit.X, hit.Y);
-            }
-
-            return Dither.Pick(Patch(1.55, 2.0, 0.5, 0.9) ? Pal.Rust : cloth, idx, hit.X, hit.Y);
-        });
-        s.LeftFace(y1, [(x0, 0), (x1, 0), (middle, ridge)], hit =>
-        {
-            double dx = hit.Gx - middle;
-            double open = 0.46 * (1.0 - (hit.Z / 17.0));
-            if (open > 0 && Math.Abs(dx) < open)
-            {
-                // A blanket shows in the dark inside.
-                return hit.Z < 3 ? Pal.BarnRed[hit.Z < 1.5 ? 0 : 1] : Pal.Black;
-            }
-
-            double idx = 3.7 + ((Dither.Hash01(hit.X / 2, hit.Y / 2, 92) - 0.5) * 0.7);
-            if (open > 0 && dx > 0 && dx < open + 0.2)
-            {
-                return Dither.Pick(cloth, 5.0 - (dx < open + 0.05 ? 1.6 : 0), hit.X, hit.Y);
-            }
-
-            if (open > 0 && dx < 0 && dx > -open - 0.07)
-            {
-                return cloth[1];
-            }
-
-            bool patch = dx < -0.35 && dx > -0.75 && hit.Z >= 2 && hit.Z < 8;
-            return Dither.Pick(patch ? Pal.Weathered : cloth, patch ? idx - 0.4 : idx, hit.X, hit.Y);
-        });
-        s.Line(middle, y0, ridge, middle, y1, ridge, cloth[5]);
-        s.Line(x1, y0, 0, x1, y1, 0, cloth[0]);
-        s.Post(middle, y1, ridge - 1, ridge + 4, Pal.Wood[2]);
-        s.Post(middle, y0, ridge, ridge + 3, Pal.Wood[2]);
-
-        s.Crate(2.5, 0.35, 0, 0.4, Pal.Weathered[3]);
-        s.Cylinder(2.72, 1.55, 3.5, 0, 7, h => h.Z is >= 5 and < 6 ? Pal.Metal[1] : h.Sin > 0.3 ? Pal.Rust[1] : h.Sin < -0.4 ? Pal.Rust[4] : Pal.Rust[3], h => Math.Abs(h.Sin) > 0.7 ? Pal.Metal[3] : Pal.Black);
-
-        // The bedroll, tied twice.
-        s.Capsule(0.2, 0.75, 2.5, 3, 3, Pal.BarnRed[3]);
-        foreach (double strap in new[] { 0.33, 0.62 })
-        {
-            s.Line(strap, 2.5, 0, strap, 2.5, 6, Pal.Wood[1]);
-        }
-
-        // Flattened cardboard to sit on.
-        Rgb card = Rgb.Of(166, 132, 88);
-        s.Quad(2.05, 2.15, 2.85, 2.85, 0.5, hit => hit.Gy is > 2.46 and < 2.54 ? card.Darker(0.25) : Dither.Pick([card.Darker(0.12), card, card.Lighter(0.12)], 1 + ((Dither.Hash01(hit.X, hit.Y, 93) - 0.5) * 1.2), hit.X, hit.Y));
-        s.Drum(2.45, 2.5, 1.6, 0, 4, Pal.Green);
-        s.Drum(2.8, 2.15, 1.6, 0, 3, Pal.Metal[3]);
-        s.Dot(0.9, 2.85, 0, 0, 0, Pal.Metal[4]);
-        s.Dot(0.6, 2.9, 0, 0, 0, Pal.White);
-        lot.Weeds(2.8, 0.9);
     }
 
     public static void Trailer(Lot lot)
@@ -10198,103 +10103,6 @@ static partial class Homes
         lot.Weeds(1.6, 3.7);
         lot.Weeds(5.0, 3.8);
         lot.Weeds(3.2, 2.95);
-    }
-
-    public static void Tent1(Lot lot)
-    {
-        Scene s = lot.S;
-        lot.Patch(Paving.Dirt, 0.2, 0.2, 2.8, 2.8, true);
-        lot.Weeds(0.3, 0.5, false);
-
-        // An orange dome, sewn in six panels.
-        Rgb[] cloth = [Rgb.Of(112, 52, 32), Rgb.Of(152, 72, 36), Rgb.Of(190, 96, 42), Rgb.Of(218, 124, 52), Rgb.Of(236, 156, 74), Rgb.Of(244, 186, 108)];
-        for (int z = 0; z < 20; z++)
-        {
-            double rx = 21 * Math.Sqrt(1 - Math.Pow(z / 20.0, 2));
-            Pt c = s.P(1.45, 1.35, z);
-            s.Disc(1.45, 1.35, z, rx, (x, y, _) =>
-            {
-                double side = (x + 0.5 - c.X) / Math.Max(rx, 1);
-                bool seam = Math.Abs(Math.Abs(side) - 0.55) < 0.06 || Math.Abs(side) < 0.03;
-                return Dither.Pick(cloth, 3.1 - (side * 1.6) + (z / 20.0 * 1.4) - (seam ? 1.1 : 0), x, y);
-            });
-        }
-
-        Pt d = s.P(1.45, 1.35, 0);
-        for (int i = -6; i <= 6; i++)
-        {
-            for (int j = 0; j <= 12; j++)
-            {
-                double r = Math.Pow(i / 6.0, 2) + Math.Pow(j / 12.0, 2);
-                if (r <= 1)
-                {
-                    s.Canvas.Set((int)d.X - 8 + i, (int)d.Y + 7 - j + (i / 2), r > 0.7 ? cloth[5] : Pal.Black);
-                }
-            }
-        }
-
-        s.Crate(2.4, 0.5, 0, 0.35, Pal.Weathered[3]);
-        s.Capsule(0.3, 0.8, 2.55, 3, 3, Pal.Green);
-        s.Drum(2.5, 2.3, 3, 0, 7, Pal.Blue);
-        s.Dot(2.5, 2.3, 8, 0, 0, Pal.Glow);
-        lot.Weeds(2.75, 1.2);
-    }
-
-    public static void Tent2(Lot lot)
-    {
-        Scene s = lot.S;
-        lot.Patch(Paving.Soil, 0.3, 0.3, 2.7, 2.6, true);
-        lot.Weeds(0.2, 0.4, false);
-        lot.Weeds(2.8, 0.3, false);
-
-        // A blue tarp tied between two poles and pegged down behind.
-        s.Post(0.5, 2.0, 0, 22, Pal.Wood[2], 2);
-        s.Box(0.7, 0.6, 0, 2.1, 1.5, 3, Pal.BarnRed[3]);
-        s.Box(0.7, 0.65, 3, 1.1, 1.45, 6, Pal.Cream[4]);
-        s.Slope([new V3(0.35, 0.3, 4), new V3(2.55, 0.3, 4), new V3(2.55, 2.0, 22), new V3(0.35, 2.0, 22)], 4 - (18 / 1.7 * 0.3), 0, 18 / 1.7, hit =>
-        {
-            double idx = 3.4 + ((Dither.Hash01((int)(hit.U / 7), (int)(hit.V / 5), 94) - 0.5) * 1.3) - (((int)Math.Floor(hit.U + 800) % 12) == 0 ? 1.2 : 0);
-            return Dither.Pick(Pal.BlueSiding, idx, hit.X, hit.Y).Mix(Pal.Blue, 0.45);
-        });
-        s.Line(0.35, 2.0, 22, 2.55, 2.0, 22, Pal.Sky);
-        s.Post(2.4, 2.0, 0, 22, Pal.Wood[3], 2);
-        s.Line(2.55, 2.0, 22, 2.9, 2.6, 0, Pal.Cream[3]);
-        s.Line(0.35, 2.0, 22, 0.1, 2.6, 0, Pal.Cream[3]);
-
-        s.Barrel(2.55, 0.9, 0, Pal.Rust[3]);
-        s.Crate(1.1, 2.3, 0, 0.4, Pal.Wood[3]);
-        s.Drum(1.7, 2.6, 2, 0, 5, Pal.Metal[3]);
-        lot.Weeds(0.4, 2.7);
-    }
-
-    public static void Tent3(Lot lot)
-    {
-        Scene s = lot.S;
-        lot.Patch(Paving.Lawn, 0.1, 0.1, 2.9, 2.9, true);
-
-        // A low pup tent with its ridge running along X.
-        Rgb[] cloth = [Rgb.Of(32, 54, 44), Rgb.Of(44, 74, 56), Rgb.Of(60, 96, 70), Rgb.Of(78, 118, 84), Rgb.Of(100, 140, 100), Rgb.Of(128, 164, 118)];
-        const double x0 = 0.4;
-        const double x1 = 2.4;
-        const double ym = 1.35;
-        const double half = 0.8;
-        const int ridge = 15;
-        double k = ridge / half;
-        s.Slope([new V3(x0, ym - half, 0), new V3(x1, ym - half, 0), new V3(x1, ym, ridge), new V3(x0, ym, ridge)], -k * (ym - half), 0, k, hit => Dither.Pick(cloth, 1.6, hit.X, hit.Y));
-        s.RightFace(x1, [(ym - half, 0), (ym + half, 0), (ym, ridge)], hit =>
-            Math.Abs(hit.Gy - ym) < 0.42 * (1 - (hit.Z / 12.0)) ? Pal.Black : Dither.Pick(cloth, 2.2, hit.X, hit.Y));
-        s.Slope([new V3(x0, ym, ridge), new V3(x1, ym, ridge), new V3(x1, ym + half, 0), new V3(x0, ym + half, 0)], ridge + (k * ym), 0, -k, hit =>
-            Dither.Pick(cloth, 3.9 - (((int)Math.Floor(hit.U + 800) % 16) == 0 ? 1.2 : 0) - (hit.Gy - ym > 0.65 ? 0.9 : 0), hit.X, hit.Y));
-        s.Line(x0, ym, ridge, x1, ym, ridge, cloth[5]);
-        s.Line(x0, ym + half, 0, x1, ym + half, 0, cloth[0]);
-        s.Line(x1, ym, ridge, 2.85, ym, 0, Pal.Cream[4]);
-        s.Line(x0, ym, ridge, 0.1, ym, 0, Pal.Cream[4]);
-
-        s.Capsule(0.5, 1.0, 2.5, 3, 3, Pal.Gold.Darker(0.2));
-        s.Box(1.6, 2.3, 0, 2.0, 2.6, 8, Pal.Rust[3]);
-        s.Drum(2.5, 2.4, 3, 0, 4, Pal.GreyStone[2], Pal.Black);
-        lot.Weeds(0.3, 2.0);
-        lot.Weeds(2.7, 0.5);
     }
 
     public static void CedarFlats(Lot lot)

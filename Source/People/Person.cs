@@ -20,7 +20,7 @@ internal sealed class Person
     /// <summary>Gets or sets the role in town.</summary>
     public Role Role { get; set; }
 
-    /// <summary>Gets or sets the place they sleep.</summary>
+    /// <summary>Gets or sets the place they sleep, or -1 for somebody with no roof, who sleeps on the ground.</summary>
     public int Home { get; set; }
 
     /// <summary>Gets or sets the place they work, or -1.</summary>

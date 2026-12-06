@@ -41,7 +41,7 @@ internal sealed class DutyCatalog : IDutyCatalog
     public DutyCatalog()
     {
         SiteKind[] crowds = [SiteKind.TownSquare, SiteKind.Park, SiteKind.Supermarket, SiteKind.Diner, SiteKind.School, SiteKind.Church, SiteKind.Apartments, SiteKind.Motel, SiteKind.Factory, SiteKind.PostOffice, SiteKind.Library, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym];
-        SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Apartments, SiteKind.Motel, SiteKind.Tent, SiteKind.Trailer, SiteKind.Mansion];
+        SiteKind[] houses = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Apartments, SiteKind.Motel, SiteKind.Trailer, SiteKind.Mansion];
         // Wherever anybody sleeps or earns their keep can be looked into.
         SiteKind[] lives = [.. houses, SiteKind.PoliceStation, SiteKind.TownHall, SiteKind.Church, SiteKind.Diner, SiteKind.Bar, SiteKind.Nightclub, SiteKind.Supermarket, SiteKind.Bank, SiteKind.Library, SiteKind.RadioStation, SiteKind.Newspaper, SiteKind.Clinic, SiteKind.School, SiteKind.GasStation, SiteKind.Convenience, SiteKind.Hardware, SiteKind.PrintShop, SiteKind.PawnShop, SiteKind.Laundromat, SiteKind.AutoShop, SiteKind.PostOffice, SiteKind.FireStation, SiteKind.Warehouse, SiteKind.Factory, SiteKind.Cafe, SiteKind.BurgerBar, SiteKind.Cinema, SiteKind.Gym];
         All =

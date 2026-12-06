@@ -150,7 +150,12 @@ internal sealed class ReputationCatalog : IReputationCatalog
         Valley = valley.Count;
         ReputationStep taken = new()
         {
-            Level = Valley + 1, Worth = 100, Needed = 100, Reaches = 4, Title = "Lord of Pine Valley", Reveals = [Feature.World, Feature.City],
+            Level = Valley + 1,
+            Worth = 100,
+            Needed = 100,
+            Reaches = 4,
+            Title = "Lord of Pine Valley",
+            Reveals = [Feature.World, Feature.City],
             Story = "The mayor kneels, the radio repeats your words, and nobody in Pine Valley is left to say no. Beyond the hills the city is still awake: a million souls who have never heard of {cult}.",
             Advice = "The roads out of the valley are open. Your home stays here and the faithful keep it, so only you and those you have made Acolytes or High Priests can go. Open the world map (O) and take the road to the city: the map lets you look at either place whenever you like, and sending anybody there is a separate matter.",
             Sources = [new(Deed.Journey, 60, "Take the road to the city") { Lead = world }, new(Deed.Convert, 20, "Win a follower") { Lead = prospect }, new(Deed.Meeting, 20, "Hold a meeting (3 people)") { Lead = prospects }],

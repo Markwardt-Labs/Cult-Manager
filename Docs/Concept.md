@@ -74,7 +74,7 @@ Each room fitted to the house also changes it. Inside, every room but the traini
 
 ## The town's people
 
-Nearly four hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill, many of them as couples. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. Gatherings can only invite those up and off work; talk, treats and rites do not wait on anybody's hours. What they have on shows what they are about.
+Nearly four hundred people live here, from a trailer park through houses and apartments to the manors on the hill, many of them as couples. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. Gatherings can only invite those up and off work; talk, treats and rites do not wait on anybody's hours. What they have on shows what they are about.
 
 The less important somebody is, the easier they are to win. Drifters and retirees will listen to anybody; workers, professionals, then business owners, police and officials, and above all the mayor and the police chief, each want a higher reputation and far more effort. Winning whoever heads a business or office hands it to the cult: an ability of its own and, for most, daily income, such as free meals to give away from the diner, or weapons and freed prisoners from the police.
 

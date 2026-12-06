@@ -1,6 +1,6 @@
 # Interiors
 
-Any building can be looked into. Open ground cannot, nor can a tent, nor the cult's own lot until a house stands on it.
+Any building can be looked into. Open ground cannot, nor can the cult's own lot until a house stands on it.
 
 ## Only a view
 

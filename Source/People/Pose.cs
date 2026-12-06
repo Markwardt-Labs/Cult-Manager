@@ -52,6 +52,9 @@ internal enum Pose
 
     /// <summary>Typing at a desk.</summary>
     Type,
+
+    /// <summary>Asleep on the ground.</summary>
+    Sleep,
 }
 
 /// <summary>
@@ -102,6 +105,11 @@ internal static class PoseExtensions
         /// <returns>The column.</returns>
         public int Column(double time, int person, int? partner = null, bool seated = false)
         {
+            if (pose == Pose.Sleep)
+            {
+                return Pose.Lying(time, person);
+            }
+
             if (pose == Pose.Talk && Math.Abs((int)(time * 0.6) + (person > (partner ?? -1) ? 1 : 0)) % 2 != 0)
             {
                 // Listening.
