@@ -1066,18 +1066,20 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         }
     }
 
-    // Done after the furnishing so that no prop moves: the stalls take plaza cells that nothing else stands on, with open ground in front and to either side, nearest the square's edge, and are kept apart.
+    // Done after the furnishing so that no prop moves: the stalls take plaza cells that nothing else stands on, with nothing standing in front or to either side (so that no table or tree crowds its awning), nearest the square's edge, and are kept apart.
     private void ReservePitches(TownMap map)
     {
         Site square = map.First(SiteKind.TownSquare);
         HashSet<GridCell> taken = [.. map.Props.SelectMany(prop => Area(prop.Cell.X, prop.Cell.Y, prop.Kind.Width, prop.Kind.Depth))];
         bool Free(GridCell cell)
             => map.Has(cell) && map.Walkable(cell) && !taken.Contains(cell) && map.GroundAt(cell) == Ground.Plaza;
+        bool Clear(GridCell cell)
+            => map.Has(cell) && map.Walkable(cell) && !taken.Contains(cell);
         int Edge(GridCell cell)
             => Math.Min(Math.Min(cell.X - square.Origin.X, square.Origin.X + square.Type.Width - 2 - cell.X), Math.Min(cell.Y - square.Origin.Y, square.Origin.Y + square.Type.Depth - 1 - cell.Y));
 
         List<GridCell> candidates = [.. Area(square.Origin.X, square.Origin.Y, square.Type.Width - 1, square.Type.Depth)
-            .Where(cell => Area(cell.X, cell.Y, 2, 2).All(Free) && Free(cell.Offset(-1, 0)) && Free(cell.Offset(2, 0)))
+            .Where(cell => Area(cell.X, cell.Y, 2, 1).All(Free) && Area(cell.X - 1, cell.Y, 4, 3).All(Clear))
             .OrderBy(Edge)
             .ThenBy(cell => cell.Y)
             .ThenBy(cell => cell.X)];

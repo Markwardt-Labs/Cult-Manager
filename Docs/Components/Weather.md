@@ -16,6 +16,6 @@ Nobody spends their own time out of doors: idlers move indoors somewhere, or go 
 
 ## The week
 
-The first day is a Monday. Offices and the college close for the weekend, while others take their days off in turn, and some go to church on Sunday. Friday and Saturday nights fill the bar and the club. On a dry Saturday from 9 to 15 many people with time to spare go to the market in the town square. Its stalls stand on bays the town planner sets aside on the square (painted on the paving and shut to walkers all week, laid out after everything else so no other prop moves); they go up when the market opens and come down when it closes.
+The first day is a Monday. Offices and the college close for the weekend, while others take their days off in turn, and some go to church on Sunday. Friday and Saturday nights fill the bar and the club. On a dry Saturday from 9 to 15 many people with time to spare go to the market in the town square. Its stalls stand on bays the town planner sets aside on the square, each with room round it so that no table or tree crowds its awning (painted on the paving and shut to walkers all week, laid out after everything else so no other prop moves); they go up when the market opens and come down when it closes.
 
 Neither changes what a duty brings. The words about today mention only what happens in town.
