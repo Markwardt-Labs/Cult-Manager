@@ -6,6 +6,21 @@ namespace Markwardt.CultManager;
 internal interface IHoldings
 {
     /// <summary>
+    /// Gets the most that a bank in the cult's hands pays in a day.
+    /// </summary>
+    int BankLimit { get; }
+
+    /// <summary>
+    /// Gets the share of the funds held that a bank pays in a day, as one in so many.
+    /// </summary>
+    int BankShare { get; }
+
+    /// <summary>
+    /// Gets how much police attention the mayor's word cools.
+    /// </summary>
+    int Relief { get; }
+
+    /// <summary>
     /// Tells whether the cult controls a kind of place.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -20,14 +35,11 @@ internal interface IHoldings
     string? Gift(SiteKind kind);
 
     /// <summary>
-    /// Gets the most that a bank in the cult's hands pays in a day.
+    /// Gets the days that must pass before a favour can be asked again.
     /// </summary>
-    int BankLimit { get; }
-
-    /// <summary>
-    /// Gets the share of the funds held that a bank pays in a day, as one in so many.
-    /// </summary>
-    int BankShare { get; }
+    /// <param name="power">The favour.</param>
+    /// <returns>The days.</returns>
+    int Days(PowerKind power);
 
     /// <summary>
     /// Gets who heads a place.
@@ -101,8 +113,20 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
     public int BankShare { get; } = 20;
 
     /// <inheritdoc />
+    public int Relief { get; } = 40;
+
+    /// <inheritdoc />
     public string? Gift(SiteKind kind)
         => kind == SiteKind.Bank ? $"Interest of {100 / BankShare}% a day, up to {BankLimit.AsFunds}." : gifts.GetValueOrDefault(kind);
+
+    /// <inheritdoc />
+    public int Days(PowerKind power)
+        => power switch
+        {
+            PowerKind.DropCharges => 3,
+            PowerKind.HouseCalls => 1,
+            _ => 2,
+        };
 
     /// <inheritdoc />
     public Person? Head(int site)
@@ -146,7 +170,6 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         }
 
         GameState state = session.State;
-        double days = 2;
         switch (power)
         {
             case PowerKind.ReleasePrisoners:
@@ -160,8 +183,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
 
                 break;
             case PowerKind.DropCharges:
-                state.Cult.Heat = Math.Max(0, state.Cult.Heat - 40);
-                days = 3;
+                state.Cult.Heat = Math.Max(0, state.Cult.Heat - Relief);
                 news.Post("The mayor has a quiet word. Files go missing.", Tone.Good);
                 break;
             default:
@@ -171,12 +193,11 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
                     person.Goal = -1;
                 }
 
-                days = 1;
                 news.Post("The clinic patches everybody up.", Tone.Good);
                 break;
         }
 
-        state.Cult.PowerReady[power.ToString()] = state.Minutes + (days * 1440);
+        state.Cult.PowerReady[power.ToString()] = state.Minutes + (Days(power) * 1440);
         signals.Play(Cue.Success);
         return true;
     }
