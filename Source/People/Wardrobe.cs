@@ -27,24 +27,47 @@ internal interface IWardrobe
     /// <param name="person">Who.</param>
     /// <returns>The appearance.</returns>
     int Fighting(Person person);
+
+    /// <summary>
+    /// Gets the appearance on the people sheet for somebody's likeness: their face in their own clothes.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The appearance.</returns>
+    int Portrait(Person person);
+
+    /// <summary>
+    /// Gets the appearance on the people sheet of one of the police, who differ only in build.
+    /// </summary>
+    /// <param name="number">Which of them, counting from zero.</param>
+    /// <returns>The appearance.</returns>
+    int Police(int number);
+
+    /// <summary>
+    /// Gets the shade somebody is drawn in, a little different for each so that two in the same clothes are not
+    /// quite alike. It only ever darkens, and leaves the prophet as drawn.
+    /// </summary>
+    /// <param name="person">Who.</param>
+    /// <returns>The colour to draw them in.</returns>
+    Color Tint(Person person);
 }
 
 /// <inheritdoc />
 internal sealed class Wardrobe(IGameSession session, ITimetable timetable) : IWardrobe
 {
-    // The rows of the people sheet, which its generator draws in this order. The first sixteen are faces.
+    // The rows of the people sheet, which its generator draws in this order. The first sixteen are bodies in their
+    // own clothes: eight men, then eight women.
     private readonly int faces = 16;
-    private readonly int uniformed = 9;
-    private readonly int own = 44;
-    private readonly int home = 51;
-    private readonly int night = 67;
-    private readonly int sport = 83;
-    private readonly int robe = 99;
-    private readonly int armband = 115;
-    private readonly int jail = 131;
-    private readonly int office = 147;
-    private readonly int mail = 155;
-    private readonly int fire = 163;
+    private readonly int palettes = 3;
+    // The second and third sets of everyday clothes, then each outfit for every body.
+    private readonly int everyday = 44;
+    private readonly int home = 76;
+    private readonly int night = 92;
+    private readonly int sport = 108;
+    private readonly int robe = 124;
+    private readonly int armband = 140;
+    private readonly int jail = 188;
+    private readonly int trades = 204;
+    private readonly int[] policemen = [0, 1, 3, 9, 5, 10, 7, 12];
     // The appearances a member is left with once put into robes: hooded, and then banded.
     private readonly int hooded = 19;
     private readonly int banded = 20;
@@ -103,6 +126,29 @@ internal sealed class Wardrobe(IGameSession session, ITimetable timetable) : IWa
     public int Fighting(Person person)
         => Row(person, session.State.Cult.Relics.Contains(Relic.BlackCodex) ? Outfit.Robe : person.Look == banded ? Outfit.Armband : Outfit.Street);
 
+    /// <inheritdoc />
+    public int Portrait(Person person)
+        => Row(person, Outfit.Street);
+
+    /// <inheritdoc />
+    public int Police(int number)
+        => trades + ((Trade(Role.Officer) ?? 0) * faces) + policemen[number % policemen.Length];
+
+    /// <inheritdoc />
+    public Color Tint(Person person)
+    {
+        if (person.IsProphet)
+        {
+            return Colors.White;
+        }
+
+        // Each channel by a prime of its own, so that the three do not move together.
+        float Shade(int prime)
+            => 1f - ((person.Id * prime % 13) * 0.0125f);
+
+        return new Color(Shade(7), Shade(11), Shade(5));
+    }
+
     private int Row(Person person, Outfit outfit)
     {
         int face = person.Face;
@@ -111,27 +157,36 @@ internal sealed class Wardrobe(IGameSession session, ITimetable timetable) : IWa
             return person.Look;
         }
 
+        int palette = person.Id % palettes;
+        int own = palette == 0 ? face : everyday + ((palette - 1) * faces) + face;
         return outfit switch
         {
-            Outfit.Work => Uniform(person.Role, face),
+            Outfit.Work => Trade(person.Role) is int trade ? trades + (trade * faces) + face : own,
             Outfit.Home => home + face,
             Outfit.Night => night + face,
             Outfit.Sport => sport + face,
             Outfit.Robe => robe + face,
-            Outfit.Armband => armband + face,
+            Outfit.Armband => armband + (palette * faces) + face,
             Outfit.Jail => jail + face,
-            _ => face < uniformed ? face : own + face - uniformed,
+            _ => own,
         };
     }
 
-    // Most trades have a face drawn in their uniform; the rest dress one of the plain faces for theirs.
-    private int Uniform(Role role, int face)
-        => face >= uniformed ? face
-            : role switch
-            {
-                Role.Teacher or Role.Librarian or Role.Reporter or Role.Host => office + face,
-                Role.Postal => mail + face,
-                Role.Firefighter => fire + face,
-                _ => face,
-            };
+    // Which of the work clothes on the sheet a trade wears, or null for those with none of their own.
+    private int? Trade(Role role)
+        => role switch
+        {
+            Role.Student => 0,
+            Role.Clerk or Role.Bartender => 1,
+            Role.Cook => 2,
+            Role.Officer => 3,
+            Role.Priest => 4,
+            Role.Mayor or Role.Councillor or Role.Banker => 5,
+            Role.Doctor or Role.Nurse => 6,
+            Role.Worker or Role.Mechanic => 7,
+            Role.Teacher or Role.Librarian or Role.Reporter or Role.Host => 8,
+            Role.Postal => 9,
+            Role.Firefighter => 10,
+            _ => null,
+        };
 }

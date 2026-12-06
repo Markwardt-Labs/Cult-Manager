@@ -557,26 +557,53 @@ static class PeopleArt
     private static readonly Rgb Coat = Rgb.Of(122, 90, 60);
     private static readonly Rgb CoatLegs = Rgb.Of(86, 74, 62);
 
-    // Each of these is also a face, which the outfits further down are drawn on.
-    private static readonly Look[] Townsfolk =
+    // The bodies of the townsfolk, eight men then eight women. Each is also a face, in the first outfit of its
+    // first set of clothes, and every other outfit below is drawn on one of them.
+    private static readonly Look[] Bodies =
     [
-        new(Fair, Chestnut, Rgb.Of(176, 70, 52), Jeans, Boot, "short"),
-        new(Fair, Blonde, Rgb.Of(66, 134, 130), Rgb.Of(64, 60, 84), Boot, "long") { Skirt = true },
-        new(Deep, Black, Rgb.Of(86, 124, 74), Khaki, Boot, "short"),
-        new(Tan, Chestnut, Rgb.Of(214, 164, 64), Jeans, Rgb.Of(120, 60, 46), "bob"),
-        new(Peach, Chestnut, Rgb.Of(76, 112, 168), Rgb.Of(120, 112, 104), Boot, "bald"),
-        new(Brown, Black, Rgb.Of(140, 70, 110), Rgb.Of(140, 70, 110), Rgb.Of(70, 40, 50), "tail") { Skirt = true },
-        new(Fair, Ginger, Rgb.Of(222, 214, 196), Rgb.Of(58, 70, 98), Boot, "beard"),
-        new(Peach, Ginger, Rgb.Of(206, 112, 56), Khaki, Boot, "long"),
-        new(Peach, Grey, Rgb.Of(134, 104, 80), Rgb.Of(104, 100, 100), Boot, "elder") { Extra = Extra.Cane },
-        new(Tan, Black, Rgb.Of(124, 90, 156), Jeans, Rgb.Of(220, 212, 200), "short") { Extra = Extra.Backpack, Short = true, Accent = Rgb.Of(188, 66, 52) },
-        new(Fair, Chestnut, Rgb.Of(214, 208, 192), Charcoal, Boot, "tail") { Extra = Extra.Apron, Accent = Rgb.Of(78, 122, 80) },
-        new(Peach, Black, Rgb.Of(52, 68, 112), Rgb.Of(42, 52, 86), Rgb.Of(34, 28, 34), "cap") { Extra = Extra.Police, Accent = Rgb.Of(46, 60, 102) },
-        new(Fair, Grey, Rgb.Of(48, 44, 52), Rgb.Of(42, 38, 46), Rgb.Of(32, 28, 32), "short") { Extra = Extra.Collar },
-        new(Peach, Rgb.Of(124, 112, 104), Rgb.Of(80, 86, 108), Rgb.Of(66, 70, 90), Rgb.Of(40, 32, 34), "short") { Extra = Extra.Suit },
-        new(Tan, Black, Rgb.Of(230, 228, 218), Rgb.Of(86, 150, 146), Rgb.Of(224, 220, 210), "tail") { Extra = Extra.Coat },
-        new(Brown, Black, Rgb.Of(116, 124, 138), Jeans, Rgb.Of(128, 90, 52), "hardhat") { Extra = Extra.Vest, Accent = Rgb.Of(232, 146, 42) },
+        new(Fair, Chestnut, Jeans, Jeans, Boot, "short"),
+        new(Deep, Black, Jeans, Jeans, Boot, "short"),
+        new(Peach, Chestnut, Jeans, Jeans, Boot, "bald"),
+        new(Fair, Ginger, Jeans, Jeans, Boot, "beard"),
+        new(Brown, Black, Jeans, Jeans, Boot, "long"),
+        new(Tan, Blonde, Jeans, Jeans, Boot, "short"),
+        new(Peach, Grey, Jeans, Jeans, Boot, "elder") { Extra = Extra.Cane },
+        new(Brown, Chestnut, Jeans, Jeans, Boot, "beard"),
+        new(Fair, Blonde, Jeans, Jeans, Boot, "herlong") { Female = true },
+        new(Tan, Chestnut, Jeans, Jeans, Boot, "herbob") { Female = true },
+        new(Brown, Black, Jeans, Jeans, Boot, "hertail") { Female = true },
+        new(Peach, Ginger, Jeans, Jeans, Boot, "herlong") { Female = true },
+        new(Deep, Black, Jeans, Jeans, Boot, "herbob") { Female = true },
+        new(Fair, Chestnut, Jeans, Jeans, Boot, "hertail") { Female = true },
+        new(Peach, Grey, Jeans, Jeans, Boot, "herbob") { Female = true, Extra = Extra.Cane },
+        new(Tan, Black, Jeans, Jeans, Boot, "herlong") { Female = true },
     ];
+
+    // How many sets of everyday clothes each body has, and the colours they come in.
+    private const int Palettes = 3;
+    private const int Trades = 11;
+    private static readonly Rgb[] Shirts =
+    [
+        Rgb.Of(176, 70, 52), Rgb.Of(66, 134, 130), Rgb.Of(86, 124, 74), Rgb.Of(214, 164, 64), Rgb.Of(76, 112, 168), Rgb.Of(140, 70, 110),
+        Rgb.Of(222, 214, 196), Rgb.Of(206, 112, 56), Rgb.Of(134, 104, 80), Rgb.Of(124, 90, 156), Rgb.Of(190, 96, 70), Rgb.Of(96, 128, 84),
+        Rgb.Of(150, 122, 92), Rgb.Of(178, 150, 84), Rgb.Of(84, 110, 160), Rgb.Of(160, 60, 56), Rgb.Of(104, 132, 150), Rgb.Of(188, 150, 170),
+    ];
+
+    private static readonly Rgb[] Trousers =
+    [
+        Jeans, Khaki, Rgb.Of(64, 60, 84), Rgb.Of(120, 112, 104), Rgb.Of(58, 70, 98), Charcoal, Rgb.Of(104, 100, 100), Rgb.Of(86, 78, 62),
+    ];
+
+    private static Look Street(int body, int palette)
+    {
+        Look of = Bodies[body];
+        Rgb shirt = Shirts[((body * 5) + (palette * 7)) % Shirts.Length];
+        Rgb legs = Trousers[((body * 3) + (palette * 2)) % Trousers.Length];
+        bool skirt = of.Female && (body + palette) % 2 == 0;
+        return of with { Shirt = shirt, Legs = skirt ? legs.Mix(shirt, 0.35) : legs, Shoes = body % 3 == 0 ? Boot : Rgb.Of(120, 60, 46), Skirt = skirt, Short = false };
+    }
+
+    private static readonly Look[] Townsfolk = [.. Enumerable.Range(0, Bodies.Length).Select(body => Street(body, 0))];
 
     private static readonly Look[] Wardrobe =
     [
@@ -592,20 +619,17 @@ static class PeopleArt
         .. Outfits(),
     ];
 
-    // What the townsfolk change into, one face after another within each kind. The order must match Wardrobe
-    // in the game.
+    // What the townsfolk change into, one body after another within each kind. The order must match Wardrobe
+    // in the game: the second and third sets of everyday clothes, then home, bed, the gym, robes, the armband
+    // over each set of everyday clothes, the cells, and last the work clothes of each trade.
     private static IEnumerable<Look> Outfits()
     {
-        // Their own clothes, for the faces that are first drawn in a uniform: from the student onward.
-        (Rgb Shirt, Rgb Legs)[] own =
-        [
-            (Rgb.Of(124, 90, 156), Jeans), (Rgb.Of(190, 96, 70), Jeans), (Rgb.Of(96, 128, 84), Khaki), (Rgb.Of(150, 122, 92), Charcoal),
-            (Rgb.Of(178, 150, 84), Rgb.Of(58, 70, 98)), (Rgb.Of(84, 110, 160), Charcoal), (Rgb.Of(160, 60, 56), Jeans),
-        ];
-        Look[] street = [.. Townsfolk.Select((look, face) => face < 9 ? look : Face(look, own[face - 9].Shirt, own[face - 9].Legs, Boot))];
-        foreach (Look look in street.Skip(9))
+        for (int palette = 1; palette < Palettes; palette++)
         {
-            yield return look;
+            for (int body = 0; body < Bodies.Length; body++)
+            {
+                yield return Street(body, palette);
+            }
         }
 
         Rgb[] lounge = [Rgb.Of(170, 128, 112), Rgb.Of(126, 142, 160), Rgb.Of(150, 160, 120), Rgb.Of(180, 150, 100), Rgb.Of(140, 120, 150), Rgb.Of(112, 146, 140)];
@@ -614,64 +638,77 @@ static class PeopleArt
         Rgb orange = Rgb.Of(230, 122, 40);
 
         // At home.
-        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        for (int body = 0; body < Bodies.Length; body++)
         {
-            yield return Face(look, lounge[face % lounge.Length], Rgb.Of(96, 96, 112), Rgb.Of(150, 100, 90));
+            yield return Face(Bodies[body], lounge[body % lounge.Length], Rgb.Of(96, 96, 112), Rgb.Of(150, 100, 90));
         }
 
         // In bed, barefoot.
-        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        for (int body = 0; body < Bodies.Length; body++)
         {
-            Rgb cloth = night[face % night.Length];
-            yield return Face(look, cloth, cloth.Darker(0.12), look.Skin.Darker(0.1)) with { Extra = Extra.Pyjamas };
+            Rgb cloth = night[body % night.Length];
+            yield return Face(Bodies[body], cloth, cloth.Darker(0.12), Bodies[body].Skin.Darker(0.1)) with { Extra = Extra.Pyjamas };
         }
 
         // At the gym.
-        foreach ((Look look, int face) in Townsfolk.Select((look, face) => (look, face)))
+        for (int body = 0; body < Bodies.Length; body++)
         {
-            yield return Face(look, gym[face % gym.Length], Rgb.Of(44, 44, 58), Rgb.Of(232, 232, 232)) with { Extra = Extra.Sport };
+            yield return Face(Bodies[body], gym[body % gym.Length], Rgb.Of(44, 44, 58), Rgb.Of(232, 232, 232)) with { Extra = Extra.Sport };
         }
 
         // On cult business.
-        foreach (Look look in Townsfolk)
+        for (int body = 0; body < Bodies.Length; body++)
         {
-            yield return Face(look, Robe, Robe, Boot) with { Head = "hood", Extra = Extra.Cultist, Accent = Crimson };
+            yield return Face(Bodies[body], Robe, Robe, Boot) with { Head = "hood", Extra = Extra.Cultist, Accent = Crimson };
         }
 
         // Their own clothes, marked as the cult's.
-        foreach (Look look in street)
+        for (int palette = 0; palette < Palettes; palette++)
         {
-            yield return look with { Band = true };
+            for (int body = 0; body < Bodies.Length; body++)
+            {
+                yield return Street(body, palette) with { Band = true };
+            }
         }
 
         // In the cells.
-        foreach (Look look in Townsfolk)
+        for (int body = 0; body < Bodies.Length; body++)
         {
-            yield return Face(look, orange, orange.Darker(0.08), Rgb.Of(60, 60, 66)) with { Extra = Extra.Jumpsuit };
+            yield return Face(Bodies[body], orange, orange.Darker(0.08), Rgb.Of(60, 60, 66)) with { Extra = Extra.Jumpsuit };
         }
 
-        // The work clothes of those whose trade is not told by their face: dressed for an office, the mail and
-        // the fire station.
+        // Work clothes, in the order of the game's Trade: the student, the clerk, the cook, the officer, the priest,
+        // the suit, the medic, the labourer, the office, the post and the fire station.
         Rgb[] jackets = [Rgb.Of(104, 74, 60), Rgb.Of(60, 96, 100), Rgb.Of(112, 78, 114), Rgb.Of(82, 98, 70)];
-        for (int face = 0; face < 8; face++)
+        Rgb white = Rgb.Of(238, 236, 228);
+        for (int trade = 0; trade < Trades; trade++)
         {
-            yield return Face(Townsfolk[face], jackets[face % jackets.Length], Charcoal, Boot) with { Extra = Extra.Suit, Accent = Rgb.Of(170, 60, 60) };
-        }
-
-        for (int face = 0; face < 8; face++)
-        {
-            yield return Face(Townsfolk[face], Rgb.Of(108, 150, 200), Rgb.Of(46, 60, 100), Boot) with { Head = "cap", Extra = Extra.Backpack, Accent = Rgb.Of(56, 74, 124) };
-        }
-
-        for (int face = 0; face < 8; face++)
-        {
-            yield return Face(Townsfolk[face], Rgb.Of(110, 94, 60), Rgb.Of(92, 80, 54), Rgb.Of(34, 28, 30)) with { Head = "helmet", Extra = Extra.Vest, Accent = Rgb.Of(196, 52, 40) };
+            for (int body = 0; body < Bodies.Length; body++)
+            {
+                Look of = Bodies[body];
+                bool her = of.Female;
+                Look worn = trade switch
+                {
+                    0 => Face(of, Shirts[(body * 5) % Shirts.Length], Rgb.Of(60, 72, 108), Rgb.Of(220, 212, 200)) with { Extra = Extra.Backpack, Short = true, Accent = body % 2 == 0 ? Rgb.Of(188, 66, 52) : Rgb.Of(60, 100, 170) },
+                    1 => Face(of, Rgb.Of(214, 208, 192), Charcoal, Boot) with { Extra = Extra.Apron, Accent = Rgb.Of(78, 122, 80), Skirt = her },
+                    2 => Face(of, white, Rgb.Of(70, 66, 74), Boot) with { Extra = Extra.Apron, Accent = Rgb.Of(244, 242, 236) },
+                    3 => Face(of, Rgb.Of(52, 68, 112), Rgb.Of(42, 52, 86), Rgb.Of(34, 28, 34)) with { Head = "cap", Extra = Extra.Police, Accent = Rgb.Of(46, 60, 102) },
+                    4 => Face(of, Rgb.Of(48, 44, 52), Rgb.Of(42, 38, 46), Rgb.Of(32, 28, 32)) with { Extra = Extra.Collar, Skirt = her },
+                    5 => Face(of, her ? Rgb.Of(102, 74, 96) : Rgb.Of(80, 86, 108), her ? Rgb.Of(88, 62, 82) : Rgb.Of(66, 70, 90), Rgb.Of(40, 32, 34)) with { Extra = Extra.Suit, Skirt = her, Accent = Rgb.Of(170, 60, 60) },
+                    6 => Face(of, white, Rgb.Of(86, 150, 146), Rgb.Of(224, 220, 210)) with { Extra = Extra.Coat },
+                    7 => Face(of, Rgb.Of(116, 124, 138), Jeans, Rgb.Of(128, 90, 52)) with { Head = "hardhat", Extra = Extra.Vest, Accent = Rgb.Of(232, 146, 42) },
+                    8 => Face(of, jackets[body % jackets.Length], Charcoal, Boot) with { Extra = Extra.Suit, Skirt = her, Accent = Rgb.Of(170, 60, 60) },
+                    9 => Face(of, Rgb.Of(108, 150, 200), Rgb.Of(46, 60, 100), Boot) with { Head = "cap", Extra = Extra.Backpack, Accent = Rgb.Of(56, 74, 124) },
+                    _ => Face(of, Rgb.Of(110, 94, 60), Rgb.Of(92, 80, 54), Rgb.Of(34, 28, 30)) with { Head = "helmet", Extra = Extra.Vest, Accent = Rgb.Of(196, 52, 40) },
+                };
+                yield return worn;
+            }
         }
     }
 
     // Somebody's skin, hair and build in other clothes, without their hat.
     private static Look Face(Look of, Rgb shirt, Rgb legs, Rgb shoes)
-        => new(of.Skin, of.Hair, shirt, legs, shoes, of.Head is "cap" or "hardhat" ? "short" : of.Head) { Short = of.Short };
+        => new(of.Skin, of.Hair, shirt, legs, shoes, of.Head) { Female = of.Female };
 
     // The prophet's other appearances, three to each: the vagrant, the robed preacher, the high priest.
     // The first appearance of all, the man with the wild beard, is the three rows already above. The order
@@ -876,17 +913,18 @@ static class PeopleArt
     }
 
     // The townsfolk down the page, and across it everything each of them can be seen in, standing and from
-    // the front: as first drawn, their own, home, bed, gym, robes, armband and cells, then for the first eight
-    // the office, the mail and the fire station.
+    // the front: three sets of everyday clothes, home, bed, gym, robes, armband, cells, then the work clothes of
+    // each trade.
     public static Canvas Lineup(Canvas sheet)
     {
         int down = sheet.Height / (CellH * 4);
         int blockWidth = sheet.Width / Blocks;
-        Canvas page = new(11 * CellW, 16 * CellH);
+        int across = 9 + Trades;
+        Canvas page = new(across * CellW, 16 * CellH);
         for (int face = 0; face < 16; face++)
         {
-            int[] trades = face < 8 ? [147 + face, 155 + face, 163 + face] : [];
-            int[] looks = [face, face < 9 ? face : Appearances + face - 9, 51 + face, 67 + face, 83 + face, 99 + face, 115 + face, 131 + face, .. trades];
+            int[] trades = [.. Enumerable.Range(0, Trades).Select(trade => 204 + (trade * 16) + face)];
+            int[] looks = [face, 44 + face, 60 + face, 76 + face, 92 + face, 108 + face, 124 + face, 140 + face, 188 + face, .. trades];
             for (int column = 0; column < looks.Length; column++)
             {
                 for (int y = 0; y < CellH; y++)

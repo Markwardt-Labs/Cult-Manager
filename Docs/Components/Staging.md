@@ -19,9 +19,11 @@ People dress for what they are doing: the clothes of their trade while working (
 - Face, hair and build stay the same in every outfit, so a person can still be told by sight.
 - Home clothes, pyjamas and gym kit are put on only once indoors, so nobody walks the town in them. Working clothes are worn on the way to work.
 - What is worn is worked out when drawn, not saved, and no rule reads it.
-- Lists and pages show each person as they are best known, mostly in their working clothes, rather than changing with the hour.
+- Lists and pages show each person as they are best known, face and everyday clothes, rather than changing with the hour.
 
-The sheet's generator draws every face in every outfit it can be seen in, and `Wardrobe` finds them by the same order, so the two change together.
+Everyone is a man or a woman, which follows their first name and is the body they are drawn with: eight bodies each, differing in skin, hair and build, the retired always the old ones. Trades dress both alike by uniform, and the women's differ where a skirt or cut would (suit, clerk, priest). Each person has one of three sets of everyday clothes by their number, and a shade of their own that only darkens, so two of the same body, trade and clothes still differ a little. Bodies are chosen apart from everything else the town is made of, so they change nothing but how people look.
+
+The sheet's generator draws every body in every outfit it can be seen in, and `Wardrobe` finds them by the same order, so the two change together.
 
 ## Standing places
 

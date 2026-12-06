@@ -7,7 +7,7 @@ internal interface IFlockPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IDuties duties, IDailyRound daily, IDarkArts arts, ILedger ledger) : IFlockPage
+internal sealed class FlockPage(IGameSession session, IAttention attention, IFlock flock, IUnlocks unlocks, ILivery livery, IWardrobe wardrobe, IDuties duties, IDailyRound daily, IDarkArts arts, ILedger ledger) : IFlockPage
 {
     private readonly List<Action> live = [];
     private readonly int sortable = 5;
@@ -80,7 +80,7 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
     private void Member(VBoxContainer card, Person person, double change, string why)
     {
         HBoxContainer row = card.Row(6);
-        row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
+        row.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(24, 40)));
         VBoxContainer words = row.Column(1);
         HBoxContainer top = words.Row();
         string rank = person.Rank switch

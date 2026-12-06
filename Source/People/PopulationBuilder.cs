@@ -30,6 +30,13 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         "Renee", "Silas", "Thea", "Ulises", "Vera", "Wade", "Ximena", "Yusuf",
     ];
 
+    private readonly HashSet<string> womenNames =
+    [
+        "Ada", "Cora", "Edna", "Gina", "Iris", "Kay", "Mabel", "Opal", "Quinn", "Rosa", "Tess", "Uma", "Wanda", "Yara", "June", "Priya", "Lena",
+        "Dolores", "Faye", "Hazel", "Joan", "Mina", "Noor", "Pearl", "Sage", "Alma", "Celia", "Elena", "Greta", "Imani", "Keisha", "Marta", "Olive",
+        "Renee", "Thea", "Vera", "Ximena",
+    ];
+
     private readonly string[] lastNames =
     [
         "Alder", "Bishop", "Crane", "Dawes", "Ellery", "Frost", "Garza", "Huxley", "Ives", "Jarrett", "Kemp", "Larkin", "Marsh", "Norwood",
@@ -53,6 +60,8 @@ internal sealed class PopulationBuilder : IPopulationBuilder
     public List<Person> Populate(TownMap town, int seed)
     {
         Random random = new(seed + 1);
+        // Faces are drawn apart from everything else, so that they change nothing but how people look.
+        Random faces = new(seed + 11);
         Site park = town.Base(0);
         List<Person> people =
         [
@@ -127,7 +136,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
                 Role = entry.Role,
                 Home = bed.Home.Id,
                 Work = work?.Id ?? -1,
-                Look = LookOf(entry.Role, random),
+                Look = LookOf(entry.Role, name.Split(' ')[0], faces),
                 Susceptibility = SusceptibilityOf(entry.Role, random),
                 Wealth = entry.Wealth,
                 Skills = SkillsOf(entry.Role, random),
@@ -239,19 +248,19 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         person.Rises = (start - (start is >= 5 * 60 and < 12 * 60 ? 90 : 240) + 1440) % 1440;
     }
 
-    private int LookOf(Role role, Random random)
-        => role switch
+    // The body, among the eight of their sex: the retired are the old ones, and everybody else is not.
+    private int LookOf(Role role, string first, Random random)
+    {
+        int start = womenNames.Contains(first) ? 8 : 0;
+        int old = start + 6;
+        if (role == Role.Retiree)
         {
-            Role.Retiree => 8,
-            Role.Student => 9,
-            Role.Clerk or Role.Cook or Role.Bartender => 10,
-            Role.Officer => 11,
-            Role.Priest => 12,
-            Role.Mayor or Role.Councillor or Role.Banker => 13,
-            Role.Doctor or Role.Nurse => 14,
-            Role.Worker or Role.Mechanic => 15,
-            _ => random.Next(8),
-        };
+            return old;
+        }
+
+        int body = start + random.Next(7);
+        return body >= old ? body + 1 : body;
+    }
 
     private double SusceptibilityOf(Role role, Random random)
         => role switch

@@ -201,6 +201,13 @@ internal sealed class Person
     [JsonIgnore]
     public bool IsProphet => Role == Role.Prophet;
 
+    /// <summary>
+    /// Gets whether they are a man or a woman, which follows the body they are drawn with: the townsfolk's second
+    /// eight and the prophet's last four sets of clothes are women's.
+    /// </summary>
+    [JsonIgnore]
+    public Gender Gender => (IsProphet ? Look >= 32 : Face is >= 8 and < 16) ? Gender.Female : Gender.Male;
+
     /// <summary>Gets the appearance that is theirs, whatever they have been put into.</summary>
     [JsonIgnore]
     public int Face => Look is 19 or 20 ? Plain ?? 0 : Look;

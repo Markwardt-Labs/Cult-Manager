@@ -7,7 +7,7 @@ internal interface IPlanPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IGameClock clock, ISignals signals, IDuties duties) : IPlanPage
+internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IMissionBoard board, IMissionOdds odds, IAttention attention, IFlock flock, ICrowds crowds, IHeadquarters headquarters, ILivery livery, IWardrobe wardrobe, IGameClock clock, ISignals signals, IDuties duties) : IPlanPage
 {
     private readonly List<Action> live = [];
     private (MissionKind Plan, int Site) kept = (default, -1);
@@ -197,7 +197,7 @@ internal sealed class PlanPage(IGameSession session, IMissionCatalog catalog, IM
         foreach (Person person in free)
         {
             HBoxContainer row = card.Row();
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(14, 24)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(14, 24)));
             CheckBox box = new() { FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true, ThemeTypeVariation = "Tick" };
             int id = person.Id;
             box.Toggled += on =>

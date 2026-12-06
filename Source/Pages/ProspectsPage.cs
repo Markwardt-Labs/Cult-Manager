@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ICourtship courtship) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, IWardrobe wardrobe, INeeds needs, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int batch = 25;
@@ -89,7 +89,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     private void Prospect(VBoxContainer card, Person person, int place)
     {
         HBoxContainer row = card.Row(6);
-        row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
+        row.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(24, 40)));
         VBoxContainer words = row.Column(1);
         Label name = words.Line(string.Empty);
         Label about = words.Note(string.Empty);

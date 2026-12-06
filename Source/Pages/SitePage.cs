@@ -7,7 +7,7 @@ internal interface ISitePage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, ILivery livery, IDutyCatalog dutyCatalog, IDuties duties, IDutyRules rules) : ISitePage
+internal sealed class SitePage(IGameSession session, IAttention attention, IMissionCatalog catalog, IMissionBoard board, ICrowds crowds, IHeadquarters headquarters, IHoldings holdings, IUnlocks unlocks, ILivery livery, IWardrobe wardrobe, IDutyCatalog dutyCatalog, IDuties duties, IDutyRules rules) : ISitePage
 {
     private readonly int occupants = 24;
 
@@ -94,7 +94,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         foreach (Person person in inside.Take(occupants))
         {
             HBoxContainer row = people.Row(2);
-            row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(14, 24)));
+            row.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(14, 24)));
             bool met = person.Known && !person.IsProphet;
             string mark = person.IsFollower ? ", one of the faithful" : met ? ", somebody you have met" : string.Empty;
             Button button = row.Link(person.Name, () => attention.PickPerson(person.Id), $"{person.Title}{mark}");

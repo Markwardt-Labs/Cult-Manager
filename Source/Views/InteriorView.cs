@@ -611,7 +611,7 @@ internal sealed class InteriorView
     {
         if (!sprites.TryGetValue(person.Id, out Sprite2D? sprite))
         {
-            sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false };
+            sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false, SelfModulate = wardrobe.Tint(person) };
             things.AddChild(sprite);
             sprites[person.Id] = sprite;
         }

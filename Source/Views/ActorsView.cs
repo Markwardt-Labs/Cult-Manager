@@ -126,7 +126,7 @@ internal sealed class ActorsView(IShelf shelf, IGameSession session, IIsometricP
 
     private Sprite2D Make(Person person)
     {
-        Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false };
+        Sprite2D sprite = new() { Texture = livery.People, RegionEnabled = true, Centered = false, SelfModulate = wardrobe.Tint(person) };
         Sprite2D? marker = person.IsProphet ? new Sprite2D { Name = "Marker", Texture = shelf.Get<Texture2D>(TextureKeys.Marker), ShowBehindParent = true, Scale = new Vector2(0.5f, 0.5f) } : null;
         if (marker is not null)
         {

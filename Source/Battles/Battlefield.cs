@@ -139,7 +139,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             skirmish.Fighters.Add(new Fighter
             {
                 Police = true,
-                Look = armoured ? 21 : 11,
+                Look = armoured ? 21 : wardrobe.Police(i),
                 Health = armoured ? 95 : 55,
                 MaxHealth = armoured ? 95 : 55,
                 Power = (armoured ? 10 : 7) * weaken,

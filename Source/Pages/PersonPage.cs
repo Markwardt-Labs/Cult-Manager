@@ -7,7 +7,7 @@ internal interface IPersonPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IDuties duties, IDutyRules rules, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
+internal sealed class PersonPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IFlock flock, IRecruiting recruiting, IDarkArts arts, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IShelf shelf, ILivery livery, IWardrobe wardrobe, IDuties duties, IDutyRules rules, IDailyRound daily, ILedger ledger, INeeds needs, ITimetable timetable, ICourtship courtship) : IPersonPage
 {
     private readonly ulong settling = 500;
     private int doubted = -1;
@@ -65,7 +65,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         // A question left hanging about somebody else is forgotten.
         doubted = doubted == person.Id ? doubted : -1;
         HBoxContainer header = into.Row(8);
-        header.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(36, 60)));
+        header.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(36, 60)));
         VBoxContainer facts = header.Column(1);
         HBoxContainer top = facts.Row();
         top.Line(person.IsProphet ? $"Voice of {session.State.Identity.Name}" : person.Rank == Rank.Follower ? person.Title : $"{person.Title}, {(person.Rank == Rank.Acolyte ? "Acolyte" : "High Priest")}");
