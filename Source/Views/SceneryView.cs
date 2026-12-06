@@ -252,6 +252,10 @@ internal sealed class SceneryView
         {
             billboards[owner] = thing;
         }
+        else
+        {
+            Settle(prop, thing);
+        }
     }
 
     /// <summary>
@@ -277,6 +281,54 @@ internal sealed class SceneryView
             Offset = new Vector2(-32, -34),
             Position = projection.ToScreen(middle).Round(),
         });
+    }
+
+    // A prop sorts by its own front edge, which is wrong beside a building it does not overlap along one of the two
+    // axes: one standing behind the back wall but reaching out past a corner would be drawn over the roof. Wherever
+    // it lies wholly behind or wholly in front of a building, its strips are kept clear of that building's on the
+    // right side.
+    private void Settle(Prop prop, StandingThing thing)
+    {
+        (int x0, int y0, int x1, int y1) = (prop.Cell.X, prop.Cell.Y, prop.Cell.X + prop.Kind.Width, prop.Cell.Y + prop.Kind.Depth);
+        foreach (Site building in session.Town.Sites.Where(site => !site.Type.Outdoor))
+        {
+            (int bx0, int by0, int bx1, int by1) = (building.Origin.X, building.Origin.Y, building.Origin.X + building.Type.Width, building.Origin.Y + building.Type.Depth);
+            bool front = y0 >= by1 || x0 >= bx1;
+            bool behind = y1 <= by0 || x1 <= bx0;
+            if (front == behind)
+            {
+                continue;
+            }
+
+            Vector2 anchor = projection.FootprintAnchor(building.Origin, building.Type.Width, building.Type.Depth);
+            int apex = building.Type.Width * 16;
+            int count = (building.Type.Width + building.Type.Depth);
+            foreach (Sprite2D strip in thing.Strips)
+            {
+                List<float> sorts = [];
+                for (int index = 0; index < count; index++)
+                {
+                    float left = anchor.X - apex + (index * 16);
+                    if (left < strip.Position.X + 16 && left + 16 > strip.Position.X)
+                    {
+                        sorts.Add(MathF.Round(anchor.Y - (MathF.Abs((index * 16) + 8 - apex) / 2f)));
+                    }
+                }
+
+                if (sorts.Count == 0)
+                {
+                    continue;
+                }
+
+                float sort = strip.Position.Y;
+                float wanted = behind ? Math.Min(sort, sorts.Min() - 1) : Math.Max(sort, sorts.Max() + 1);
+                if (wanted != sort)
+                {
+                    strip.Offset += new Vector2(0, sort - wanted);
+                    strip.Position = new Vector2(strip.Position.X, wanted);
+                }
+            }
+        }
     }
 
     // A building has windows of its own, lit or dark by itself; anything else shares the one set.
