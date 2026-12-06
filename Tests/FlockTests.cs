@@ -30,6 +30,18 @@ internal sealed class FlockTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void LeavingIsSeenAndHeard()
+    {
+        Person person = Add(1);
+        flock.Join(person);
+        cues.Clear();
+
+        flock.Lose(person, "Gone.");
+
+        cues.ShouldBe([Cue.Failure]);
+    }
+
+    [Test]
     public void ABetterHomeHoldsMore()
     {
         flock.Capacity.ShouldBe(1);

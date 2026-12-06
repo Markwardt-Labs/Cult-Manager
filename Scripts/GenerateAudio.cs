@@ -15,6 +15,7 @@ Save("Failure", Render(0.6, t => Notes(t, 0.18, 311, 262, 196) * 0.5));
 Save("Siren", Render(1.4, t => Sine(700 + (200 * Math.Sin(t * Math.Tau * 1.6)), t) * Math.Min(1, (1.4 - t) * 4) * 0.25));
 Save("Spell", Render(1.1, t => (Sine(110 + (330 * t), t) + (0.6 * Sine(113 + (495 * t), t)) + (0.15 * Noise())) * Math.Sin(Math.Min(1, t / 1.1) * Math.PI) * 0.3));
 Save("Hit", Render(0.12, t => ((Noise() * 0.6) + Sine(90, t)) * Decay(t, 35) * 0.45));
+Save("Knock", Render(0.45, t => ((Sine(120, t) * 0.55) + (Sine(250, t) * 0.3)) * Decay(t % 0.2, 28) * (t < 0.4 ? 0.6 : 0)));
 Save("Stage", Render(1.8, t => (Sine(196, t) + Sine(293.7, t) + Sine(392, t) + (0.5 * Sine(466, t))) * Math.Min(1, t * 8) * Decay(t, 1.8) * 0.22));
 
 // A slow drone with a few distant bell notes, every part periodic over the loop so it repeats without a seam.

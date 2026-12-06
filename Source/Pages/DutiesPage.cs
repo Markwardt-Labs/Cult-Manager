@@ -58,7 +58,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         Keep(() => totals.Rates(Totals(), Together));
         if (Busy())
         {
-            summary.Small("Stop all followers", duties.StopAll);
+            summary.Twice("Stop all followers", duties.StopAll);
         }
 
         foreach (DutyKind kind in duties.Offered)

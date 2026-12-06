@@ -62,6 +62,8 @@ internal sealed class Reputation(IGameSession session, IReputationCatalog levels
             Deed.MoveIn => cult.SanctumLevel >= sanctums.Levels.Last(home => home.ReputationLevel <= cult.ReputationLevel).Level,
             Deed.Codex => cult.Relics.Contains(Relic.BlackCodex),
             Deed.Offering => cult.DarkLevel >= 4,
+            // A precinct whose head follows is not stormed.
+            Deed.StormPrecinct => state.Controlled.Any(site => session.Town.Sites[site].Kind == SiteKind.PoliceStation),
             Deed.Blackmail => state.NextOfficial is null,
             Deed.Billboard => session.Town.AllOf(SiteKind.Billboard).All(site => cult.Billboards.Contains(site.Id)),
             Deed.GoodWorks => Enum.GetValues<PublicWork>().All(cult.Works.Contains),

@@ -103,8 +103,16 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
                     attention.Watch(current.Members[0]);
                 }
             });
-            string paid = catalog.Get(current.Kind).Price(board.Cost(current.Kind)).Length > 0 ? " What was paid is not returned." : string.Empty;
-            row.Small("Call back", () => board.Recall(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, $"Call them back.{paid}");
+            bool paid = catalog.Get(current.Kind).Price(board.Cost(current.Kind)).Length > 0;
+            string? fighting = current.Phase == MissionPhase.Fighting ? "Fighting" : null;
+            if (paid)
+            {
+                row.Twice("Call back", () => board.Recall(current), fighting, "Call them back. What was paid is not returned.");
+            }
+            else
+            {
+                row.Small("Call back", () => board.Recall(current), fighting, "Call them back.");
+            }
         }
     }
 

@@ -162,6 +162,7 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
         DarkDepth depth = Next!;
         foreach (Person person in victims.Select(id => state.People[id]))
         {
+            signals.Show(EffectKind.Smoke, person.Position);
             person.Gone = true;
             person.IsFollower = false;
             person.Rank = Rank.Follower;

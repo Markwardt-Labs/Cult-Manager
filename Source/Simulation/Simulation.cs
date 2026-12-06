@@ -46,6 +46,7 @@ internal sealed class Simulation : ISimulation
     private readonly IProgression progression;
     private readonly IRoadway roadway;
     private readonly IPreferenceStore preferences;
+    private readonly IPoliceWork police;
     private int holds;
     private bool alarmed;
     private bool completed;
@@ -82,6 +83,7 @@ internal sealed class Simulation : ISimulation
         this.progression = progression;
         this.roadway = roadway;
         this.preferences = preferences;
+        this.police = police;
         signals.Alarmed += () => alarmed = true;
         signals.Completed += () => completed = true;
         clock.DayPassed += _ =>
@@ -125,6 +127,7 @@ internal sealed class Simulation : ISimulation
         if (clock.Speed == 0)
         {
             progression.Check();
+            police.Watch();
             return;
         }
 
@@ -152,6 +155,7 @@ internal sealed class Simulation : ISimulation
 
         battlefield.Update(step * clock.Speed);
         progression.Check();
+        police.Watch();
         roadway.Update(step * Math.Min(clock.Speed, 3));
         bool slow = (alarmed && preferences.Current.SlowOnTrouble) || (completed && preferences.Current.SlowOnDone);
         clock.Speed = slow ? 1 : speed;

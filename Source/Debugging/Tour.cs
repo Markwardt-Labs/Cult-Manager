@@ -1078,6 +1078,8 @@ internal sealed partial class Tour : Node
         await Press(button => button.Text == "-" && Begging(button), "one fewer");
         Expect(Duties.Idle == 1, "and taken off again");
         await Press("Stop all followers");
+        await Wait(0.5);
+        await Press("Sure?");
         Expect(Duties.Idle == Session.State.Followers.Count(), "everybody can be called off at once");
         Attention.Close();
         Attention.PickSite(Session.Town.First(SiteKind.TownSquare).Id);
@@ -1197,6 +1199,7 @@ internal sealed partial class Tour : Node
     private async Task CloseWindow()
     {
         File.Delete(Path.Combine(folder, "save.json"));
+        File.Delete(Path.Combine(folder, "save.json.bak"));
         GD.Print("Tour: closing the window");
         GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest);
         await Wait(5);

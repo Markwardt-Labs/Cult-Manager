@@ -25,6 +25,40 @@ internal sealed class ChronicleTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheLaterDeedsAreTalliedToo()
+    {
+        GameRig rig = new();
+        rig.Cult.Tally(Counter.Rituals);
+        rig.Cult.Tally(Counter.Hexes);
+        rig.Cult.Tally(Counter.Hexes);
+        rig.Cult.DarkLevel = 3;
+        rig.Cult.Billboards.Add(rig.Session.Town.First(SiteKind.Billboard).Id);
+
+        string words = rig.Get<IChronicle>().Words;
+
+        words.ShouldContain("Midnight rites: 1");
+        words.ShouldContain("Curses laid: 2");
+        words.ShouldContain("Depths of dark magic: 3");
+        words.ShouldContain("Billboards raised: 1");
+        words.ShouldNotContain("Precincts stormed");
+    }
+
+    [Test]
+    public void TheTownIsTakenInTheWayItWasTaken()
+    {
+        GameRig rig = new();
+        IChronicle chronicle = rig.Get<IChronicle>();
+
+        chronicle.Conquest.ShouldContain("square filled");
+
+        rig.Cult.ElectionWon = true;
+        chronicle.Conquest.ShouldContain("new mayor");
+
+        rig.Cult.Tally(Counter.FinalRites);
+        chronicle.Conquest.ShouldContain("opened its eye");
+    }
+
+    [Test]
     public void AnOlderSaveStillCountsThoseWhoAreHereAndThoseGivenUp()
     {
         GameRig rig = new();

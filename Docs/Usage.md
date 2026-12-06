@@ -26,7 +26,7 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 ## Panels
 
-Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it. A person or building opened from another panel has a "<" back to it, and each panel is where you scrolled it to when you return. Numbers on the Prospects, Followers and Duties buttons count those ready for a rite, wavering and idle, and a "!" on Home says you can move into the next one now.
+Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it, and what cannot be taken back (calling back a paid mission, stopping every follower, clearing the list) asks "Sure?" on a second press. A person or building opened from another panel has a "<" back to it, and each panel is where you scrolled it to when you return. Numbers on the Prospects, Followers and Duties buttons count those ready for a rite, wavering and idle, and a "!" on Home says you can move into the next one now.
 
 ## Inside buildings
 
@@ -60,7 +60,7 @@ What missions and duties bring in, police attention a mission draws, trust and b
 
 ## News
 
-News appears at the bottom of the screen, fades after a few seconds and is not kept. It waits while a message, the settings or the map covers it and while you point at it, and when too much comes at once, bad news stays. A line that ends in » can be clicked to look at the person or place it speaks of.
+News appears at the bottom of the screen, fades after a few seconds and is not kept. Police attention rising to where arrests begin, and to where a raid can come, is said once each. It waits while a message, the settings or the map covers it and while you point at it, and when too much comes at once, bad news stays. A line that ends in » can be clicked to look at the person or place it speaks of.
 
 ## Finding people
 
@@ -78,11 +78,11 @@ Send yourself or a follower from the duties panel, a building's panel (to choose
 
 ## Loyalty
 
-From the third level, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves.
+From the third level, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves, and anyone who leaves is seen going and heard.
 
 ## The record
 
-The last screen of the game keeps a tally of what the cult has done.
+The last screen of the game tells how the town was taken (the Final Rite, the election or the crowds) and keeps a tally of what the cult has done, down to the dark arts, businesses and officials it held.
 
 ## The faithful
 
@@ -143,7 +143,7 @@ The map button at the top right shows the whole town: the prophet, people you kn
 
 ## Happenings
 
-Now and then something happens and asks for an answer. Time stands still until one is chosen. An answer that costs more than you have is grayed out.
+Now and then something happens and asks for an answer. Time stands still until one is chosen. An answer that costs more than you have is grayed out. A knock announces one, and an answer's outcome sounds good or bad.
 
 ## Settings
 
@@ -166,4 +166,4 @@ A pennant in the cult's color marks where the cult lives, and a square flag what
 
 ## Saving
 
-The game saves itself every two game hours, from the pause menu, on leaving the ending for the main menu and when its window is closed. If that last save fails the window stays open; closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it. A game saved under different rules is not offered to continue.
+The game saves itself the moment a game opens, every minute of real time (paused or not), every two game hours, as each day dawns, when the window loses focus, from the pause menu, on leaving the ending for the main menu and when its window is closed. Each save keeps the one before it, which is read instead if the latest is damaged. If a save fails from the pause menu or the ending, the menu stays up and says so; if the window's save fails the window stays open, and closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it. A game saved under different rules is not offered to continue.

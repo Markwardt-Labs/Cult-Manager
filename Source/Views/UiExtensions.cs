@@ -134,6 +134,43 @@ internal static class UiExtensions
         }
 
         /// <summary>
+        /// Adds a compact button that asks to be pressed a second time, for what cannot be taken back. Moving the pointer
+        /// off it drops the question.
+        /// </summary>
+        /// <param name="text">Its words.</param>
+        /// <param name="pressed">What the second press does.</param>
+        /// <param name="refusal">Why it cannot be pressed, shown as its tooltip; null leaves it enabled.</param>
+        /// <param name="tooltip">What it is for.</param>
+        /// <returns>The button.</returns>
+        public Button Twice(string text, Action pressed, string? refusal = null, string tooltip = "")
+        {
+            // The second press of a double click is not a second thought.
+            ulong settling = 400;
+            ulong? asked = null;
+            Button button = null!;
+            button = parent.Small(text, () =>
+            {
+                if (asked is not ulong first)
+                {
+                    asked = Time.GetTicksMsec();
+                    // No narrower, or it could shrink out from under the pointer.
+                    button.CustomMinimumSize = new Vector2(button.Size.X, button.CustomMinimumSize.Y);
+                    button.Text = "Sure?";
+                }
+                else if (Time.GetTicksMsec() - first >= settling)
+                {
+                    pressed();
+                }
+            }, refusal, tooltip);
+            button.MouseExited += () =>
+            {
+                asked = null;
+                button.Text = text;
+            };
+            return button;
+        }
+
+        /// <summary>
         /// Adds a name that is clicked, taking the room left in its row.
         /// </summary>
         /// <param name="text">Its words.</param>

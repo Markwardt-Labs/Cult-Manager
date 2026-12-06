@@ -27,7 +27,7 @@ internal interface ISaveStore
     Task Write(GameState state, CancellationToken cancellation = default);
 
     /// <summary>
-    /// Reads the saved game.
+    /// Reads the saved game, or the one before it where the latest cannot be used.
     /// </summary>
     /// <param name="cancellation">Stops the read.</param>
     /// <returns>The game, or null if there is none that can be used.</returns>
@@ -41,7 +41,9 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
     private readonly SemaphoreSlim gate = new(1, 1);
 
     /// <inheritdoc />
-    public bool Exists => File.Exists(options.Path);
+    public bool Exists => File.Exists(options.Path) || File.Exists(Backup);
+
+    private string Backup => options.Path + ".bak";
 
     /// <inheritdoc />
     public Task Prepare(CancellationToken cancellation = default)
@@ -65,13 +67,27 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
     public async Task Write(GameState state, CancellationToken cancellation = default)
     {
         // Serialized before anything is awaited, so the game cannot change halfway through.
-        string text = JsonSerializer.Serialize(state, format);
+        ReadOnlyMemory<byte> text = JsonSerializer.SerializeToUtf8Bytes(state, format);
         await gate.WaitAsync(cancellation);
         try
         {
             string draft = options.Path + ".new";
-            await File.WriteAllTextAsync(draft, text, cancellation);
-            File.Move(draft, options.Path, true);
+            await using (FileStream stream = new(draft, FileMode.Create, System.IO.FileAccess.Write, FileShare.None, 4096, true))
+            {
+                await stream.WriteAsync(text, cancellation);
+                // Down on the disk before it takes the old one's place, or a power cut could leave neither. Away from
+                // the game's own thread, which a slow disk would otherwise stop.
+                await Task.Run(() => stream.Flush(true), cancellation);
+            }
+
+            if (File.Exists(options.Path))
+            {
+                File.Replace(draft, options.Path, Backup);
+            }
+            else
+            {
+                File.Move(draft, options.Path);
+            }
         }
         finally
         {
@@ -81,15 +97,18 @@ internal sealed class SaveStore(SaveOptions options) : ISaveStore
 
     /// <inheritdoc />
     public async Task<GameState?> Read(CancellationToken cancellation = default)
+        => await Open(options.Path, cancellation) ?? await Open(Backup, cancellation);
+
+    private async Task<GameState?> Open(string path, CancellationToken cancellation = default)
     {
-        if (!Exists)
+        if (!File.Exists(path))
         {
             return null;
         }
 
         try
         {
-            GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(options.Path, cancellation), format);
+            GameState? state = JsonSerializer.Deserialize<GameState>(await File.ReadAllTextAsync(path, cancellation), format);
             // A game saved with other rules cannot be carried over, so only games saved with these open.
             return state is { Version: 7, People.Count: > 0 } ? state : null;
         }

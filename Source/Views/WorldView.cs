@@ -245,6 +245,7 @@ internal sealed partial class WorldView : TextureRect
         Attention.Looked += Look;
         Attention.Homed += GoHome;
         Battlefield.Began += Watch;
+        Headquarters.Rebuilt += Moved;
         Layout();
         Roadway.Update(0);
         // A game saved in the middle of a fight opens looking at it.
@@ -260,6 +261,7 @@ internal sealed partial class WorldView : TextureRect
         Attention.Looked -= Look;
         Attention.Homed -= GoHome;
         Battlefield.Began -= Watch;
+        Headquarters.Rebuilt -= Moved;
         room.Close();
     }
 
@@ -879,6 +881,17 @@ internal sealed partial class WorldView : TextureRect
         roomZoom = FittingRoom();
         roomPan = room.Middle(Interiors.Plan(Viewpoint.Inside).Heart) - room.Extent.GetCenter();
         Layout();
+    }
+
+    // Moving house is shown: the new home is looked at, from the street, with something to mark it.
+    private void Moved()
+    {
+        Site home = Session.Town.Base(Session.State.Cult.SanctumLevel);
+        Signals.Show(EffectKind.Summon, home.Entrance.Center);
+        if (Viewpoint.Inside < 0)
+        {
+            Look(-1, home.Entrance.Center);
+        }
     }
 
     private void Watch(Skirmish skirmish)

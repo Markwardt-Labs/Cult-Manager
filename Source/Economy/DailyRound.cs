@@ -107,7 +107,6 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
             if (person.Loyalty < Breaking)
             {
                 flock.Lose(person, $"{person.Name} has lost faith and left.");
-                signals.Play(Cue.Failure);
                 signals.Alarm();
             }
         }

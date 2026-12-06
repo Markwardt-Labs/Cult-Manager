@@ -31,4 +31,7 @@ internal enum Cue
 
     /// <summary>A new stage.</summary>
     Stage,
+
+    /// <summary>Somebody at the door: something has happened that needs an answer.</summary>
+    Knock,
 }

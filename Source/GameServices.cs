@@ -13,6 +13,9 @@ internal sealed partial class GameServices : ServiceManager
 #endif
 
     private ISimulation? simulation;
+    private readonly double unsaved = 60;
+    private double sinceSave;
+    private GameState? written;
     private readonly ulong patience = 30_000;
     private bool saving;
     private bool away;
@@ -124,9 +127,6 @@ internal sealed partial class GameServices : ServiceManager
         simulation = Provider.GetRequiredService<ISimulation>();
         _ = Provider.GetRequiredService<ISaveStore>().Prepare();
         // The game is saved every two game hours, and as each new day dawns.
-        IGameSession session = Provider.GetRequiredService<IGameSession>();
-        ISaveStore saves = Provider.GetRequiredService<ISaveStore>();
-        INewsFeed news = Provider.GetRequiredService<INewsFeed>();
         IGameClock clock = Provider.GetRequiredService<IGameClock>();
         clock.DayPassed += _ => Autosave();
         clock.HourPassed += hour =>
@@ -137,18 +137,6 @@ internal sealed partial class GameServices : ServiceManager
                 Autosave();
             }
         };
-
-        async void Autosave()
-        {
-            try
-            {
-                await saves.Write(session.State);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                news.Post($"The game could not be saved: {exception.Message}", Tone.Bad);
-            }
-        }
     }
 
     /// <inheritdoc />
@@ -165,10 +153,18 @@ internal sealed partial class GameServices : ServiceManager
         {
             Close();
         }
-        else if (what == NotificationApplicationFocusOut && !away && Provider.GetRequiredService<IPreferenceStore>().Current.PauseAway)
+        else if (what == NotificationApplicationFocusOut)
         {
-            away = true;
-            simulation.Hold();
+            if (GetTree().CurrentScene is GameView)
+            {
+                Autosave();
+            }
+
+            if (!away && Provider.GetRequiredService<IPreferenceStore>().Current.PauseAway)
+            {
+                away = true;
+                simulation.Hold();
+            }
         }
         else if (what == NotificationApplicationFocusIn && away)
         {
@@ -251,6 +247,41 @@ internal sealed partial class GameServices : ServiceManager
         if (simulation is not null && GetTree().CurrentScene is GameView)
         {
             simulation.Tick(delta);
+            Keep(delta);
+        }
+    }
+
+    // Written as soon as a game comes into view and every minute after, paused or not: game hours alone would leave a
+    // new cult, and whatever is ordered with time stopped, unsaved.
+    [ExcludeFromCodeCoverage]
+    private void Keep(double delta)
+    {
+        sinceSave += delta;
+        GameState state = Provider.GetRequiredService<IGameSession>().State;
+        if (state != written || sinceSave >= unsaved)
+        {
+            written = state;
+            Autosave();
+        }
+    }
+
+    [ExcludeFromCodeCoverage]
+    private async void Autosave()
+    {
+        IGameSession session = Provider.GetRequiredService<IGameSession>();
+        if (!session.Active)
+        {
+            return;
+        }
+
+        sinceSave = 0;
+        try
+        {
+            await Provider.GetRequiredService<ISaveStore>().Write(session.State);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Provider.GetRequiredService<INewsFeed>().Post($"The game could not be saved: {exception.Message}", Tone.Bad);
         }
     }
 

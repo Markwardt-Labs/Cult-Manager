@@ -199,6 +199,10 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         session.State.Happening = null;
         (string words, Tone tone) = answer.Outcome(concerned);
         news.Post(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
+        if (tone is Tone.Good or Tone.Bad)
+        {
+            signals.Play(tone == Tone.Good ? Cue.Success : Cue.Failure);
+        }
     }
 
     private List<(Happening Happening, int Subject)> Possible()
@@ -227,7 +231,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         }
 
         Schedule();
-        signals.Play(Cue.Click);
+        signals.Play(Cue.Knock);
         Arose?.Invoke();
     }
 

@@ -94,6 +94,18 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void StormingThePrecinctIsUsedUpOnceItsHeadFollows()
+    {
+        rig.Cult.ReputationLevel = 10;
+        reputation.Exhausted(Deed.StormPrecinct).ShouldBeFalse();
+        Person chief = rig.State.People.First(person => person.Owns == rig.Session.Town.First(SiteKind.PoliceStation).Id);
+
+        rig.Get<IFlock>().Join(chief);
+
+        reputation.Exhausted(Deed.StormPrecinct).ShouldBeTrue();
+    }
+
+    [Test]
     public void WinningOverWhoeverHeadsABusinessIsADeed()
     {
         rig.Cult.ReputationLevel = 7;

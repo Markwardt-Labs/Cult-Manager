@@ -50,7 +50,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         if (cult.Blackmailed.Count > 0)
         {
             VBoxContainer officials = into.Card();
-            officials.Section("In your pocket");
+            officials.Section("In your pocket").Explain("Each official you hold helps on Election Day.");
             officials.Note(string.Join(", ", cult.Blackmailed.Select(id => session.State.People[id].Name)));
         }
 
@@ -95,7 +95,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         CultState cult = session.State.Cult;
         int voices = session.State.Voices;
         VBoxContainer hearts = into.Card();
-        Figured(hearts.Meter(session.State.Support, $"{(int)session.State.Support}%{Icon.Support.Glyph}")).Explain("Town support.");
+        Figured(hearts.Meter(session.State.Support, $"{(int)session.State.Support}%{Icon.Support.Glyph}")).Explain($"Town support. It decides Election Day, where less than half counts against you. Billboards, good works, campaigns and rallies raise it.");
         if (voices > 0 || cult.Billboards.Count > 0)
         {
             Label owned = hearts.Note($"Voices {voices}/2, billboards {cult.Billboards.Count}/4");

@@ -11,6 +11,11 @@ internal interface IPoliceWork
     int? NextRaid { get; }
 
     /// <summary>
+    /// Says so, once, when the heat rises to where arrests begin or raids can come.
+    /// </summary>
+    void Watch();
+
+    /// <summary>
     /// Weighs the day's heat at midnight.
     /// </summary>
     void Midnight();
@@ -27,24 +32,29 @@ internal sealed class PoliceWork : IPoliceWork
 {
     private readonly int raidHour = 21;
     private readonly IGameSession session;
+    private readonly IUnlocks unlocks;
     private readonly IFlock flock;
     private readonly IBattlefield battlefield;
     private readonly INewsFeed news;
     private readonly ISignals signals;
     private readonly IDice dice;
+    private GameState? watched;
+    private double warmth;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PoliceWork"/> class.
     /// </summary>
     /// <param name="session">The game.</param>
+    /// <param name="unlocks">What the player has been shown.</param>
     /// <param name="flock">Followers.</param>
     /// <param name="battlefield">Fights.</param>
     /// <param name="news">News.</param>
     /// <param name="signals">Sights and sounds.</param>
     /// <param name="dice">Chance.</param>
-    public PoliceWork(IGameSession session, IFlock flock, IBattlefield battlefield, INewsFeed news, ISignals signals, IDice dice)
+    public PoliceWork(IGameSession session, IUnlocks unlocks, IFlock flock, IBattlefield battlefield, INewsFeed news, ISignals signals, IDice dice)
     {
         this.session = session;
+        this.unlocks = unlocks;
         this.flock = flock;
         this.battlefield = battlefield;
         this.news = news;
@@ -62,6 +72,37 @@ internal sealed class PoliceWork : IPoliceWork
             int evening = state.Clock < raidHour * 60 ? state.Day : state.Day + 1;
             return state.Cult.SanctumLevel < 1 ? null : Math.Max(evening, Math.Max(state.Cult.LastRaidDay + 2, state.Cult.RaidsHeldTo));
         }
+    }
+
+    /// <inheritdoc />
+    public void Watch()
+    {
+        CultState cult = session.State.Cult;
+        double before = warmth;
+        warmth = cult.Heat;
+        // A game just begun or loaded is not told what it already knows, and nothing is said of what is not yet shown.
+        bool fresh = watched != session.State;
+        watched = session.State;
+        if (fresh || !unlocks.Has(Feature.Heat))
+        {
+            return;
+        }
+
+        if (before < 75 && warmth >= 75 && cult.SanctumLevel >= 1)
+        {
+            news.Post($"{Icon.Heat.Glyph} is dangerously high. The police can raid your home at 21:00.", Tone.Bad);
+        }
+        else if (before < 50 && warmth >= 50)
+        {
+            news.Post($"{Icon.Heat.Glyph} is high enough for detectives to start making arrests.", Tone.Bad);
+        }
+        else
+        {
+            return;
+        }
+
+        signals.Play(Cue.Failure);
+        signals.Alarm();
     }
 
     /// <inheritdoc />

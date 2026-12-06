@@ -159,6 +159,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
         }
 
         news.Post(reason, Tone.Bad, person.Id);
+        signals.Float(person, "Gone", Tone.Bad);
+        signals.Show(person, Bubble.Anger);
+        signals.Play(Cue.Failure);
         // A place is held only through whoever heads it, and would otherwise slip away unnoticed.
         if (person.Owns >= 0)
         {

@@ -125,6 +125,29 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public async Task AnUnreadableSaveFallsBackOnTheOneBeforeIt()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");
+        SaveStore saves = new(new SaveOptions { Path = path });
+        GameRig rig = new();
+        rig.Cult.Funds = 111;
+        await saves.Write(rig.State);
+        rig.Cult.Funds = 222;
+        await saves.Write(rig.State);
+        (await saves.Read())!.Cult.Funds.ShouldBe(222);
+
+        await File.WriteAllTextAsync(path, "{ not json");
+        GameState? read = await saves.Read();
+
+        read.ShouldNotBeNull();
+        read.Cult.Funds.ShouldBe(111);
+        File.Delete(path);
+        saves.Exists.ShouldBeTrue();
+        File.Delete(path + ".bak");
+        saves.Exists.ShouldBeFalse();
+    }
+
+    [Test]
     public async Task ABrokenSaveReadsAsNothing()
     {
         string path = Path.Combine(Path.GetTempPath(), $"cult-{Guid.NewGuid():N}.json");

@@ -487,6 +487,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         {
             person.Labor.Stalled = now;
             news.Post($"{what} are held up. {lack}", Tone.Bad, person.Subject);
+            signals.Float(person, "Held up", Tone.Bad);
             signals.Complete();
         }
     }
@@ -516,6 +517,12 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
         else if (subject.Confidence >= recruiting.Trust)
         {
             string rites = catalog.Get(DutyKind.Rite).ReputationLevel <= session.State.Cult.ReputationLevel ? " and will sit through rites" : string.Empty;
+            signals.Float(subject, "Trusts you", Tone.Good);
+            if (!person.Rounds)
+            {
+                signals.Play(Cue.Success);
+            }
+
             Finish(person, $"{subject.Name} trusts you completely{rites}.", Tone.Good);
         }
         else if (person.Approach == CultManager.Approach.Talk && subject.Confidence >= needs.Chatter(subject))

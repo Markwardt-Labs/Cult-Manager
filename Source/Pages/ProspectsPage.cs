@@ -199,7 +199,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         Keep(() => Gate(add, courtship.Likeliest(likeliest).Count == 0 ? "Nobody else you know would listen yet." : null, $"The {likeliest} furthest along and easiest of those you know."));
         if (listed.Count > 0)
         {
-            actions.Small("Clear", () =>
+            actions.Twice("Clear", () =>
             {
                 foreach (Person person in courtship.Listed)
                 {

@@ -1670,7 +1670,7 @@ internal sealed partial class Hud : CanvasLayer
             new Choice($"The Many-Eyed: stealth, and {Icon.Heat.Glyph} that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"On day {(Session.State.FinishedDay > 0 ? Session.State.FinishedDay : Session.State.Day)} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {(Session.State.FinishedFaithful > 0 ? Session.State.FinishedFaithful : Flock.Count)} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
+        => dialogs.Ask("The Town Is Ours", $"{Chronicle.Conquest}\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
             new Choice("Stay a while in your town", () => { }, Escape: true),
             new Choice("Return to the main menu", async () =>
             {
@@ -1678,6 +1678,10 @@ internal sealed partial class Hud : CanvasLayer
                 if (await Save())
                 {
                     Leave();
+                }
+                else
+                {
+                    Ending();
                 }
             }));
 
@@ -1758,12 +1762,20 @@ internal sealed partial class Hud : CanvasLayer
                 {
                     Leave();
                 }
+                else
+                {
+                    Pause("The game could not be saved.");
+                }
             }),
             new Choice("Save and quit", async () =>
             {
                 if (await Save())
                 {
                     GetTree().Quit();
+                }
+                else
+                {
+                    Pause("The game could not be saved.");
                 }
             }));
 
