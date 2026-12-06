@@ -147,7 +147,7 @@ The map button at the top right shows the whole town: the prophet, people you kn
 
 ## The world and the city
 
-Once the town is taken the world map (O) opens. Click a place to read about it; Travel takes hours and brings those you have called to your side. Small places can be claimed and then pay out each midnight. Rival towns appear once found, and can be stormed from the city.
+Once the town is taken the world map (O) opens, and the game goes on: the closing dialog and the top left panel both offer "Take the road to the city", which opens the map, besides staying in town or leaving for the main menu. Click a place to read about it; Travel takes hours and brings those you have called to your side. Small places can be claimed and then pay out each midnight. Rival towns appear once found, and can be stormed from the city.
 
 In the city the city page (Y) lists the nine districts, who holds each, and what can be done: Look into your enemies (once a day), Claim a free or broken district, Fight a rival in its district, and, when the order is found, Storm the cathedral. A fight sends the strongest free people with you to the place; win it and the page shows the change. A warning on the page and the world map says when raiders are marching on the valley. The town map (N) shows only the playable middle.
 

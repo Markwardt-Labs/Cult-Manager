@@ -995,6 +995,11 @@ internal sealed partial class Hud : CanvasLayer
         if (state.Finished)
         {
             reputationPanel.Heading(state.Locale == Locale.City ? "The City Is Ours" : "The Town Is Ours");
+            if (state.Locale == Locale.Valley)
+            {
+                reputationPanel.Action("Take the road to the city", () => Open(PageKind.World), tooltip: "The world map: the city is next, and the places between.");
+            }
+
             reputationPanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
             return;
         }
@@ -1793,20 +1798,26 @@ internal sealed partial class Hud : CanvasLayer
     private void Ending()
     {
         bool city = Session.State.Locale == Locale.City;
-        dialogs.Ask(city ? "The City Is Ours" : "The Town Is Ours", city ? $"{Chronicle.Conquest}\n\nThe record\n{Chronicle.Words}" : $"{Chronicle.Conquest}\n\nThe roads out of the valley are open: the world map shows where they lead.\n\nThe record\n{Chronicle.Words}",
-            new Choice(city ? "Stay a while in your city" : "Stay a while in your town", () => { }, Escape: true),
-            new Choice("Return to the main menu", async () =>
+        List<Choice> choices = [];
+        if (!city)
+        {
+            choices.Add(new Choice("Take the road to the city", () => Open(PageKind.World)));
+        }
+
+        choices.Add(new Choice(city ? "Stay a while in your city" : "Stay a while in your town", () => { }, Escape: true));
+        choices.Add(new Choice("Return to the main menu", async () =>
+        {
+            // The win is written first, or Continue would come back to the night before it.
+            if (await Save())
             {
-                // The win is written first, or Continue would come back to the night before it.
-                if (await Save())
-                {
-                    Leave();
-                }
-                else
-                {
-                    Ending();
-                }
-            }));
+                Leave();
+            }
+            else
+            {
+                Ending();
+            }
+        }));
+        dialogs.Ask(city ? "The City Is Ours" : "The Town Is Ours", city ? $"{Chronicle.Conquest}\n\nThe record\n{Chronicle.Words}" : $"{Chronicle.Conquest}\n\nThe roads out of the valley are open, and the game goes on there: the world map shows where they lead.\n\nThe record\n{Chronicle.Words}", [.. choices]);
     }
 
     private async void Arrived()
