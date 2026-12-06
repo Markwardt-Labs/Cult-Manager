@@ -201,6 +201,29 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EveryUpgradeHasAPlotOfItsOwnOnTheCultsLandThatNobodyWalksOn()
+    {
+        TownMap town = planner.Plan(1);
+        Site sanctum = town.First(SiteKind.Headquarters);
+
+        town.Annexes.Select(annex => annex.Upgrade).ShouldBe(Enum.GetValues<Upgrade>(), ignoreOrder: true);
+        HashSet<GridCell> taken = [];
+        foreach (Annex annex in town.Annexes)
+        {
+            foreach (GridCell cell in Enumerable.Range(0, annex.Width * annex.Depth).Select(index => annex.Origin.Offset(index % annex.Width, index / annex.Width)))
+            {
+                town.Has(cell).ShouldBeTrue(annex.Upgrade.ToString());
+                taken.Add(cell).ShouldBeTrue($"{annex.Upgrade} overlaps at {cell}");
+                town.SiteAt(cell).ShouldBeNull(annex.Upgrade.ToString());
+                town.Walkable(cell).ShouldBeFalse(annex.Upgrade.ToString());
+                town.Props.Any(prop => prop.Cell == cell).ShouldBeFalse($"{annex.Upgrade} has a prop at {cell}");
+            }
+        }
+
+        town.Walkable(sanctum.Entrance).ShouldBeTrue();
+    }
+
+    [Test]
     public void EveryParkedCarStandsOnPavingThatMeetsARoad()
     {
         TownMap town = planner.Plan(1);

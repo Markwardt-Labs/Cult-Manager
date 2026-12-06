@@ -38,6 +38,13 @@ internal interface ILivery
     Texture2D Sanctum(int level);
 
     /// <summary>
+    /// Gets the picture of what an upgrade builds on the cult's land.
+    /// </summary>
+    /// <param name="upgrade">The upgrade.</param>
+    /// <returns>The picture, in the cult's colours.</returns>
+    Texture2D Annex(Upgrade upgrade);
+
+    /// <summary>
     /// Gets the picture of a prop.
     /// </summary>
     /// <param name="kind">The prop.</param>
@@ -102,6 +109,10 @@ internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
             5 => Marked("HqCompound"),
             _ => Marked("HqTemple"),
         };
+
+    /// <inheritdoc />
+    public Texture2D Annex(Upgrade upgrade)
+        => Marked($"Annex_{upgrade}");
 
     /// <inheritdoc />
     public Texture2D Prop(PropKind kind, int look = 0)

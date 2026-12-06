@@ -87,7 +87,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Decals, "res://Assets/Tiles/Decals.png");
         Shelve<Texture2D>(TextureKeys.Grime, "res://Assets/Tiles/Grime.png");
         // Whatever bears the cult's symbol is drawn once for each symbol.
-        string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];
+        string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox", .. Enum.GetValues<Upgrade>().Select(upgrade => $"Annex_{upgrade}")];
         foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())
         {
             foreach (string name in marked)

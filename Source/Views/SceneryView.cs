@@ -26,7 +26,7 @@ internal sealed class SceneryView
     private readonly List<StandingThing> hiding = [];
     private int hidden = -1;
     private StandingThing sanctum = null!;
-    private readonly HomeYard yard;
+    private readonly Dictionary<Upgrade, StandingThing> annexes = [];
     private readonly HeldDecor decor;
     private int sanctumLevel;
     private int sanctumRooms;
@@ -51,7 +51,6 @@ internal sealed class SceneryView
         this.entities = entities;
         this.floor = floor;
         glow = new Glare().Texture;
-        yard = new HomeYard(livery);
         decor = new HeldDecor(session, projection, livery, entities);
         Sheet = new PropSheet(livery);
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
@@ -68,6 +67,7 @@ internal sealed class SceneryView
             }
         }
 
+        Build();
         foreach (Backdrop backdrop in session.Town.Backdrops)
         {
             Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look, backdrop.Type.Metropolitan)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth);
@@ -127,6 +127,7 @@ internal sealed class SceneryView
         }
 
         decor.Update(delta);
+        Build();
         if (session.State.Cult.SanctumLevel != sanctumLevel || session.State.Cult.Upgrades.Count != sanctumRooms)
         {
             sanctumLevel = session.State.Cult.SanctumLevel;
@@ -367,7 +368,16 @@ internal sealed class SceneryView
     }
 
     private Texture2D Home()
-        => session.State.Cult.SanctumLevel >= 3 ? yard.Dress(livery.Sanctum(session.State.Cult.SanctumLevel), session.State.Cult.Upgrades) : livery.Sanctum(session.State.Cult.SanctumLevel);
+        => livery.Sanctum(session.State.Cult.SanctumLevel);
+
+    // What the cult has built on its land stands on the plot that goes with it, and new work goes up as it is paid for.
+    private void Build()
+    {
+        foreach (Annex annex in session.Town.Annexes.Where(annex => session.State.Cult.Upgrades.Contains(annex.Upgrade) && !annexes.ContainsKey(annex.Upgrade)))
+        {
+            annexes[annex.Upgrade] = Stand(-1, livery.Annex(annex.Upgrade), annex.Origin, annex.Width, annex.Depth);
+        }
+    }
 
     private Image PixelsOf(Texture2D texture)
         => pixels.TryGetValue(texture, out Image? known) ? known : pixels[texture] = texture.GetImage();

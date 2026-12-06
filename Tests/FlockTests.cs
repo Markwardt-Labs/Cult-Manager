@@ -92,6 +92,30 @@ internal sealed class FlockTests(Node testScene) : TestClass(testScene)
         person.Level(Skill.Charm).ShouldBe(flock.Mastery);
     }
 
+    [Test]
+    public void TheInfirmaryMendsTheFaithfulFasterAndTheSafehouseShortensTheirArrests()
+    {
+        Person follower = Add(1);
+        flock.Join(follower);
+        Person stranger = Add(2);
+
+        flock.Hurt(follower, 10);
+        double plain = follower.HurtUntil - state.Minutes;
+        state.Cult.Upgrades.Add(Upgrade.Infirmary);
+        flock.Hurt(follower, 10);
+        flock.Hurt(stranger, 10);
+
+        (follower.HurtUntil - state.Minutes).ShouldBe(plain / 4);
+        (stranger.HurtUntil - state.Minutes).ShouldBe(plain);
+
+        flock.Jail(follower, 2);
+        double full = follower.JailedUntil - state.Minutes;
+        state.Cult.Upgrades.Add(Upgrade.Safehouse);
+        flock.Jail(follower, 2);
+
+        (follower.JailedUntil - state.Minutes).ShouldBe(full / 2);
+    }
+
     private Person Add(int id)
     {
         Person person = new() { Id = id, Name = $"Person {id}", Role = Role.Retiree, Home = 0, Susceptibility = 1 };

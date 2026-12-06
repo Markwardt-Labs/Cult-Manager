@@ -36,8 +36,8 @@ The level decides what the cult can do (duties, ways of winning trust, missions,
 | 5 | Local Curiosity | Shack, vigils, new followers | Shack, press, pantry, asking around | Professionals |
 | 6 | Street Gang | Burglary | Crime, bail | |
 | 7 | Racketeers | Protection, the Meeting House, winning a business owner | Meeting House, businesses, informants | Owners and officials |
-| 8 | Crime Syndicate | Smuggling, the bank | Safehouse | |
-| 9 | Occult Order | The Codex, offerings, midnight rites | Dark magic, ranks | |
+| 8 | Crime Syndicate | Smuggling, the bank | Safehouse, infirmary | |
+| 9 | Occult Order | The Codex, offerings, midnight rites | Dark magic, ranks, watchtower | |
 | 10 | Outlaw Sect | Beating patrols, curses, the precinct | Compound, armory, phone taps | The heads of the town |
 | 11 | Political Force | Blackmail, billboards, good works, winning heads of businesses and offices | Town support, propaganda | |
 | 12 | Ruling Power | Rallies, the election, the Final Rite | Black Temple | |
@@ -70,7 +70,7 @@ The park bench is no home. From the motel room on, followers sleep under the cul
 
 A home otherwise is only room for followers. Homes cost funds (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
 
-Each room fitted to the house also changes it. Inside, every room but the training yard gives the house a room of its own in a wing on the east side of every floor (a press room, a pantry store, a dormitory, a vault, a ritual chamber, an armory, a studio); outside, every one puts its own things in the yard in front: a training yard its tyres and logs, the pantry a vegetable bed, the press its stacks of paper, the dormitory a tarp, the safehouse a guard dog, the ritual chamber an obelisk and candles, the armory crates and barrels and the booth a mast. Both show the moment the room is ready.
+Each room fitted to the house also changes it, and some of what it builds is big. Inside, every room but the training yard, the watchtower and the pantry's garden gives the house a room of its own in a wing on the east side of every floor (a press room, a pantry store, a dormitory, a vault, a ritual chamber, an armory, a studio, a ward). Outside, the cult's land beside the home is laid out in plots, closed to the town, and each upgrade raises a structure on its own the moment it is ready: a fenced training yard with a climbing wall, sparring ring, tyre run and dummies; a print shed with its paper stacked at the dock; a ring of standing stones round an altar; a sandbagged armory bunker; a walled safehouse with razor wire and a cellar hatch; a clinic with a red awning; a long bunkhouse with a washing line; a greenhouse and vegetable garden over a root cellar; a radio mast with a dish; a timber watchtower. The structures wear the cult's symbol and colours, and the town's own people pass them by.
 
 ## The town's people
 

@@ -185,7 +185,7 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
     /// <inheritdoc />
     public void Jail(Person person, double days)
     {
-        person.JailedUntil = session.State.Minutes + (days * 1440);
+        person.JailedUntil = session.State.Minutes + (days * 1440 * (session.State.Cult.Upgrades.Contains(Upgrade.Safehouse) && (person.IsFollower || person.IsProphet) ? 0.5 : 1));
         news.Post($"{person.Name} has been arrested.", Tone.Bad, person.Id);
         session.State.Cult.Tally(Counter.Arrests);
         signals.Float(person, "Arrested", Tone.Bad);
@@ -197,8 +197,9 @@ internal sealed class Flock(IGameSession session, ISanctumCatalog sanctums, INew
     public void Hurt(Person person, double hours)
     {
         // The clinic's new wing looks after the cult's own first.
-        bool tended = (person.IsFollower || person.IsProphet) && session.State.Cult.Works.Contains(PublicWork.ClinicWing);
-        person.HurtUntil = session.State.Minutes + (hours * (tended ? 30 : 60));
+        bool own = person.IsFollower || person.IsProphet;
+        double tended = own && session.State.Cult.Upgrades.Contains(Upgrade.Infirmary) ? 15 : own && session.State.Cult.Works.Contains(PublicWork.ClinicWing) ? 30 : 60;
+        person.HurtUntil = session.State.Minutes + (hours * tended);
         person.Goal = -1;
     }
 

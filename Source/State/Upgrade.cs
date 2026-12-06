@@ -28,4 +28,10 @@ internal enum Upgrade
 
     /// <summary>Strengthens propaganda.</summary>
     BroadcastBooth,
+
+    /// <summary>Heals the hurt faster.</summary>
+    Infirmary,
+
+    /// <summary>Holds the valley against raiders.</summary>
+    Watchtower,
 }

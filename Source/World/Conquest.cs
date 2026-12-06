@@ -552,12 +552,12 @@ internal sealed class Conquest : IConquest
             news.Post($"{rival} are raiding your home! {defenders.Count} stand ready.", Tone.Bad, site: sanctum);
             Muster(defenders, sanctum);
             int strength = War.Rivals[threat.Rival].Strength;
-            battlefield.Start(0, sanctum, defenders, 4 + (strength / 15), strength / 40, SkirmishCause.Defence, threat.Rival);
+            battlefield.Start(0, sanctum, defenders, Math.Max(2, 4 + (strength / 15) - (state.Cult.Upgrades.Contains(Upgrade.Watchtower) ? 2 : 0)), strength / 40, SkirmishCause.Defence, threat.Rival);
             return;
         }
 
         // Far away, those left behind hold it or they do not.
-        int held = valley.Followers.Where(person => !person.Away).Sum(person => 1 + person.Level(Skill.Muscle));
+        double held = valley.Followers.Where(person => !person.Away).Sum(person => 1 + person.Level(Skill.Muscle)) * (valley.Cult.Upgrades.Contains(Upgrade.Watchtower) ? 1.5 : 1);
         double attack = 8 + (War.Rivals[threat.Rival].Strength / 4.0);
         if (held * (0.6 + (dice.Roll() * 0.8)) >= attack)
         {

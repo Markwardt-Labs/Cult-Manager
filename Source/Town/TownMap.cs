@@ -46,6 +46,9 @@ internal sealed class TownMap
     /// <summary>Gets the districts a large map is divided into, in order.</summary>
     public List<Quarter> Quarters { get; } = [];
 
+    /// <summary>Gets the plots of the cult's land beside its home, which only the valley has.</summary>
+    public List<Annex> Annexes { get; } = [];
+
     /// <summary>Gets the buildings that stand past the edge of play, drawn but never chosen or entered.</summary>
     public List<Backdrop> Backdrops { get; } = [];
 

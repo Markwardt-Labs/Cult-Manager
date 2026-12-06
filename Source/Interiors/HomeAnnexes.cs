@@ -38,6 +38,7 @@ internal sealed class HomeAnnexes(ISanctumCatalog sanctums) : IHomeAnnexes
             Upgrade.RitualChamber => RoomUse.Ritual,
             Upgrade.Armory => RoomUse.Racks,
             Upgrade.BroadcastBooth => RoomUse.Studio,
+            Upgrade.Infirmary => RoomUse.Ward,
             _ => null,
         };
 

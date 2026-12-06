@@ -44,12 +44,12 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.Bank, 39, 76), (SiteKind.Supermarket, 52, 74), (SiteKind.PrintShop, 39, 91), (SiteKind.House1, 51, 92), (SiteKind.House2, 61, 92),
         (SiteKind.Library, 83, 74), (SiteKind.PostOffice, 99, 76), (SiteKind.Newspaper, 85, 88), (SiteKind.Clinic, 100, 88),
         (SiteKind.School, 125, 74), (SiteKind.Warehouse, 127, 88),
-        (SiteKind.Headquarters, 8, 114),
+        (SiteKind.Headquarters, 1, 111),
         (SiteKind.House1, 39, 123), (SiteKind.House2, 48, 124), (SiteKind.House3, 55, 125), (SiteKind.House4, 62, 123),
         (SiteKind.House3, 40, 113), (SiteKind.House2, 50, 111), (SiteKind.House1, 58, 112),
         (SiteKind.Park, 83, 111),
         (SiteKind.Factory, 126, 118),
-        (SiteKind.Billboard, 0, 115), (SiteKind.Billboard, 158, 1), (SiteKind.Billboard, 181, 0), (SiteKind.Billboard, 22, 96),
+        (SiteKind.Billboard, 4, 143), (SiteKind.Billboard, 158, 1), (SiteKind.Billboard, 181, 0), (SiteKind.Billboard, 22, 96),
 
         // Hillcrest, where the funds lives, and one old family that never moved there.
         (SiteKind.Mansion, 100, 2), (SiteKind.Mansion, 171, 9), (SiteKind.Mansion, 157, 35), (SiteKind.Mansion, 171, 33), (SiteKind.Mansion, 157, 50), (SiteKind.Mansion, 171, 49),
@@ -65,6 +65,15 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.Trailer, 17, 3), (SiteKind.Trailer, 39, 144), (SiteKind.Trailer, 47, 146), (SiteKind.Trailer, 55, 143),
         (SiteKind.Trailer, 63, 145), (SiteKind.Trailer, 40, 153), (SiteKind.Trailer, 48, 152), (SiteKind.Trailer, 56, 155),
         (SiteKind.Trailer, 63, 152), (SiteKind.Trailer, 39, 162), (SiteKind.Trailer, 47, 163), (SiteKind.Trailer, 57, 161),
+    ];
+
+    // Where each upgrade of the cult's home is built, round it on the lot's land.
+    private readonly (Upgrade Upgrade, int X, int Y, int Width, int Depth)[] plots =
+    [
+        (Upgrade.TrainingYard, 15, 110, 8, 6), (Upgrade.PrintingPress, 23, 110, 5, 6),
+        (Upgrade.RitualChamber, 15, 116, 7, 7), (Upgrade.Armory, 22, 116, 6, 4), (Upgrade.Safehouse, 22, 120, 6, 4),
+        (Upgrade.Infirmary, 0, 126, 6, 5), (Upgrade.Dormitory, 9, 126, 8, 5), (Upgrade.Pantry, 17, 126, 7, 5),
+        (Upgrade.BroadcastBooth, 24, 126, 3, 3), (Upgrade.Watchtower, 24, 129, 3, 3),
     ];
 
     // Where each lot, yard or garage forecourt is let through the pavement to the road, so that a car could drive in.
@@ -126,6 +135,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
             map.Add(type, new GridCell(x, y), name, (count + offset) % type.Looks);
         }
 
+        Reserve(map);
         PaveSquare(map);
         PavePark(map);
         PaveCemetery(map);
@@ -136,12 +146,22 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         return map;
     }
 
+    // The cult's land round its home is laid out in plots, one for everything it can build, walled off to the people of the town.
+    private void Reserve(TownMap map)
+    {
+        foreach ((Upgrade upgrade, int x, int y, int w, int d) in plots)
+        {
+            map.Annexes.Add(new Annex { Upgrade = upgrade, Origin = new GridCell(x, y), Width = w, Depth = d });
+            map.Wall(new GridRegion(x, y, w, d));
+        }
+    }
+
     private void PaveYards(TownMap map)
     {
         map.Pave(0, 0, width, height, Ground.Lawn);
         // Bare earth at the trailer park and the cult's lot, concrete about the works.
         map.Pave(38, 142, 32, 28, Ground.Dirt);
-        map.Pave(5, 111, 21, 20, Ground.Dirt);
+        map.Pave(0, 110, 28, 22, Ground.Dirt);
         map.Pave(124, 142, 21, 28, Ground.Concrete);
         map.Pave(13, 76, 14, 11, Ground.Concrete);
         map.Pave(4, 87, 16, 13, Ground.Concrete);
@@ -336,7 +356,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
 
     private void Furnish(TownMap map, Random random)
     {
-        HashSet<GridCell> taken = [];
+        HashSet<GridCell> taken = [.. map.Annexes.SelectMany(annex => Area(annex.Origin.X, annex.Origin.Y, annex.Width, annex.Depth))];
         // Kept wholly clear before a door, and clear of anything solid further out, where crowds and fights gather.
         HashSet<GridCell> doorstep = [];
         HashSet<GridCell> forecourt = [];
