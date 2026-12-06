@@ -103,7 +103,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
             return null;
         }
 
-        int idle = session.State.Followers.Count(person => person.Doing is null && !person.Rounds && flock.Free(person));
+        int idle = session.State.Followers.Count(person => person.Doing is null && !person.Rounds && !person.Entourage && flock.Free(person));
         return idle == 0 ? null : (idle == 1 ? "A follower is idle" : $"{idle} followers are idle", "Give them work on Duties (U).");
     }
 }

@@ -204,6 +204,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ICounsel Counsel { get; init; }
 
+    /// <summary>Gets the followers kept at the prophet's side.</summary>
+    [Inject]
+    public required IEntourage Entourage { get; init; }
+
     /// <summary>Gets the dark magic.</summary>
     [Inject]
     public required IDarkArts Arts { get; init; }
@@ -1118,7 +1122,9 @@ internal sealed partial class Hud : CanvasLayer
         double minutes = Session.State.Minutes;
         bool jailed = prophet.JailedUntil > minutes;
         string? confined = jailed || prophet.HurtUntil > minutes ? prophet.Status(minutes) : null;
-        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{confined}";
+        int escort = Entourage.Count;
+        string? callRefusal = escort == 0 && Session.State.Followers.Any() ? Entourage.Refusal() : null;
+        string signature = $"{Session.State.Cult.ReputationLevel}|{prophet.Doing}|{words}|{waiting}|{confined}|{escort}|{Session.State.Followers.Any()}|{callRefusal}";
         if (signature == actionSignature)
         {
             return;
@@ -1171,6 +1177,14 @@ internal sealed partial class Hud : CanvasLayer
                 }
             }, held ? null : Duties.Refusal(prophet, kind), held ? prophet.Stopping : $"{duty.Description} You keep at it until you stop.");
             button.ClipText = true;
+        }
+
+        if (Session.State.Followers.Any())
+        {
+            Button call = escort > 0
+                ? actionList.Action($"Send followers home ({escort})", Entourage.Dismiss, tooltip: "Release them to their own affairs.")
+                : actionList.Action("Call followers", Entourage.Call, callRefusal, "Every follower who is free comes to your side and goes where you go, in a group behind you and into every building you enter. They go home to bed at night.");
+            call.ClipText = true;
         }
     }
 

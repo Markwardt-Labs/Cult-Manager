@@ -48,6 +48,7 @@ internal sealed class Simulation : ISimulation
     private readonly IPreferenceStore preferences;
     private readonly IPoliceWork police;
     private readonly ISkyWatch skies;
+    private readonly IEntourage entourage;
     private int holds;
     private bool alarmed;
     private bool completed;
@@ -72,7 +73,8 @@ internal sealed class Simulation : ISimulation
     /// <param name="encounters">Meetings face to face.</param>
     /// <param name="courtship">Those working down the list.</param>
     /// <param name="skies">Changes of weather.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship, ISkyWatch skies)
+    /// <param name="entourage">The followers kept at the prophet's side.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship, ISkyWatch skies, IEntourage entourage)
     {
         this.session = session;
         this.clock = clock;
@@ -87,6 +89,7 @@ internal sealed class Simulation : ISimulation
         this.preferences = preferences;
         this.police = police;
         this.skies = skies;
+        this.entourage = entourage;
         signals.Alarmed += () => alarmed = true;
         signals.Completed += () => completed = true;
         clock.DayPassed += _ =>
@@ -146,6 +149,7 @@ internal sealed class Simulation : ISimulation
 
         double step = Math.Min(seconds, 0.1);
         double minutes = clock.Advance(step);
+        entourage.Update(minutes);
         life.Update(minutes);
         board.Update(minutes);
         courtship.Update();

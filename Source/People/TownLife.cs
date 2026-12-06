@@ -140,7 +140,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
                         Send(person, bed, Activity.Recovering);
                     }
                 }
-                else if (!person.IsProphet && person.Doing is null && !person.Attending && !person.Engaged)
+                else if (!person.IsProphet && person.Doing is null && !person.Attending && !person.Engaged && !person.Entourage)
                 {
                     ScheduleStep step = routine.Next(person, town, state.Minutes, gathering, sky);
                     // Stepping out, going back in or moving to another job outside takes a walk as going elsewhere does.
@@ -213,7 +213,9 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     public float Pace(Person person)
     {
         float fuelled = (person.IsFollower || person.IsProphet) && holdings.Controls(SiteKind.GasStation) ? 1.6f : 1f;
-        return (person.Mission != 0 || person.Doing is not null || person.IsProphet ? hurry : walk) * fuelled;
+        // Whoever keeps the prophet's company must keep up with him.
+        float pace = person.Entourage ? hurry * 1.3f : person.Mission != 0 || person.Doing is not null || person.IsProphet ? hurry : walk;
+        return pace * fuelled;
     }
 
     /// <inheritdoc />
@@ -297,7 +299,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
     // Townsfolk with time on their hands chat face to face, and worshippers kneel.
     private void PassTheTime()
     {
-        List<Person> still = [.. session.State.People.Where(person => !person.Gone && !person.IsProphet && person.Mission == 0 && person.Doing is null && !person.Engaged
+        List<Person> still = [.. session.State.People.Where(person => !person.Gone && !person.IsProphet && person.Mission == 0 && person.Doing is null && !person.Engaged && !person.Entourage
             && !person.IsMoving && person.At >= 0 && person.JailedUntil <= session.State.Minutes && (person.Outside || session.Town.Sites[person.At].Type.Outdoor))];
         HashSet<int> sought = [.. session.State.People.Select(person => person.Subject)];
         foreach (Person person in still.Where(person => person.Activity is Activity.Praying or Activity.Gathering))
@@ -364,7 +366,7 @@ internal sealed class TownLife(IGameSession session, IRoutine routine, IPathFind
         HashSet<Vector2> occupied = [];
         foreach (Person person in session.State.People)
         {
-            if (person.Gone || person.IsMoving || person.Mission != 0 || person.Doing is not null || person.Engaged || person.Attending
+            if (person.Gone || person.IsMoving || person.Mission != 0 || person.Doing is not null || person.Engaged || person.Entourage || person.Attending
                 || person.JailedUntil > session.State.Minutes || person.HurtUntil > session.State.Minutes
                 || (person.At >= 0 && !session.Town.Sites[person.At].Type.Outdoor)
                 || spots.Seat(person.Position) is not Vector2 seat)

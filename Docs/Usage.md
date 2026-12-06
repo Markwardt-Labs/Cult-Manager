@@ -52,6 +52,8 @@ Everybody sleeps, spends time at home, works shifts and has time of their own. A
 
 Once you have a roof, your followers sleep there, and when neither at their job nor on a duty they eat, rest, pray and do chores indoors or out front. Candles, banners and rising sparks show where a gathering, meeting, vigil, rite or dark ritual is under way; look inside to see the room dressed for it.
 
+Call followers (bottom left, once you have followers) brings every follower who is free to your side: they trail you in ranks, spaced so they do not pile on one another, and walk into every building you enter. Anyone given a duty or sent on a mission leaves the group, they go to bed at night, and Send followers home releases the rest. The group waits while you are on a mission or jailed.
+
 ## What people lack
 
 From the second level a prospect's page says what they lack, once there is something to be done about it, and outlines the button that meets it. The prospects list (P) says it too.
