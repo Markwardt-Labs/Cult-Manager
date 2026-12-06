@@ -51,7 +51,15 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         {
             VBoxContainer officials = into.Card();
             officials.Section("In your pocket").Explain("Each official you hold helps on Election Day.");
-            officials.Note(string.Join(", ", cult.Blackmailed.Select(id => session.State.People[id].Name)));
+            foreach (int id in cult.Blackmailed)
+            {
+                Person official = session.State.People[id];
+                officials.Link(official.Name, () =>
+                {
+                    attention.PickPerson(official.Id);
+                    attention.Watch(official.Id);
+                }, "Find them.");
+            }
         }
 
         if (cult.Patron != Patron.None)
@@ -231,7 +239,13 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
                 PowerKind.DropCharges => "Mayor: drop the charges",
                 _ => "Clinic: heal the hurt",
             };
-            offered.Small(words, () => holdings.Use(power), holdings.Refusal(power));
+            string effect = power switch
+            {
+                PowerKind.ReleasePrisoners => holdings.Controls(SiteKind.PoliceStation) ? "Sets every one of yours free. Not again for 2 days." : "Sets one of yours free. Not again for 2 days.",
+                PowerKind.DropCharges => $"{Icon.Heat.Glyph} falls by 40. Not again for 3 days.",
+                _ => "Heals everybody laid up. Not again for a day.",
+            };
+            offered.Small(words, () => holdings.Use(power), holdings.Refusal(power), effect);
         }
     }
 

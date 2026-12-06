@@ -52,4 +52,7 @@ internal enum Counter
 
     /// <summary>Times one of the cult was locked up.</summary>
     Arrests,
+
+    /// <summary>Callers at the door who were answered.</summary>
+    Happenings,
 }

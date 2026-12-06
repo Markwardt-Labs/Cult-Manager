@@ -52,6 +52,7 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
             state.Finished = true;
             state.FinishedDay = state.Day;
             state.FinishedFaithful = state.Followers.Count();
+            news.Post("Pine Valley is yours.", Tone.Omen);
             signals.Play(Cue.Stage);
             Won?.Invoke();
             return;

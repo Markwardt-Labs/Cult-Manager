@@ -197,11 +197,17 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         session.State.Cult.Funds -= catalog.Scaled(answer.Funds);
         session.State.Cult.Supplies -= answer.Supplies;
         session.State.Happening = null;
+        session.State.Cult.Tally(Counter.Happenings);
+        int before = session.State.Cult.Funds;
         (string words, Tone tone) = answer.Outcome(concerned);
         news.Post(session.State.Identity.Speak(words), tone, concerned?.Id ?? -1);
         if (tone is Tone.Good or Tone.Bad)
         {
             signals.Play(tone == Tone.Good ? Cue.Success : Cue.Failure);
+        }
+        else if (session.State.Cult.Funds > before)
+        {
+            signals.Play(Cue.Coin);
         }
     }
 

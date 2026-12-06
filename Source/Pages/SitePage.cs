@@ -32,7 +32,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         CultState cult = session.State.Cult;
         string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
-        return $"{attention.Site}|{cult.ReputationLevel}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
+        return $"{attention.Site}|{!session.Town.Sites[attention.Site].Type.OpenAt(session.State.Clock / 60)}|{cult.ReputationLevel}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
     }
 
     /// <inheritdoc />
@@ -47,7 +47,8 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
         bool home = site.Id == headquarters.Base.Id;
         if (!site.Type.Outdoor && site.Type.Residents == 0 && site.Type.CloseHour - site.Type.OpenHour != 24)
         {
-            into.Note($"Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00");
+            bool closed = !site.Type.OpenAt(session.State.Clock / 60);
+            into.Note($"Open {site.Type.OpenHour:00}:00 to {site.Type.CloseHour:00}:00{(closed ? ", closed now" : string.Empty)}", closed ? Palette.Bad : Palette.Bone);
         }
 
         if (home)

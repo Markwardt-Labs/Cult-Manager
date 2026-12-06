@@ -83,7 +83,7 @@ internal sealed class MissionsPage(IGameSession session, IMissionCatalog catalog
             Mission current = mission;
             VBoxContainer card = into.Card();
             string heading = $"{catalog.Get(mission.Kind).Name} ({mission.Members.Count}), {headquarters.NameOf(session.Town.Sites[mission.Site])}";
-            card.Line(heading).Explain(heading);
+            card.Line(heading).Explain(string.Join(", ", mission.Members.Select(id => session.State.People[id].Name)));
             HBoxContainer row = card.Row();
             Label progress = row.Line(string.Empty, "Faint");
             string chance = Chance(mission);

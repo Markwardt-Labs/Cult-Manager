@@ -47,6 +47,11 @@ internal sealed class Chronicle(IGameSession session) : IChronicle
                 ("Precincts stormed", cult.Count(Counter.PrecinctStormed)),
                 ("Midnight rites", cult.Count(Counter.Rituals)),
                 ("Curses laid", cult.Count(Counter.Hexes)),
+                ("Strange callers answered", cult.Count(Counter.Happenings)),
+                ("Pamphlet runs", cult.Count(Counter.PamphletRuns)),
+                ("Hours of begging", cult.Count(Counter.Begs)),
+                ("Gifts given", cult.Count(Counter.Gifts)),
+                ("Relics taken", cult.Relics.Count),
                 ("Depths of dark magic", cult.DarkLevel),
             ];
             return string.Join('\n', deeds.Where(deed => deed.Count > 0).Select(deed => $"{deed.Deed}: {deed.Count}").Prepend($"Days in the valley: {state.Day}"));

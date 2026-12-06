@@ -53,7 +53,7 @@ internal sealed partial class PreferencesPanel : Control
             signals.Play(Cue.Click);
         });
 
-        full = new() { Text = "Full screen (F11)", ButtonPressed = preferences.Current.Fullscreen, FocusMode = FocusModeEnum.None };
+        full = new() { Text = "Full screen", TooltipText = "F11 toggles it from anywhere.", ButtonPressed = preferences.Current.Fullscreen, FocusMode = FocusModeEnum.None };
         full.Toggled += on =>
         {
             preferences.Change(preferences.Current with { Fullscreen = on });
@@ -76,7 +76,7 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton done = new() { Text = "Slow time when an order is done", ButtonPressed = preferences.Current.SlowOnDone, FocusMode = FocusModeEnum.None, TooltipText = "A mission finishing, or a duty that can go no further." };
         done.Toggled += on => preferences.Change(preferences.Current with { SlowOnDone = on });
         column.AddChild(done);
-        CheckButton away = new() { Text = "Pause while in another window", ButtonPressed = preferences.Current.PauseAway, FocusMode = FocusModeEnum.None };
+        CheckButton away = new() { Text = "Pause while in another window", TooltipText = "The game holds still while another program has focus.", ButtonPressed = preferences.Current.PauseAway, FocusMode = FocusModeEnum.None };
         away.Toggled += on => preferences.Change(preferences.Current with { PauseAway = on });
         column.AddChild(away);
         CheckButton hints = new() { Text = "Hints for new cults", ButtonPressed = preferences.Current.Hints, FocusMode = FocusModeEnum.None, TooltipText = "Up to the fifth reputation level, a line points out what is idle or stuck." };

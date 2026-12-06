@@ -191,6 +191,21 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void KeepingAFoundWalletIsHeardAsCoin()
+    {
+        GameRig rig = Settled();
+        IHappenings happenings = rig.Get<IHappenings>();
+        List<Cue> heard = [];
+        rig.Get<ISignals>().Cued += heard.Add;
+        happenings.Raise(HappeningKind.LostWallet).ShouldBeTrue();
+
+        happenings.Choose(0);
+
+        heard.ShouldContain(Cue.Coin);
+        rig.Cult.Count(Counter.Happenings).ShouldBe(1);
+    }
+
+    [Test]
     public void NobodyBreaksInOnAnEmptyStrongbox()
     {
         GameRig rig = Settled();

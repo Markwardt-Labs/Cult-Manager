@@ -89,7 +89,7 @@ internal sealed class GameState
 
     /// <summary>Gets a line telling this game from another.</summary>
     [JsonIgnore]
-    public string Summary => $"{Identity.Name}, day {Day}, reputation {Cult.ReputationLevel}{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
+    public string Summary => $"{Identity.Name}, day {Day}, {(Finished ? "town taken" : $"reputation {Cult.ReputationLevel}")}, {Followers.Count()} faithful{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
 
     /// <summary>Gets the player's character.</summary>
     [JsonIgnore]

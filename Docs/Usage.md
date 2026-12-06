@@ -82,7 +82,7 @@ From the third level, hover over the follower count to see what midnight will do
 
 ## The record
 
-The last screen of the game tells how the town was taken (the Final Rite, the election or the crowds) and keeps a tally of what the cult has done, down to the dark arts, businesses and officials it held.
+The last screen of the game tells how the town was taken (the Final Rite, the election or the crowds) and keeps a tally of what the cult has done, down to the dark arts, businesses, officials, relics and callers at the door it answered.
 
 ## The faithful
 
@@ -109,7 +109,7 @@ Who, beside a duty on that panel, lists everyone doing it and why any of them is
 
 ## Supply
 
-From the third level the supply panel (R) shows what comes in and goes out of funds, supplies, pamphlets, dark essence and police attention: each duty under way by the awake hour, what midnight settles (marked with a moon), the net of each, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
+From the third level the supply panel (R) shows what comes in and goes out of funds, supplies, pamphlets, dark essence and police attention: each duty under way by the awake hour, what midnight settles (marked with a moon), the net of each, what is held and how long a falling stock lasts. Held up duties are listed instead of counted, each a link to the person held up, and a count of them marks the supply button. Missions, spells and other one-off takings and costs are not included.
 
 ## Accounts
 
@@ -168,4 +168,4 @@ A pennant in the cult's color marks where the cult lives, and a square flag what
 
 ## Saving
 
-The game saves itself the moment a game opens, every minute of real time (paused or not), every two game hours, as each day dawns, when the window loses focus, from the pause menu, on leaving the ending for the main menu and when its window is closed. Each save keeps the one before it, which is read instead if the latest is damaged. If a save fails from the pause menu or the ending, the menu stays up and says so; if the window's save fails the window stays open, and closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it, Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it. A game saved under different rules is not offered to continue.
+The game saves itself the moment a game opens, every minute of real time (paused or not), every two game hours, as each day dawns, when the window loses focus, from the pause menu, on leaving the ending for the main menu and when its window is closed. Each save keeps the one before it, which is read instead if the latest is damaged. If a save fails from the pause menu or the ending, the menu stays up and says so; if the window's save fails the window stays open, and closing again within half a minute leaves anyway. A game saved while time was paused loads paused. There is one save, in Godot's user folder. The main menu names it (name, day, reputation or town taken, faithful), Continue loads it, and New game asks before a new cult would replace it. Saves carry a format version, and only a game saved in the current one is loaded; Continue is grayed out for one that cannot be read. A game saved during a fight opens looking at it. A game saved under different rules is not offered to continue.

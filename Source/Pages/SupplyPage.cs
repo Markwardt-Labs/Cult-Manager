@@ -7,7 +7,7 @@ internal interface ISupplyPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties duties, IDutyRules rules, IUnlocks unlocks) : ISupplyPage
+internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties duties, IDutyRules rules, IUnlocks unlocks, IAttention attention) : ISupplyPage
 {
     private readonly int named = 8;
 
@@ -26,7 +26,7 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
             '|',
             string.Join(';', Shown().Select(commodity => $"{commodity}{Stock(commodity)}")),
             string.Join(';', supply.Flows().Select(flow => $"{flow.Source}{Figure(flow).Text}")),
-            string.Join(';', Held()));
+            string.Join(';', Held().Select(held => held.Words)));
 
     /// <inheritdoc />
     public void Build(VBoxContainer into)
@@ -37,14 +37,19 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
             Account(into.Card(), commodity, [.. flows.Where(flow => flow.Commodity == commodity)]);
         }
 
-        List<string> held = [.. Held()];
+        List<(Person Person, string Words)> held = [.. Held()];
         if (held.Count > 0)
         {
             VBoxContainer card = into.Card();
             card.Section("Held up").Explain("Not counted above.");
-            foreach (string line in held.Take(named))
+            foreach ((Person person, string words) in held.Take(named))
             {
-                card.Note(line, Palette.Gold);
+                Person stuck = person;
+                card.Link(words, () =>
+                {
+                    attention.PickPerson(stuck.Id);
+                    attention.Watch(stuck.Id);
+                }, "Find them.").AddThemeColorOverride("font_color", Palette.Gold);
             }
 
             if (held.Count > named)
@@ -94,11 +99,11 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
             _ => true,
         });
 
-    private IEnumerable<string> Held()
+    private IEnumerable<(Person Person, string Words)> Held()
         => session.State.People
             .Where(person => person.Doing is not null)
-            .Select(person => duties.Waiting(person) is string reason ? $"{(person.IsProphet ? "You" : person.Name)}: {duties.Words(person)}. {reason}" : null)
-            .OfType<string>();
+            .Select(person => duties.Waiting(person) is string reason ? (person, $"{(person.IsProphet ? "You" : person.Name)}: {duties.Words(person)}. {reason}") : default)
+            .Where(held => held.person is not null)!;
 
     private int Held(Commodity commodity)
         => commodity switch

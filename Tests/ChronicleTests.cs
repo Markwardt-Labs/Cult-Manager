@@ -25,6 +25,24 @@ internal sealed class ChronicleTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheSmallerDeedsAreTalliedToo()
+    {
+        GameRig rig = new();
+        rig.Cult.Tally(Counter.Begs);
+        rig.Cult.Tally(Counter.Gifts);
+        rig.Cult.Tally(Counter.Happenings);
+        rig.Cult.Relics.Add(Enum.GetValues<Relic>()[0]);
+
+        string words = rig.Get<IChronicle>().Words;
+
+        words.ShouldContain("Hours of begging: 1");
+        words.ShouldContain("Gifts given: 1");
+        words.ShouldContain("Strange callers answered: 1");
+        words.ShouldContain("Relics taken: 1");
+        words.ShouldNotContain("Pamphlet runs");
+    }
+
+    [Test]
     public void TheLaterDeedsAreTalliedToo()
     {
         GameRig rig = new();

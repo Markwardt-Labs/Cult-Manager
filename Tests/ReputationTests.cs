@@ -136,5 +136,7 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
 
         rig.State.Finished.ShouldBeTrue();
         rig.State.FinishedFaithful.ShouldBe(1);
+        rig.News.ShouldContain(item => item.Tone == Tone.Omen && item.Text.Contains("is yours"));
+        rig.State.Summary.ShouldContain("town taken, 1 faithful");
     }
 }

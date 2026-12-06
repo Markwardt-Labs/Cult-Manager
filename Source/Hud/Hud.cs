@@ -88,6 +88,7 @@ internal sealed partial class Hud : CanvasLayer
     private Label wavering = null!;
     private Label idle = null!;
     private Label movable = null!;
+    private Label stuck = null!;
     private Button sideBack = null!;
     private IdentityPanel? editor;
     private PreferencesPanel? settings;
@@ -607,6 +608,7 @@ internal sealed partial class Hud : CanvasLayer
         wavering = Badge(tabs[PageKind.Flock], Palette.Bad);
         idle = Badge(tabs[PageKind.Duties], Palette.Bone);
         movable = Badge(tabs[PageKind.Sanctum], Palette.Good);
+        stuck = Badge(tabs[PageKind.Supply], Palette.Gold);
     }
 
     private Label Badge(Button on, Color color)
@@ -813,6 +815,7 @@ internal sealed partial class Hud : CanvasLayer
         WaveringBadge();
         IdleBadge();
         HomeBadge();
+        StuckBadge();
         ReputationBox();
         ActionBox();
         Advise();
@@ -883,6 +886,13 @@ internal sealed partial class Hud : CanvasLayer
     {
         int count = Unlocks.Has(Feature.Duties) ? Session.State.Followers.Count(person => person.Doing is null && !person.Rounds && Flock.Free(person)) : 0;
         Flag(PageKind.Duties, idle, count > 0 ? $"{count}" : string.Empty, $"{count} idle");
+    }
+
+    // On the supply button, those whose duty is held up for want of something.
+    private void StuckBadge()
+    {
+        int count = Unlocks.Has(Feature.Duties) ? Session.State.People.Count(person => person.Doing is not null && Duties.Waiting(person) is not null) : 0;
+        Flag(PageKind.Supply, stuck, count > 0 ? $"{count}" : string.Empty, $"{count} held up");
     }
 
     // On the home button, a move that can be made now.
