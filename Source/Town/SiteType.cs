@@ -53,6 +53,15 @@ internal sealed record SiteType
     /// <summary>Gets the funds needed to take the business over.</summary>
     public int Price { get; init; }
 
+    /// <summary>Gets whether this is the city's own, much larger version of its kind, which has a picture and an inside of its own.</summary>
+    public bool Metropolitan { get; init; }
+
+    /// <summary>Gets how many floors the inside has, where the building is built up rather than laid out by its kind alone.</summary>
+    public int Storeys { get; init; } = 1;
+
+    /// <summary>Gets how many times over the usual staff of its kind it employs, a large building doing the work of several small ones.</summary>
+    public int Staffing { get; init; } = 1;
+
     /// <summary>Gets a short description.</summary>
     public required string Blurb { get; init; }
 

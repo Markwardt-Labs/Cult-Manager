@@ -312,7 +312,7 @@ internal sealed class Roadway(IGameSession session, ITrafficLights lights, ICrow
         for (int i = 0; i < session.Town.Streets.Count; i++)
         {
             Street cross = session.Town.Streets[i];
-            if (cross.AlongX == street.AlongX || car.Junction == i)
+            if (cross.AlongX == street.AlongX || car.Junction == i || (street.LanesEachWay > 2 && car.Lane == 1))
             {
                 continue;
             }

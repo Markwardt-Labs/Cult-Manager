@@ -217,7 +217,7 @@ internal sealed partial class WorldView : TextureRect
         {
             for (int x = -margin; x < map.Width + margin; x += 16)
             {
-                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), Shelf.Get<Texture2D>(TextureKeys.Decals), map, map.Streets, Projection, new Rect2I(x, y, 16, 16)));
+                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), Shelf.Get<Texture2D>(TextureKeys.Decals), map.Quarters.Count > 0 ? Shelf.Get<Texture2D>(TextureKeys.Grime) : null, map, map.Streets, Projection, new Rect2I(x, y, 16, 16)));
             }
         }
 

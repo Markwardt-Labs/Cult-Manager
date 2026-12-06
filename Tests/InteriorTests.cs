@@ -46,7 +46,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         // Everything wrong with every kind is gathered, to be put right at once.
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
         {
             bool home = type.Kind is SiteKind.Motel or SiteKind.Apartments or SiteKind.Headquarters;
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
@@ -212,7 +212,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Concat(rig.Get<ISiteCatalog>().Metropolis).Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
         {
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
             {

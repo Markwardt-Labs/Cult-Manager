@@ -11,17 +11,31 @@ internal interface ISiteCatalog
     IReadOnlyList<SiteType> All { get; }
 
     /// <summary>
+    /// Gets the city's own versions of the kinds of place that it builds up into towers.
+    /// </summary>
+    IReadOnlyList<SiteType> Metropolis { get; }
+
+    /// <summary>
     /// Gets the facts of one kind.
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <returns>Its facts.</returns>
     SiteType Get(SiteKind kind);
+
+    /// <summary>
+    /// Gets the facts of one kind as the city builds it: one large tower where the town has a small place, or the town's
+    /// own kind where the city builds it no differently.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns>Its facts.</returns>
+    SiteType Metropolitan(SiteKind kind);
 }
 
 /// <inheritdoc />
 internal sealed class SiteCatalog : ISiteCatalog
 {
     private readonly Dictionary<SiteKind, SiteType> byKind;
+    private readonly Dictionary<SiteKind, SiteType> byMetropolitanKind;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SiteCatalog"/> class.
@@ -74,14 +88,74 @@ internal sealed class SiteCatalog : ISiteCatalog
             Open(SiteKind.Billboard, "Billboard", 4, 3, "Space for a message."),
         ];
         byKind = All.ToDictionary(type => type.Kind);
+        Metropolis =
+        [
+            Tower(SiteKind.Apartments, "Tower", 16, 12, 6, 4, 1) with { Looks = 3, Residents = 22, Doubles = 6, Blurb = "Hundreds of lives stacked in concrete." },
+            Tower(SiteKind.Motel, "Grand Hotel", 22, 13, 10, 5, 3) with { Residents = 20, Doubles = 0, Blurb = "Marble, bellhops and a different guest every night." },
+            Tower(SiteKind.Mansion, "Penthouse Tower", 16, 13, 7, 3, 1) with { Looks = 2, Residents = 12, Doubles = 6, Blurb = "The top floors belong to old money." },
+            Tower(SiteKind.Diner, "Diner", 12, 11, 5, 3, 1),
+            Tower(SiteKind.Supermarket, "Galleria Department Store", 26, 13, 12, 3, 3) with { Blurb = "Ten floors of everything anyone could want." },
+            Tower(SiteKind.GasStation, "Fuel Plaza", 16, 13, 6, 2, 1),
+            Tower(SiteKind.Bar, "Tap Tower", 12, 11, 5, 3, 1),
+            Tower(SiteKind.Laundromat, "Laundromat", 12, 11, 5, 3, 1),
+            Tower(SiteKind.PawnShop, "Pawn Exchange", 11, 11, 5, 3, 1),
+            Tower(SiteKind.Hardware, "Hardware Emporium", 18, 13, 8, 3, 1),
+            Tower(SiteKind.Convenience, "Corner Shop", 12, 11, 5, 3, 1),
+            Tower(SiteKind.Bank, "Harvest Tower", 18, 13, 8, 6, 4) with { Blurb = "Glass and steel full of other people's money." },
+            Tower(SiteKind.PrintShop, "Print House", 12, 11, 5, 3, 1),
+            Tower(SiteKind.AutoShop, "Parking Garage", 22, 13, 10, 4, 1) with { Blurb = "Seven decks of cars and one busy repair bay." },
+            Tower(SiteKind.Nightclub, "Neon Palace", 16, 13, 7, 4, 1),
+            Tower(SiteKind.TownHall, "City Hall", 26, 13, 12, 4, 3) with { Blurb = "The mayor, the council and a great many clerks." },
+            Tower(SiteKind.PoliceStation, "Police Headquarters", 24, 13, 11, 4, 2) with { Blurb = "The law of the whole city, in one tower." },
+            Tower(SiteKind.FireStation, "Fire Station", 20, 13, 9, 3, 2),
+            Tower(SiteKind.Church, "Cathedral", 22, 26, 10, 1, 3) with { Blurb = "Twin spires over the oldest congregation in the city." },
+            Tower(SiteKind.School, "City University", 26, 13, 12, 5, 3),
+            Tower(SiteKind.Library, "Central Library", 20, 13, 9, 4, 3),
+            Tower(SiteKind.Clinic, "General Hospital", 26, 13, 12, 6, 4) with { Blurb = "Sixteen floors of the sick and the people who tend them." },
+            Tower(SiteKind.PostOffice, "Central Post Office", 22, 13, 10, 3, 2),
+            Tower(SiteKind.RadioStation, "Radio Tower", 12, 12, 5, 4, 2),
+            Tower(SiteKind.Newspaper, "Chronicle Building", 18, 13, 8, 5, 3),
+            Tower(SiteKind.Cafe, "Cafe", 12, 11, 5, 3, 1),
+            Tower(SiteKind.BurgerBar, "Burger Tower", 14, 11, 6, 3, 1),
+            Tower(SiteKind.Cinema, "Multiplex", 22, 13, 10, 3, 1),
+            Tower(SiteKind.Gym, "Fitness Tower", 16, 12, 7, 3, 1),
+            Tower(SiteKind.Warehouse, "Freight Depot", 26, 13, 12, 3, 1),
+            Tower(SiteKind.Factory, "Northfield Works", 26, 13, 12, 3, 1),
+        ];
+        byMetropolitanKind = Metropolis.ToDictionary(type => type.Kind);
     }
 
     /// <inheritdoc />
     public IReadOnlyList<SiteType> All { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<SiteType> Metropolis { get; }
+
+    /// <inheritdoc />
     public SiteType Get(SiteKind kind)
         => byKind[kind];
+
+    /// <inheritdoc />
+    public SiteType Metropolitan(SiteKind kind)
+        => byMetropolitanKind.GetValueOrDefault(kind) ?? byKind[kind];
+
+    private SiteType Tower(SiteKind kind, string name, int width, int depth, int door, int storeys, int staffing)
+    {
+        SiteType small = byKind[kind];
+        return small with
+        {
+            Name = name,
+            Width = width,
+            Depth = depth,
+            Door = door,
+            Metropolitan = true,
+            Storeys = storeys,
+            Staffing = staffing,
+            Protection = small.Protection * staffing,
+            Income = small.Income * staffing,
+            Price = small.Price * staffing,
+        };
+    }
 
     private SiteType Home(SiteKind kind, string name, int width, int depth, int door, int residents, int doubles = 0)
         => new() { Kind = kind, Name = name, Width = width, Depth = depth, Door = door, Residents = residents, Doubles = doubles, OpenHour = 0, CloseHour = 24, Blurb = "Somebody's home." };

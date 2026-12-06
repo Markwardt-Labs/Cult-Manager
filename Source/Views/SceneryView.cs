@@ -55,7 +55,7 @@ internal sealed class SceneryView
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
         {
-            Texture2D picture = site.Kind == SiteKind.Headquarters ? Home() : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look));
+            Texture2D picture = site.Kind == SiteKind.Headquarters ? Home() : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look, site.Type.Metropolitan));
             StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
             buildings[site.Id] = thing;
             if (site.Kind == SiteKind.Headquarters)
@@ -68,7 +68,7 @@ internal sealed class SceneryView
 
         foreach (Backdrop backdrop in session.Town.Backdrops)
         {
-            Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth);
+            Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look, backdrop.Type.Metropolitan)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth);
         }
 
         foreach (Prop prop in session.Town.Props)

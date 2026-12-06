@@ -24,6 +24,7 @@ internal static class TextureKeys
     internal const string Animations = nameof(Animations);
     internal const string Decals = nameof(Decals);
     internal const string Shore = nameof(Shore);
+    internal const string Grime = nameof(Grime);
     internal const string Terrain = nameof(Terrain);
     internal const string Landmarks = nameof(Landmarks);
 
@@ -32,9 +33,10 @@ internal static class TextureKeys
     /// </summary>
     /// <param name="kind">The building.</param>
     /// <param name="look">Which of its pictures.</param>
+    /// <param name="metropolitan">Whether it is the city's tower of the kind rather than the town's building.</param>
     /// <returns>The key.</returns>
-    internal static string Site(SiteKind kind, int look = 0)
-        => look == 0 ? $"Site.{kind}" : $"Site.{kind}.{look}";
+    internal static string Site(SiteKind kind, int look = 0, bool metropolitan = false)
+        => $"Site.{(metropolitan ? "City." : string.Empty)}{kind}{(look == 0 ? string.Empty : $".{look}")}";
 
     /// <summary>
     /// Gets the name of a picture that bears one of the cult's symbols.

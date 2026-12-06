@@ -77,7 +77,8 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         {
             foreach (Site place in city ? town.AllOf(site) : [town.First(site)])
             {
-                for (int i = 0; i < count; i++)
+                int staff = count * (city && role != Role.Mayor ? place.Type.Staffing : 1);
+                for (int i = 0; i < staff; i++)
                 {
                     roster.Add((role, site, workplaces.Count(other => other == place), WealthOf(role)));
                     workplaces.Add(place);
@@ -135,9 +136,11 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         void Add((Site Home, string Family) bed, (Role Role, SiteKind? Work, int Index, int Wealth) entry, Site? work)
         {
             string name;
+            int tries = 0;
             do
             {
                 name = $"{firstNames[random.Next(firstNames.Length)]} {bed.Family}";
+                name = tries++ > 100 ? $"{name} {used.Count}" : name;
             }
             while (!used.Add(name));
 
@@ -170,7 +173,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         foreach (Site home in town.Sites.Where(site => site.Type.Residents > 0))
         {
             // A household in a house shares its name; everywhere else each room has its own.
-            string? family = houses.Contains(home.Kind) || home.Kind == SiteKind.Mansion ? home.Name.Split(' ')[0] : null;
+            string? family = (houses.Contains(home.Kind) || home.Kind == SiteKind.Mansion) && !home.Type.Metropolitan ? home.Name.Split(' ')[0] : null;
             for (int i = 0; i < home.Type.Residents - home.Type.Doubles; i++)
             {
                 free.Add((home, family ?? lastNames[random.Next(lastNames.Length)], i < home.Type.Doubles));

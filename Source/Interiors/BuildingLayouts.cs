@@ -23,6 +23,12 @@ internal sealed class BuildingLayouts : IBuildingLayouts
     /// <inheritdoc />
     public BuildingLayout Of(SiteType type, int sanctum, int home = 0, int town = 0)
     {
+        BuildingLayout layout = Laid(type, sanctum, home, town);
+        return type.Metropolitan && type.Storeys > layout.Floors.Count ? Raised(layout, type.Storeys) : layout;
+    }
+
+    private BuildingLayout Laid(SiteType type, int sanctum, int home, int town)
+    {
         // A home's number picks how it is laid out and done up, and no two of a kind share one.
         int shift = (int)((uint)town % 997);
         int number = shift + home;
@@ -34,8 +40,8 @@ internal sealed class BuildingLayouts : IBuildingLayouts
             SiteKind.House4 => Decorated(Ranch(number), number),
             SiteKind.Trailer => Decorated(Trailer(number), number),
             SiteKind.Mansion => Decorated(Mansion(number), number),
-            SiteKind.Apartments => Apartments(shift + (home * 20)),
-            SiteKind.Motel => Motel(shift + (home * 9)),
+            SiteKind.Apartments => type.Metropolitan ? Apartments(shift + (home * 5 * type.Storeys), type.Storeys) : Apartments(shift + (home * 20), 4),
+            SiteKind.Motel => type.Metropolitan ? Motel(shift + (home * (4 + (5 * (type.Storeys - 1)))), type.Storeys) : Motel(shift + (home * 9), 2),
             SiteKind.Cafe => Plan(
                 16,
                 12,
@@ -155,6 +161,14 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                     Off(RoomUse.Mess, 6, 9, 9, 7), Off(RoomUse.Lounge, 15, 9, 7, 7, via: 4),
                 ]) with
             { Stairs = new(1, 9) },
+            SiteKind.Church when type.Metropolitan => Plan(
+                28,
+                36,
+                10,
+                [
+                    Hub(RoomUse.Lobby, 0, 30, 28, 6), Off(RoomUse.Sanctuary, 0, 0, 20, 30, open: true), Off(RoomUse.Office, 20, 0, 8, 10, via: 1),
+                    Off(RoomUse.Study, 20, 10, 8, 10, via: 1), Off(RoomUse.Mess, 20, 20, 8, 10),
+                ]),
             SiteKind.Church => Plan(
                 20,
                 30,
@@ -372,10 +386,10 @@ internal sealed class BuildingLayouts : IBuildingLayouts
         return mirrored ? Mirrored(layout) : layout;
     }
 
-    private BuildingLayout Apartments(int first)
+    private BuildingLayout Apartments(int first, int storeys)
     {
         // Only the ground floor is the lobby: the same space upstairs is shared by the tenants.
-        RoomUse[] shared = [RoomUse.Lobby, RoomUse.Laundry, RoomUse.Lounge, RoomUse.Lounge];
+        RoomUse[] shared = [RoomUse.Lobby, RoomUse.Laundry, .. Enumerable.Repeat(RoomUse.Lounge, storeys - 2)];
         (int X, int Width, bool Behind)[] flats = [(0, 11, false), (11, 10, false), (21, 11, false), (0, 11, true), (21, 11, true)];
         List<IReadOnlyList<RoomDraft>> floors = [];
         foreach ((RoomUse use, int level) in shared.Select((use, level) => (use, level)))
@@ -440,10 +454,10 @@ internal sealed class BuildingLayouts : IBuildingLayouts
     }
 
     // The office and the rooms along the back, each with its bathroom, the walk in front and the stairs at the far end.
-    private BuildingLayout Motel(int first)
+    private BuildingLayout Motel(int first, int storeys)
     {
         List<RoomDraft> ground = [Hub(RoomUse.Corridor, 0, 11, 36, 3), Off(RoomUse.Office, 0, 0, 6, 11)];
-        List<RoomDraft> upper = [Hub(RoomUse.Corridor, 0, 11, 36, 3)];
+        List<List<RoomDraft>> upper = [.. Enumerable.Range(0, storeys - 1).Select(_ => (List<RoomDraft>)[Hub(RoomUse.Corridor, 0, 11, 36, 3)])];
         foreach (int place in Enumerable.Range(0, 5))
         {
             if (place > 0)
@@ -451,12 +465,19 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 Unit(ground, place, place * 6, first + place - 1);
             }
 
-            Unit(upper, place + 1, place * 6, first + 4 + place);
+            foreach ((List<RoomDraft> floor, int level) in upper.Select((floor, level) => (floor, level)))
+            {
+                Unit(floor, place + 1, place * 6, first + 4 + (level * 5) + place);
+            }
         }
 
         ground.Add(Off(RoomUse.Lobby, 30, 0, 6, 11, open: true));
-        upper.Add(Off(RoomUse.Lobby, 30, 0, 6, 11, open: true));
-        return Plan(36, 14, 3, ground, upper) with { Stairs = new(32, 1), Reserved = new(0, 2) };
+        foreach (List<RoomDraft> floor in upper)
+        {
+            floor.Add(Off(RoomUse.Lobby, 30, 0, 6, 11, open: true));
+        }
+
+        return Plan(36, 14, 3, [ground, .. upper]) with { Stairs = new(32, 1), Reserved = new(0, 2) };
     }
 
     // The room itself is listed first. Behind it is a bathroom, alone or beside a kitchenette or a writing nook.
@@ -477,6 +498,29 @@ internal sealed class BuildingLayouts : IBuildingLayouts
         bool washroomFirst = style is 1 or 3;
         rooms.Add(Off(RoomUse.Washroom, washroomFirst ? x : x + 3, 0, 3, back, via: unit, suite: suite) with { Decor = decor });
         rooms.Add(Off(style <= 2 ? RoomUse.Kitchen : RoomUse.Study, washroomFirst ? x + 3 : x, 0, 3, back, via: unit, suite: suite) with { Decor = decor });
+    }
+
+    // A building of one floor gets offices above its hall, the stairs at the back of the hall; one of several floors goes on
+    // with its upper floor repeated.
+    private BuildingLayout Raised(BuildingLayout layout, int storeys)
+    {
+        List<IReadOnlyList<RoomDraft>> floors = [.. layout.Floors];
+        Vector2I? stairs = layout.Stairs;
+        if (layout.Floors.Count == 1)
+        {
+            RoomDraft hall = layout.Floors[0].First(room => room.Via < 0);
+            stairs = new Vector2I(hall.Area.End.X - 3, hall.Area.Position.Y);
+            RoomUse[] uses = [RoomUse.Office, RoomUse.Office, RoomUse.Study, RoomUse.Office, RoomUse.Council, RoomUse.Stacks];
+            int turn = 0;
+            floors.Add([.. layout.Floors[0].Select(room => room.Via < 0 ? room with { Use = RoomUse.Lobby } : room with { Use = uses[turn++ % uses.Length], Beds = 0, Doubles = 0, Suite = 0, Decor = 0 })]);
+        }
+
+        while (floors.Count < storeys)
+        {
+            floors.Add(layout.Floors.Count > 1 ? layout.Floors[1 + ((floors.Count - 1) % (layout.Floors.Count - 1))] : floors[1]);
+        }
+
+        return layout with { Floors = floors, Stairs = stairs };
     }
 
     // Takes the next choice out of a home's number.

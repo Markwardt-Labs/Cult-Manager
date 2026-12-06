@@ -56,4 +56,51 @@ internal sealed class CityLayoutTests(Node testScene) : TestClass(testScene)
         TownMap second = rig.Get<ICityPlanner>().Plan(5);
         first.Sites.Select(site => (site.Kind, site.Origin, site.Name)).ShouldBe(second.Sites.Select(site => (site.Kind, site.Origin, site.Name)));
     }
+
+    /// <summary>
+    /// The city is packed with towers that dwarf the town's buildings: one large building where the town has a small one.
+    /// </summary>
+    [Test]
+    public void TheCityIsPackedWithLargeTowers()
+    {
+        ISiteCatalog catalog = rig.Get<ISiteCatalog>();
+        TownMap city = rig.Get<ICityPlanner>().Plan(1234);
+        city.AllOf(SiteKind.Clinic).Count().ShouldBe(1);
+        city.AllOf(SiteKind.Clinic).Single().Name.ShouldBe("General Hospital");
+        foreach (Site site in city.Sites.Where(site => !site.Type.Outdoor && site.Kind is not (SiteKind.Tent or SiteKind.Headquarters)))
+        {
+            site.Type.Metropolitan.ShouldBeTrue(site.Name);
+            SiteType small = catalog.Get(site.Kind);
+            (site.Type.Width * site.Type.Depth).ShouldBeGreaterThan(small.Width * small.Depth, site.Name);
+        }
+
+        int footprints = city.Sites.Where(site => !site.Type.Outdoor && site.Kind != SiteKind.Tent).Sum(site => site.Type.Width * site.Type.Depth);
+        int blocks = 36 * 38 * 30;
+        footprints.ShouldBeGreaterThan(blocks / 2);
+        city.Sites.Where(site => site.Kind == SiteKind.Apartments).ShouldAllBe(site => site.Type.Storeys >= 4);
+    }
+
+    /// <summary>
+    /// The streets of the city are wider, with more lanes, than the valley's, and nothing is left out in the middle of them.
+    /// </summary>
+    [Test]
+    public void CityStreetsHaveMoreLanesThanTheTowns()
+    {
+        TownMap city = rig.Get<ICityPlanner>().Plan(1234);
+        city.Streets.Max(street => street.LanesEachWay).ShouldBe(3);
+        city.Streets.ShouldAllBe(street => street.LanesEachWay >= 2 && street.Walk >= 3);
+        rig.Session.Town.Streets.Max(street => street.LanesEachWay).ShouldBe(2);
+        city.Streets.Min(street => street.Width).ShouldBeGreaterThan(rig.Session.Town.Streets.Max(street => street.Width));
+    }
+
+    /// <summary>
+    /// The city is littered: rubbish and bins stand about its pavements and alleys.
+    /// </summary>
+    [Test]
+    public void TheCityIsLittered()
+    {
+        TownMap city = rig.Get<ICityPlanner>().Plan(1234);
+        PropKind[] mess = [PropKind.Litter, PropKind.GarbagePile, PropKind.TrashBags, PropKind.OverflowingBin];
+        city.Props.Count(prop => mess.Contains(prop.Kind)).ShouldBeGreaterThan(150);
+    }
 }

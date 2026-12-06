@@ -12,7 +12,7 @@ internal static class PropFootprints
         {
             PropKind.Fountain or PropKind.Gazebo or PropKind.Billboard or PropKind.BillboardCult or PropKind.RitualCircle => 4,
             PropKind.Pool or PropKind.Crypt or PropKind.Container or PropKind.BusShelter => 3,
-            PropKind.Dumpster or PropKind.PicnicTable or PropKind.Shed or PropKind.VegetableBed or PropKind.Clothesline or PropKind.PatioSet
+            PropKind.SubwayEntrance or PropKind.HotdogCart or PropKind.Dumpster or PropKind.PicnicTable or PropKind.Shed or PropKind.VegetableBed or PropKind.Clothesline or PropKind.PatioSet
                 or PropKind.Log or PropKind.Statue or PropKind.Pipes or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongX
                 or PropKind.ParkedInStall => 2,
             _ => 1,
@@ -22,14 +22,14 @@ internal static class PropFootprints
         public int Depth => kind switch
         {
             PropKind.Fountain or PropKind.Gazebo or PropKind.RitualCircle => 4,
-            PropKind.PicnicTable or PropKind.Shed or PropKind.Pool or PropKind.PatioSet or PropKind.Statue or PropKind.Crypt
+            PropKind.SubwayEntrance or PropKind.PicnicTable or PropKind.Shed or PropKind.Pool or PropKind.PatioSet or PropKind.Statue or PropKind.Crypt
                 or PropKind.Container or PropKind.StorageTank or PropKind.Tarp or PropKind.ParkedAlongY or PropKind.ParkedInStall => 2,
             _ => 1,
         };
 
         /// <summary>Gets whether it is big enough that the planner keeps it from doors and from where it would part open ground.</summary>
         public bool Bulky => kind is PropKind.Fountain or PropKind.Gazebo or PropKind.Billboard or PropKind.BillboardCult
-            or PropKind.Dumpster or PropKind.PicnicTable or PropKind.FenceX or PropKind.FenceY or PropKind.HedgeX or PropKind.HedgeY or PropKind.Shed or PropKind.Pool
+            or PropKind.Dumpster or PropKind.SubwayEntrance or PropKind.HotdogCart or PropKind.PicnicTable or PropKind.FenceX or PropKind.FenceY or PropKind.HedgeX or PropKind.HedgeY or PropKind.Shed or PropKind.Pool
             or PropKind.PatioSet or PropKind.Statue or PropKind.Crypt or PropKind.Container or PropKind.StorageTank or PropKind.BusShelter
             or PropKind.ParkedAlongX or PropKind.ParkedAlongY or PropKind.ParkedInStall;
 
@@ -38,7 +38,7 @@ internal static class PropFootprints
 
         /// <summary>Gets whether it lies so low that walkers are always drawn over it.</summary>
         public bool Low => kind is PropKind.Flowers or PropKind.FlowersRed or PropKind.FlowersBlue or PropKind.TallGrass
-            or PropKind.Cardboard or PropKind.VegetableBed;
+            or PropKind.Cardboard or PropKind.VegetableBed or PropKind.TrashBags or PropKind.GarbagePile or PropKind.Litter or PropKind.SteamVent;
 
         /// <summary>Gets whether it is a parked car, drawn from the car sheet rather than a picture of its own.</summary>
         public bool Parked => kind is PropKind.ParkedAlongX or PropKind.ParkedAlongY or PropKind.ParkedInStall;

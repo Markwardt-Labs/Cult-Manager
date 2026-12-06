@@ -67,6 +67,14 @@ internal sealed partial class GameServices : ServiceManager
             }
         }
 
+        foreach (SiteType site in new SiteCatalog().Metropolis.Where(type => !type.Outdoor))
+        {
+            for (int look = 0; look < site.Looks; look++)
+            {
+                Shelve<Texture2D>(TextureKeys.Site(site.Kind, look, true), $"res://Assets/Buildings/City/{site.Kind}{(look == 0 ? string.Empty : $"_{look}")}.png");
+            }
+        }
+
         // The empty lot stands until the shack, the third rung of the prophet's homes.
         Shelve<Texture2D>(TextureKeys.Lot, "res://Assets/Buildings/HqLot.png");
         Shelve<Texture2D>(TextureKeys.Banners, "res://Assets/Ui/Banners.png");
@@ -77,6 +85,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Furniture, "res://Assets/Interior/Furniture.png");
         Shelve<Texture2D>(TextureKeys.Animations, "res://Assets/Interior/Animations.png");
         Shelve<Texture2D>(TextureKeys.Decals, "res://Assets/Tiles/Decals.png");
+        Shelve<Texture2D>(TextureKeys.Grime, "res://Assets/Tiles/Grime.png");
         // Whatever bears the cult's symbol is drawn once for each symbol.
         string[] marked = ["HqShack", "HqHouse", "HqCompound", "HqTemple", "BillboardCult", "RitualCircle", "Soapbox"];
         foreach (CultSymbol symbol in Enum.GetValues<CultSymbol>())

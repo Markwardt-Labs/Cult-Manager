@@ -248,6 +248,36 @@ internal enum PropKind
     /// <summary>Flattened boxes and bags.</summary>
     Cardboard,
 
+    /// <summary>Black bags heaped at the curb.</summary>
+    TrashBags,
+
+    /// <summary>A spilled heap of rubbish.</summary>
+    GarbagePile,
+
+    /// <summary>Wrappers, cans and newspaper blown about.</summary>
+    Litter,
+
+    /// <summary>A public bin that has not been emptied in a week.</summary>
+    OverflowingBin,
+
+    /// <summary>A coin-operated newspaper box.</summary>
+    NewsBox,
+
+    /// <summary>A manhole breathing steam.</summary>
+    SteamVent,
+
+    /// <summary>The stairs down to the subway.</summary>
+    SubwayEntrance,
+
+    /// <summary>A hot dog cart.</summary>
+    HotdogCart,
+
+    /// <summary>A street tree in an iron grate.</summary>
+    StreetTree,
+
+    /// <summary>A concrete barrier.</summary>
+    JerseyBarrier,
+
     /// <summary>A car left standing along X. It is drawn from the car sheet.</summary>
     ParkedAlongX,
 

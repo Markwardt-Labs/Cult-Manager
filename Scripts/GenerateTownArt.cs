@@ -34,6 +34,7 @@ Canvas ground = GroundArt.Atlas();
 Save("Tiles/Ground.png", ground);
 Canvas decals = GroundArt.Decals();
 Save("Tiles/Decals.png", decals);
+Save("Tiles/Grime.png", GroundArt.Grime());
 Save("Tiles/Shore.png", GroundArt.Shore());
 Save("Interior/Floors.png", Interiors.Floors());
 Save("Interior/Walls.png", Interiors.Walls());
@@ -47,7 +48,7 @@ Canvas Build(Plan plan, string folder)
     foreach (string symbol in Symbols.Marks(plan.Id) ? Symbols.Names : Symbols.Names.Take(1))
     {
         Symbols.Current = symbol;
-        Lot lot = new(plan.W, plan.D);
+        Lot lot = new(plan.W, plan.D, plan.Extra);
         plan.Draw(lot);
         Canvas image = lot.Compose();
         first ??= image;
@@ -62,6 +63,12 @@ List<(string Id, Canvas Image)> buildings = [];
 foreach (Plan plan in Plans.Buildings())
 {
     buildings.Add((plan.Id, Build(plan, "Buildings")));
+}
+
+List<(string Id, Canvas Image)> cityBuildings = [];
+foreach (Plan plan in Plans.CityBuildings())
+{
+    cityBuildings.Add((plan.Id, Build(plan, "Buildings/City")));
 }
 
 List<(string Id, Canvas Image)> props = [];
@@ -2029,11 +2036,11 @@ static class Paving
 /// <summary>The layers of one sprite, back to front: ground, plants behind, outlined structures, plants in front.</summary>
 sealed class Lot
 {
-    public Lot(int w, int d)
+    public Lot(int w, int d, int extra = 0)
     {
         W = w;
         D = d;
-        int height = ((w + d) * 8) + 320;
+        int height = ((w + d) * 8) + 320 + extra;
         Floor = new Scene(w, d, height);
         Behind = new Scene(w, d, height);
         S = new Scene(w, d, height);
@@ -2108,7 +2115,8 @@ sealed class Lot
     }
 }
 
-sealed record Plan(string Id, int W, int D, Action<Lot> Draw);
+/// <summary>A building to draw. <paramref name="Extra"/> is extra canvas height in pixels for sprites taller than the usual budget.</summary>
+sealed record Plan(string Id, int W, int D, Action<Lot> Draw, int Extra = 0);
 
 /// <summary>
 /// The symbols a cult may take. The order of the names must match CultSymbol in the game. The eye is
@@ -2258,7 +2266,7 @@ static class Symbols
     }
 }
 
-static class Plans
+static partial class Plans
 {
     public static IEnumerable<Plan> Buildings() =>
     [
@@ -2413,6 +2421,16 @@ static class Plans
         new("Tarp", 2, 2, YardArt.Tarp),
         new("ShoppingCart", 1, 1, YardArt.ShoppingCart),
         new("Cardboard", 1, 1, YardArt.Cardboard),
+        new("TrashBags", 1, 1, StreetArt.TrashBags),
+        new("GarbagePile", 1, 1, StreetArt.GarbagePile),
+        new("Litter", 1, 1, StreetArt.Litter),
+        new("OverflowingBin", 1, 1, StreetArt.OverflowingBin),
+        new("NewsBox", 1, 1, StreetArt.NewsBox),
+        new("SteamVent", 1, 1, StreetArt.SteamVent),
+        new("SubwayEntrance", 2, 2, StreetArt.SubwayEntrance),
+        new("HotdogCart", 2, 1, StreetArt.HotdogCart),
+        new("StreetTree", 1, 1, StreetArt.StreetTree),
+        new("JerseyBarrier", 1, 1, StreetArt.JerseyBarrier),
     ];
 }
 /// <summary>The ground tiles: four looks of each kind, every one an exact 32x16 diamond.</summary>
@@ -2571,6 +2589,23 @@ static class GroundArt
         }
 
         return atlas;
+    }
+
+    /// <summary>Translucent decals to lay over a ground tile, 8 to a row: rubbish, stains, cracks and soot.</summary>
+    public static Canvas Grime()
+    {
+        Canvas sheet = new(8 * 32, 4 * 16);
+        for (int row = 0; row < 4; row++)
+        {
+            for (int col = 0; col < 8; col++)
+            {
+                GrimeTile tile = new(1000 + (row * 8) + col);
+                GrimeArt.Paint(tile, row, col);
+                tile.Flush(sheet, col * 32, row * 16);
+            }
+        }
+
+        return sheet;
     }
 
     // City-Builder's diamond, which tiles without gaps or overlaps.
@@ -11172,5 +11207,3735 @@ static class YardArt
         s.Drum(0.7, 0.35, 2, 7, 10, Rgb.Of(54, 52, 60));
         s.Drum(0.35, 0.8, 4, 0, 5, Rgb.Of(72, 70, 80));
         s.Dot(0.8, 0.8, 0, 0, 0, Pal.White);
+    }
+}
+
+/// <summary>A footprint rectangle in cells.</summary>
+readonly record struct Area(double X0, double Y0, double X1, double Y1)
+{
+    public double MidX => (X0 + X1) / 2;
+
+    public double MidY => (Y0 + Y1) / 2;
+
+    public Area Inset(double d) => new(X0 + d, Y0 + d, X1 - d, Y1 - d);
+}
+
+/// <summary>Paints one window bay of a tower: the cell (u, v, w, h) of one floor and one column.</summary>
+delegate void Bay(Face f, int u, int v, int w, int h, int floor, int column);
+
+/// <summary>One stretch of a tower: identical floors under one wall, with a setback from the stretch below.</summary>
+sealed record Tier(int Floors, double Inset, Material Wall, Bay Bay, int Pitch, Rgb Trim)
+{
+    public int FloorH { get; init; } = 22;
+
+    public int Margin { get; init; } = 6;
+
+    public int Parapet { get; init; } = 4;
+
+    public Rgb? Pier { get; init; }
+
+    public Rgb? Course { get; init; }
+
+    public double? InsetX { get; init; }
+
+    public double Soot { get; init; } = 0.07;
+
+    public Action<int>? Behind { get; init; }
+
+    public Action<int>? Front { get; init; }
+
+    public Func<Side, int, int, bool>? Skip { get; init; }
+
+    public Rgb[]? Roof { get; init; }
+}
+
+/// <summary>The bay painters used by towers. Every window glass is the exact colour the night shader lights.</summary>
+static class Bays
+{
+    public static Bay None => (_, _, _, _, _, _, _) => { };
+
+    public static Bay Punched(Rgb frame, int ww, int wh, int sill = 5, bool blinds = true, Rgb? lintel = null) => (f, u, v, w, h, floor, column) =>
+    {
+        int wu = u + ((w - ww) / 2);
+        f.Window(wu, v + sill, ww, wh, frame, cross: wh >= 9);
+        if (lintel is Rgb l)
+        {
+            f.Rect(wu - 2, v + sill + wh + 1, ww + 4, 2, l);
+        }
+
+        if (blinds && Dither.Hash(floor, column, 5) % 7 == 0)
+        {
+            f.Rect(wu, v + sill + wh - 4, ww, 4, Pal.Cream[2]);
+        }
+    };
+
+    public static Bay Twin(Rgb frame, int ww, int wh, int sill = 5) => (f, u, v, w, h, floor, column) =>
+    {
+        int gap = (w - (2 * ww)) / 3;
+        f.Window(u + gap, v + sill, ww, wh, frame, cross: false);
+        f.Window(u + (2 * gap) + ww, v + sill, ww, wh, frame, cross: false);
+    };
+
+    public static Bay Arched(Rgb frame, int ww, int wh, int sill = 4, Rgb? glass = null) => (f, u, v, w, h, floor, column) =>
+        f.Arch(u + ((w - ww) / 2), v + sill, ww, wh, frame, glass);
+
+    public static Bay Curtain(Rgb mullion, Rgb spandrel, int band = 6) => (f, u, v, w, h, floor, column) =>
+    {
+        f.Rect(u, v, w, h, mullion);
+        f.Rect(u + 1, v + 1, w - 1, band - 1, spandrel);
+        f.Rect(u + 1, v + band, w - 1, h - band - 1, Pal.Window);
+        uint hash = Dither.Hash(floor + (column * 3), column, 9);
+        if (hash % 2 == 0)
+        {
+            for (int k = 0; k < Math.Min(6 + (int)(hash % 4), h - band - 3); k++)
+            {
+                f.Set(u + 2 + k, v + band + 2 + k, Pal.Reflect);
+                if (hash % 3 == 0)
+                {
+                    f.Set(u + 5 + k, v + band + 2 + k, Pal.Reflect.Darker(0.15));
+                }
+            }
+        }
+    };
+
+    public static Bay Ribbon(Rgb frame, Rgb sill, int glassH = 12) => (f, u, v, w, h, floor, column) =>
+    {
+        f.Rect(u, v, w, h - glassH - 1, sill);
+        f.Rect(u, v + h - glassH - 1, w, 1, frame);
+        f.Rect(u, v + h - glassH, w, glassH - 1, Pal.Window);
+        f.Rect(u, v + h - glassH, 1, glassH - 1, frame);
+        f.Rect(u, v + h - 1, w, 1, frame);
+    };
+
+    public static Bay Balcony(Rgb frame, Rgb slab, Rgb rail, int ww, int wh) => (f, u, v, w, h, floor, column) =>
+    {
+        f.Window(u + ((w - ww) / 2), v + 5, ww, wh, frame);
+        f.Rect(u, v, w, 3, slab);
+        f.Rect(u, v - 1, w, 1, slab.Darker(0.4));
+        f.Rect(u, v + 9, w, 1, rail.Lighter(0.2));
+        for (int i = 0; i < w; i += 4)
+        {
+            f.Rect(u + i, v + 3, 1, 6, rail);
+        }
+    };
+
+    public static Bay Loft(Rgb frame, int ww, int wh, int panes, int sill = 4) => (f, u, v, w, h, floor, column) =>
+    {
+        int wu = u + ((w - ww) / 2);
+        f.Window(wu, v + sill, ww, wh, frame, cross: false);
+        for (int i = 1; i < panes; i++)
+        {
+            f.Rect(wu + (i * ww / panes), v + sill, 1, wh, frame);
+        }
+
+        for (int j = 1; j < 3; j++)
+        {
+            f.Rect(wu, v + sill + (j * wh / 3), ww, 1, frame);
+        }
+    };
+
+    public static Bay Shop(Rgb frame, int pane = 16, int sill = 4) => (f, u, v, w, h, floor, column) =>
+        f.Shopfront(u + 2, v + sill, w - 4, h - sill - 6, frame, pane);
+
+    public static Bay Both(Bay a, Bay b) => (f, u, v, w, h, floor, column) =>
+    {
+        a(f, u, v, w, h, floor, column);
+        b(f, u, v, w, h, floor, column);
+    };
+
+    public static Bay Alternate(Bay a, Bay b) => (f, u, v, w, h, floor, column) => ((floor + column) % 2 == 0 ? a : b)(f, u, v, w, h, floor, column);
+}
+
+static class Towers
+{
+    public static Area Frame(int w, int d) => new(0.5, 0.5, w - 0.5, d - 1.5);
+
+    /// <summary>Draws tiers from <paramref name="n"/> upward, each inside the one below, painting the roof of a tier around the next.</summary>
+    public static void Stack(this Scene s, Area a, int z, Tier[] tiers, int n = 0)
+    {
+        Tier t = tiers[n];
+        double ix = t.InsetX ?? t.Inset;
+        Area b = new(a.X0 + ix, a.Y0 + t.Inset, a.X1 - ix, a.Y1 - t.Inset);
+        int top = z + (t.Floors * t.FloorH);
+        bool open = n + 1 < tiers.Length && tiers[n + 1].Inset == 0 && (tiers[n + 1].InsetX ?? 0) == 0;
+        int lip = open ? 0 : t.Parapet;
+        (Face front, Face side) = s.Block(b.X0, b.Y0, b.X1, b.Y1, z, top + lip, t.Wall);
+        foreach (Face f in new[] { front, side })
+        {
+            f.Dress(t, z, top, n, open);
+        }
+
+        void Above()
+        {
+            t.Behind?.Invoke(top);
+            if (n + 1 < tiers.Length)
+            {
+                s.Stack(b, top, tiers, n + 1);
+            }
+
+            t.Front?.Invoke(top);
+        }
+
+        if (open)
+        {
+            Above();
+            return;
+        }
+
+        s.FlatRoof(b.X0, b.Y0, b.X1, b.Y1, top, t.Parapet, t.Wall, t.Trim, t.Roof ?? Pal.Asphalt, Above);
+    }
+
+    public static void Storeys(this Face f, int z, int floors, int floorH, int pitch, int margin, Bay bay, Func<Side, int, int, bool>? skip = null)
+    {
+        int bays = Math.Max(1, (f.Length - (2 * margin)) / pitch);
+        int left = margin + ((f.Length - (2 * margin) - (bays * pitch)) / 2);
+        for (int floor = 0; floor < floors; floor++)
+        {
+            for (int column = 0; column < bays; column++)
+            {
+                if (skip?.Invoke(f.Side, floor, column) != true)
+                {
+                    bay(f, left + (column * pitch), z + (floor * floorH), pitch, floorH, floor, column);
+                }
+            }
+        }
+    }
+
+    private static void Dress(this Face f, Tier t, int z, int top, int n, bool open)
+    {
+        f.Storeys(z, t.Floors, t.FloorH, t.Pitch, t.Margin, t.Bay, t.Skip);
+        if (t.Pier is Rgb pier)
+        {
+            int bays = Math.Max(1, (f.Length - (2 * t.Margin)) / t.Pitch);
+            int left = t.Margin + ((f.Length - (2 * t.Margin) - (bays * t.Pitch)) / 2);
+            for (int c = 0; c <= bays; c++)
+            {
+                f.Rect(left + (c * t.Pitch) - 1, z, 2, top - z, pier);
+            }
+        }
+
+        if (t.Course is Rgb course)
+        {
+            for (int floor = 1; floor < t.Floors; floor++)
+            {
+                f.Rect(0, z + (floor * t.FloorH) - 1, f.Length, 1, course);
+            }
+        }
+
+        f.Soot(z, top, (n * 17) + t.Floors, t.Soot);
+        f.Rect(0, top - 2, f.Length, 2, open ? t.Trim.Darker(0.1) : t.Trim);
+        f.Rect(0, top - 3, f.Length, 1, t.Trim.Darker(0.35));
+        f.Shadow(0, top - 6, f.Length, 3, 0.14);
+    }
+
+    /// <summary>Long dark runs of grime down the wall, strongest where they start.</summary>
+    public static void Soot(this Face f, int v0, int v1, int seed, double density)
+    {
+        for (int u = 1; u < f.Length - 1; u++)
+        {
+            if (Dither.Hash01(u, seed, 77) > density)
+            {
+                continue;
+            }
+
+            int len = 10 + (int)(Dither.Hash01(u, seed, 78) * 42);
+            int start = v0 + len + (int)(Dither.Hash01(u, seed, 79) * Math.Max(1, v1 - v0 - len));
+            f.Shadow(u, start - len, 1, len, 0.07);
+            f.Shadow(u, start - (len / 2), 1, len / 2, 0.07);
+            if (Dither.Hash(u, seed, 80) % 3 == 0)
+            {
+                f.Shadow(u + 1, start - (len / 3), 1, len / 3, 0.07);
+            }
+        }
+    }
+
+    /// <summary>Iron fire escape: landings and zig-zag stairs, rusted here and there.</summary>
+    public static void FireEscape(this Face f, int u, int w, int v0, int floors, int floorH)
+    {
+        Rgb iron = Pal.Iron[2];
+        for (int n = 1; n < floors; n++)
+        {
+            int lv = v0 + (n * floorH) - 4;
+            f.Rect(u, lv, w, 2, Pal.Iron[3]);
+            f.Rect(u, lv - 1, w, 1, Pal.Iron[0]);
+            f.Rect(u, lv + 8, w, 1, iron);
+            for (int i = 0; i < w; i += 4)
+            {
+                f.Rect(u + i, lv + 2, 1, 6, Dither.Hash(n, i, 3) % 5 == 0 ? Pal.Rust[2] : iron);
+            }
+
+            bool right = n % 2 == 0;
+            for (int k = 0; k < floorH - 3; k++)
+            {
+                int x = right ? u + 3 + (k * (w - 10) / floorH) : u + w - 7 - (k * (w - 10) / floorH);
+                int v = lv - floorH + 3 + k;
+                if (v > v0)
+                {
+                    f.Rect(x, v, 3, 1, k % 3 == 0 ? Pal.Iron[3] : iron);
+                }
+            }
+        }
+
+        f.Rect(u + w - 2, v0 + 2, 1, (floors - 1) * floorH, Pal.Iron[1]);
+    }
+
+    /// <summary>A blade sign standing out from the front wall; its lettering runs down its face.</summary>
+    public static void Blade(this Scene s, double x, double wall, double depth, int z0, int z1, string text, Rgb board, Rgb tube, int scale = 2, bool neon = true)
+    {
+        s.Box(x - 0.0625, wall, z0, x, wall + depth, z1, board);
+        s.Line(x, wall, z1 - 3, x, wall + depth, z1 - 3, Pal.Iron[3]);
+        s.Line(x, wall, z0 + 3, x, wall + depth, z0 + 3, Pal.Iron[3]);
+        Face face = s.SideFace(x, wall, wall + depth);
+        face.Rect(1, z0 + 1, face.Length - 2, z1 - z0 - 2, board.Darker(0.25));
+        int step = (6 * scale) + 2;
+        int top = z1 - 5;
+        for (int i = 0; i < text.Length; i++)
+        {
+            string letter = text[i].ToString();
+            if (neon)
+            {
+                face.Neon(face.Length / 2, top - (i * step), letter, tube, scale);
+            }
+            else
+            {
+                face.TextCentred(face.Length / 2, top - (i * step), letter, tube, scale);
+            }
+        }
+    }
+
+    /// <summary>Stacks the letters of a word one above the other.</summary>
+    public static void Vertical(this Face f, int uc, int vTop, string text, Rgb tube, int scale, bool neon)
+    {
+        int step = (6 * scale) + 2;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (neon)
+            {
+                f.Neon(uc, vTop - (i * step), text[i].ToString(), tube, scale);
+            }
+            else
+            {
+                f.TextCentred(uc, vTop - (i * step), text[i].ToString(), tube, scale);
+            }
+        }
+    }
+
+    /// <summary>A dome built of thin round slices, lit from the left.</summary>
+    public static void Dome(this Scene s, double x, double y, double rx, int z, Rgb[] ramp)
+    {
+        int slices = (int)(rx * 0.85);
+        for (int k = 0; k < slices; k++)
+        {
+            double t = (double)k / slices;
+            double r = Math.Max(1.5, rx * Math.Sqrt(1 - (t * t)));
+            Rgb c = ramp[Math.Min(ramp.Length - 1, 2 + (k * 3 / slices))];
+            s.Drum(x, y, r, z + k, z + k + 1, k % 5 == 4 ? c.Darker(0.3) : c, c.Lighter(0.15));
+        }
+    }
+
+    /// <summary>A flat canopy over an entrance, on slim posts.</summary>
+    public static void Canopy(this Scene s, double x0, double x1, double y0, double y1, int z, Rgb color, Rgb trim, bool posts = true)
+    {
+        if (posts)
+        {
+            foreach (double x in new[] { x0 + 0.15, x1 - 0.15 })
+            {
+                s.Post(x, y1 - 0.15, 0, z, Pal.Metal[3], 2);
+            }
+        }
+
+        s.Box(x0, y0, z, x1, y1, z + 4, color);
+        Face edge = s.Front(y1, x0, x1);
+        edge.Rect(0, z, edge.Length, 1, trim);
+        edge.Rect(0, z + 3, edge.Length, 1, trim.Lighter(0.2));
+    }
+
+    /// <summary>A rooftop board on two legs, facing the street.</summary>
+    public static Face RoofSign(this Scene s, double x0, double x1, double y, int z, int lift, int height, Rgb board, Rgb leg)
+    {
+        s.Post(x0 + 0.2, y - 0.1, z, z + lift + 2, leg, 2);
+        s.Post(x1 - 0.2, y - 0.1, z, z + lift + 2, leg, 2);
+        return s.Board(x0, x1, y, z + lift, z + lift + height, board);
+    }
+
+    public static void Shrub(this Scene s, double x, double y, int z, double size = 0.7)
+    {
+        Pt p = s.P(x, y, z);
+        Nature.Bush(s.Canvas, (int)p.X, (int)p.Y, (int)p.X + (int)p.Y, size, Nature.Light);
+    }
+
+    /// <summary>A haze of light thrown from a point up into the sky.</summary>
+    public static void Beam(this Scene s, double x, double y, int z, int dx, int dy, int spread, Rgb color)
+    {
+        Pt p = s.P(x, y, z);
+        Pt a = new(p.X - 1, p.Y);
+        Pt b = new(p.X + 1, p.Y);
+        Pt c = new(p.X + dx + spread, p.Y + dy);
+        Pt d = new(p.X + dx - spread, p.Y + dy);
+        s.Canvas.FillPolygon([a, b, c, d], (px, py) => Dither.Threshold(px, py) < 0.30 ? color : null);
+    }
+
+    public static void Puff(this Scene s, double x, double y, int z, int seed, double size = 1.0, Rgb[]? palette = null)
+    {
+        Pt p = s.P(x, y, z);
+        Nature.Blobs(s.Canvas, (int)p.X, (int)p.Y, [(0, 6 * size, 5 * size, 5 * size), (-5 * size, 12 * size, 5 * size, 5 * size), (3 * size, 17 * size, 6 * size, 5 * size), (-2 * size, 24 * size, 4.5 * size, 4 * size)], palette ?? Pal.Whitewash.Skip(1).Take(4).ToArray(), seed);
+    }
+}
+
+/// <summary>The residential and hotel towers of the city.</summary>
+static class CityHomes
+{
+    public static void ApartmentsSlab(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(16, 12);
+        Material concrete = Mats.Panels(Pal.Concrete, 24, 22, 3.7);
+        Rgb teal = Pal.Teal.Darker(0.1);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 61, 3.0), Bays.Shop(Pal.Iron[2], 20), 40, Pal.Concrete[4]) { FloorH = 34, Margin = 4 },
+            new Tier(15, 0, concrete, Bays.Balcony(Pal.Whitewash[3], Pal.Concrete[4], teal, 10, 12), 24, Pal.Concrete[5]) { Margin = 4, Soot = 0.14, Course = Pal.Concrete[1] },
+            new Tier(2, 1.5, Mats.Stucco(Pal.Whitewash, 62, 3.4), Bays.Ribbon(Pal.Concrete[4], Pal.Whitewash[3]), 24, Pal.Concrete[5])
+            {
+                Margin = 4,
+                Behind = z =>
+                {
+                    s.StairHut(2.5, 2.5, z, concrete, Pal.Asphalt);
+                    s.AcUnit(6.0, 2.5, z);
+                    s.AcUnit(7.5, 2.5, z);
+                    s.VentPipe(10.0, 3.5, z);
+                    s.Mast(12.5, 3.0, z, 70);
+                },
+                Front = z => s.AcUnit(6.5, 6.5, z),
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(6.5);
+        front.Rect(door - 32, 0, 64, 31, Pal.Concrete[5]);
+        front.Rect(door - 30, 0, 60, 29, Pal.Iron[2]);
+        front.Door(door, Pal.Teal.Darker(0.3), Pal.Iron[3], 28, 24, glass: true, twin: true);
+        s.Canopy(a.X0 + 4.0, a.X0 + 8.0, a.Y1, a.Y1 + 1.2, 31, Pal.Concrete[4], Pal.Teal);
+        s.Front(a.Y1 + 1.2, a.X0 + 4.0, a.X0 + 8.0).TextCentred(32, 31, "SKYLINE", Pal.Teal.Darker(0.4));
+        lot.Bush(1.5, 11.5, 0.8);
+        lot.Bush(2.6, 11.5, 0.7);
+        lot.Bush(14.3, 11.5, 0.8);
+        s.TrashCan(11.5, 11.5);
+        s.Hydrant(13.0, 11.7);
+        s.LampPost(1.0, 11.7, 40);
+    }
+
+    public static void ApartmentsBrick(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(16, 12);
+        Material brick = Mats.Brick(Pal.Brick, 71, 3.0);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.DimBrick, 72, 3.3), Bays.Shop(Pal.Iron[1], 24), 56, Pal.Stone[3]) { FloorH = 34, Margin = 6 },
+            new Tier(21, 0, brick, Bays.Punched(Pal.Whitewash[3], 8, 12, 5, true, Pal.Stone[3]), 20, Pal.Stone[3])
+            {
+                Margin = 8,
+                Soot = 0.16,
+                Course = Pal.Brick[1],
+                Behind = z =>
+                {
+                    s.WaterTank(2.5, 3.0, z);
+                    s.WaterTank(5.5, 3.5, z);
+                    s.StairHut(9.0, 2.0, z, brick, Pal.Asphalt);
+                    s.VentPipe(7.5, 6.0, z);
+                    s.VentPipe(12.0, 6.5, z, 11);
+                    s.Chimney(12.5, 2.5, z, z + 34, Pal.Brick);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.FireEscape(176, 52, 34, 21, 22);
+        side.FireEscape(26, 62, 34, 21, 22);
+        side.FireEscape(106, 40, 34, 21, 22);
+        int door = front.U(6.5);
+        front.Rect(door - 14, 0, 28, 32, Pal.Stone[3]);
+        front.Door(door, Pal.Wood[1], Pal.Stone[4], 18, 26, twin: true);
+        front.Sign(door, 30, "TENEMENT", Pal.Black, Pal.Gold);
+        s.Awning(a.X0 + 0.5, a.X0 + 2.9, a.Y1, 0.5, 33, 5, Pal.Green, Pal.Whitewash[4]);
+        s.Awning(a.X0 + 9.4, a.X0 + 13.4, a.Y1, 0.5, 33, 5, Pal.Red, Pal.Whitewash[4]);
+        front.Sign(30, 34, "LIQUOR", Pal.Green.Darker(0.4), Pal.Yellow);
+        s.TrashCan(1.0, 11.6);
+        s.TrashCan(1.8, 11.6);
+        s.Hydrant(7.4, 11.8);
+        lot.Bush(14.8, 11.5, 0.8);
+    }
+
+    public static void ApartmentsGlass(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(16, 12);
+        Rgb steel = Pal.Metal[4];
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Plain(Pal.Slate[1]), Bays.Curtain(steel, Pal.Slate[2], 5), 16, Pal.Metal[5]) { FloorH = 40, Margin = 0, Parapet = 5, Front = z => PlantStrip(s, 2.2, 13.8, a.Y1 - 0.5, z) },
+            new Tier(12, 1.0, Mats.Plain(Pal.Slate[1]), Bays.Curtain(steel, Pal.Teal.Darker(0.25), 5), 12, Pal.Metal[5]) { Margin = 0, Soot = 0.04, Parapet = 3 },
+            new Tier(2, 1.5, Mats.Plain(Pal.Slate[2]), Bays.Curtain(steel, Pal.Slate[3], 8), 12, Pal.Metal[5])
+            {
+                Margin = 0,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    s.StairHut(3.5, 4.0, z, Mats.Plain(Pal.Slate[2]), Pal.Asphalt);
+                    s.AcUnit(6.5, 4.0, z);
+                    s.AcUnit(8.0, 4.0, z);
+                    s.Dish(10.5, 4.5, z, 6);
+                    s.Mast(5.0, 5.5, z, 56);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(6.5);
+        front.Rect(door - 22, 0, 44, 34, steel);
+        front.Door(door, Pal.Metal[3], Pal.Metal[5], 36, 28, glass: true, twin: true);
+        front.LitSign(door, 34, "SKYLINE", Pal.Slate[0], 1, Pal.Metal[5]);
+        s.Canopy(a.X0 + 4.5, a.X0 + 7.5, a.Y1, a.Y1 + 0.9, 33, Pal.Metal[2], Pal.Teal);
+        s.LampPost(1.0, 11.7, 40);
+        s.LampPost(15.0, 11.7, 40);
+        lot.Bush(2.0, 11.6, 0.7);
+        lot.Bush(14.0, 11.6, 0.7);
+    }
+
+    private static void PlantStrip(Scene s, double x0, double x1, double y, int z)
+    {
+        for (double x = x0; x < x1; x += 1.1)
+        {
+            s.Shrub(x, y, z, 0.55);
+        }
+    }
+
+    public static void Hotel(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(22, 13);
+        Material stone = Mats.Ashlar(Pal.Stone, 63, 3.6, 14, 6);
+        Material cream = Mats.Ashlar(Pal.Cream, 64, 3.8, 16, 7);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, stone, Bays.Arched(Pal.Stone[5], 12, 30, 12), 24, Pal.Stone[5]) { FloorH = 68, Margin = 8, Pier = Pal.Stone[4], Parapet = 5 },
+            new Tier(15, 1.0, cream, Bays.Twin(Pal.Stone[5], 5, 12), 20, Pal.Stone[5]) { Margin = 4, Pier = Pal.Stone[4], Course = Pal.Cream[1], Soot = 0.1 },
+            new Tier(4, 1.5, cream, Bays.Twin(Pal.Stone[5], 5, 12), 20, Pal.Gold.Darker(0.1)) { Margin = 4, Pier = Pal.Stone[4], Course = Pal.Cream[1] },
+            new Tier(2, 1.5, Mats.Ashlar(Pal.Butter, 65, 3.8, 16, 7), Bays.Arched(Pal.Gold, 7, 14, 4, Pal.Window), 16, Pal.Gold)
+            {
+                Margin = 4,
+                Behind = z =>
+                {
+                    s.Pyramid(a.X0 + 4.4, a.Y0 + 4.2, a.X1 - 4.4, a.Y1 - 4.2, z, 40, Pal.Copper);
+                    s.Post(a.MidX, a.MidY, z + 40, z + 80, Pal.Gold, 1);
+                    s.Dot(a.MidX, a.MidY, z + 81, 0, 0, Pal.Glow);
+                    s.Dot(a.MidX, a.MidY, z + 82, 0, 0, Pal.Red);
+                    s.Dot(a.MidX, a.MidY, z + 82, 1, 0, Pal.Red);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(10.5);
+        front.Rect(door - 34, 0, 68, 38, Pal.Stone[5]);
+        front.Rect(door - 31, 0, 62, 36, Pal.Stone[3]);
+        front.Door(door, Pal.Brass, Pal.Stone[5], 28, 30, glass: true, twin: true);
+        front.Window(door - 25, 6, 8, 20, Pal.Gold, false);
+        front.Window(door + 17, 6, 8, 20, Pal.Gold, false);
+        front.LitSign(door, 50, "GRAND HOTEL", Pal.Cream[5], 1, Pal.Gold.Darker(0.2));
+        s.Canopy(a.X0 + 7.0, a.X0 + 13.2, a.Y1, a.Y1 + 1.45, 41, Pal.Red.Darker(0.1), Pal.Gold);
+        s.Front(a.Y1 + 1.45, a.X0 + 7.0, a.X0 + 13.2).Rect(2, 41, 97, 1, Pal.Gold);
+        s.Steps(a.X0 + 8.2, a.X0 + 12.0, a.Y1 + 0.25, 2, 1, Pal.Stone[4]);
+        s.Blade(a.X0 + 3.0, a.Y1, 1.4, 34, 104, "HOTEL", Pal.Black, Pal.Pink);
+        s.Flag(a.X0 + 6.2, a.Y1 + 1.3, 58, Pal.Red, Pal.White, Pal.Blue);
+        s.Flag(a.X0 + 14.4, a.Y1 + 1.3, 58, Pal.Blue, Pal.Gold, Pal.Red);
+        side.Soot(0, 70, 5, 0.15);
+        s.LampPost(1.0, 12.6, 40);
+        s.LampPost(20.5, 12.6, 40);
+        lot.Bush(2.4, 12.4, 0.7);
+        lot.Bush(18.6, 12.4, 0.7);
+        lot.Bush(19.5, 12.4, 0.7);
+    }
+}
+
+
+/// <summary>The shop towers of the city: ground floor business, flats or offices above.</summary>
+static class CityShops
+{
+    private static Action<int> Planters(Scene s, Area lower, Area upper) => z =>
+    {
+        double y = (lower.Y1 + upper.Y1) / 2;
+        for (double x = upper.X0 + 0.3; x < upper.X1; x += 1.1)
+        {
+            s.Shrub(x, y, z, 0.5);
+        }
+
+        double xs = (lower.X1 + upper.X1) / 2;
+        for (double yy = upper.Y0 + 0.5; yy < upper.Y1; yy += 1.1)
+        {
+            s.Shrub(xs, yy, z, 0.5);
+        }
+    };
+
+    private static void Railing(Scene s, double x0, double y0, double x1, double y1, int z, int h, Rgb color)
+    {
+        s.Line(x0, y0, z + h, x1, y1, z + h, color.Lighter(0.2));
+        s.Line(x0, y0, z + (h / 2), x1, y1, z + (h / 2), color);
+        double length = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+        int posts = (int)(length / 0.5);
+        for (int n = 0; n <= posts; n++)
+        {
+            double t = posts == 0 ? 0 : (double)n / posts;
+            s.Post(x0 + ((x1 - x0) * t), y0 + ((y1 - y0) * t), z, z + h, color);
+        }
+    }
+
+    private static void Ladder(Scene s, double x, double wall, int top, Rgb color)
+    {
+        double foot = wall + 0.75;
+        foreach (double dx in new[] { 0.0, 0.32 })
+        {
+            s.Line(x + dx, foot, 0, x + dx, wall + 0.03, top, color);
+        }
+
+        for (int rung = 4; rung < top; rung += 5)
+        {
+            double t = rung / (double)top;
+            double y = foot - ((foot - wall - 0.03) * t);
+            s.Line(x, y, rung, x + 0.32, y, rung, color.Darker(0.2));
+        }
+    }
+
+    public static void Penthouse(Lot lot, int look)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(16, 13);
+        bool gold = look == 0;
+        Rgb[] ramp = gold ? Pal.Cream : Pal.Whitewash;
+        Rgb trim = gold ? Pal.Gold : Pal.Sage[3];
+        Rgb rail = gold ? Pal.Gold.Darker(0.1) : Pal.Teal;
+        Material wall = Mats.Ashlar(ramp, 80 + look, 3.9, 18, 8);
+        Bay balcony = Bays.Balcony(ramp[3], ramp[5], rail, 9, 13);
+        Area a1 = a.Inset(0.9);
+        Area a2 = a1.Inset(0.9);
+        Area a3 = a2.Inset(0.9);
+        Area a4 = a3.Inset(0.9);
+        int[] floors = gold ? [9, 8, 7] : [7, 7, 6];
+        Tier crown = new(2, 0.9, Mats.Plain(ramp[4]), Bays.Curtain(trim, ramp[3], 7), 12, trim)
+        {
+            Margin = 0,
+            Parapet = 3,
+            Behind = z =>
+            {
+                Area top = a4.Inset(0.9);
+                if (gold)
+                {
+                    s.Pyramid(top.X0 + 0.3, top.Y0 + 0.3, top.X1 - 0.3, top.Y1 - 0.3, z, 24, Pal.Butter);
+                    s.Post(top.MidX, top.MidY, z + 24, z + 52, Pal.Gold, 1);
+                }
+                else
+                {
+                    s.Pyramid(top.X0 + 0.3, top.Y0 + 0.3, top.X1 - 0.3, top.Y1 - 0.3, z, 46, Pal.Terracotta);
+                    s.Post(top.MidX, top.MidY, z + 46, z + 62, Pal.Gold, 1);
+                    s.Disc(top.MidX, top.MidY, z + 62, 2.5, (_, _, _) => Pal.Gold);
+                }
+
+                s.Dot(top.MidX, top.MidY, z + 54, 0, 0, Pal.Glow);
+            },
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, wall, Bays.Arched(ramp[5], 12, 26, 8), 24, trim) { FloorH = 44, Margin = 8, Pier = ramp[5], Parapet = 5, Front = Planters(s, a, a1) },
+            new Tier(floors[0], 0.9, wall, balcony, 24, trim) { Margin = 8, Soot = 0.04, Front = Planters(s, a1, a2) },
+            new Tier(floors[1], 0.9, wall, balcony, 24, trim) { Margin = 8, Soot = 0.04, Front = Planters(s, a2, a3) },
+            new Tier(floors[2], 0.9, wall, balcony, 24, trim) { Margin = 8, Soot = 0.04, Front = Planters(s, a3, a4) },
+            crown,
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(7.5);
+        front.Rect(door - 22, 0, 44, 38, ramp[5]);
+        front.Door(door, Pal.Brass, ramp[4], 24, 30, glass: true, twin: true);
+        front.Arch(door - 34, 8, 10, 26, ramp[5]);
+        front.Arch(door + 26, 8, 10, 26, ramp[5]);
+        foreach (double x in new[] { 6.6, 8.6, 10.6, 12.6 })
+        {
+            Civic.Column(s, x, a.Y1 + 0.7, 3, 46);
+        }
+
+        s.Box(a.X0 + 5.8, a.Y1 + 0.1, 46, a.X0 + 12.4, a.Y1 + 1.0, 52, ramp[4]);
+        Face frieze = s.Front(a.Y1 + 1.0, a.X0 + 5.8, a.X0 + 12.4);
+        frieze.Rect(0, 46, frieze.Length, 1, trim);
+        frieze.Rect(0, 51, frieze.Length, 1, trim);
+        frieze.TextCentred(frieze.Length / 2, 50, gold ? "THE REGENT" : "ALBANY", gold ? Pal.Wood[0] : Pal.Teal.Darker(0.4));
+        s.Steps(a.X0 + 5.8, a.X0 + 12.4, a.Y1 + 1.0, 2, 2, ramp[4]);
+        s.Lantern(a.X0 + 4.5, a.Y1 + 0.8, 18, trim);
+        s.Lantern(a.X0 + 13.7, a.Y1 + 0.8, 18, trim);
+        lot.Bush(1.5, 12.2, 0.8);
+        lot.Bush(2.7, 12.3, 0.7);
+        lot.Bush(14.5, 12.2, 0.8);
+        s.LampPost(0.9, 12.7, 40);
+    }
+
+    public static void Diner(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material brick = Mats.Brick(Pal.Brick, 91, 3.1);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Chrome(), Bays.Shop(Pal.Red.Darker(0.2), 20), 44, Pal.Red) { FloorH = 36, Margin = 4 },
+            new Tier(8, 0, brick, Bays.Punched(Pal.Whitewash[3], 8, 12, 5, true, Pal.Stone[3]), 22, Pal.Stone[3])
+            {
+                Margin = 6,
+                Soot = 0.16,
+                Course = Pal.Brick[1],
+                Behind = z =>
+                {
+                    s.AcUnit(7.5, 2.0, z);
+                    s.VentPipe(4.0, 3.5, z);
+                    s.WaterTank(9.0, 4.5, z);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(2.2, 7.4, a.Y1 - 1.1, z, 10, 26, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2, z + 32, "DINER", Pal.Red, 3);
+                    sign.Rect(1, z + 10, sign.Length - 2, 1, Pal.Glow);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.FireEscape(116, 44, 36, 8, 22);
+        side.FireEscape(40, 60, 36, 8, 22);
+        front.Rect(0, 30, front.Length, 2, Pal.Red);
+        front.Rect(0, 32, front.Length, 1, Pal.White);
+        int door = front.U(5.5);
+        front.Rect(door - 13, 0, 26, 32, Pal.Chrome[4]);
+        front.Door(door, Pal.Red.Darker(0.1), Pal.Chrome[4], 20, 26, twin: true, glass: true);
+        s.Awning(a.X0 + 0.3, a.X0 + 4.2, a.Y1, 0.55, 33, 5, Pal.Red, Pal.White);
+        s.Awning(a.X0 + 6.2, a.X0 + 10.6, a.Y1, 0.55, 33, 5, Pal.Red, Pal.White);
+        s.Blade(a.X0 + 10.8, a.Y1, 0.9, 40, 110, "DINER", Pal.Black, Pal.Pink, 2);
+        s.Hydrant(5.6, 10.2);
+        s.TrashCan(0.8, 10.2);
+        lot.Bush(1.5, 10.0, 0.7);
+    }
+
+    public static void DepartmentStore(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(26, 13);
+        Material stone = Mats.Ashlar(Pal.Stone, 93, 3.7, 16, 7);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 94, 3.3, 14, 6), Bays.Shop(Pal.Brass, 26), 40, Pal.Stone[5]) { FloorH = 50, Margin = 4, Pier = Pal.Stone[4], Parapet = 4 },
+            new Tier(9, 0, stone, Bays.Punched(Pal.Stone[5], 10, 13, 5, true, Pal.Stone[4]), 20, Pal.Stone[5])
+            {
+                Margin = 4,
+                Pier = Pal.Stone[4],
+                Course = Pal.Stone[2],
+                Soot = 0.1,
+                Behind = z =>
+                {
+                    s.WaterTank(3.0, 3.5, z);
+                    s.AcUnit(7.0, 3.0, z);
+                    s.AcUnit(8.5, 3.0, z);
+                    s.AcUnit(20.0, 3.0, z);
+                    s.StairHut(22.5, 5.0, z, stone, Pal.Asphalt);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(7.5, 18.0, a.Y1 - 1.0, z, 10, 30, Pal.Red.Darker(0.1), Pal.Iron[3]);
+                    sign.Rect(0, z + 10, sign.Length, 1, Pal.Gold);
+                    sign.Rect(0, z + 39, sign.Length, 1, Pal.Gold);
+                    sign.TextCentred(sign.Length / 2, z + 31, "EMPORIUM", Pal.Glow, 3);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(12.5);
+        front.Rect(door - 30, 0, 60, 46, Pal.Stone[5]);
+        front.Rect(door - 28, 0, 56, 44, Pal.Brass.Darker(0.3));
+        front.Door(door, Pal.Brass, Pal.Stone[5], 40, 32, twin: true, glass: true);
+        front.Arch(door - 22, 34, 18, 8, Pal.Stone[5]);
+        front.Arch(door + 4, 34, 18, 8, Pal.Stone[5]);
+        front.LitSign(door, 56, "DEPARTMENT STORE", Pal.Cream[5], 1, Pal.Gold.Darker(0.2));
+        foreach (int u in new[] { 20, 58, 134, 172, 212, 250, 288, 326, 364 })
+        {
+            if (Math.Abs(u - door) > 40)
+            {
+                front.Banner(u, 54, 11, 22, u % 2 == 0 ? Pal.Red : Pal.Blue, false);
+            }
+        }
+
+        s.Awning(a.X0 + 0.4, a.X0 + 6.5, a.Y1, 0.5, 47, 4, Pal.Gold, Pal.White);
+        s.Awning(a.X0 + 18.5, a.X0 + 24.6, a.Y1, 0.5, 47, 4, Pal.Gold, Pal.White);
+        s.Steps(a.X0 + 11.0, a.X0 + 14.0, a.Y1, 2, 2, Pal.Stone[4]);
+        side.Soot(0, 80, 9, 0.14);
+        s.Flag(a.X0 + 9.5, a.Y1 + 0.9, 46, Pal.Red, Pal.White, Pal.Blue);
+        s.LampPost(1.0, 12.5, 40);
+        s.LampPost(12.8, 12.6, 40);
+        s.LampPost(24.8, 12.5, 40);
+        lot.Bush(3.0, 12.3, 0.7);
+        lot.Bush(22.5, 12.3, 0.7);
+        s.Bench(16.0, 12.5);
+    }
+
+    public static void GasStation(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Asphalt, 0.0, 7.0, 16.0, 13.0);
+        lot.Patch(Paving.Sidewalk, 0.5, 6.6, 9.5, 7.2);
+        lot.Patch(_ => Pal.Yellow.Darker(0.1), 0.0, 12.6, 16.0, 12.7);
+        Area b = new(0.5, 0.5, 9.5, 6.5);
+        Material wall = Mats.Stucco(Pal.Whitewash, 95, 3.6);
+        s.Stack(b, 0,
+        [
+            new Tier(1, 0, wall, Bays.Shop(Pal.Iron[3], 14), 40, Pal.Red) { FloorH = 34, Margin = 4 },
+            new Tier(5, 0, Mats.Panels(Pal.BlueSiding, 20, 22, 3.6), Bays.Ribbon(Pal.Whitewash[4], Pal.BlueSiding[2], 11), 20, Pal.Whitewash[4])
+            {
+                Margin = 4,
+                Behind = z =>
+                {
+                    s.AcUnit(2.0, 2.0, z);
+                    s.AcUnit(3.5, 2.0, z);
+                    s.Dish(7.0, 3.0, z, 6);
+                    s.Post(6.0, 2.0, z, z + 30, Pal.Metal[3]);
+                    s.Dot(6.0, 2.0, z + 31, 0, 0, Pal.Red);
+                },
+            },
+        ]);
+
+        Face front = s.Front(b.Y1, b.X0, b.X1);
+        int door = front.U(6.5);
+        front.Rect(0, 30, front.Length, 3, Pal.Red);
+        front.Door(door, Pal.Metal[3], Pal.Iron[3], 14, 20, glass: true);
+        front.LitSign(40, 34, "MINI MART", Pal.Cream[5], 1, Pal.Red);
+
+        foreach (double px in new[] { 4.0, 6.0, 8.0, 10.0, 12.0 })
+        {
+            s.Box(px - 0.5, 8.3, 0, px + 0.5, 10.3, 3, Pal.Concrete[3]);
+            foreach (double dx in new[] { -0.2, 0.2 })
+            {
+                s.Box(px + dx - 0.18, 9.2, 3, px + dx + 0.18, 9.6, 21, Pal.Whitewash[4]);
+                s.Box(px + dx - 0.2, 9.17, 21, px + dx + 0.2, 9.63, 24, Pal.Red);
+                Face pump = s.Front(9.6, px + dx - 0.18, px + dx + 0.18);
+                pump.Rect(1, 13, 4, 5, Pal.Window);
+                pump.Rect(1, 6, 4, 4, Pal.Red);
+            }
+        }
+
+        foreach (double x in new[] { 3.4, 12.6 })
+        {
+            foreach (double y in new[] { 7.9, 11.4 })
+            {
+                s.Post(x, y, 0, 44, Pal.Metal[4], 2);
+            }
+        }
+
+        s.Box(3.0, 7.7, 44, 13.0, 11.7, 49, Pal.Whitewash[4]);
+        Face fascia = s.Front(11.7, 3.0, 13.0);
+        fascia.Rect(0, 44, fascia.Length, 2, Pal.Red.Darker(0.2));
+        fascia.Rect(0, 48, fascia.Length, 1, Pal.Red);
+        fascia.TextCentred(fascia.Length / 2, 47, "GAS", Pal.Glow);
+        Face fascia2 = s.SideFace(13.0, 7.7, 11.7);
+        fascia2.Rect(0, 44, fascia2.Length, 2, Pal.Red.Darker(0.2));
+        fascia2.Rect(0, 48, fascia2.Length, 1, Pal.Red);
+        s.Quad(3.3, 8.0, 12.7, 11.4, 49, hit => Dither.Pick(Pal.Whitewash, 3.0, hit.X, hit.Y));
+
+        s.Post(14.6, 7.8, 0, 90, Pal.Metal[3], 3);
+        Face price = s.Board(13.8, 15.4, 7.8, 60, 100, Pal.Whitewash[4]);
+        price.Rect(0, 86, price.Length, 14, Pal.Red);
+        price.TextCentred(price.Length / 2, 97, "GAS", Pal.Glow, 2);
+        price.Text(2, 82, "REG", Pal.Black);
+        price.Text(2, 74, "3.49", Pal.Glow);
+        price.Text(2, 66, "3.99", Pal.Glow);
+        s.TrashCan(9.7, 7.2);
+        s.Tyres(0.9, 7.4, 3);
+        lot.Weeds(0.5, 6.3);
+    }
+
+    public static void Bar(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material brick = Mats.Brick(Pal.DimBrick, 97, 2.9);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.BlackStone, 98, 3.0), Bays.Shop(Pal.Wood[2], 24), 44, Pal.Wood[3]) { FloorH = 34, Margin = 6 },
+            new Tier(9, 0, brick, Bays.Punched(Pal.Wood[3], 8, 12, 5, true, Pal.DimBrick[5]), 22, Pal.DimBrick[5])
+            {
+                Margin = 6,
+                Soot = 0.2,
+                Course = Pal.DimBrick[0],
+                Behind = z =>
+                {
+                    s.AcUnit(7.5, 2.0, z);
+                    s.WaterTank(3.0, 3.0, z);
+                },
+                Front = z =>
+                {
+                    Railing(s, a.X0 + 0.6, a.Y1 - 0.6, a.X1 - 0.6, a.Y1 - 0.6, z, 9, Pal.Iron[3]);
+                    Railing(s, a.X1 - 0.6, a.Y0 + 2.5, a.X1 - 0.6, a.Y1 - 0.6, z, 9, Pal.Iron[3]);
+                    foreach ((double x, double y, Rgb c) in new[] { (3.0, 6.2, Pal.Red), (6.0, 6.8, Pal.Orange), (9.0, 6.0, Pal.Teal) })
+                    {
+                        s.Drum(x, y, 2.5, z, z + 8, Pal.Wood[2]);
+                        s.Post(x, y, z + 8, z + 17, Pal.Metal[3]);
+                        s.Cone(x, y, 11, z + 17, 6, [c.Darker(0.4), c.Darker(0.2), c, c.Lighter(0.2), c.Lighter(0.4)], 3);
+                    }
+
+                    s.Line(a.X0 + 0.6, a.Y1 - 0.6, z + 22, a.X1 - 0.6, a.Y1 - 0.6, z + 22, Pal.Black);
+                    for (int n = 1; n < 12; n++)
+                    {
+                        double x = a.X0 + 0.6 + (n * 0.85);
+                        s.Dot(x, a.Y1 - 0.6, z + 20 - (int)(2 * Math.Sin(n * Math.PI / 12)), 0, 0, Pal.Glow);
+                    }
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(5.5);
+        front.Rect(door - 12, 0, 24, 30, Pal.Black);
+        front.Door(door, Pal.Wood[1], Pal.Wood[3], 14, 24);
+        front.Neon(28, 29, "BEER", Pal.Orange, 2);
+        front.Neon(122, 29, "OPEN", Pal.Green.Lighter(0.3), 1);
+        front.Neon(126, 79, "COLD", Pal.Sky, 2);
+        front.Neon(48, 57, "PUB", Pal.Pink, 2);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        side.Neon(side.Length / 2, 58, "COLD", Pal.Sky, 2);
+        side.Neon(side.Length / 2 - 20, 29, "BEER", Pal.Orange, 2);
+        side.Neon(side.Length / 2 + 30, 108, "PUB", Pal.Pink, 2);
+        s.Blade(a.X0 + 10.5, a.Y1, 0.9, 38, 94, "BAR", Pal.Black, Pal.Green.Lighter(0.35), 3);
+        s.Awning(a.X0 + 3.3, a.X0 + 7.4, a.Y1, 0.45, 31, 4, Pal.Blood, Pal.Black);
+        s.TrashCan(0.9, 10.2);
+        s.Hydrant(9.8, 10.3);
+    }
+
+    public static void Laundromat(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material wall = Mats.Brick(Pal.TanBrick, 101, 3.4);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, wall, Bays.None, 44, Pal.Cream[5]) { FloorH = 36, Margin = 4 },
+            new Tier(7, 0, wall, Bays.Punched(Pal.Whitewash[4], 8, 12, 5, true, Pal.Cream[5]), 22, Pal.Cream[5])
+            {
+                Margin = 6,
+                Soot = 0.1,
+                Course = Pal.TanBrick[2],
+                Behind = z =>
+                {
+                    s.VentPipe(3.0, 3.0, z, 12);
+                    s.VentPipe(5.0, 4.0, z, 10);
+                    s.VentPipe(8.0, 3.0, z, 12);
+                    s.AcUnit(8.5, 5.0, z);
+                    s.Puff(3.0, 3.0, z + 14, 3);
+                    s.Puff(5.0, 4.0, z + 12, 4, 0.8);
+                    s.Puff(8.0, 3.0, z + 14, 5, 1.1);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 30, front.Length, 3, Pal.Teal);
+        foreach (int u in new[] { 6, 112 })
+        {
+            front.Shopfront(u, 5, 56, 22, Pal.Whitewash[4], 56);
+            for (int k = 0; k < 3; k++)
+            {
+                front.Round(u + 10 + (k * 18), 15, 6, d => d > 5 ? Pal.Metal[4] : d > 4 ? Pal.Metal[1] : Pal.Window);
+            }
+        }
+
+        int door = front.U(5.5);
+        front.Rect(door - 14, 0, 28, 31, Pal.Whitewash[4]);
+        front.Door(door, Pal.Teal.Darker(0.2), Pal.Whitewash[5], 18, 24, glass: true, twin: true);
+        front.LitSign(door, 33, "LAUNDROMAT", Pal.Cream[5], 1, Pal.Teal);
+        side.Shopfront(10, 5, 60, 22, Pal.Whitewash[4], 30);
+        side.Rect(0, 30, side.Length, 3, Pal.Teal);
+        s.Awning(a.X0 + 0.4, a.X0 + 3.4, a.Y1, 0.45, 29, 4, Pal.Teal, Pal.White);
+        s.Awning(a.X0 + 7.6, a.X0 + 10.8, a.Y1, 0.45, 29, 4, Pal.Teal, Pal.White);
+        s.TrashCan(0.9, 10.2);
+        s.Bench(4.4, 10.3, 0.9);
+        lot.Bush(10.8, 10.2, 0.7);
+    }
+
+    public static void PawnShop(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(11, 11);
+        Material brick = Mats.Brick(Pal.DimBrick, 103, 2.6);
+        Bay barred = (f, u, v, w, h, floor, column) =>
+        {
+            f.Window(u + 5, v + 5, 8, 12, Pal.Iron[2], cross: false);
+            for (int i = 2; i < 8; i += 2)
+            {
+                f.Rect(u + 5 + i, v + 5, 1, 12, Pal.Metal[2]);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.DimBrick, 104, 2.4), Bays.None, 44, Pal.Iron[2]) { FloorH = 34, Margin = 4, Soot = 0.3 },
+            new Tier(6, 0, brick, barred, 18, Pal.Iron[2])
+            {
+                Margin = 6,
+                Soot = 0.32,
+                Course = Pal.DimBrick[0],
+                Behind = z =>
+                {
+                    s.AcUnit(2.0, 2.0, z);
+                    s.VentPipe(5.0, 3.0, z);
+                    s.Post(7.5, 2.5, z, z + 36, Pal.Metal[2]);
+                    s.Line(7.0, 2.5, z + 32, 8.0, 2.5, z + 32, Pal.Metal[2]);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(2.0, 6.5, a.Y1 - 1.0, z, 8, 14, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2, z + 18, "CASH", Pal.Yellow, 2);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 30, front.Length, 3, Pal.Iron[1]);
+        foreach (int u in new[] { 8, 112 })
+        {
+            front.Window(u, 6, 36, 18, Pal.Iron[2], cross: false);
+            for (int i = 3; i < 36; i += 4)
+            {
+                front.Rect(u + i, 6, 1, 18, Pal.Metal[2]);
+            }
+
+            front.Rect(u + 6, 6, 8, 5, Pal.Gold.Darker(0.2));
+            front.Rect(u + 18, 6, 10, 4, Pal.Brass);
+        }
+
+        int door = front.U(5.5);
+        front.Door(door, Pal.Iron[2], Pal.Iron[3], 14, 24, glass: true);
+        front.Neon(door, 31, "PAWN SHOP", Pal.Yellow, 1);
+        front.Neon(26, 18, "OPEN", Pal.Red, 1);
+        s.Blade(a.X0 + 9.0, a.Y1, 1.1, 36, 98, "LOAN", Pal.Black, Pal.Gold, 2);
+        Face arm = s.SideFace(a.X0 + 9.8, a.Y1, a.Y1 + 1.1);
+        arm.Rect(0, 98, arm.Length, 2, Pal.Iron[3]);
+        foreach ((int x, int v) in new[] { (4, 104), (13, 104), (8, 113) })
+        {
+            arm.Round(x, v, 4, d => d > 3 ? Pal.Gold.Darker(0.3) : d > 1.5 ? Pal.Gold : Pal.Gold.Lighter(0.4));
+        }
+
+        side.Soot(0, 60, 5, 0.3);
+        s.TrashCan(1.0, 10.3);
+        s.Tyres(9.3, 10.2, 2);
+    }
+
+    public static void Hardware(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Sidewalk, 0, 11.8, 18, 13);
+        Area a = Towers.Frame(18, 13);
+        Material brick = Mats.Brick(Pal.TanBrick, 105, 3.3);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.TanBrick, 106, 3.0), Bays.Shop(Pal.Green.Darker(0.3), 22), 44, Pal.Green.Darker(0.2)) { FloorH = 36, Margin = 4, Pier = Pal.Green.Darker(0.2) },
+            new Tier(6, 0, brick, Bays.Loft(Pal.Iron[2], 18, 13, 3), 28, Pal.Stone[3])
+            {
+                Margin = 6,
+                Course = Pal.TanBrick[1],
+                Soot = 0.12,
+                Behind = z =>
+                {
+                    s.WaterTank(3.0, 3.5, z);
+                    s.AcUnit(7.5, 3.0, z);
+                    s.AcUnit(9.0, 3.0, z);
+                    s.VentPipe(13.0, 4.0, z);
+                    s.StairHut(14.5, 2.0, z, brick, Pal.Asphalt);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 33, front.Length, 3, Pal.Green.Darker(0.3));
+        front.TextCentred(front.Length / 2, 108, "HARDWARE", Pal.Cream[4], 3);
+        front.Text(front.Length / 2 - 30, 90, "TOOLS - PAINT - LUMBER", Pal.Cream[3]);
+        side.TextCentred(side.Length / 2, 90, "HARDWARE", Pal.Cream[4], 2);
+        int door = front.U(8.5);
+        front.Rect(door - 14, 0, 28, 34, Pal.Green.Darker(0.1));
+        front.Door(door, Pal.Wood[2], Pal.Green.Darker(0.2), 18, 26, twin: true, glass: true);
+        front.LitSign(door, 36, "OPEN", Pal.Cream[5], 1, Pal.Green.Darker(0.2));
+        s.Awning(a.X0 + 0.4, a.X0 + 6.2, a.Y1, 0.5, 33, 4, Pal.Green, Pal.White);
+        s.Awning(a.X0 + 10.8, a.X0 + 16.6, a.Y1, 0.5, 33, 4, Pal.Green, Pal.White);
+        Ladder(s, 1.4, a.Y1, 56, Pal.Wood[4]);
+        Ladder(s, 2.0, a.Y1, 50, Pal.Metal[3]);
+        s.Crate(3.4, 11.7, 0, 0.5);
+        s.Crate(3.4, 11.7, 8, 0.4, Pal.Wood[3]);
+        s.Barrel(5.2, 12.2);
+        s.Barrel(5.9, 12.0, 0, Pal.Green);
+        s.Tyres(11.0, 12.0, 4);
+        foreach ((double x, Rgb c) in new[] { (12.4, Pal.Red), (12.8, Pal.Yellow), (13.2, Pal.Blue) })
+        {
+            s.Box(x, 11.8, 0, x + 0.3, 12.1, 7, c);
+        }
+
+        s.Pallet(14.0, 11.9, 0);
+        s.Pallet(14.0, 11.9, 3);
+        s.Box(14.2, 12.0, 6, 14.7, 12.4, 12, Pal.Concrete[4]);
+        s.LampPost(17.2, 12.4, 40);
+    }
+
+    public static void Convenience(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material wall = Mats.Panels(Pal.Sage, 22, 22, 3.6);
+        Bay ac = (f, u, v, w, h, floor, column) =>
+        {
+            Bays.Punched(Pal.Whitewash[4], 8, 11, 6, true)(f, u, v, w, h, floor, column);
+            if ((floor + column) % 3 == 0)
+            {
+                f.Rect(u + 6, v + 1, 9, 4, Pal.Metal[3]);
+                f.Rect(u + 6, v + 1, 9, 1, Pal.Metal[1]);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Plain(Pal.Whitewash[4]), Bays.None, 44, Pal.Red) { FloorH = 40, Margin = 4 },
+            new Tier(10, 0, wall, ac, 22, Pal.Whitewash[4])
+            {
+                Margin = 6,
+                Course = Pal.Sage[1],
+                Soot = 0.08,
+                Behind = z =>
+                {
+                    s.AcUnit(7.5, 2.0, z);
+                    s.AcUnit(3.0, 2.0, z);
+                    s.Post(9.0, 5.0, z, z + 40, Pal.Metal[3]);
+                    s.Dot(9.0, 5.0, z + 41, 0, 0, Pal.Red);
+                    s.Dish(5.0, 6.0, z, 5);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 0, front.Length, 40, Pal.Whitewash[4]);
+        front.Rect(0, 29, front.Length, 11, Pal.Red);
+        front.Rect(0, 29, front.Length, 1, Pal.White);
+        front.Rect(4, 4, 62, 22, Pal.Iron[2]);
+        front.Rect(5, 5, 60, 20, Pal.Glow);
+        front.Rect(106, 4, 66, 22, Pal.Iron[2]);
+        front.Rect(107, 5, 64, 20, Pal.Glow);
+        foreach (int u in new[] { 8, 28, 48, 110, 130, 150 })
+        {
+            front.Rect(u, 5, 14, 2, Pal.Iron[3]);
+            front.Rect(u, 13, 14, 2, Pal.Iron[3]);
+            front.Rect(u + 1, 7, 3, 5, Pal.Orange);
+            front.Rect(u + 5, 7, 3, 5, Pal.Blue);
+            front.Rect(u + 9, 7, 3, 5, Pal.Yellow);
+            front.Rect(u + 2, 15, 3, 5, Pal.Pink);
+            front.Rect(u + 7, 15, 4, 5, Pal.Green);
+        }
+
+        int door = front.U(5.5);
+        front.Rect(door - 12, 0, 24, 28, Pal.Iron[2]);
+        front.Door(door, Pal.Metal[3], Pal.Iron[3], 18, 24, glass: true, twin: true);
+        front.Neon(door, 38, "24 HOUR", Pal.White, 2);
+        front.Neon(34, 24, "OPEN", Pal.Orange, 1);
+        side.Rect(0, 29, side.Length, 11, Pal.Red);
+        side.Rect(0, 29, side.Length, 1, Pal.White);
+        side.Neon(side.Length / 2, 38, "24 HOUR", Pal.White, 2);
+        side.Rect(10, 4, 70, 22, Pal.Iron[2]);
+        side.Rect(11, 5, 68, 20, Pal.Glow);
+        s.Blade(a.X0 + 10.6, a.Y1, 0.8, 44, 100, "OPEN", Pal.Black, Pal.Orange, 2);
+        s.TrashCan(0.9, 10.2);
+        s.Hydrant(10.3, 10.3);
+        lot.Bush(1.5, 10.0, 0.7);
+    }
+}
+
+/// <summary>Skyscrapers and civic buildings: bank, city hall, police, fire.</summary>
+static class CityCivic
+{
+    public static void Bank(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(18, 13);
+        Rgb steel = Pal.Metal[4];
+        Material glass = Mats.Plain(Pal.Slate[1]);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.Stone, 111, 3.7, 16, 7), Bays.Arched(Pal.Stone[5], 14, 38, 8), 34, Pal.Stone[5]) { FloorH = 64, Margin = 6, Pier = Pal.Stone[4], Parapet = 5 },
+            new Tier(20, 1.0, glass, Bays.Curtain(steel, Pal.Slate[4], 5), 12, Pal.Metal[5]) { Margin = 0, Soot = 0.05, Parapet = 3 },
+            new Tier(8, 1.0, glass, Bays.Curtain(steel, Pal.Teal.Darker(0.3), 5), 12, Pal.Metal[5]) { Margin = 0, Soot = 0.04, Parapet = 3 },
+            new Tier(4, 1.0, Mats.Plain(Pal.Slate[2]), Bays.Curtain(Pal.Gold.Darker(0.1), Pal.Slate[3], 6), 12, Pal.Gold)
+            {
+                Margin = 0,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    Area top = a.Inset(4.6);
+                    s.Box(top.X0 + 0.2, top.Y0 + 0.2, z, top.X1 - 0.2, top.Y1 - 0.2, z + 10, Pal.Slate[3]);
+                    s.Pyramid(top.X0 + 0.6, top.Y0 + 0.6, top.X1 - 0.6, top.Y1 - 0.6, z + 10, 26, Pal.Metal);
+                    s.Post(top.MidX, top.MidY, z + 36, z + 112, Pal.Metal[4], 2);
+                    foreach (int up in new[] { 60, 84, 108 })
+                    {
+                        s.Dot(top.MidX, top.MidY, z + up, 0, 0, Pal.Glow);
+                        s.Dot(top.MidX, top.MidY, z + up, 1, 0, Pal.Red);
+                    }
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(8.5);
+        front.Rect(door - 18, 0, 36, 46, Pal.Stone[3]);
+        front.Door(door, Pal.Brass, Pal.Stone[5], 28, 34, twin: true, glass: true);
+        front.Round(door, 46, 6, d => d > 5 ? Pal.Gold : Pal.Window);
+        double[] columns = [4.1, 5.6, 7.1, 9.9, 11.4, 12.9];
+        foreach (double x in columns)
+        {
+            Civic.Column(s, x, a.Y1 + 0.85, 3, 58);
+        }
+
+        s.Box(3.6, a.Y1 + 0.1, 58, 13.4, a.Y1 + 1.25, 66, Pal.Stone[4]);
+        Face frieze = s.Front(a.Y1 + 1.25, 3.6, 13.4);
+        frieze.Rect(0, 58, frieze.Length, 1, Pal.Stone[2]);
+        frieze.Rect(0, 65, frieze.Length, 1, Pal.Stone[5]);
+        frieze.TextCentred(frieze.Length / 2, 63, "CITY BANK", Pal.Wood[0], 1);
+        s.GableY(3.6, a.Y1 + 0.1, 13.4, a.Y1 + 1.25, 66, 18, 0, Pal.Slate, Mats.Stucco(Pal.Stone, 112, 4.2));
+        Face pediment = s.Front(a.Y1 + 1.25, 3.6, 13.4);
+        pediment.Round(pediment.Length / 2, 74, 6, d => d > 5 ? Pal.Gold.Darker(0.2) : Pal.Gold);
+        pediment.TextCentred(pediment.Length / 2, 76, "$", Pal.Wood[1]);
+        s.Steps(3.8, 13.2, a.Y1 + 1.0, 2, 2, Pal.Stone[4]);
+        side.Soot(0, 64, 11, 0.12);
+        s.Lantern(3.2, 12.8, 20);
+        s.Lantern(13.8, 12.8, 20);
+        s.Flag(a.X0 + 15.4, a.Y1 + 1.2, 60, Pal.Red, Pal.White, Pal.Blue);
+        lot.Bush(1.4, 12.3, 0.8);
+        lot.Bush(16.6, 12.3, 0.8);
+        s.TrashCan(16.0, 12.4);
+        s.LampPost(0.9, 12.7, 40);
+    }
+
+    public static void PrintShop(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material brick = Mats.Brick(Pal.BarnRed, 121, 3.2);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.BarnRed, 122, 2.8), Bays.Shop(Pal.Iron[2], 20), 44, Pal.Stone[3]) { FloorH = 36, Margin = 4, Pier = Pal.Stone[3] },
+            new Tier(4, 0, brick, Bays.Arched(Pal.Cream[4], 14, 30, 5), 28, Pal.Cream[4])
+            {
+                FloorH = 44,
+                Margin = 4,
+                Pier = Pal.Cream[3],
+                Soot = 0.16,
+                Behind = z =>
+                {
+                    s.Skylight(2.5, 2.5, z, 2.5, 1.5);
+                    s.Skylight(6.0, 2.5, z, 2.5, 1.5);
+                    s.Chimney(9.5, 2.0, z, z + 70, Pal.BarnRed);
+                    s.AcUnit(8.0, 5.5, z);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(1.5, 6.5, a.Y1 - 1.2, z, 10, 22, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2, z + 28, "PRESS", Pal.Yellow, 3);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(5.5);
+        front.Rect(door - 13, 0, 26, 32, Pal.Stone[3]);
+        front.Door(door, Pal.Wood[1], Pal.Stone[4], 16, 26, twin: true, glass: true);
+        front.LitSign(door, 33, "PRINT SHOP", Pal.Cream[5], 1, Pal.Black);
+        s.Blade(a.X0 + 10.6, a.Y1, 0.8, 44, 122, "PRINT", Pal.Cream[5], Pal.Blood, 2, false);
+        s.Awning(a.X0 + 0.4, a.X0 + 3.7, a.Y1, 0.4, 31, 3, Pal.Blue, Pal.White);
+        s.Awning(a.X0 + 7.3, a.X0 + 10.2, a.Y1, 0.4, 31, 3, Pal.Blue, Pal.White);
+        s.TrashCan(0.9, 10.2);
+        s.Crate(10.2, 10.0, 0, 0.5, Pal.Wood[3]);
+        s.Hydrant(5.7, 10.3);
+    }
+
+    public static void ParkingGarage(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Sidewalk, 0, 12.0, 22, 13);
+        Area a = Towers.Frame(22, 13);
+        Rgb[] carColors = [Pal.Red, Pal.Blue, Pal.White, Pal.Yellow, Pal.Teal, Pal.Metal[2], Pal.Black, Pal.Orange];
+        Bay deck = (f, u, v, w, h, floor, column) =>
+        {
+            f.Rect(u, v, w, 4, Pal.Concrete[4]);
+            f.Rect(u, v + 4, w, 5, Pal.Concrete[3]);
+            f.Rect(u, v + 8, w, 1, Pal.Concrete[1]);
+            f.Rect(u, v + 9, w, h - 10, Pal.Iron[0]);
+            f.Rect(u, v + 9, 3, h - 10, Pal.Concrete[2]);
+            f.Set(u + (w / 2), v + h - 2, Pal.Glow);
+            uint hash = Dither.Hash(floor, column, 42);
+            if (hash % 3 != 0)
+            {
+                Rgb c = carColors[hash / 3 % (uint)carColors.Length];
+                f.Rect(u + 5, v + 11, 17, 4, c);
+                f.Rect(u + 9, v + 15, 9, 3, c.Lighter(0.15));
+                f.Rect(u + 10, v + 15, 3, 2, Pal.Iron[1]);
+                f.Rect(u + 14, v + 15, 3, 2, Pal.Iron[1]);
+                f.Rect(u + 6, v + 10, 3, 2, Pal.Black);
+                f.Rect(u + 18, v + 10, 3, 2, Pal.Black);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Panels(Pal.Concrete, 24, 20, 3.4), Bays.None, 24, Pal.Concrete[5]) { FloorH = 40, Margin = 0 },
+            new Tier(5, 0, Mats.Plain(Pal.Concrete[2]), deck, 24, Pal.Concrete[5])
+            {
+                FloorH = 24,
+                Margin = 0,
+                Soot = 0.12,
+                Behind = z =>
+                {
+                    s.StairHut(2.0, 2.0, z, Mats.Panels(Pal.Concrete, 24, 20, 3.4), Pal.Asphalt);
+                    s.StairHut(18.0, 2.5, z, Mats.Panels(Pal.Concrete, 24, 20, 3.4), Pal.Asphalt);
+                    for (int n = 0; n < 6; n++)
+                    {
+                        s.Box(5.5 + (n * 2.0), 4.5, z, 6.6 + (n * 2.0), 5.1, z + 6, carColors[(n * 3) % carColors.Length]);
+                        s.Box(5.7 + (n * 2.0), 4.55, z + 6, 6.4 + (n * 2.0), 5.05, z + 9, carColors[(n * 3) % carColors.Length].Lighter(0.15));
+                    }
+                },
+                Front = z =>
+                {
+                    for (int n = 0; n < 4; n++)
+                    {
+                        s.Box(3.0 + (n * 2.2), 8.6, z, 4.1 + (n * 2.2), 9.2, z + 6, carColors[(n * 5 + 1) % carColors.Length]);
+                        s.Box(3.2 + (n * 2.2), 8.65, z + 6, 3.9 + (n * 2.2), 9.15, z + 9, carColors[(n * 5 + 1) % carColors.Length].Lighter(0.15));
+                    }
+
+                    s.LampPost(19.0, 8.8, 26);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 0, front.Length, 3, Pal.Concrete[1]);
+        foreach (int u in new[] { 22, 66, 250, 294 })
+        {
+            front.RollDoor(u, 0, 36, 26, Pal.Orange.Darker(0.1), lights: true);
+        }
+
+        int door = front.U(10.5);
+        front.Rect(door - 18, 0, 36, 30, Pal.Concrete[4]);
+        front.Door(door, Pal.Metal[3], Pal.Iron[3], 24, 24, glass: true, twin: true);
+        front.LitSign(door, 31, "AUTO REPAIR", Pal.Yellow, 1, Pal.Black);
+        front.Rect(0, 38, front.Length, 2, Pal.Yellow.Darker(0.1));
+        front.TextCentred(front.Length / 2, 36, "PARKING", Pal.Glow, 1);
+        side.Rect(0, 38, side.Length, 2, Pal.Yellow.Darker(0.1));
+        for (int n = 0; n < 120; n++)
+        {
+            int u = 12 + n;
+            int v = 40 + (n * 100 / 120);
+            side.Rect(u, v, 2, 2, Pal.Concrete[5]);
+            side.Rect(u, v - 2, 1, 2, Pal.Concrete[1]);
+        }
+
+        s.Blade(a.X0 + 17.0, a.Y1, 0.9, 52, 108, "P", Pal.Blue, Pal.White, 3, true);
+        s.Tyres(10.2, 12.4, 3);
+        s.Tyres(11.0, 12.4, 2);
+        s.LampPost(0.9, 12.6, 40);
+        s.LampPost(21.0, 12.6, 40);
+    }
+
+    public static void Nightclub(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        lot.Patch(_ => Pal.Blood, 6.6, 11.6, 8.4, 12.9);
+        Area a = Towers.Frame(16, 13);
+        Material black = Mats.Panels(Pal.BlackStone, 24, 22, 3.2);
+        Rgb[] neon = [Pal.Pink, Pal.Sky, Pal.Violet, Pal.Green.Lighter(0.4)];
+        Bay slit = (f, u, v, w, h, floor, column) =>
+        {
+            f.Window(u + 8, v + 6, 7, 10, Pal.BlackStone[4], cross: false);
+            Rgb c = neon[(floor + column) % 4];
+            f.Rect(u, v + 1, 1, h - 2, Pal.Glow);
+            f.Rect(u + 1, v + 1, 1, h - 2, c);
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, black, Bays.None, 24, Pal.Violet) { FloorH = 38, Margin = 0 },
+            new Tier(8, 0, black, slit, 24, Pal.Violet)
+            {
+                Margin = 0,
+                Soot = 0.04,
+                Behind = z =>
+                {
+                    s.AcUnit(3.0, 3.0, z);
+                    s.AcUnit(5.0, 3.0, z);
+                    s.Drum(3.0, 7.0, 6, z, z + 8, Pal.Iron[2]);
+                    s.Drum(12.0, 7.0, 6, z, z + 8, Pal.Iron[2]);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(4.5, 11.5, a.Y1 - 1.2, z, 8, 34, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2, z + 38, "CLUB", Pal.Pink, 4);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(7.5);
+        front.Rect(door - 22, 0, 44, 34, Pal.BlackStone[2]);
+        front.Door(door, Pal.Blood, Pal.Violet, 24, 26, twin: true);
+        s.Canopy(a.X0 + 5.6, a.X0 + 9.4, a.Y1, a.Y1 + 1.2, 30, Pal.Black, Pal.Pink);
+        Face marquee = s.Front(a.Y1 + 1.2, a.X0 + 5.6, a.X0 + 9.4);
+        for (int u = 2; u < marquee.Length; u += 4)
+        {
+            marquee.Raw(u, 31, u % 8 == 2 ? Pal.Glow : Pal.Yellow);
+        }
+
+        foreach (double x in new[] { 6.2, 7.0, 7.8, 8.6 })
+        {
+            s.Post(x, 12.7, 0, 9, Pal.Gold, 1);
+        }
+
+        s.Line(6.2, 12.7, 8, 7.0, 12.7, 6, Pal.Blood);
+        s.Line(7.0, 12.7, 6, 7.8, 12.7, 8, Pal.Blood);
+        s.Line(7.8, 12.7, 8, 8.6, 12.7, 6, Pal.Blood);
+        for (int u = 8; u < 232; u += 48)
+        {
+            front.Rect(u, 40, 2, 130, Pal.Glow);
+            front.Rect(u + 2, 40, 2, 130, neon[(u / 48) % 4]);
+        }
+
+        front.Neon(55, 100, "NIGHT", Pal.Sky, 2);
+        front.Neon(176, 150, "DANCE", Pal.Violet, 2);
+        for (int u = 10; u < 160; u += 40)
+        {
+            side.Rect(u, 40, 2, 120, Pal.Glow);
+            side.Rect(u + 2, 40, 2, 120, neon[(u / 40 + 1) % 4]);
+        }
+
+        side.Neon(80, 120, "LIVE", Pal.Pink, 3);
+        lot.Before.Beam(a.X0 + 3.0, a.Y0 + 7.0, 180, -50, -260, 18, Pal.PaleViolet);
+        lot.Before.Beam(a.X0 + 12.0, a.Y0 + 7.0, 180, 90, -260, 18, Pal.Sky);
+        s.Lantern(4.2, 12.6, 18, Pal.Gold);
+        s.Lantern(10.8, 12.6, 18, Pal.Gold);
+    }
+
+    public static void CityHall(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Pavers);
+        lot.Patch(Paving.Sidewalk, 0, 12.4, 26, 13);
+        Area a = Towers.Frame(26, 13);
+        Material stone = Mats.Ashlar(Pal.Stone, 131, 3.8, 16, 7);
+        Area centre = new(8.0, 1.0, 17.0, 11.0);
+        Area tower = centre.Inset(1.6);
+        Area belfry = tower.Inset(0.6);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 132, 3.4, 14, 6), Bays.Arched(Pal.Stone[5], 12, 26, 6), 28, Pal.Stone[5]) { FloorH = 44, Margin = 6, Pier = Pal.Stone[4] },
+            new Tier(7, 0, stone, Bays.Punched(Pal.Stone[5], 10, 14, 4, true, Pal.Stone[4]), 24, Pal.Stone[5])
+            {
+                Margin = 6,
+                Pier = Pal.Stone[4],
+                Course = Pal.Stone[2],
+                Soot = 0.1,
+                Behind = z => s.Stack(centre, z,
+                [
+                    new Tier(3, 0, stone, Bays.Arched(Pal.Stone[5], 10, 16, 3), 24, Pal.Stone[5]) { FloorH = 28, Margin = 6, Pier = Pal.Stone[4], Parapet = 3 },
+                    new Tier(4, 1.6, Mats.Ashlar(Pal.Stone, 133, 4.0, 14, 6), Bays.Arched(Pal.Stone[5], 8, 14, 3), 22, Pal.Stone[5]) { FloorH = 24, Margin = 4, Parapet = 3, Soot = 0.06 },
+                    new Tier(1, 0.6, Mats.Stucco(Pal.Whitewash, 134, 4.0), Bays.Arched(Pal.Stone[3], 7, 20, 6, Pal.Black), 14, Pal.Stone[5])
+                    {
+                        FloorH = 34,
+                        Margin = 3,
+                        Parapet = 3,
+                        Behind = zz =>
+                        {
+                            s.Pyramid(belfry.X0 + 0.2, belfry.Y0 + 0.2, belfry.X1 - 0.2, belfry.Y1 - 0.2, zz, 50, Pal.Copper);
+                            s.Post(belfry.MidX, belfry.MidY, zz + 50, zz + 74, Pal.Gold, 1);
+                            s.Flag(belfry.MidX, belfry.MidY, 24, Pal.Red, Pal.White, Pal.Blue, zz + 50);
+                        },
+                    },
+                ]),
+            },
+        ]);
+
+        int towerBase = 44 + (7 * 22) + 4 + (3 * 28) + 3;
+        Face clockFace = s.Front(tower.Y1, tower.X0, tower.X1);
+        clockFace.Clock(clockFace.Length / 2, towerBase + 52, 12);
+        Face clockSide = s.SideFace(tower.X1, tower.Y0, tower.Y1);
+        clockSide.Clock(clockSide.Length / 2, towerBase + 52, 12);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(12.5);
+        front.Rect(door - 14, 0, 28, 38, Pal.Stone[5]);
+        front.Door(door, Pal.Wood[2], Pal.Stone[2], 18, 30, twin: true);
+        front.Arch(door - 8, 32, 16, 8, Pal.Stone[2]);
+        for (int k = 0; k < 8; k++)
+        {
+            Civic.Column(s, 8.5 + (k * 1.143), 12.3, 3, 68, 4.5);
+        }
+
+        s.Box(8.1, 11.6, 68, 17.0, 12.7, 76, Pal.Stone[4]);
+        Face frieze = s.Front(12.7, 8.1, 17.0);
+        frieze.Rect(0, 68, frieze.Length, 1, Pal.Stone[2]);
+        frieze.Rect(0, 75, frieze.Length, 1, Pal.Stone[5]);
+        frieze.TextCentred(frieze.Length / 2, 74, "CITY HALL", Pal.Wood[0], 1);
+        s.GableY(8.1, 11.6, 17.0, 12.7, 76, 26, 0, Pal.Slate, Mats.Stucco(Pal.Stone, 135, 4.3));
+        Face pediment = s.Front(12.7, 8.1, 17.0);
+        pediment.Round(pediment.Length / 2, 88, 6, d => d > 5 ? Pal.Gold : Pal.Window);
+        s.Steps(7.8, 17.3, 12.5, 2, 2, Pal.Stone[4]);
+        s.Flag(a.X0 + 5.8, 12.6, 78, Pal.Red, Pal.White, Pal.Blue);
+        s.Flag(a.X0 + 18.8, 12.6, 78, Pal.Blue, Pal.Gold, Pal.Red);
+        side.Soot(0, 100, 13, 0.12);
+        s.Lantern(7.2, 12.8, 20);
+        s.Lantern(17.8, 12.8, 20);
+        s.Bench(2.0, 12.4);
+        s.Bench(21.0, 12.4);
+        lot.Bush(1.0, 12.3, 0.7);
+        lot.Bush(24.5, 12.3, 0.7);
+    }
+
+    public static void PoliceHq(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        lot.Patch(Paving.Asphalt, 0, 12.2, 24, 13);
+        Area a = Towers.Frame(24, 13);
+        Material panels = Mats.Panels(Pal.Concrete, 20, 22, 3.6);
+        Bay barred = (f, u, v, w, h, floor, column) =>
+        {
+            f.Window(u + 6, v + 5, 11, 12, Pal.Blue.Darker(0.2), cross: false);
+            for (int i = 3; i < 11; i += 3)
+            {
+                f.Rect(u + 6 + i, v + 5, 1, 12, Pal.Metal[3]);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.TanBrick, 141, 3.2), Bays.Shop(Pal.Blue.Darker(0.2), 20), 40, Pal.Blue) { FloorH = 36, Margin = 4 },
+            new Tier(3, 0, panels, barred, 24, Pal.Blue) { Margin = 4, Course = Pal.Concrete[1], Soot = 0.1 },
+            new Tier(10, 2.0, panels, Bays.Ribbon(Pal.Blue.Darker(0.2), Pal.BlueSiding[2], 12), 20, Pal.Blue)
+            {
+                Margin = 4,
+                Soot = 0.08,
+                Behind = z =>
+                {
+                    s.AcUnit(4.0, 3.5, z);
+                    s.AcUnit(5.5, 3.5, z);
+                    s.Dish(17.5, 4.0, z, 7);
+                    s.Mast(11.5, 5.0, z, 80);
+                    s.StairHut(15.0, 2.5, z, panels, Pal.Asphalt);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(11.5);
+        front.Rect(door - 24, 0, 48, 36, Pal.Blue.Darker(0.15));
+        front.Door(door, Pal.Metal[4], Pal.Blue.Darker(0.3), 26, 26, twin: true, glass: true);
+        front.Round(door, 52, 8, d => d > 7 ? Pal.Gold.Darker(0.2) : d > 5 ? Pal.Gold : Pal.Blue);
+        front.Rect(door - 2, 52, 5, 1, Pal.Gold.Lighter(0.3));
+        front.Rect(door, 49, 1, 6, Pal.Gold.Lighter(0.3));
+        front.Sign(door, 62, "POLICE HQ", Pal.Blue, Pal.White, 1);
+        s.Steps(a.X0 + 10.0, a.X0 + 12.0, a.Y1, 2, 2, Pal.Concrete[3]);
+        foreach (double x in new[] { 8.4, 14.6 })
+        {
+            s.Post(x, 12.2, 0, 22, Pal.Iron[2], 2);
+            Pt p = s.P(x, 12.2, 26);
+            for (int i = -4; i <= 4; i++)
+            {
+                for (int j = -4; j <= 4; j++)
+                {
+                    int r = (i * i) + (j * j);
+                    if (r <= 18)
+                    {
+                        s.Canvas.Set((int)p.X + i, (int)p.Y + j, r <= 4 ? Pal.Glow : i + j < -1 ? Rgb.Of(130, 180, 224) : Rgb.Of(62, 110, 190));
+                    }
+                }
+            }
+        }
+
+        s.Flag(a.X0 + 21.0, 12.4, 62, Pal.Red, Pal.White, Pal.Blue);
+        foreach (double x in new[] { 3.0, 3.8, 4.6, 5.4, 6.2 })
+        {
+            s.Drum(x, 12.4, 2.5, 0, 9, Pal.Blue);
+        }
+
+        lot.Bush(1.4, 12.0, 0.7);
+        lot.Bush(22.6, 12.0, 0.7);
+    }
+
+    public static void FireStation(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Asphalt, 0, 11.9, 20, 13);
+        Area main = new(0.5, 0.5, 15.5, 11.5);
+        Material brick = Mats.Brick(Pal.BarnRed, 151, 3.2);
+        s.Stack(main, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.BarnRed, 152, 2.9), Bays.None, 24, Pal.Stone[4]) { FloorH = 50, Margin = 0 },
+            new Tier(3, 0, brick, Bays.Punched(Pal.Stone[4], 9, 12, 5, true, Pal.Stone[3]), 24, Pal.Stone[4])
+            {
+                Margin = 6,
+                Soot = 0.14,
+                Behind = z =>
+                {
+                    s.AcUnit(2.0, 2.0, z);
+                    s.AcUnit(4.0, 2.0, z);
+                    s.VentPipe(8.0, 3.0, z);
+                    s.Skylight(10.0, 2.0, z, 2.0, 1.5);
+                },
+            },
+        ]);
+
+        Area hose = new(15.5, 5.0, 19.5, 11.5);
+        s.Stack(hose, 0,
+        [
+            new Tier(11, 0, brick, Bays.Alternate(Bays.Arched(Pal.Stone[4], 8, 12, 4, Pal.Black), Bays.Punched(Pal.Stone[4], 8, 12, 5, false)), 32, Pal.Stone[4])
+            {
+                Margin = 8,
+                Soot = 0.16,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    s.Pyramid(hose.X0 + 0.1, hose.Y0 + 0.1, hose.X1 - 0.1, hose.Y1 - 0.1, z, 36, Pal.RedRoof);
+                    s.Post(hose.MidX, hose.MidY, z + 36, z + 56, Pal.Gold, 1);
+                    s.Dot(hose.MidX, hose.MidY, z + 57, 0, 0, Pal.Red);
+                },
+            },
+        ]);
+
+        Face front = s.Front(main.Y1, main.X0, main.X1);
+        foreach (int c in new[] { 36, 88, 200 })
+        {
+            front.Rect(c - 21, 0, 42, 41, Pal.Stone[4]);
+            front.Arch(c - 18, 0, 36, 36, Pal.Stone[3], Pal.Red);
+            front.Fill(c - 18, 0, 36, 30, (i, j) => j % 6 == 5 ? Pal.Red.Darker(0.3) : i % 18 == 0 ? Pal.Red.Darker(0.35) : Pal.Red);
+            for (int i = 3; i < 33; i += 8)
+            {
+                front.Rect(c - 18 + i, 20, 5, 5, Pal.Window);
+            }
+        }
+
+        int door = front.U(9.5);
+        front.Rect(door - 14, 0, 28, 36, Pal.Stone[4]);
+        front.Door(door, Pal.Red.Darker(0.15), Pal.Stone[4], 18, 28, glass: true);
+        front.Sign(door, 66, "FIRE DEPT", Pal.Whitewash[5], Pal.Blood, 2, Pal.Gold);
+        front.Round(door, 56, 6, d => d > 5 ? Pal.Gold.Darker(0.2) : Pal.Gold);
+        s.Steps(main.X0 + 8.4, main.X0 + 10.6, main.Y1, 1, 2, Pal.Stone[4]);
+        s.Lantern(7.6, 12.2, 20, Pal.Red.Darker(0.3));
+        s.Hydrant(1.0, 12.2);
+        s.Hydrant(14.2, 12.4);
+        s.Flag(18.5, 12.4, 60, Pal.Red, Pal.White, Pal.Blue);
+        s.TrashCan(19.0, 12.0);
+    }
+}
+
+/// <summary>The cathedral, university, library, hospital and post office.</summary>
+static class CityInstitutions
+{
+    private static readonly string[] Eagle =
+    [
+        "..#.......#..",
+        "..##.....##..",
+        ".####.#.####.",
+        "#############",
+        "##.#######.##",
+        "...#######...",
+        "....#####....",
+        ".....###.....",
+        "....##.##....",
+    ];
+
+    private static void Rose(Face f, int uc, int vc, int r, Rgb stone)
+    {
+        for (int i = -r; i <= r; i++)
+        {
+            for (int j = -r; j <= r; j++)
+            {
+                double d = Math.Sqrt((i * i) + (j * j));
+                if (d > r + 0.35)
+                {
+                    continue;
+                }
+
+                int spoke = (int)Math.Floor((Math.Atan2(j, i) + Math.PI) / (Math.PI / 6));
+                double angle = ((Math.Atan2(j, i) + Math.PI) / (Math.PI / 6)) - spoke;
+                Rgb c = d > r - 2 ? stone : d < 3 ? Pal.Gold : d > 8 && d < 9.4 ? stone : angle < 0.12 ? stone : (spoke + (d > 8.5 ? 1 : 0)) % 2 == 0 ? Pal.Window : Pal.Blue.Darker(0.25);
+                f.Set(uc + i, vc + j, c);
+            }
+        }
+
+        foreach ((int di, int dj, Rgb col) in new[] { (5, 5, Pal.Red), (-5, 5, Pal.Blue), (5, -5, Pal.Blue), (-5, -5, Pal.Red), (0, 6, Pal.Gold), (0, -6, Pal.Gold), (6, 0, Pal.Gold), (-6, 0, Pal.Gold) })
+        {
+            f.Rect(uc + di - 1, vc + dj - 1, 2, 2, col);
+        }
+    }
+
+    public static void Cathedral(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Lawn, true);
+        lot.Patch(Paving.Pavers, 8.6, 24.5, 12.4, 26.0);
+        lot.Patch(Paving.Sidewalk, 0, 25.4, 22, 26);
+        lot.Tree(0.9, 8.0, Nature.Oak, 1.0, false);
+        lot.Tree(21.0, 6.0, Nature.Oak, 1.0, false);
+        lot.Tree(0.9, 21.0, Nature.Oak, 0.9, true);
+        lot.Tree(21.0, 22.0, Nature.Oak, 0.9, true);
+        Material stone = Mats.Ashlar(Pal.GreyStone, 161, 3.7, 14, 7);
+        Material pale = Mats.Ashlar(Pal.Stone, 162, 3.9, 12, 6);
+        const double fy = 24.5;
+        Area leftTower = new(1.5, 19.0, 5.5, fy);
+        Area rightTower = new(15.5, 19.0, 19.5, fy);
+
+        void Tower(Area t)
+        {
+            s.Block(t.X0, t.Y0, t.X1, t.Y1, 0, 230, stone);
+            s.Block(t.X0 + 0.25, t.Y0 + 0.25, t.X1 - 0.25, t.Y1 - 0.25, 230, 282, pale);
+            s.Pyramid(t.X0 + 0.15, t.Y0 + 0.15, t.X1 - 0.15, t.Y1 - 0.15, 282, 150, Pal.Slate);
+            s.Cross(t.MidX, t.MidY, 432, Pal.Gold, 14);
+            foreach ((double x, double y) in new[] { (t.X0 + 0.1, t.Y1 - 0.1), (t.X1 - 0.1, t.Y1 - 0.1), (t.X1 - 0.1, t.Y0 + 0.1) })
+            {
+                s.Box(x - 0.15, y - 0.15, 230, x + 0.15, y + 0.15, 250, Pal.Stone[4]);
+                s.Pyramid(x - 0.18, y - 0.18, x + 0.18, y + 0.18, 250, 18, Pal.Slate);
+            }
+        }
+
+        Tower(leftTower);
+        s.Block(5.5, 1.0, 15.5, fy, 0, 120, pale);
+        s.GableY(5.5, 1.0, 15.5, fy, 120, 54, 0, Pal.Slate, pale);
+        s.Box(9.6, 11.1, 150, 11.4, 12.9, 176, Pal.Stone[3]);
+        s.Pyramid(9.5, 11.0, 11.5, 13.0, 176, 80, Pal.Slate);
+        s.Cross(10.5, 12.0, 256, Pal.Gold, 14);
+
+        s.Block(15.5, 3.0, 18.0, 19.0, 0, 68, stone);
+        s.Slope([new V3(15.5, 3, 82), new V3(18, 3, 68), new V3(18, 19, 68), new V3(15.5, 19, 82)], 82 + (5.6 * 15.5), -5.6, 0, hit =>
+            Dither.Pick(Pal.Slate, 2.6 - ((int)Math.Floor((hit.Gy * 6) + 100) % 2 == 0 ? 0.7 : 0), hit.X, hit.Y));
+        Face nave = s.SideFace(15.5, 1.0, fy);
+        Face aisle = s.SideFace(18.0, 3.0, 19.0);
+        for (int k = 0; k < 7; k++)
+        {
+            double yb = 4.0 + (k * 2.25);
+            int uc = (int)Math.Round((19.0 - (yb + 1.125)) * 16);
+            aisle.Arch(uc - 6, 14, 12, 34, Pal.Stone[5], Pal.Window, false);
+            aisle.Rect(uc - 5, 30, 10, 1, Pal.Stone[5]);
+            int nu = (int)Math.Round((fy - (yb + 1.125)) * 16);
+            nave.Arch(nu - 5, 90, 10, 24, Pal.Stone[5]);
+            s.Box(18.0, yb, 0, 18.55, yb + 0.35, 78, Pal.Stone[4]);
+            s.Pyramid(18.0, yb, 18.55, yb + 0.35, 78, 10, Pal.Stone);
+            for (int t = -1; t <= 1; t++)
+            {
+                s.Line(18.4, yb + 0.17, 76 + t, 15.6, yb + 0.17, 114 + t, t == 0 ? Pal.Stone[3] : Pal.Stone[1]);
+            }
+
+            s.Box(15.45, yb, 108, 15.95, yb + 0.35, 126, Pal.Stone[4]);
+            s.Pyramid(15.45, yb, 15.95, yb + 0.35, 126, 12, Pal.Slate);
+        }
+
+        aisle.Rect(0, 66, aisle.Length, 2, Pal.Stone[5]);
+        Tower(rightTower);
+
+        Face front = s.Front(fy, 1.5, 19.5);
+        Face rs = s.SideFace(19.5, 19.0, fy);
+        int door = front.U(10.5);
+        front.Rect(door - 14, 0, 28, 40, Pal.Stone[5]);
+        front.Door(door, Pal.Wood[1], Pal.Stone[4], 22, 34, twin: true);
+        front.Arch(door - 11, 35, 22, 22, Pal.Stone[5]);
+        foreach (int c in new[] { door - 48, door + 48 })
+        {
+            front.Arch(c - 9, 0, 18, 40, Pal.Stone[5], Pal.Wood[1], false);
+            front.Arch(c - 5, 62, 10, 40, Pal.Stone[5]);
+        }
+
+        Rose(front, door, 146, 15, Pal.Stone[5]);
+        front.Rect(64, 118, 160, 2, Pal.Stone[5]);
+        front.Rect(0, 228, 64, 2, Pal.Stone[5]);
+        front.Rect(224, 228, 64, 2, Pal.Stone[5]);
+        foreach (int tc in new[] { 32, 256 })
+        {
+            front.Arch(tc - 5, 30, 10, 28, Pal.Stone[5]);
+            front.Arch(tc - 5, 80, 10, 36, Pal.Stone[5]);
+            front.Arch(tc - 5, 140, 10, 36, Pal.Stone[5]);
+            front.Arch(tc - 8, 232, 6, 38, Pal.Stone[5], Pal.Black, false);
+            front.Arch(tc + 2, 232, 6, 38, Pal.Stone[5], Pal.Black, false);
+            front.Rect(0 + (tc - 32), 190, 64, 2, Pal.Stone[5]);
+            front.Rect(0 + (tc - 32), 70, 64, 1, Pal.Stone[3]);
+        }
+
+        rs.Arch(30, 40, 10, 34, Pal.Stone[5]);
+        rs.Arch(30, 110, 10, 36, Pal.Stone[5]);
+        rs.Arch(30, 232, 8, 38, Pal.Stone[5], Pal.Black, false);
+        rs.Arch(48, 232, 8, 38, Pal.Stone[5], Pal.Black, false);
+        rs.Rect(0, 190, rs.Length, 2, Pal.Stone[5]);
+        foreach ((double x, double y) in new[] { (1.2, 24.2), (5.5, 24.2), (15.5, 24.2), (19.5, 24.2) })
+        {
+            s.Box(x - 0.3, y, 0, x + 0.3, y + 0.5, 150, Pal.Stone[3]);
+            s.Pyramid(x - 0.3, y, x + 0.3, y + 0.5, 150, 16, Pal.Slate);
+        }
+
+        s.Steps(8.3, 12.7, 24.8, 2, 2, Pal.Stone[4]);
+        s.Lantern(8.0, 25.5, 18, Pal.Iron[2]);
+        s.Lantern(13.0, 25.5, 18, Pal.Iron[2]);
+        lot.Bush(3.0, 25.2, 0.7);
+        lot.Bush(18.0, 25.2, 0.7);
+        lot.Bush(1.0, 25.2, 0.6);
+    }
+
+    public static void University(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        lot.Patch(Paving.Lawn, 0.6, 12.0, 8.6, 12.9, true);
+        lot.Patch(Paving.Lawn, 16.4, 12.0, 25.4, 12.9, true);
+        Area a = Towers.Frame(26, 13);
+        Material brick = Mats.Brick(Pal.Brick, 171, 3.1);
+        Material gate = Mats.Ashlar(Pal.Stone, 172, 3.9, 14, 6);
+        Area centre = new(9.0, 1.5, 16.0, 11.3);
+        Area c2 = centre.Inset(0.5);
+        int wingTop = 44 + (6 * 24);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 173, 3.4, 14, 6), Bays.Arched(Pal.Stone[4], 10, 22, 6), 28, Pal.Stone[4]) { FloorH = 44, Margin = 6, Pier = Pal.Stone[3] },
+            new Tier(6, 0, brick, Bays.Both(Bays.Punched(Pal.Stone[4], 9, 14, 4, true, Pal.Stone[3]), (f, u, v, w, h, fl, c) => f.Rect(u + 4, v + 19, 12, 1, Pal.Stone[2])), 24, Pal.Stone[4])
+            {
+                Margin = 6,
+                Pier = Pal.Stone[3],
+                Soot = 0.12,
+                Behind = z =>
+                {
+                    s.AcUnit(2.0, 3.0, z);
+                    s.AcUnit(3.5, 3.0, z);
+                    s.Skylight(20.0, 3.0, z, 2.5, 1.5);
+                    s.Chimney(23.0, 4.0, z, z + 30, Pal.Brick);
+                    s.Stack(centre, z,
+                    [
+                        new Tier(5, 0, Mats.Brick(Pal.Brick, 174, 3.2), Bays.Both(Bays.Arched(Pal.Stone[4], 9, 16, 4), (f, u, v, w, h, fl, c) => f.Rect(u + 3, v + 1, 14, 2, Pal.Stone[3])), 28, Pal.Stone[5]) { FloorH = 24, Margin = 0, Pier = Pal.Stone[3], Parapet = 3 },
+                        new Tier(1, 0.5, gate, Bays.Arched(Pal.Stone[4], 8, 20, 4, Pal.Black), 28, Pal.Stone[5])
+                        {
+                            FloorH = 44,
+                            Margin = 0,
+                            Parapet = 5,
+                            Behind = zz =>
+                            {
+                                foreach ((double x, double y) in new[] { (c2.X0 + 0.45, c2.Y0 + 0.45), (c2.X1 - 0.45, c2.Y0 + 0.45) })
+                                {
+                                    s.Box(x - 0.4, y - 0.4, zz, x + 0.4, y + 0.4, zz + 34, Pal.Stone[4]);
+                                    s.Pyramid(x - 0.45, y - 0.45, x + 0.45, y + 0.45, zz + 34, 22, Pal.Copper);
+                                }
+                            },
+                            Front = zz =>
+                            {
+                                foreach ((double x, double y) in new[] { (c2.X0 + 0.45, c2.Y1 - 0.45), (c2.X1 - 0.45, c2.Y1 - 0.45) })
+                                {
+                                    s.Box(x - 0.4, y - 0.4, zz, x + 0.4, y + 0.4, zz + 34, Pal.Stone[4]);
+                                    s.Pyramid(x - 0.45, y - 0.45, x + 0.45, y + 0.45, zz + 34, 22, Pal.Copper);
+                                }
+
+                                s.Flag(c2.MidX, c2.MidY, 40, Pal.Blood, Pal.Gold, Pal.Blood, zz);
+                            },
+                        },
+                    ]);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int gateU = front.U(centre.X0);
+        int gateW = front.U(centre.X1) - gateU;
+        front.Part(gateU, 0, gateW, wingTop, gate);
+        front.Rect(gateU, 0, 3, wingTop, Pal.Stone[5]);
+        front.Rect(gateU + gateW - 3, 0, 3, wingTop, Pal.Stone[5]);
+        for (int k = 1; k < 7; k++)
+        {
+            front.Rect(gateU, 44 + ((k - 1) * 24) + 22, gateW, 2, Pal.Stone[5]);
+            for (int j = 0; j < 4; j++)
+            {
+                if (k > 1)
+                {
+                    front.Arch(gateU + 11 + (j * 25), 44 + ((k - 1) * 24) + 4, 8, 14, Pal.Stone[4]);
+                }
+            }
+        }
+
+        int door = front.U(12.5);
+        front.Rect(door - 24, 0, 48, 48, Pal.Stone[5]);
+        front.Arch(door - 20, 4, 40, 40, Pal.Stone[4], Pal.Wood[0], false);
+        front.Door(door, Pal.Wood[1], Pal.Stone[3], 24, 28, twin: true);
+        front.Arch(door - 10, 32, 20, 14, Pal.Stone[3]);
+        int clockBase = wingTop + 120;
+        Face belfry = s.Front(c2.Y1, c2.X0, c2.X1);
+        belfry.Clock(belfry.Length / 2, clockBase + 22, 10);
+        Face belfrySide = s.SideFace(c2.X1, c2.Y0, c2.Y1);
+        belfrySide.Clock(belfrySide.Length / 2, clockBase + 22, 10);
+        foreach (int u in new[] { 46, 102, 326, 382 })
+        {
+            front.Banner(u, 44, 11, 24, Pal.Blood, false);
+        }
+
+        front.LitSign(door, 54, "CITY UNIVERSITY", Pal.Cream[5], 1, Pal.Gold.Darker(0.2));
+        s.Steps(a.X0 + 11.4, a.X0 + 13.6, a.Y1, 2, 2, Pal.Stone[4]);
+        s.Lantern(10.0, 12.7, 18, Pal.Iron[2]);
+        s.Lantern(15.0, 12.7, 18, Pal.Iron[2]);
+        lot.Tree(2.0, 12.4, Nature.Autumn, 0.8);
+        lot.Tree(23.8, 12.4, Nature.Autumn, 0.8);
+        lot.Bush(5.0, 12.4, 0.7);
+        lot.Bush(20.0, 12.4, 0.7);
+        s.Bench(6.3, 12.5);
+        s.Bench(18.0, 12.5);
+    }
+
+    public static void Library(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(20, 13);
+        Material stone = Mats.Ashlar(Pal.Stone, 181, 3.9, 16, 7);
+        Area centre = new(5.5, 2.0, 13.5, 10.5);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 182, 3.4, 14, 6), Bays.Arched(Pal.Stone[5], 10, 18, 6), 28, Pal.Stone[5]) { FloorH = 36, Margin = 6, Pier = Pal.Stone[4] },
+            new Tier(3, 0, stone, Bays.Arched(Pal.Stone[5], 14, 26, 6), 28, Pal.Stone[5]) { FloorH = 40, Margin = 6, Pier = Pal.Stone[5], Soot = 0.08 },
+            new Tier(1, 0, stone, Bays.Punched(Pal.Stone[5], 8, 9, 5, false), 28, Pal.Stone[5])
+            {
+                FloorH = 24,
+                Margin = 6,
+                Pier = Pal.Stone[4],
+                Behind = z =>
+                {
+                    s.Stack(centre, z, [new Tier(1, 0, stone, Bays.Arched(Pal.Stone[5], 12, 20, 6), 32, Pal.Stone[5])
+                    {
+                        FloorH = 38,
+                        Margin = 4,
+                        Pier = Pal.Stone[5],
+                        Parapet = 3,
+                        Behind = zz =>
+                        {
+                            s.Drum(centre.MidX, centre.MidY, 60, zz, zz + 4, Pal.Stone[4], Pal.Stone[3]);
+                            s.Dome(centre.MidX, centre.MidY, 54, zz + 4, Pal.Copper);
+                            s.Post(centre.MidX, centre.MidY, zz + 50, zz + 74, Pal.Gold, 1);
+                            s.Disc(centre.MidX, centre.MidY, zz + 62, 2.5, (_, _, _) => Pal.Gold);
+                        },
+                    }]);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(9.5);
+        front.Rect(door - 14, 0, 28, 40, Pal.Stone[5]);
+        front.Door(door, Pal.Wood[1], Pal.Stone[4], 20, 30, twin: true, glass: true);
+        front.Arch(door - 11, 33, 22, 18, Pal.Stone[5]);
+        double[] columns = [6.1, 7.4, 8.7, 10.3, 11.6, 12.9];
+        foreach (double x in columns)
+        {
+            Civic.Column(s, x, 12.3, 3, 112, 4.0);
+        }
+
+        s.Box(5.6, 11.5, 112, 13.4, 12.7, 120, Pal.Stone[4]);
+        Face frieze = s.Front(12.7, 5.6, 13.4);
+        frieze.Rect(0, 112, frieze.Length, 1, Pal.Stone[2]);
+        frieze.Rect(0, 119, frieze.Length, 1, Pal.Stone[5]);
+        frieze.TextCentred(frieze.Length / 2, 118, "CENTRAL LIBRARY", Pal.Wood[0], 1);
+        s.GableY(5.6, 11.5, 13.4, 12.7, 120, 20, 0, Pal.Slate, Mats.Stucco(Pal.Stone, 183, 4.3));
+        Face pediment = s.Front(12.7, 5.6, 13.4);
+        pediment.Round(pediment.Length / 2, 130, 5, d => d > 4 ? Pal.Gold : Pal.Window);
+        s.Steps(5.4, 13.6, 12.5, 2, 2, Pal.Stone[4]);
+        s.Lantern(4.6, 12.8, 20);
+        s.Lantern(14.4, 12.8, 20);
+        s.Lantern(a.X0 + 17.8, 12.8, 20);
+        lot.Bush(1.3, 12.4, 0.8);
+        lot.Bush(2.4, 12.4, 0.7);
+        lot.Bush(17.5, 12.4, 0.8);
+        s.Bench(16.0, 12.5);
+    }
+
+    public static void Hospital(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        lot.Patch(Paving.Asphalt, 0.5, 12.0, 8.5, 13.0);
+        Area a = Towers.Frame(26, 13);
+        Material white = Mats.Stucco(Pal.Whitewash, 191, 4.0);
+        Rgb teal = Pal.Teal;
+        Area tower = new(a.X0 + 5.0, a.Y0 + 1.0, a.X1 - 5.0, a.Y1 - 1.5);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, white, Bays.Shop(Pal.Whitewash[4], 22), 40, teal) { FloorH = 40, Margin = 4, Pier = Pal.Whitewash[5] },
+            new Tier(2, 0, white, Bays.Ribbon(teal.Darker(0.1), Pal.Whitewash[4], 12), 20, teal) { Margin = 4, Soot = 0.04, Behind = z =>
+            {
+                s.AcUnit(1.5, 3.0, z);
+                s.AcUnit(3.0, 3.0, z);
+                s.AcUnit(21.0, 3.0, z);
+                s.AcUnit(22.5, 3.0, z);
+            }, },
+            new Tier(13, 1.0, white, Bays.Ribbon(teal.Darker(0.1), Pal.Whitewash[4], 12), 20, teal)
+            {
+                InsetX = 5.0,
+                Margin = 4,
+                Soot = 0.05,
+                Behind = z =>
+                {
+                    Area top = tower.Inset(0.25);
+                    s.Disc(top.MidX, top.MidY, z, 56, (px, py, r) => r > 0.9 ? Pal.Yellow : r > 0.84 ? Pal.Whitewash[3] : Pal.Slate[2]);
+                    Pt c = s.P(top.MidX, top.MidY, z);
+                    foreach (int dx in new[] { -9, 9 })
+                    {
+                        for (int dy = -4; dy <= 4; dy++)
+                        {
+                            s.Canvas.Set((int)c.X + dx, (int)c.Y + dy - 1, Pal.Yellow);
+                        }
+                    }
+
+                    for (int dx = -9; dx <= 9; dx++)
+                    {
+                        s.Canvas.Set((int)c.X + dx, (int)c.Y - 1, Pal.Yellow);
+                    }
+
+                    foreach ((double x, double y) in new[] { (top.X0 + 0.3, top.Y0 + 0.3), (top.X1 - 0.3, top.Y0 + 0.3), (top.X0 + 0.3, top.Y1 - 0.3), (top.X1 - 0.3, top.Y1 - 0.3) })
+                    {
+                        s.Dot(x, y, z + 1, 0, 0, Pal.Glow);
+                    }
+
+                    s.StairHut(top.X0 + 0.6, top.Y0 + 0.6, z, white, Pal.Asphalt);
+                    s.Mast(top.X1 - 0.8, top.Y0 + 0.9, z, 40);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face tf = s.Front(tower.Y1, tower.X0, tower.X1);
+        int towerBase = 40 + 44 + 4;
+        tf.Rect((tf.Length / 2) - 18, towerBase + 150, 36, 36, Pal.White);
+        tf.Rect((tf.Length / 2) - 16, towerBase + 152, 32, 32, Pal.Red);
+        tf.Rect((tf.Length / 2) - 4, towerBase + 156, 8, 24, Pal.White);
+        tf.Rect((tf.Length / 2) - 12, towerBase + 164, 24, 8, Pal.White);
+        int door = front.U(12.5);
+        front.Rect(door - 28, 0, 56, 46, Pal.Whitewash[5]);
+        front.Rect(door - 26, 0, 52, 44, Pal.Iron[2]);
+        front.Door(door, Pal.Metal[4], Pal.Whitewash[5], 30, 30, twin: true, glass: true);
+        front.Rect(door - 8, 38, 16, 5, Pal.White);
+        front.Rect(door - 2, 36, 4, 9, Pal.Red);
+        front.Rect(door - 6, 39, 12, 3, Pal.Red);
+        front.LitSign(door, 47, "HOSPITAL", Pal.Cream[5], 1, Pal.Teal);
+        s.Canopy(a.X0 + 9.8, a.X0 + 15.2, a.Y1, a.Y1 + 1.4, 46, Pal.Whitewash[4], Pal.Red);
+        s.Front(a.Y1 + 1.4, a.X0 + 9.8, a.X0 + 15.2).Rect(0, 46, 86, 1, Pal.Red);
+        s.Box(1.2, 11.8, 0, 3.4, 12.6, 14, Pal.White);
+        s.Box(1.5, 11.85, 14, 2.9, 12.55, 20, Pal.White.Darker(0.05));
+        Face amb = s.Front(12.6, 1.2, 3.4);
+        amb.Rect(1, 6, amb.Length - 2, 2, Pal.Red);
+        amb.Rect(24, 4, 7, 6, Pal.Red);
+        amb.Rect(26, 6, 3, 2, Pal.White);
+        s.Box(1.5, 11.85, 14, 2.9, 12.55, 15, Pal.White);
+        s.Dot(1.4, 12.6, 20, 0, 0, Pal.Red);
+        s.Flag(a.X0 + 1.0, 12.4, 54, Pal.Red, Pal.White, Pal.Blue);
+        s.Hydrant(20.5, 12.4);
+        s.LampPost(24.8, 12.6, 40);
+        lot.Bush(6.0, 12.4, 0.7);
+        lot.Bush(7.0, 12.4, 0.7);
+        lot.Bush(18.5, 12.4, 0.7);
+        lot.Bush(19.6, 12.4, 0.7);
+    }
+
+    public static void PostOffice(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(22, 13);
+        Material stone = Mats.Ashlar(Pal.Cream, 201, 3.9, 16, 7);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.GreyStone, 202, 3.5, 14, 6), Bays.Arched(Pal.Stone[5], 10, 18, 6), 28, Pal.Stone[5]) { FloorH = 38, Margin = 6, Pier = Pal.Stone[4] },
+            new Tier(2, 0, stone, Bays.Arched(Pal.Stone[5], 12, 24, 6), 28, Pal.Stone[5]) { FloorH = 40, Margin = 6, Pier = Pal.Stone[5], Soot = 0.08 },
+            new Tier(1, 0, stone, Bays.Punched(Pal.Stone[5], 8, 9, 5, false), 28, Pal.Stone[5])
+            {
+                FloorH = 24,
+                Margin = 6,
+                Pier = Pal.Stone[4],
+                Behind = z =>
+                {
+                    s.AcUnit(3.0, 3.0, z);
+                    s.AcUnit(4.5, 3.0, z);
+                    s.Skylight(10.0, 4.0, z, 3.0, 2.0);
+                    s.Flag(18.5, 3.0, 56, Pal.Red, Pal.White, Pal.Blue, z);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(10.5);
+        front.Rect(door - 14, 0, 28, 38, Pal.Stone[5]);
+        front.Door(door, Pal.Wood[1], Pal.Stone[4], 20, 30, twin: true, glass: true);
+        front.Arch(door - 11, 33, 22, 14, Pal.Stone[5]);
+        double[] columns = [7.1, 8.4, 9.7, 11.3, 12.6, 13.9];
+        foreach (double x in columns)
+        {
+            Civic.Column(s, x, 12.3, 3, 78, 3.8);
+        }
+
+        s.Box(6.6, 11.6, 78, 14.4, 12.7, 86, Pal.Stone[4]);
+        Face frieze = s.Front(12.7, 6.6, 14.4);
+        frieze.Rect(0, 78, frieze.Length, 1, Pal.Stone[2]);
+        frieze.Rect(0, 85, frieze.Length, 1, Pal.Stone[5]);
+        frieze.TextCentred(frieze.Length / 2, 84, "POST OFFICE", Pal.Wood[0], 1);
+        s.GableY(6.6, 11.6, 14.4, 12.7, 86, 18, 0, Pal.Slate, Mats.Stucco(Pal.Stone, 203, 4.3));
+        Face pediment = s.Front(12.7, 6.6, 14.4);
+        int eagleU = (pediment.Length / 2) - 6;
+        for (int r = 0; r < Eagle.Length; r++)
+        {
+            for (int i = 0; i < Eagle[r].Length; i++)
+            {
+                if (Eagle[r][i] == '#')
+                {
+                    pediment.Set(eagleU + i, 92 + (Eagle.Length - r), r < 3 ? Pal.Gold.Darker(0.2) : Pal.Gold);
+                }
+            }
+        }
+
+        s.Steps(6.4, 14.6, 12.5, 2, 2, Pal.Stone[4]);
+        s.Flag(a.X0 + 17.5, 12.5, 66, Pal.Red, Pal.White, Pal.Blue);
+        s.Mailbox(4.5, 12.5, Pal.Blue);
+        s.Mailbox(5.1, 12.5, Pal.Blue);
+        s.Lantern(5.8, 12.8, 20);
+        s.Lantern(15.2, 12.8, 20);
+        lot.Bush(1.5, 12.4, 0.8);
+        lot.Bush(19.5, 12.4, 0.8);
+        s.Bench(17.0, 12.5);
+        s.TrashCan(2.8, 12.5);
+    }
+}
+
+/// <summary>Media, leisure and industry towers: radio, news, cafe, burgers, cinema, gym, warehouse and factory.</summary>
+static class CityWorks
+{
+    private static void Globe(Scene s, double x, double y, int z, int r)
+    {
+        Pt c = s.P(x, y, z);
+        int cx = (int)c.X;
+        int cy = (int)c.Y;
+        for (int j = -r; j <= r; j++)
+        {
+            for (int i = -r; i <= r; i++)
+            {
+                double d = Math.Sqrt((i * i) + (j * j));
+                if (d > r + 0.3)
+                {
+                    continue;
+                }
+
+                bool land = Dither.Hash01((i + (r * 3)) / 3, (j + (r * 3)) / 3, 17) > 0.55 && Dither.Hash01((i + (r * 3)) / 2, (j + (r * 3)) / 4, 19) > 0.3;
+                Rgb baseColor = land ? Pal.Green.Lighter(0.1) : Pal.Blue.Lighter(0.1);
+                double shade = (i + j) / (2.0 * r);
+                Rgb color = shade > 0.35 ? baseColor.Darker(0.4) : shade > 0 ? baseColor.Darker(0.18) : shade < -0.45 ? baseColor.Lighter(0.3) : baseColor;
+                if (d > r - 1 || i == 0 || j == 0)
+                {
+                    color = color.Darker(0.25);
+                }
+
+                s.Canvas.Set(cx + i, cy - r - 2 + j, color);
+            }
+        }
+
+        for (int i = -r - 3; i <= r + 3; i++)
+        {
+            s.Canvas.Set(cx + i, cy - r - 2 + (int)(Math.Abs(i) * 0.25), Pal.Gold);
+        }
+
+        s.Post(x, y, z, z + 3, Pal.Gold, 3);
+    }
+
+    private static void Poster(Face f, int u, int v, int w, int h, int kind, string title)
+    {
+        f.Rect(u - 2, v - 2, w + 4, h + 4, Pal.Gold.Darker(0.2));
+        f.Fill(u, v, w, h, (i, j) =>
+        {
+            double t = j / (double)h;
+            switch (kind)
+            {
+                case 0:
+                    return t < 0.25 && Dither.Hash01(i, j, 3) > 0.5 && j < 12 ? Pal.Black : t < 0.3 ? Pal.Black : t < 0.5 ? Pal.Orange : t < 0.75 ? Pal.Pink : Pal.Purple.Darker(0.3);
+                case 1:
+                    return (i - (w * 0.7)) * (i - (w * 0.7)) + ((j - (h * 0.7)) * (j - (h * 0.7))) < 100 ? Pal.White : Dither.Hash01(i, j, 4) > 0.97 ? Pal.White : Pal.Blue.Darker(0.3 + (t * 0.2));
+                case 2:
+                    return Math.Abs(i - (w / 2)) < 3 + ((h - j) / 12) && j > 14 ? Pal.White : t < 0.3 ? Pal.Green.Darker(0.5) : Pal.Green.Darker(0.2);
+                default:
+                    return (i + j) % 12 < 4 ? Pal.Yellow : (i + j) % 12 < 8 ? Pal.Red : Pal.Orange;
+            }
+        });
+        f.Rect(u, v, w, 11, Pal.Black);
+        f.TextCentred(u + (w / 2), v + 8, title, Pal.White, 1);
+    }
+
+    private static void Table(Scene s, double x, double y, Rgb color)
+    {
+        s.Post(x, y, 0, 8, Pal.Iron[2]);
+        s.Drum(x, y, 6, 8, 10, color, color.Lighter(0.2));
+        foreach ((double dx, double dy) in new[] { (-0.55, 0.0), (0.55, 0.0), (0.0, 0.55) })
+        {
+            s.Box(x + dx - 0.15, y + dy - 0.15, 0, x + dx + 0.15, y + dy + 0.15, 7, Pal.Wood[2]);
+        }
+    }
+
+    public static void RadioStation(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 12);
+        Material slate = Mats.Panels(Pal.Slate, 22, 22, 3.2);
+        Bay band = (f, u, v, w, h, floor, column) =>
+        {
+            Bays.Ribbon(Pal.Metal[4], Pal.Slate[3], 12)(f, u, v, w, h, floor, column);
+            if (floor % 6 == 5)
+            {
+                f.Rect(u, v + h - 3, w, 3, Pal.Red);
+                f.Rect(u, v + h - 4, w, 1, Pal.White);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.DimBrick, 211, 3.2), Bays.Shop(Pal.Iron[2], 20), 44, Pal.Metal[4]) { FloorH = 40, Margin = 4 },
+            new Tier(22, 1.5, slate, band, 16, Pal.Metal[4]) { Margin = 0, Soot = 0.06 },
+            new Tier(2, 0.7, Mats.Plain(Pal.Slate[2]), Bays.Arched(Pal.Metal[4], 8, 14, 4), 16, Pal.Red)
+            {
+                Margin = 0,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    s.Mast(a.MidX, a.MidY, z, 260);
+                    s.Dish(a.X1 - 3.2, a.Y0 + 3.6, z, 5);
+                    s.AcUnit(a.X0 + 3.0, a.Y0 + 3.0, z);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(5.5);
+        front.Rect(door - 13, 0, 26, 32, Pal.Metal[3]);
+        front.Door(door, Pal.Slate[2], Pal.Metal[5], 18, 26, twin: true, glass: true);
+        front.LitSign(door, 33, "RADIO", Pal.Slate[0], 1, Pal.Red);
+        front.Neon(door, 58, "ON AIR", Pal.Red, 1);
+        s.Blade(a.X0 + 10.4, a.Y1, 0.9, 44, 106, "WXYZ", Pal.Black, Pal.Red, 2);
+        s.Awning(a.X0 + 0.4, a.X0 + 3.6, a.Y1, 0.4, 31, 3, Pal.Red, Pal.White);
+        s.TrashCan(0.9, 11.2);
+        s.Hydrant(9.8, 11.3);
+        lot.Bush(1.3, 11.0, 0.7);
+    }
+
+    public static void Newspaper(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(18, 13);
+        Material limestone = Mats.Ashlar(Pal.Cream, 221, 3.9, 18, 8);
+        Bay deco = Bays.Both(Bays.Punched(Pal.Stone[5], 8, 15, 5, false), (f, u, v, w, h, floor, column) =>
+        {
+            f.Rect(u + 3, v, w - 6, 4, Pal.Black);
+            f.Rect(u + 3, v + 1, w - 6, 1, Pal.Gold.Darker(0.2));
+        });
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Ashlar(Pal.BlackStone, 222, 3.2, 16, 7), Bays.Shop(Pal.Gold.Darker(0.1), 20), 40, Pal.Gold) { FloorH = 46, Margin = 4, Pier = Pal.Gold.Darker(0.2) },
+            new Tier(11, 0, limestone, deco, 16, Pal.Gold) { Margin = 4, Pier = Pal.Cream[5], Soot = 0.12 },
+            new Tier(5, 1.2, limestone, deco, 16, Pal.Gold) { Margin = 2, Pier = Pal.Cream[5] },
+            new Tier(3, 1.2, limestone, deco, 16, Pal.Gold) { Margin = 2, Pier = Pal.Cream[5] },
+            new Tier(1, 1.2, Mats.Ashlar(Pal.Butter, 223, 3.9, 14, 6), Bays.Arched(Pal.Gold, 7, 14, 4), 16, Pal.Gold)
+            {
+                FloorH = 30,
+                Margin = 2,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    Area top = a.Inset(1.2 + 1.2 + 1.2 + 1.2 + 1.2);
+                    s.Box(top.X0 + 0.5, top.Y0 + 0.5, z, top.X1 - 0.5, top.Y1 - 0.5, z + 6, Pal.Gold.Darker(0.1));
+                    s.Post(top.MidX, top.MidY, z + 6, z + 18, Pal.Gold, 3);
+                    Globe(s, top.MidX, top.MidY, z + 18, 14);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(8.5);
+        front.Rect(door - 18, 0, 36, 44, Pal.Gold.Darker(0.2));
+        front.Door(door, Pal.Brass, Pal.Gold, 26, 34, twin: true, glass: true);
+        front.Round(door, 42, 6, d => d > 5 ? Pal.Gold : Pal.Window);
+        front.LitSign(door, 58, "THE DAILY NEWS", Pal.Black, 1, Pal.Gold);
+        s.Canopy(a.X0 + 6.3, a.X0 + 10.7, a.Y1, a.Y1 + 1.1, 46, Pal.Black, Pal.Gold);
+        s.Blade(a.X0 + 14.6, a.Y1, 0.9, 52, 112, "NEWS", Pal.Black, Pal.Yellow, 2);
+        s.Lantern(a.X0 + 4.6, a.Y1 + 0.5, 18, Pal.Gold);
+        s.LampPost(0.9, 12.5, 40);
+        s.TrashCan(16.5, 12.4);
+        lot.Bush(2.0, 12.3, 0.7);
+    }
+
+    public static void Cafe(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(12, 11);
+        Material wall = Mats.Stucco(Pal.Butter, 231, 3.8);
+        Bay box = (f, u, v, w, h, floor, column) =>
+        {
+            Bays.Punched(Pal.Whitewash[5], 8, 12, 6, true, Pal.Sage[3])(f, u, v, w, h, floor, column);
+            if (floor < 3 && (column + floor) % 2 == 0)
+            {
+                f.FlowerBox(u + 6, v + 2, 8);
+            }
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.TanBrick, 232, 3.3), Bays.None, 44, Pal.Sage[3]) { FloorH = 36, Margin = 4 },
+            new Tier(8, 0, wall, box, 22, Pal.Sage[3])
+            {
+                Margin = 6,
+                Soot = 0.07,
+                Behind = z =>
+                {
+                    s.AcUnit(7.5, 2.0, z);
+                    s.WaterTank(3.0, 3.0, z);
+                },
+                Front = z =>
+                {
+                    double y = a.Y1 - 0.7;
+                    s.Line(a.X0 + 0.6, y, z + 9, a.X1 - 0.6, y, z + 9, Pal.Whitewash[5]);
+                    for (double x = a.X0 + 0.6; x <= a.X1 - 0.6; x += 0.5)
+                    {
+                        s.Post(x, y, z, z + 9, Pal.Whitewash[4]);
+                    }
+
+                    s.Line(a.X1 - 0.7, a.Y0 + 3.0, z + 9, a.X1 - 0.7, y, z + 9, Pal.Whitewash[5]);
+                    foreach ((double x, double yy, Rgb c) in new[] { (3.0, 6.4, Pal.Green), (6.0, 7.0, Pal.Teal), (9.0, 6.3, Pal.Green) })
+                    {
+                        Table(s, x, yy, Pal.Whitewash[4]);
+                        s.Post(x, yy, 10, 22, Pal.Metal[3]);
+                        s.Cone(x, yy, 12, z + 22, 6, [c.Darker(0.4), c.Darker(0.2), c, c.Lighter(0.2), c.Lighter(0.4)], 3);
+                    }
+
+                    for (int n = 1; n < 12; n++)
+                    {
+                        s.Dot(a.X0 + 0.6 + (n * 0.85), y, z + 20, 0, 0, Pal.Glow);
+                    }
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        front.Rect(0, 30, front.Length, 3, Pal.Sage[3]);
+        front.Shopfront(8, 5, 52, 22, Pal.Whitewash[5], 26);
+        front.Shopfront(112, 5, 50, 22, Pal.Whitewash[5], 25);
+        int door = front.U(5.5);
+        front.Door(door, Pal.Sage[2], Pal.Whitewash[5], 14, 24, glass: true);
+        front.LitSign(door, 34, "CAFE", Pal.Cream[5], 1, Pal.Sage[2]);
+        side.Shopfront(10, 5, 66, 22, Pal.Whitewash[5], 22);
+        side.Rect(0, 30, side.Length, 3, Pal.Sage[3]);
+        s.Awning(a.X0 + 0.3, a.X0 + 4.0, a.Y1, 0.5, 29, 4, Pal.Sage[3], Pal.White);
+        s.Awning(a.X0 + 7.0, a.X0 + 10.7, a.Y1, 0.5, 29, 4, Pal.Sage[3], Pal.White);
+        Table(s, 2.0, 10.3, Pal.Teal);
+        Table(s, 9.0, 10.3, Pal.Teal);
+        lot.Bush(5.2, 10.1, 0.6);
+        lot.Bush(6.0, 10.1, 0.6);
+        s.LampPost(0.8, 10.4, 36);
+    }
+
+    public static void BurgerBar(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(14, 11);
+        Material yellow = Mats.Plain(Pal.Yellow);
+        Bay striped = (f, u, v, w, h, floor, column) =>
+        {
+            if (floor % 2 == 0)
+            {
+                f.Rect(u, v, w, 5, Pal.Red);
+                f.Rect(u, v + 5, w, 1, Pal.Red.Darker(0.3));
+            }
+
+            Bays.Punched(Pal.White, 9, 10, 7, false)(f, u, v, w, h, floor, column);
+        };
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Plain(Pal.Red), Bays.Shop(Pal.White, 22), 44, Pal.White) { FloorH = 36, Margin = 4 },
+            new Tier(7, 0, yellow, striped, 22, Pal.Red)
+            {
+                Margin = 6,
+                Soot = 0.04,
+                Behind = z =>
+                {
+                    double x = a.MidX;
+                    double y = a.MidY - 0.3;
+                    s.Drum(x, y, 25, z, z + 6, Pal.Butter[3], Pal.Butter[4]);
+                    s.Drum(x, y, 26, z + 6, z + 13, Pal.Wood[1], Pal.Wood[2]);
+                    s.Drum(x, y, 22, z + 13, z + 15, Pal.Yellow, Pal.Yellow.Lighter(0.2));
+                    s.Drum(x, y, 28, z + 15, z + 18, Pal.Green, Pal.Green.Lighter(0.2));
+                    s.Drum(x, y, 25, z + 18, z + 21, Pal.Red, Pal.Red.Lighter(0.2));
+                    s.Dome(x, y, 26, z + 21, Pal.Butter);
+                    Pt p = s.P(x, y, z + 21);
+                    foreach ((int dx, int dy) in new[] { (-9, -22), (-2, -26), (6, -23), (11, -17), (-14, -15), (1, -19), (-6, -17), (9, -26) })
+                    {
+                        s.Canvas.Set((int)p.X + dx, (int)p.Y + dy, Pal.Cream[5]);
+                        s.Canvas.Set((int)p.X + dx + 1, (int)p.Y + dy, Pal.Cream[3]);
+                    }
+                },
+                Front = z =>
+                {
+                    s.AcUnit(a.X1 - 2.5, a.Y1 - 2.2, z);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        int door = front.U(6.5);
+        front.Rect(door - 14, 0, 28, 33, Pal.White);
+        front.Door(door, Pal.Yellow.Darker(0.1), Pal.White, 18, 26, glass: true, twin: true);
+        front.LitSign(door, 34, "BURGER BAR", Pal.Cream[5], 1, Pal.Red);
+        front.Rect(0, 33, front.Length, 3, Pal.White);
+        side.Rect(0, 33, side.Length, 3, Pal.White);
+        side.Shopfront(10, 5, 60, 22, Pal.White, 30);
+        s.Awning(a.X0 + 0.3, a.X0 + 4.6, a.Y1, 0.5, 31, 4, Pal.Red, Pal.White);
+        s.Awning(a.X0 + 8.4, a.X0 + 12.7, a.Y1, 0.5, 31, 4, Pal.Red, Pal.White);
+        s.Blade(a.X0 + 13.0, a.Y1, 0.8, 44, 138, "BURGER", Pal.Red, Pal.Yellow, 2, false);
+        s.TrashCan(1.0, 10.3);
+        s.Bench(5.0, 10.4, 0.9);
+    }
+
+    public static void Cinema(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(22, 13);
+        Material wall = Mats.Panels(Pal.Slate, 32, 22, 3.0);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Plain(Pal.BlackStone[3]), Bays.Shop(Pal.Gold.Darker(0.2), 24), 40, Pal.Gold) { FloorH = 44, Margin = 4 },
+            new Tier(8, 0, wall, Bays.None, 24, Pal.Gold)
+            {
+                Margin = 0,
+                Soot = 0.2,
+                Behind = z =>
+                {
+                    s.AcUnit(3.0, 3.0, z);
+                    s.AcUnit(5.0, 3.0, z);
+                    s.AcUnit(15.0, 3.0, z);
+                    s.VentPipe(10.0, 5.0, z, 12);
+                    s.Skylight(17.0, 5.0, z, 2.0, 2.0);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(5.5, 16.5, a.Y1 - 1.0, z, 8, 22, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2, z + 26, "MULTIPLEX", Pal.Pink, 2);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        string[] titles = ["NIGHT", "COSMOS", "FOREST", "BLAST"];
+        for (int k = 0; k < 4; k++)
+        {
+            Poster(front, 20 + (k * 80), 80, 56, 90, k, titles[k]);
+        }
+
+        Poster(side, 24, 80, 46, 76, 1, "SOON");
+        Poster(side, 100, 80, 46, 76, 3, "SOON");
+        side.Rect(0, 44, side.Length, 2, Pal.Gold);
+        for (int u = 8; u < side.Length - 8; u += 14)
+        {
+            side.Rect(u, 190, 8, 2, Pal.Slate[0]);
+        }
+
+        int door = front.U(10.5);
+        front.Rect(door - 30, 0, 60, 44, Pal.Gold.Darker(0.2));
+        front.Door(door, Pal.Blood, Pal.Gold, 36, 30, twin: true, glass: true);
+        s.Canopy(a.X0 + 6.0, a.X0 + 14.6, a.Y1, a.Y1 + 1.35, 46, Pal.Black, Pal.Gold);
+        Face marquee = s.Front(a.Y1 + 1.35, a.X0 + 6.0, a.X0 + 14.6);
+        marquee.Rect(1, 47, marquee.Length - 2, 12, Pal.Black);
+        marquee.Rect(1, 59, marquee.Length - 2, 1, Pal.Gold);
+        marquee.TextCentred(marquee.Length / 2, 57, "NOW SHOWING", Pal.Glow, 1);
+        for (int u = 1; u < marquee.Length; u += 3)
+        {
+            marquee.Raw(u, 46, (u / 3) % 2 == 0 ? Pal.Glow : Pal.Yellow);
+            marquee.Raw(u, 60, (u / 3) % 2 == 0 ? Pal.Yellow : Pal.Glow);
+        }
+
+        s.Blade(a.X0 + 19.4, a.Y1, 1.1, 54, 150, "CINEMA", Pal.Black, Pal.Yellow, 2);
+        s.Post(2.0, 12.5, 0, 22, Pal.Gold, 1);
+        s.Post(2.8, 12.5, 0, 22, Pal.Gold, 1);
+        s.Lantern(a.X0 + 4.6, 12.7, 18, Pal.Gold);
+        s.TrashCan(1.0, 12.4);
+        lot.Bush(20.4, 12.4, 0.7);
+    }
+
+    public static void Gym(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Sidewalk);
+        Area a = Towers.Frame(16, 12);
+        Material slate = Mats.Plain(Pal.Slate[1]);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Plain(Pal.Slate[2]), Bays.Curtain(Pal.Metal[4], Pal.Slate[3], 5), 16, Pal.Orange) { FloorH = 40, Margin = 0, Parapet = 4 },
+            new Tier(8, 0.8, slate, Bays.Curtain(Pal.Metal[4], Pal.Orange.Darker(0.25), 6), 12, Pal.Orange)
+            {
+                Margin = 0,
+                Soot = 0.03,
+                Parapet = 3,
+                Behind = z =>
+                {
+                    s.AcUnit(3.5, 3.0, z);
+                    s.AcUnit(5.0, 3.0, z);
+                    s.VentPipe(11.0, 3.5, z);
+                },
+                Front = z =>
+                {
+                    Face sign = s.RoofSign(3.5, 11.5, a.Y1 - 1.4, z, 8, 30, Pal.Black, Pal.Iron[3]);
+                    sign.Neon(sign.Length / 2 + 14, z + 34, "GYM", Pal.Orange, 4);
+                    int v = z + 22;
+                    sign.Rect(6, v, 4, 8, Pal.Metal[4]);
+                    sign.Rect(10, v + 2, 2, 4, Pal.Metal[3]);
+                    sign.Rect(12, v + 3, 12, 2, Pal.Metal[4]);
+                    sign.Rect(24, v + 2, 2, 4, Pal.Metal[3]);
+                    sign.Rect(26, v, 4, 8, Pal.Metal[4]);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        int door = front.U(7.5);
+        front.Rect(door - 22, 0, 44, 36, Pal.Metal[4]);
+        front.Door(door, Pal.Metal[3], Pal.Orange, 32, 28, glass: true, twin: true);
+        front.LitSign(door, 38, "POWER GYM", Pal.Slate[0], 1, Pal.Orange);
+        s.Canopy(a.X0 + 5.8, a.X0 + 9.2, a.Y1, a.Y1 + 0.9, 36, Pal.Orange.Darker(0.1), Pal.Orange);
+        s.Blade(a.X0 + 14.4, a.Y1, 0.8, 44, 100, "FIT", Pal.Black, Pal.Orange, 2);
+        s.LampPost(0.9, 11.6, 38);
+        s.Bench(2.0, 11.4);
+        s.TrashCan(13.0, 11.4);
+        lot.Bush(1.8, 11.3, 0.6);
+    }
+
+    public static void Warehouse(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Asphalt, 0, 12.0, 26, 13);
+        Area a = Towers.Frame(26, 13);
+        Material brick = Mats.Brick(Pal.Brick, 241, 3.0);
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.Brick, 242, 2.8), Bays.None, 32, Pal.Stone[2]) { FloorH = 44, Margin = 0 },
+            new Tier(4, 0, brick, Bays.Loft(Pal.Iron[2], 18, 16, 3, 5), 32, Pal.Stone[2])
+            {
+                FloorH = 30,
+                Margin = 8,
+                Course = Pal.Brick[1],
+                Soot = 0.18,
+                Behind = z =>
+                {
+                    s.WaterTank(4.0, 3.5, z);
+                    s.WaterTank(7.5, 3.0, z);
+                    s.AcUnit(12.0, 3.0, z);
+                    s.AcUnit(13.5, 3.0, z);
+                    s.StairHut(21.0, 3.0, z, brick, Pal.Asphalt);
+                    s.Chimney(17.0, 3.5, z, z + 40, Pal.Brick);
+                },
+                Front = z =>
+                {
+                    double y = a.Y1 - 1.2;
+                    foreach (double x in new[] { 9.0, 17.5 })
+                    {
+                        s.Post(x, y, z, z + 40, Pal.Iron[2], 2);
+                    }
+
+                    s.Line(9.0, y, z + 40, 17.5, y, z + 40, Pal.Iron[3]);
+                    s.Line(9.0, y, z + 38, 17.5, y, z + 38, Pal.Iron[2]);
+                    s.Line(13.0, y, z + 38, 13.0, y, z + 14, Pal.Black);
+                    s.Box(12.8, y - 0.2, z + 6, 13.4, y + 0.2, z + 14, Pal.Yellow.Darker(0.2));
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        s.Box(a.X0, a.Y1, 0, a.X1, a.Y1 + 0.6, 8, Pal.Concrete[3]);
+        Face dock = s.Front(a.Y1 + 0.6, a.X0, a.X1);
+        dock.Rect(0, 0, dock.Length, 1, Pal.Concrete[1]);
+        foreach (int u in new[] { 18, 66, 114, 270, 318 })
+        {
+            front.RollDoor(u, 8, 34, 28, Pal.Metal[2]);
+            dock.Rect(u + 4, 3, 6, 3, Pal.Black);
+            dock.Rect(u + 24, 3, 6, 3, Pal.Black);
+        }
+
+        int door = front.U(12.5);
+        front.Rect(door - 12, 8, 24, 30, Pal.Stone[2]);
+        front.Door(door, Pal.Iron[2], Pal.Stone[4], 16, 24, sill: 8);
+        front.Text(door - 24, 44, "OFFICE", Pal.Cream[4]);
+        front.TextCentred(front.Length / 2, 132, "ACME STORAGE", Pal.Cream[3], 2);
+        side.Rect(0, 8, side.Length, 1, Pal.Concrete[2]);
+        s.Box(a.X1 - 0.2, a.Y0 + 1.5, 0, a.X1 + 0.3, a.Y0 + 4.0, 10, Pal.Concrete[3]);
+        s.Crate(5.0, 12.4, 0, 0.6);
+        s.Crate(5.7, 12.4, 0, 0.6, Pal.Wood[3]);
+        s.Pallet(20.0, 12.3, 0);
+        s.Pallet(21.2, 12.3, 0);
+        s.Barrel(23.0, 12.4);
+    }
+
+    public static void Factory(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Base(Paving.Concrete);
+        lot.Patch(Paving.Asphalt, 0, 12.0, 26, 13);
+        Area a = Towers.Frame(26, 13);
+        Material brick = Mats.Brick(Pal.DimBrick, 251, 3.4);
+        Rgb[] smoke = [Pal.Slate[1], Pal.Slate[2], Pal.Slate[3], Pal.Slate[4]];
+        s.Stack(a, 0,
+        [
+            new Tier(1, 0, Mats.Brick(Pal.DimBrick, 252, 3.0), Bays.None, 32, Pal.Stone[1]) { FloorH = 50, Margin = 0 },
+            new Tier(4, 0, brick, Bays.Loft(Pal.Iron[2], 20, 18, 4, 6), 36, Pal.Stone[1])
+            {
+                FloorH = 30,
+                Margin = 8,
+                Course = Pal.DimBrick[0],
+                Soot = 0.3,
+                Behind = z =>
+                {
+                    foreach (double x in new[] { 19.0, 21.4, 23.8 })
+                    {
+                        int top = z + 190 + (int)((x - 19.0) * 8);
+                        s.Cylinder(x, 3.5, 9, z, top, h =>
+                            h.Z % 24 < 2 ? Pal.Iron[1] : Dither.Pick(Pal.DimBrick, 3.6 - ((h.Sin + 0.4) * 1.9) - (((int)Math.Floor(h.Arc + 40) % 5) == 0 ? 0.6 : 0), h.X, h.Y),
+                            _ => Pal.Black);
+                        s.Cylinder(x, 3.5, 10.5, top - 8, top, h => h.Sin < -0.3 ? Pal.Iron[3] : Pal.Iron[1], _ => Pal.Black);
+                        s.Puff(x, 3.5, top, (int)x, 1.7, smoke);
+                    }
+                },
+                Front = z =>
+                {
+                    for (int n = 0; n < 4; n++)
+                    {
+                        double x0 = 2.0 + (n * 3.6);
+                        s.GableY(x0, 4.0, x0 + 3.4, 9.0, z, 16, 0, Pal.Slate, Mats.Plain(Pal.DimBrick[3]));
+                        s.Front(9.0, x0, x0 + 3.4).Rect(18, z + 3, 18, 7, Pal.Window);
+                    }
+
+                    s.VentPipe(17.5, 7.0, z, 12);
+                },
+            },
+        ]);
+
+        Face front = s.Front(a.Y1, a.X0, a.X1);
+        Face side = s.SideFace(a.X1, a.Y0, a.Y1);
+        foreach (int u in new[] { 22, 70, 270, 318 })
+        {
+            front.RollDoor(u, 0, 36, 32, Pal.Iron[3]);
+            front.Rect(u + 6, 14, 24, 1, Pal.Iron[1]);
+        }
+
+        int door = front.U(12.5);
+        front.Rect(door - 14, 0, 28, 36, Pal.Stone[1]);
+        front.Door(door, Pal.Iron[3], Pal.Stone[3], 18, 28, twin: true);
+        front.Sign(door, 40, "IRONWORKS", Pal.Black, Pal.Orange, 1);
+        for (int u = 20; u < 380; u += 36)
+        {
+            front.Rect(u, 64, 1, 18, Pal.Metal[2]);
+        }
+
+        front.Rect(8, 82, front.Length - 16, 4, Pal.Metal[2]);
+        front.Rect(8, 86, front.Length - 16, 1, Pal.Metal[4]);
+        for (int u = 40; u < 380; u += 72)
+        {
+            front.Rect(u, 80, 4, 8, Pal.Metal[1]);
+        }
+
+        side.Rect(10, 10, 6, 150, Pal.Metal[2]);
+        side.Rect(10, 10, 1, 150, Pal.Metal[4]);
+        for (int v = 24; v < 160; v += 36)
+        {
+            side.Rect(8, v, 10, 3, Pal.Metal[1]);
+        }
+
+        s.Barrel(4.0, 12.4, 0, Pal.Rust[3]);
+        s.Barrel(4.7, 12.5, 0, Pal.Rust[2]);
+        s.Pallet(22.0, 12.3, 0);
+        s.Tyres(24.5, 12.4, 3);
+        lot.Weeds(0.6, 12.0);
+    }
+}
+
+static partial class Plans
+{
+    public static IEnumerable<Plan> CityBuildings() =>
+    [
+        new("Apartments", 16, 12, CityHomes.ApartmentsSlab, 560),
+        new("Apartments_1", 16, 12, CityHomes.ApartmentsBrick, 700),
+        new("Apartments_2", 16, 12, CityHomes.ApartmentsGlass, 600),
+        new("Motel", 22, 13, CityHomes.Hotel, 760),
+        new("Mansion", 16, 13, lot => CityShops.Penthouse(lot, 0), 760),
+        new("Mansion_1", 16, 13, lot => CityShops.Penthouse(lot, 1), 700),
+        new("Diner", 12, 11, CityShops.Diner, 400),
+        new("Supermarket", 26, 13, CityShops.DepartmentStore, 480),
+        new("GasStation", 16, 13, CityShops.GasStation, 400),
+        new("Bar", 12, 11, CityShops.Bar, 460),
+        new("Laundromat", 12, 11, CityShops.Laundromat, 400),
+        new("PawnShop", 11, 11, CityShops.PawnShop, 400),
+        new("Hardware", 18, 13, CityShops.Hardware, 400),
+        new("Convenience", 12, 11, CityShops.Convenience, 500),
+        new("Bank", 18, 13, CityCivic.Bank, 900),
+        new("PrintShop", 12, 11, CityCivic.PrintShop, 400),
+        new("AutoShop", 22, 13, CityCivic.ParkingGarage, 300),
+        new("Nightclub", 16, 13, CityCivic.Nightclub, 400),
+        new("TownHall", 26, 13, CityCivic.CityHall, 700),
+        new("PoliceStation", 24, 13, CityCivic.PoliceHq, 500),
+        new("FireStation", 20, 13, CityCivic.FireStation, 400),
+        new("Church", 22, 26, CityInstitutions.Cathedral, 600),
+        new("School", 26, 13, CityInstitutions.University, 400),
+        new("Library", 20, 13, CityInstitutions.Library, 400),
+        new("Clinic", 26, 13, CityInstitutions.Hospital, 520),
+        new("PostOffice", 22, 13, CityInstitutions.PostOffice, 300),
+        new("RadioStation", 12, 12, CityWorks.RadioStation, 900),
+        new("Newspaper", 18, 13, CityWorks.Newspaper, 600),
+        new("Cafe", 12, 11, CityWorks.Cafe, 400),
+        new("BurgerBar", 14, 11, CityWorks.BurgerBar, 400),
+        new("Cinema", 22, 13, CityWorks.Cinema, 400),
+        new("Gym", 16, 12, CityWorks.Gym, 400),
+        new("Warehouse", 26, 13, CityWorks.Warehouse, 400),
+        new("Factory", 26, 13, CityWorks.Factory, 500),
+    ];
+}
+
+/// <summary>City street clutter: rubbish, vents, a subway stair, a hotdog cart and the like.</summary>
+static class StreetArt
+{
+    private static readonly Rgb[] Plastic = [Rgb.Of(20, 20, 28), Rgb.Of(34, 34, 46), Rgb.Of(56, 58, 76), Rgb.Of(92, 98, 120), Rgb.Of(146, 152, 172)];
+
+    private static readonly Rgb[] Globe = [Rgb.Of(22, 76, 44), Rgb.Of(40, 128, 72), Rgb.Of(84, 198, 108), Rgb.Of(156, 244, 168), Rgb.Of(226, 255, 232)];
+
+    private static readonly Dictionary<char, Rgb> Ink = new()
+    {
+        ['k'] = Rgb.Of(34, 28, 32),
+        ['w'] = Rgb.Of(226, 222, 206),
+        ['W'] = Rgb.Of(172, 168, 158),
+        ['m'] = Rgb.Of(170, 178, 180),
+        ['M'] = Rgb.Of(104, 112, 120),
+        ['r'] = Rgb.Of(184, 64, 50),
+        ['R'] = Rgb.Of(120, 40, 40),
+        ['y'] = Rgb.Of(226, 192, 84),
+        ['Y'] = Rgb.Of(176, 140, 56),
+        ['c'] = Rgb.Of(180, 146, 100),
+        ['C'] = Rgb.Of(132, 100, 64),
+        ['n'] = Rgb.Of(84, 142, 96),
+        ['N'] = Rgb.Of(44, 84, 58),
+        ['b'] = Rgb.Of(98, 68, 48),
+        ['o'] = Rgb.Of(206, 116, 50),
+        ['p'] = Rgb.Of(206, 126, 136),
+        ['B'] = Rgb.Of(76, 104, 154),
+        ['l'] = Rgb.Of(138, 170, 78),
+        ['g'] = Rgb.Of(122, 120, 124),
+    };
+
+    private static (int X, int Y) At(Scene s, double gx, double gy, double z = 0)
+    {
+        Pt p = s.P(gx, gy, z);
+        return ((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
+    }
+
+    private static void Stamp(Canvas c, int x, int y, params string[] rows)
+    {
+        for (int r = 0; r < rows.Length; r++)
+        {
+            for (int i = 0; i < rows[r].Length; i++)
+            {
+                if (rows[r][i] != '.')
+                {
+                    c.Set(x + i, y + r, Ink[rows[r][i]]);
+                }
+            }
+        }
+    }
+
+    private static void Ball(Canvas c, double cx, double cy, double rx, double ry, Rgb[] ramp, double bias, int seed)
+    {
+        for (int y = (int)Math.Floor(cy - ry); y <= (int)Math.Ceiling(cy + ry); y++)
+        {
+            for (int x = (int)Math.Floor(cx - rx); x <= (int)Math.Ceiling(cx + rx); x++)
+            {
+                double dx = (x + 0.5 - cx) / rx;
+                double dy = (y + 0.5 - cy) / ry;
+                if ((dx * dx) + (dy * dy) > 1)
+                {
+                    continue;
+                }
+
+                double lit = (-dx * 0.55) - (dy * 0.7);
+                double idx = 1.7 + (lit * 1.6) + bias + ((Dither.Hash01(x, y, seed) - 0.5) * 0.4);
+                c.Set(x, y, Dither.Pick(ramp, idx, x, y));
+            }
+        }
+    }
+
+    private static void Bag(Canvas c, double cx, double cy, double rx, double ry, double bias, int seed)
+    {
+        Rgb[] ramp = seed % 3 == 0 ? [Rgb.Of(26, 30, 28), Rgb.Of(44, 52, 48), Rgb.Of(72, 84, 78), Rgb.Of(112, 128, 120), Rgb.Of(168, 184, 176)] : seed % 3 == 1 ? Plastic : [Rgb.Of(30, 28, 26), Rgb.Of(52, 48, 44), Rgb.Of(82, 76, 70), Rgb.Of(124, 116, 106), Rgb.Of(178, 170, 156)];
+        Ball(c, cx, cy, rx, ry, ramp, bias - 0.55, seed);
+        for (int i = 0; i < 2 * (int)rx; i++)
+        {
+            int ex = (int)Math.Floor(cx - rx) + i;
+            double nx = (ex + 0.5 - cx) / rx;
+            if (Math.Abs(nx) < 1)
+            {
+                int ey = (int)Math.Floor(cy + (ry * Math.Sqrt(1 - (nx * nx))));
+                if (c.IsOpaque(ex, ey))
+                {
+                    c.Set(ex, ey, ramp[0]);
+                }
+            }
+        }
+
+        int x = (int)Math.Floor(cx);
+        int top = (int)Math.Floor(cy - ry);
+        c.Set(x, top - 1, ramp[2]);
+        c.Set(x + 1, top - 1, ramp[1]);
+        c.Set(x + 1, top - 2, ramp[2]);
+        c.Set(x - 1, top, ramp[1]);
+        c.Set(x, top, ramp[0]);
+        int hx = (int)Math.Floor(cx - (rx * 0.4));
+        int hy = (int)Math.Floor(cy - (ry * 0.45));
+        c.Set(hx, hy, ramp[4]);
+        c.Set(hx + 1, hy, ramp[3]);
+        c.Set(hx, hy + 1, ramp[3]);
+        c.Set((int)Math.Floor(cx + (rx * 0.25)), (int)Math.Floor(cy + (ry * 0.2)), ramp[0]);
+        c.Set((int)Math.Floor(cx + (rx * 0.25)) + 1, (int)Math.Floor(cy + (ry * 0.2)) - 1, ramp[0]);
+        c.Set((int)Math.Floor(cx - (rx * 0.1)), (int)Math.Floor(cy + (ry * 0.45)), ramp[2]);
+    }
+
+    private static void Plume(Canvas c, int cx, int baseY, int height, double spread, int seed)
+    {
+        for (int up = 0; up < height; up++)
+        {
+            double t = up / (double)height;
+            int sway = (int)Math.Round(Math.Sin((up * 0.32) + seed) * 2.4 * t);
+            double half = 2.0 + (t * spread);
+            for (int dx = (int)-Math.Ceiling(half); dx <= (int)Math.Ceiling(half); dx++)
+            {
+                int x = cx + sway + dx;
+                int y = baseY - up;
+                double core = 1.0 - (Math.Abs(dx) / (half + 0.8));
+                double p = (core * (1.5 - (t * 1.0))) + ((Dither.Hash01(x, y, seed) - 0.5) * 0.3);
+                if (p > (Dither.Threshold(x, y) * 0.8) + 0.2)
+                {
+                    c.Set(x, y, t < 0.3 ? Rgb.Of(244, 246, 244) : t < 0.65 ? Rgb.Of(222, 228, 230) : Rgb.Of(196, 206, 214));
+                }
+            }
+        }
+    }
+
+    public static void TrashBags(Lot lot)
+    {
+        Canvas c = lot.S.Canvas;
+        (int x, int y) = At(lot.S, 0.5, 0.5);
+        Bag(c, x + 3, y - 2, 5.5, 4.5, 0, 1);
+        Bag(c, x - 6, y - 1, 5, 4, 0, 3);
+        Bag(c, x + 9, y + 1, 4.5, 3.6, 0, 5);
+        Bag(c, x - 2, y + 3, 6, 4.2, 0, 2);
+        Stamp(c, x + 2, y + 3, "kkk", ".kk");
+        Stamp(c, x + 4, y + 5, "mmM", ".ww");
+        Stamp(c, x + 8, y + 5, "..o", ".oo");
+        Stamp(c, x + 11, y + 4, "ww");
+        Stamp(c, x + 1, y + 6, "cC");
+    }
+
+    public static void GarbagePile(Lot lot)
+    {
+        Scene s = lot.S;
+        Canvas c = s.Canvas;
+        (int x, int y) = At(s, 0.5, 0.5);
+        Rgb[] junk = [Rgb.Of(52, 42, 36), Rgb.Of(86, 84, 86), Rgb.Of(88, 94, 54), Rgb.Of(142, 118, 82), Rgb.Of(110, 52, 46), Rgb.Of(64, 66, 82)];
+        for (int py = y - 8; py <= y + 7; py++)
+        {
+            for (int px = x - 14; px <= x + 14; px++)
+            {
+                double d1 = Math.Pow((px + 0.5 - x) / 14.0, 2) + Math.Pow((py + 0.5 - (y + 3)) / 4.6, 2);
+                double d2 = Math.Pow((px + 0.5 - (x - 1)) / 9.5, 2) + Math.Pow((py + 0.5 - (y - 1)) / 6.2, 2);
+                double noise = (Dither.Hash01(px, py, 31) - 0.5) * 0.18;
+                if (d1 + noise > 1 && d2 + noise > 1)
+                {
+                    continue;
+                }
+
+                int pick = (int)(Dither.Hash01(px / 2, py / 2, 32) * junk.Length);
+                double lit = (-(px - x) * 0.02) - ((py - y) * 0.06);
+                c.Set(px, py, junk[pick].Mix(Pal.Black, Math.Clamp(0.25 - lit + (Dither.Hash01(px, py, 33) * 0.2), 0, 0.6)));
+            }
+        }
+
+        s.Box(0.1, 0.2, 2, 0.38, 0.46, 6, Rgb.Of(176, 142, 96));
+        s.Box(0.6, 0.55, 0, 0.95, 0.8, 2, Rgb.Of(150, 118, 78));
+        Stamp(c, x + 1, y - 6, "..mmM.", ".mmmMM", "mwMMMR", ".RRRR.");
+        Stamp(c, x - 8, y + 2, "NNnnnnnn", ".nNNnnnk");
+        Stamp(c, x + 6, y - 2, "..ppp", ".pppB", "pBBB.");
+        Stamp(c, x - 3, y + 4, "yyy", ".yY");
+        Stamp(c, x + 8, y + 3, "ll", "lw");
+        Stamp(c, x - 1, y - 3, "ww", "wW");
+        Stamp(c, x - 10, y - 1, "Nn", "nn", "kN");
+        c.Set(x + 12, y + 2, Ink['w']);
+        c.Set(x - 12, y + 4, Ink['r']);
+    }
+
+    public static void Litter(Lot lot)
+    {
+        lot.Outlined = false;
+        Canvas c = lot.Floor.Canvas;
+        (int x, int y) = At(lot.Floor, 0.5, 0.5);
+        Stamp(c, x - 9, y - 1, "wwwwwwww", "wWwWwwww", ".wwwWwww", "..wwwWw.");
+        Stamp(c, x - 10, y - 1, "k.k.k.k");
+        Stamp(c, x + 3, y - 3, ".ww", "wWw", ".ww");
+        Stamp(c, x - 3, y + 3, "mmMM", "rmMk");
+        Stamp(c, x + 7, y + 1, "kkk", "www", "wrw");
+        Stamp(c, x - 12, y + 1, "yry", ".yy");
+        Stamp(c, x + 8, y - 2, ".w", "ww");
+        Stamp(c, x - 1, y - 4, "bb");
+        Stamp(c, x + 1, y + 4, "ww", "Ww");
+        c.Set(x - 4, y - 2, Ink['y']);
+        c.Set(x + 12, y + 2, Ink['p']);
+    }
+
+    public static void OverflowingBin(Lot lot)
+    {
+        Scene s = lot.S;
+        Canvas c = s.Canvas;
+        (int x, int y) = At(s, 0.35, 0.5);
+        s.Cylinder(0.35, 0.5, 5.5, 0, 11, h => h.Z is >= 7 and < 8 ? Pal.Iron[1] : (int)Math.Floor(h.Arc + 20) % 3 == 0 ? Pal.Iron[1] : h.Sin < -0.3 ? Pal.Metal[2] : h.Sin > 0.4 ? Pal.Iron[1] : Pal.Metal[1], null);
+        s.Drum(0.35, 0.5, 6.3, 11, 13, Pal.Metal[2], Pal.Black);
+        int top = y - 13;
+        Bag(c, x - 3, top - 1, 5, 3.8, 0, 11);
+        Bag(c, x + 3, top - 2, 5, 3.8, 0.1, 13);
+        Bag(c, x, top - 5, 3.8, 3.2, 0, 12);
+        Stamp(c, x + 3, top - 5, "..cc", ".ccC", "cCC.");
+        Stamp(c, x - 5, top - 4, "nn", "nN", "Nk");
+        Stamp(c, x - 2, top + 1, "yy", ".y");
+        Stamp(c, x + 5, top + 2, "ww", "wW", ".w");
+        Stamp(c, x - 6, top + 1, "p", "p");
+        c.Set(x + 1, top - 10, Pal.Black);
+        c.Set(x + 4, top - 9, Pal.Black);
+        c.Set(x - 4, top - 8, Pal.Black);
+        (int bx, int by) = At(s, 0.85, 0.4);
+        Bag(c, bx, by - 2, 4.5, 3.8, 0.1, 14);
+        Stamp(c, bx - 2, by + 2, "mM", ".w");
+        Stamp(c, bx + 3, by + 3, "yy");
+    }
+
+    public static void NewsBox(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb blue = Rgb.Of(58, 88, 150);
+        s.Box(0.3, 0.3, 0, 0.7, 0.7, 3, Pal.Iron[2]);
+        (Face front, Face side) = s.Block(0.22, 0.25, 0.78, 0.7, 3, 19, Mats.Plain(blue));
+        front.Rect(0, 11, front.Length, 7, Pal.Iron[1]);
+        front.Rect(1, 12, front.Length - 2, 5, Rgb.Of(214, 210, 196));
+        front.Rect(2, 15, front.Length - 4, 1, Pal.Black);
+        front.Rect(2, 13, 3, 2, Pal.Black);
+        front.Rect(6, 13, 2, 1, Pal.Reflect);
+        front.Rect(1, 5, front.Length - 2, 5, Pal.Iron[1]);
+        front.Rect(3, 7, 3, 1, Pal.Black);
+        front.Rect(front.Length - 3, 6, 1, 2, Pal.Gold);
+        front.Rect(1, 4, front.Length - 2, 1, blue.Lighter(0.3));
+        side.Rect(2, 8, side.Length - 3, 6, Pal.Red);
+        side.Rect(3, 10, 2, 2, Pal.White);
+        s.Box(0.2, 0.23, 19, 0.8, 0.72, 21, blue.Darker(0.18));
+        s.Front(0.72, 0.2, 0.8).Rect(4, 19, 4, 1, Pal.Metal[4]);
+    }
+
+    public static void SteamVent(Lot lot)
+    {
+        Scene s = lot.S;
+        lot.Floor.Disc(0.5, 0.5, 0, 11, (x, y, r) =>
+        {
+            if (r > 0.88)
+            {
+                return Pal.Iron[3];
+            }
+
+            if (r > 0.8)
+            {
+                return Pal.Iron[0];
+            }
+
+            bool slot = r < 0.62 && (x + (y * 2)) % 4 == 0 && Dither.Hash01(x, y, 41) > 0.2;
+            bool ring = Math.Abs(r - 0.7) < 0.05;
+            return slot ? Pal.Black : ring ? Pal.Iron[3] : Dither.Pick(Pal.Iron, 1.3 + ((Dither.Hash01(x, y, 42) - 0.5) * 1.2) - (r * 0.4), x, y);
+        });
+        (int cx, int cy) = At(s, 0.5, 0.5);
+        Plume(lot.Before.Canvas, cx - 1, cy - 1, 25, 5.2, 7);
+    }
+
+    public static void SubwayEntrance(Lot lot)
+    {
+        Scene s = lot.S;
+        Canvas c = s.Canvas;
+        Rgb concrete = Pal.Concrete[3];
+        Rgb rail = Rgb.Of(46, 92, 72);
+        double x0 = 0.35;
+        double x1 = 1.75;
+        double y0 = 0.55;
+        double y1 = 1.45;
+
+        Scene pit = new(2, 2, s.Canvas.Height);
+        pit.LeftFace(y0, [(x0, 0), (x1, 0), (x1, -26), (x0, -26)], h => Dither.Pick(Pal.Concrete, 1.0 + (h.Z * 0.04) + ((Dither.Hash01(h.X, h.Y, 51) - 0.5) * 0.5), h.X, h.Y));
+        pit.RightFace(x0, [(y0, 0), (y1, 0), (y1, -26), (y0, -26)], _ => Rgb.Of(24, 22, 26));
+        int steps = 7;
+        double depth = (x1 - x0) / steps;
+        for (int k = steps - 1; k >= 0; k--)
+        {
+            double hi = x1 - (k * depth);
+            double lo = hi - depth;
+            double z = -(k * 3.2);
+            Rgb tread = (k % 2 == 0 ? Pal.Concrete[4] : Pal.Concrete[1]).Darker(k * 0.05);
+            pit.Quad(lo, y0, hi, y1, z, h => hi - h.Gx < 0.06 ? Pal.Concrete[5].Darker(k * 0.05) : k == 0 && hi - h.Gx < 0.14 ? Pal.Yellow : Dither.Pick([tread.Darker(0.15), tread], 0.5 + ((Dither.Hash01(h.X, h.Y, 52) - 0.5) * 1.2), h.X, h.Y));
+        }
+
+        Pt[] opening = [.. new[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1) }.Select(p => s.P(p.Item1, p.Item2, 0))];
+        lot.Floor.Canvas.FillPolygon(opening, (x, y) => pit.Canvas.IsOpaque(x, y) ? pit.Canvas.Get(x, y) : Rgb.Of(24, 22, 26));
+
+        foreach (double lampY in new[] { 0.2 })
+        {
+            s.Post(0.24, 1.7, 0, 3, Pal.Iron[1], 3);
+            s.Post(0.24, 1.7, 3, 34, Pal.Iron[2], 2);
+            (int gx, int gy) = At(s, 0.24, 1.7, 40);
+            Ball(c, gx, gy, 5, 5, Globe, 0.5, 61);
+            c.Set(gx - 2, gy - 2, Globe[4]);
+            c.Set(gx - 1, gy - 3, Globe[4]);
+            s.Drum(0.24, 1.7, 2.5, 34, 36, Pal.Iron[3]);
+            s.Drum(0.24, 1.7, 2.5, 44, 46, Pal.Iron[3]);
+        }
+
+        s.Post(0.3, 0.2, 0, 36, Pal.Iron[2], 2);
+        s.Post(1.85, 0.2, 0, 36, Pal.Iron[2], 2);
+        Face board = s.Board(0.15, 1.95, 0.2, 24, 37, Rgb.Of(32, 56, 48));
+        board.Rect(0, 24, board.Length, 1, Pal.Iron[3]);
+        board.Rect(0, 36, board.Length, 1, Pal.Iron[3]);
+        board.TextCentred(board.Length / 2, 34, "SUBWAY", Pal.White);
+        board.Rect(2, 26, 2, 2, Pal.Green);
+        board.Rect(board.Length - 4, 26, 2, 2, Pal.Green);
+
+        s.Box(x0 - 0.08, y0 - 0.08, 0, x1 + 0.0, y0, 2, concrete);
+        s.Box(x0 - 0.08, y0 - 0.08, 0, x0, y1 + 0.08, 2, concrete);
+        s.Box(x0 - 0.08, y1, 0, x1, y1 + 0.08, 2, concrete);
+        foreach (double gy in new[] { y0 - 0.04, y1 + 0.04 })
+        {
+            for (int n = 0; n < 5; n++)
+            {
+                s.Post(x0 + 0.05 + (n * 0.33), gy, 0, 11, rail);
+            }
+
+            s.Line(x0 + 0.05, gy, 11, x1 - 0.03, gy, 11, rail.Lighter(0.2));
+            s.Line(x0 + 0.05, gy, 6, x1 - 0.03, gy, 6, rail);
+            s.Post(x1 - 0.03, gy, 0, 11, rail);
+        }
+    }
+
+    public static void HotdogCart(Lot lot)
+    {
+        Scene s = lot.S;
+        Canvas c = s.Canvas;
+        Rgb red = Pal.Red;
+        s.Line(0.4, 0.38, 11, 0.05, 0.38, 17, Pal.Iron[3]);
+        s.Line(0.4, 0.62, 11, 0.05, 0.62, 17, Pal.Iron[3]);
+        s.Line(0.05, 0.38, 17, 0.05, 0.62, 17, Pal.Iron[3]);
+        s.Post(1.5, 0.5, 0, 8, Pal.Iron[3], 2);
+        s.Post(0.45, 0.5, 0, 8, Pal.Iron[3], 2);
+        (Face front, Face side) = s.Block(0.4, 0.25, 1.6, 0.75, 7, 17, Mats.Chrome());
+        front.Rect(0, 10, front.Length, 2, red);
+        front.Rect(3, 12, 17, 5, Rgb.Of(236, 230, 210));
+        front.Rect(3, 12, 17, 1, Pal.Black.Lighter(0.1));
+        front.TextCentred(11, 16, "DOGS", red.Darker(0.15));
+        front.Rect(1, 8, 2, 1, Pal.Yellow);
+        front.Rect(4, 8, 2, 1, red);
+        side.Rect(1, 10, side.Length - 2, 2, red);
+        side.Rect(2, 12, 4, 4, Pal.Iron[1]);
+        s.Box(0.38, 0.23, 17, 1.62, 0.77, 18, Pal.Metal[3]);
+        s.Quad(0.45, 0.3, 1.3, 0.7, 18, h => Dither.Hash01(h.X, h.Y, 71) > 0.88 ? Pal.Iron[3] : Pal.Iron[0]);
+        foreach (double gx in new[] { 0.55, 0.75, 0.95, 1.15 })
+        {
+            s.Line(gx, 0.38, 18, gx, 0.62, 18, Rgb.Of(150, 70, 56));
+            s.Dot(gx, 0.5, 18, 0, -1, Rgb.Of(214, 150, 96));
+        }
+
+        s.Drum(1.78, 0.5, 3, 4, 13, Pal.Whitewash[3]);
+        s.Drum(1.78, 0.5, 2, 13, 14, Pal.Metal[3]);
+        foreach (int wx in new[] { 0 })
+        {
+            (int gx, int gy) = At(s, 0.85, 0.75, 5);
+            for (int dy = -5; dy <= 5; dy++)
+            {
+                for (int dx = -5; dx <= 5; dx++)
+                {
+                    int d = (dx * dx) + (dy * dy);
+                    if (d <= 30)
+                    {
+                        c.Set(gx + dx, gy + dy, d <= 4 ? Pal.Metal[3] : d <= 16 ? Pal.Iron[2] : Pal.Black);
+                    }
+                }
+            }
+        }
+
+        s.Post(1.0, 0.5, 18, 48, Pal.Metal[4]);
+        (int ux, int uy) = At(s, 1.0, 0.5, 46);
+        double rx = 19;
+        double rise = rx * 0.4;
+        for (int py = (int)(uy - rise); py <= uy + 8; py++)
+        {
+            for (int px = (int)(ux - rx); px <= (int)(ux + rx); px++)
+            {
+                double dx = (px + 0.5 - ux) / rx;
+                double dy = py + 0.5 - uy;
+                if (Math.Abs(dx) > 1 || dy < -rise * (1 - Math.Abs(dx)) || dy > rx / 2 * Math.Sqrt(1 - (dx * dx)) * 0.7)
+                {
+                    continue;
+                }
+
+                int stripe = (int)Math.Floor((px - ux + rx) / 4.0);
+                Rgb color = stripe % 2 == 0 ? Rgb.Of(206, 60, 48) : Rgb.Of(236, 230, 208);
+                c.Set(px, py, dx > 0.35 ? color.Darker(0.22) : color);
+            }
+        }
+
+        for (int px = (int)(ux - rx); px <= (int)(ux + rx); px += 4)
+        {
+            c.Set(px, uy + 7 - (int)(Math.Abs(px - ux) / rx * 3), Rgb.Of(236, 230, 208));
+        }
+
+        c.Set(ux, (int)(uy - rise) - 1, Pal.Metal[4]);
+        (int sx, int sy) = At(s, 1.0, 0.5, 18);
+        Plume(lot.Before.Canvas, sx - 2, sy - 1, 11, 3, 9);
+    }
+
+    public static void StreetTree(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb[] bark = [Rgb.Hex(0x3A2A20), Rgb.Hex(0x5C4330), Rgb.Hex(0x7C5C40)];
+        lot.Floor.Quad(0.12, 0.12, 0.88, 0.88, 0, h =>
+        {
+            bool border = h.Gx < 0.17 || h.Gx > 0.83 || h.Gy < 0.17 || h.Gy > 0.83;
+            bool hole = h.Gx is > 0.4 and < 0.6 && h.Gy is > 0.4 and < 0.6;
+            bool bar = (int)Math.Floor(h.Gx * 16) % 3 == 0 || (int)Math.Floor(h.Gy * 16) % 3 == 0;
+            return hole ? Pal.Soil[1] : border ? Pal.Iron[3] : bar ? Pal.Iron[1] : Pal.Black;
+        });
+        (int cx, int cy) = At(s, 0.5, 0.5);
+        double[] corners = [0.2, 0.8];
+        foreach (double gy in corners)
+        {
+            s.Line(0.2, gy, 9, 0.8, gy, 9, Pal.Iron[3]);
+        }
+
+        s.Line(0.2, 0.2, 9, 0.2, 0.8, 9, Pal.Iron[2]);
+        s.Line(0.2, 0.2, 9, 0.8, 0.2, 9, Pal.Iron[3]);
+        s.Post(0.2, 0.2, 0, 10, Pal.Iron[3]);
+        s.Post(0.8, 0.2, 0, 10, Pal.Iron[3]);
+        s.Post(0.2, 0.8, 0, 10, Pal.Iron[3]);
+        for (int up = 0; up < 22; up++)
+        {
+            int w = up < 2 ? 3 : 2;
+            for (int i = 0; i < w; i++)
+            {
+                s.Canvas.Set(cx - (w / 2) + i, cy - up, i == 0 ? bark[2] : bark[1]);
+            }
+        }
+
+        s.Canvas.Set(cx + 1, cy - 12, bark[0]);
+        s.Canvas.Set(cx + 1, cy - 17, bark[0]);
+        s.Line(0.8, 0.8, 9, 0.2, 0.8, 9, Pal.Iron[2]);
+        s.Line(0.8, 0.8, 9, 0.8, 0.2, 9, Pal.Iron[3]);
+        s.Line(0.2, 0.8, 4, 0.8, 0.8, 4, Pal.Iron[2]);
+        s.Line(0.8, 0.8, 4, 0.8, 0.2, 4, Pal.Iron[3]);
+        s.Post(0.8, 0.8, 0, 11, Pal.Iron[3], 2);
+        s.Dot(0.8, 0.8, 11, 0, 0, Pal.Iron[4]);
+        s.Dot(0.2, 0.2, 10, 0, 0, Pal.Iron[4]);
+        s.Dot(0.8, 0.2, 10, 0, 0, Pal.Iron[4]);
+        s.Dot(0.2, 0.8, 10, 0, 0, Pal.Iron[4]);
+        Nature.Blobs(lot.Before.Canvas, cx, cy + 1, [(0, 27, 7, 7), (-4, 22, 5, 5), (4, 23, 5, 5), (0, 32, 5, 5), (-2, 30, 5, 5)], Nature.Light, 207);
+    }
+
+    public static void JerseyBarrier(Lot lot)
+    {
+        Scene s = lot.S;
+        Rgb concrete = Pal.Concrete[3];
+        (double Y0, double Y1, int Z0, int Z1)[] layers = [(0.26, 0.74, 0, 2), (0.28, 0.72, 2, 4), (0.31, 0.69, 4, 6), (0.34, 0.66, 6, 9), (0.36, 0.64, 9, 11), (0.37, 0.63, 11, 14)];
+        foreach ((double y0, double y1, int z0, int z1) in layers)
+        {
+            s.Box(0.04, y0, z0, 0.96, y1, z1, concrete);
+        }
+
+        foreach ((double y0, double y1, int z0, int z1) in layers)
+        {
+            Face f = s.Front(y1, 0.04, 0.96);
+            f.Fill(0, z0, f.Length, z1 - z0, (u, v) =>
+            {
+                int vz = z0 + v;
+                double grain = (Dither.Hash01(u / 3, vz / 2, 81) * 0.7) + (Dither.Hash01(u, vz, 86) * 0.3);
+                double stain = Dither.Hash01(u / 3, 7, 82) > 0.55 ? Math.Max(0, vz / 14.0 - 0.2) * 1.6 : 0;
+                double idx = 2.7 + ((grain - 0.5) * 0.7) - stain;
+                if (vz is >= 10 and <= 12 && Dither.Hash01(u / 2, 5, 85) > 0.18)
+                {
+                    return Dither.Pick([Rgb.Of(122, 80, 66), Rgb.Of(150, 94, 70), Rgb.Of(172, 120, 92)], 1.0 + ((grain - 0.5) * 1.2), u, vz);
+                }
+
+                if (v == 0 && vz > 0)
+                {
+                    idx -= 0.5;
+                }
+
+                return Dither.Pick(Pal.Concrete, idx, u, vz);
+            });
+        }
+
+        Face end = s.SideFace(0.96, 0.27, 0.73);
+        end.Fill(0, 0, end.Length, 14, (u, v) => Dither.Pick(Pal.Concrete, 1.8 + ((Dither.Hash01(u, v, 83) - 0.5) * 1.2), u, v));
+        Face top = s.Front(0.63, 0.04, 0.96);
+        top.Rect(2, 13, 1, 1, Pal.Concrete[1]);
+        top.Rect(3, 12, 2, 1, Pal.Concrete[0]);
+        top.Rect(11, 6, 1, 1, Pal.Concrete[1]);
+        top.Rect(12, 5, 2, 1, Pal.Concrete[5]);
+        s.Quad(0.04, 0.37, 0.96, 0.63, 14, h => Dither.Pick(Pal.Concrete, 3.6 + ((Dither.Hash01(h.X, h.Y, 84) - 0.5) * 1.4), h.X, h.Y));
+        s.Dot(0.04, 0.5, 14, 1, 1, Pal.Concrete[1]);
+        s.Dot(0.04, 0.5, 14, 2, 2, Pal.Concrete[1]);
+    }
+}
+
+/// <summary>One 32x16 decal being built: colours are blended over each other with an alpha, and fade out toward the diamond's rim.</summary>
+sealed class GrimeTile(int seed)
+{
+    private readonly double[] red = new double[512];
+    private readonly double[] green = new double[512];
+    private readonly double[] blue = new double[512];
+    private readonly double[] alpha = new double[512];
+
+    public int Seed { get; } = seed;
+
+    public Random Rng { get; } = new(seed);
+
+    public static (double Gx, double Gy) Cell(int x, int y)
+    {
+        double a = (x + 0.5 - 16) / 16.0;
+        double b = (y + 0.5) / 8.0;
+        return ((a + b) / 2, (b - a) / 2);
+    }
+
+    public static (int X, int Y) Px(double gx, double gy) => ((int)Math.Floor(16 + (16 * (gx - gy))), (int)Math.Floor(8 * (gx + gy)));
+
+    public double Noise(double gx, double gy, double scale, int salt)
+    {
+        double fx = gx * scale;
+        double fy = gy * scale;
+        int ix = (int)Math.Floor(fx);
+        int iy = (int)Math.Floor(fy);
+        double tx = fx - ix;
+        double ty = fy - iy;
+        tx = tx * tx * (3 - (2 * tx));
+        ty = ty * ty * (3 - (2 * ty));
+        double H(int i, int j) => Dither.Hash01(i, j, Seed + salt);
+        return (((H(ix, iy) * (1 - tx)) + (H(ix + 1, iy) * tx)) * (1 - ty)) + (((H(ix, iy + 1) * (1 - tx)) + (H(ix + 1, iy + 1) * tx)) * ty);
+    }
+
+    public (double Gx, double Gy) Spot(double margin = 0.18) => (margin + (Rng.NextDouble() * (1 - (2 * margin))), margin + (Rng.NextDouble() * (1 - (2 * margin))));
+
+    public void Dot(int x, int y, Rgb color, double opacity)
+    {
+        if (!GroundArt.Inside(x, y) || opacity <= 0)
+        {
+            return;
+        }
+
+        double m = (Math.Abs(x + 0.5 - 16) / 16.0) + (Math.Abs(y + 0.5 - 8) / 8.0);
+        opacity *= Math.Clamp((0.98 - m) / 0.24, 0, 1);
+        if (opacity <= 0)
+        {
+            return;
+        }
+
+        int i = (y * 32) + x;
+        double keep = alpha[i] * (1 - opacity);
+        double total = opacity + keep;
+        red[i] = ((color.R * opacity) + (red[i] * keep)) / total;
+        green[i] = ((color.G * opacity) + (green[i] * keep)) / total;
+        blue[i] = ((color.B * opacity) + (blue[i] * keep)) / total;
+        alpha[i] = total;
+    }
+
+    public void At(double gx, double gy, Rgb color, double opacity)
+    {
+        (int x, int y) = Px(gx, gy);
+        Dot(x, y, color, opacity);
+    }
+
+    public void Blob(double gx, double gy, double rx, double ry, Rgb color, double opacity, double rough = 0.3, int salt = 0, double soft = 3.0)
+    {
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                (double cx, double cy) = Cell(x, y);
+                double dx = (cx - gx) / rx;
+                double dy = (cy - gy) / ry;
+                double d = Math.Sqrt((dx * dx) + (dy * dy)) + ((Noise(cx, cy, 9, salt) - 0.5) * rough) + ((Dither.Hash01(x, y, Seed + salt) - 0.5) * rough * 0.4);
+                if (d >= 1 || (d > 0.7 && Dither.Threshold(x, y) > (1 - d) * 3.4))
+                {
+                    continue;
+                }
+
+                Dot(x, y, color, opacity * Math.Clamp((1 - d) * soft, 0, 1));
+            }
+        }
+    }
+
+    public void Flat(double gx, double gy, double w, double h, Rgb color, double opacity)
+    {
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                (double cx, double cy) = Cell(x, y);
+                if (cx >= gx && cx < gx + w && cy >= gy && cy < gy + h)
+                {
+                    Dot(x, y, color, opacity);
+                }
+            }
+        }
+    }
+
+    public void Item(double gx, double gy, double w, double h, Rgb color, double opacity = 0.9)
+    {
+        w *= 1.5;
+        h *= 1.5;
+        Flat(gx + 0.02, gy + 0.04, w, h, Rgb.Of(20, 16, 18), opacity * 0.55);
+        Flat(gx, gy, w, h, color, opacity);
+        (int x, int y) = Px(gx + (w * 0.2), gy + (h * 0.2));
+        Dot(x, y, color.Lighter(0.4), opacity);
+    }
+
+    public void Stroke(double gx0, double gy0, double gx1, double gy1, Rgb color, double opacity, double wobble = 0.0, bool thick = false)
+    {
+        int steps = (int)(Math.Max(Math.Abs(gx1 - gx0), Math.Abs(gy1 - gy0)) * 56) + 1;
+        for (int n = 0; n <= steps; n++)
+        {
+            double t = n / (double)steps;
+            double jitter = (Noise(t * 3, 0.5, 7, 55) - 0.5) * wobble;
+            double gx = gx0 + ((gx1 - gx0) * t) + (jitter * (gy1 - gy0));
+            double gy = gy0 + ((gy1 - gy0) * t) - (jitter * (gx1 - gx0));
+            At(gx, gy, color, opacity);
+            if (thick)
+            {
+                At(gx + 0.02, gy, color, opacity * 0.7);
+            }
+        }
+    }
+
+    public void Crack(double gx, double gy, double angle, double length, Rgb color, double opacity, int branches = 2)
+    {
+        double x = gx;
+        double y = gy;
+        double dir = angle;
+        for (int n = 0; n < (int)(length * 48); n++)
+        {
+            At(x, y, color, opacity);
+            At(x + 0.022, y, color, opacity * 0.6);
+            if (n % 3 == 0)
+            {
+                At(x + 0.02, y + 0.03, color.Lighter(0.3), opacity * 0.3);
+            }
+
+            dir += (Rng.NextDouble() - 0.5) * 0.9;
+            x += Math.Cos(dir) * 0.021;
+            y += Math.Sin(dir) * 0.021;
+            if (branches > 0 && n > 6 && Rng.NextDouble() < 0.07)
+            {
+                Crack(x, y, dir + (Rng.NextDouble() < 0.5 ? 0.9 : -0.9), length * 0.4, color, opacity * 0.9, branches - 1);
+                branches--;
+            }
+        }
+    }
+
+    public void Specks(int count, Rgb color, double opacity, double margin = 0.12)
+    {
+        for (int n = 0; n < count; n++)
+        {
+            (double gx, double gy) = Spot(margin);
+            At(gx, gy, color, opacity * (0.5 + (Rng.NextDouble() * 0.5)));
+        }
+    }
+
+    public void Wash(Func<double, double, double> density, Rgb color, double opacity, int salt = 0)
+    {
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                (double gx, double gy) = Cell(x, y);
+                double d = density(gx, gy) + ((Dither.Hash01(x, y, Seed + salt) - 0.5) * 0.25);
+                if (d > 0)
+                {
+                    Dot(x, y, color, Math.Min(opacity, opacity * d));
+                }
+            }
+        }
+    }
+
+    public void Flush(Canvas sheet, int left, int top)
+    {
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                int i = (y * 32) + x;
+                int a = (int)Math.Round(alpha[i] * 255);
+                if (a >= 10)
+                {
+                    sheet.Set(left + x, top + y, Rgb.Of((int)Math.Round(red[i]), (int)Math.Round(green[i]), (int)Math.Round(blue[i])) with { Tag = (byte)(255 - Math.Min(a, 254)) });
+                }
+            }
+        }
+    }
+}
+
+/// <summary>The 32 looks of Tiles/Grime.png.</summary>
+static class GrimeArt
+{
+    public static void Paint(GrimeTile t, int row, int col)
+    {
+        switch (row)
+        {
+            case 0:
+                Rubbish(t, col);
+                break;
+            case 1:
+                Stains(t, col);
+                break;
+            case 2:
+                Cracks(t, col);
+                break;
+            default:
+                Soot(t, col);
+                break;
+        }
+    }
+
+    private static void Rubbish(GrimeTile t, int col)
+    {
+        Rgb paper = Rgb.Of(224, 220, 204);
+        switch (col)
+        {
+            case 0:
+                for (int n = 0; n < 7; n++)
+                {
+                    (double gx, double gy) = t.Spot(0.2);
+                    t.Item(gx, gy, 0.06 + (t.Rng.NextDouble() * 0.06), 0.05 + (t.Rng.NextDouble() * 0.05), n % 3 == 0 ? Rgb.Of(196, 190, 172) : paper);
+                }
+
+                break;
+            case 1:
+                t.Item(0.3, 0.5, 0.14, 0.07, Rgb.Of(176, 184, 186));
+                t.Item(0.36, 0.52, 0.04, 0.07, Rgb.Of(176, 54, 44));
+                t.Item(0.6, 0.3, 0.12, 0.07, Rgb.Of(168, 176, 178));
+                t.Item(0.64, 0.32, 0.04, 0.06, Rgb.Of(58, 98, 156));
+                t.Item(0.5, 0.7, 0.04, 0.04, Rgb.Of(150, 130, 70));
+                break;
+            case 2:
+                t.Item(0.3, 0.3, 0.07, 0.1, Rgb.Of(232, 228, 214));
+                t.Flat(0.3, 0.3, 0.07, 0.03, Rgb.Of(176, 54, 44), 0.9);
+                t.Item(0.28, 0.27, 0.09, 0.03, Rgb.Of(70, 66, 70));
+                t.Item(0.62, 0.55, 0.12, 0.07, Rgb.Of(226, 222, 208));
+                t.Flat(0.62, 0.55, 0.03, 0.07, Rgb.Of(60, 56, 60), 0.9);
+                t.Stroke(0.55, 0.62, 0.5, 0.78, Rgb.Of(206, 70, 60), 0.9);
+                t.Blob(0.7, 0.7, 0.06, 0.04, Rgb.Of(64, 40, 28), 0.4);
+                break;
+            case 3:
+                t.Item(0.25, 0.5, 0.1, 0.07, Rgb.Of(226, 184, 70));
+                t.Item(0.5, 0.25, 0.1, 0.07, Rgb.Of(184, 58, 50));
+                t.Item(0.62, 0.62, 0.09, 0.06, Rgb.Of(70, 110, 170));
+                t.Item(0.4, 0.7, 0.07, 0.05, Rgb.Of(230, 226, 210));
+                t.Item(0.72, 0.3, 0.05, 0.05, Rgb.Of(214, 120, 54));
+                break;
+            case 4:
+                for (int n = 0; n < 9; n++)
+                {
+                    (double gx, double gy) = t.Spot(0.2);
+                    t.Item(gx, gy, 0.05, 0.025, Rgb.Of(226, 220, 204), 0.9);
+                    t.At(gx + 0.045, gy + 0.01, Rgb.Of(214, 120, 50), 0.9);
+                }
+
+                t.Blob(0.5, 0.5, 0.14, 0.1, Rgb.Of(80, 76, 72), 0.25);
+                break;
+            case 5:
+                t.Item(0.28, 0.4, 0.3, 0.06, Rgb.Of(74, 134, 90));
+                t.Flat(0.3, 0.41, 0.08, 0.02, Rgb.Of(166, 224, 176), 0.85);
+                t.Item(0.58, 0.38, 0.04, 0.05, Rgb.Of(60, 110, 74));
+                t.Item(0.7, 0.62, 0.04, 0.04, Rgb.Of(190, 190, 186));
+                t.Blob(0.45, 0.46, 0.14, 0.06, Rgb.Of(60, 100, 70), 0.25);
+                break;
+            case 6:
+                t.Item(0.25, 0.3, 0.38, 0.26, Rgb.Of(160, 124, 82), 0.85);
+                t.Stroke(0.44, 0.3, 0.44, 0.56, Rgb.Of(206, 178, 124), 0.9);
+                t.Stroke(0.25, 0.43, 0.63, 0.43, Rgb.Of(112, 82, 52), 0.8);
+                t.Flat(0.55, 0.3, 0.08, 0.06, Rgb.Of(112, 82, 52), 0.8);
+                t.Blob(0.32, 0.5, 0.05, 0.04, Rgb.Of(110, 80, 50), 0.5);
+                t.Item(0.7, 0.62, 0.07, 0.05, Rgb.Of(146, 112, 74));
+                break;
+            default:
+                t.Blob(0.5, 0.5, 0.3, 0.26, Rgb.Of(60, 62, 70), 0.28, 0.4);
+                t.Item(0.28, 0.32, 0.26, 0.2, Rgb.Of(180, 178, 168), 0.62);
+                t.Item(0.46, 0.5, 0.24, 0.18, Rgb.Of(196, 194, 184), 0.6);
+                t.Stroke(0.3, 0.38, 0.5, 0.38, Rgb.Of(60, 58, 64), 0.7);
+                t.Stroke(0.3, 0.44, 0.46, 0.44, Rgb.Of(60, 58, 64), 0.6);
+                t.Stroke(0.5, 0.56, 0.68, 0.56, Rgb.Of(60, 58, 64), 0.7);
+                t.Stroke(0.5, 0.62, 0.64, 0.62, Rgb.Of(60, 58, 64), 0.6);
+                break;
+        }
+    }
+
+    private static void Stains(GrimeTile t, int col)
+    {
+        switch (col)
+        {
+            case 0:
+                t.Blob(0.5, 0.5, 0.3, 0.24, Rgb.Of(24, 20, 22), 0.62, 0.35, 1);
+                t.Blob(0.46, 0.46, 0.14, 0.11, Rgb.Of(10, 8, 10), 0.5, 0.3, 2);
+                for (int n = 0; n < 16; n++)
+                {
+                    double a = n * Math.Tau / 16;
+                    Rgb sheen = n % 3 == 0 ? Rgb.Of(110, 80, 150) : n % 3 == 1 ? Rgb.Of(70, 130, 140) : Rgb.Of(150, 140, 80);
+                    t.At(0.5 + (Math.Cos(a) * 0.27), 0.5 + (Math.Sin(a) * 0.21), sheen, 0.5);
+                }
+
+                t.Specks(5, Rgb.Of(30, 24, 26), 0.6);
+                break;
+            case 1:
+                for (int n = 0; n < 3; n++)
+                {
+                    double gy = 0.3 + (n * 0.17);
+                    t.Stroke(0.22 + (n * 0.05), gy, 0.78, gy + 0.05, Rgb.Of(150, 80, 40), 0.42, 0.5, true);
+                    t.Stroke(0.3, gy + 0.02, 0.6, gy + 0.04, Rgb.Of(110, 54, 30), 0.35);
+                }
+
+                t.Blob(0.28, 0.42, 0.09, 0.07, Rgb.Of(130, 66, 34), 0.45);
+                t.Specks(7, Rgb.Of(176, 100, 50), 0.6);
+                break;
+            case 2:
+                for (int n = 0; n < 16; n++)
+                {
+                    (double gx, double gy) = t.Spot(0.15);
+                    Rgb gum = n % 3 == 0 ? Rgb.Of(176, 120, 130) : n % 3 == 1 ? Rgb.Of(60, 56, 56) : Rgb.Of(120, 120, 116);
+                    t.At(gx, gy, gum, 0.85);
+                    t.At(gx + 0.035, gy + 0.01, gum.Darker(0.3), 0.6);
+                }
+
+                break;
+            case 3:
+                t.Blob(0.5, 0.5, 0.36, 0.3, Rgb.Of(34, 40, 52), 0.44, 0.45, 3, 2.2);
+                t.Blob(0.4, 0.55, 0.14, 0.1, Rgb.Of(18, 22, 30), 0.3, 0.4, 4);
+                t.Specks(6, Rgb.Of(150, 170, 190), 0.35, 0.25);
+                break;
+            case 4:
+                t.Blob(0.48, 0.5, 0.2, 0.16, Rgb.Of(72, 44, 28), 0.5, 0.4, 5);
+                t.Blob(0.48, 0.5, 0.13, 0.1, Rgb.Of(50, 28, 20), 0.35, 0.4, 6);
+                for (int n = 0; n < 10; n++)
+                {
+                    double a = t.Rng.NextDouble() * Math.Tau;
+                    double r = 0.2 + (t.Rng.NextDouble() * 0.12);
+                    t.At(0.48 + (Math.Cos(a) * r), 0.5 + (Math.Sin(a) * r * 0.8), Rgb.Of(96, 62, 36), 0.55);
+                }
+
+                t.Specks(4, Rgb.Of(190, 150, 110), 0.4, 0.2);
+                break;
+            case 5:
+                for (int n = 0; n < 4; n++)
+                {
+                    (double gx, double gy) = t.Spot(0.22);
+                    t.Blob(gx, gy, 0.045, 0.04, Rgb.Of(226, 224, 214), 0.9, 0.4, 10 + n, 4);
+                    t.At(gx + 0.01, gy + 0.01, Rgb.Of(60, 58, 52), 0.8);
+                    t.At(gx - 0.05, gy + 0.04, Rgb.Of(220, 218, 206), 0.7);
+                }
+
+                break;
+            case 6:
+                t.Blob(0.5, 0.5, 0.36, 0.1, Rgb.Of(26, 26, 30), 0.5, 0.6, 7, 2.4);
+                t.Blob(0.4, 0.58, 0.2, 0.06, Rgb.Of(20, 20, 24), 0.4, 0.5, 8, 2.4);
+                t.Wash((gx, gy) => 0.4 - Math.Abs(gy - 0.5 - ((gx - 0.5) * 0.2)) * 2.5, Rgb.Of(40, 40, 44), 0.25, 3);
+                break;
+            default:
+                t.Blob(0.5, 0.5, 0.3, 0.26, Rgb.Of(88, 66, 44), 0.55, 0.55, 9, 2.6);
+                t.Blob(0.6, 0.4, 0.12, 0.1, Rgb.Of(104, 78, 50), 0.4, 0.4, 10);
+                t.Blob(0.38, 0.6, 0.1, 0.07, Rgb.Of(60, 44, 30), 0.45, 0.4, 11);
+                t.Flat(0.4, 0.5, 0.06, 0.03, Rgb.Of(50, 36, 26), 0.5);
+                t.Flat(0.58, 0.6, 0.06, 0.03, Rgb.Of(50, 36, 26), 0.5);
+                t.Specks(6, Rgb.Of(120, 92, 62), 0.6, 0.2);
+                break;
+        }
+    }
+
+    private static void Cracks(GrimeTile t, int col)
+    {
+        Rgb crack = Rgb.Of(24, 22, 24);
+        switch (col)
+        {
+            case 0:
+                t.Crack(0.2, 0.3, 0.5, 0.8, crack, 0.75);
+                t.Crack(0.8, 0.7, 3.6, 0.5, crack, 0.7, 1);
+                break;
+            case 1:
+                t.Blob(0.5, 0.5, 0.4, 0.3, Rgb.Of(112, 104, 96), 0.55, 0.4, 20, 2.0);
+                t.Blob(0.5, 0.5, 0.35, 0.26, Rgb.Of(30, 28, 28), 0.8, 0.4, 24, 3);
+                t.Blob(0.5, 0.5, 0.26, 0.18, Rgb.Of(8, 8, 10), 0.9, 0.35, 21, 3);
+                t.Specks(10, Rgb.Of(140, 130, 120), 0.8, 0.2);
+                t.At(0.38, 0.4, Rgb.Of(150, 140, 130), 0.6);
+                t.At(0.64, 0.62, Rgb.Of(150, 140, 130), 0.6);
+                t.Crack(0.28, 0.32, 3.9, 0.2, crack, 0.6, 0);
+                break;
+            case 2:
+                t.Flat(0.25, 0.28, 0.5, 0.42, Rgb.Of(24, 24, 28), 0.38);
+                t.Stroke(0.25, 0.28, 0.75, 0.28, Rgb.Of(16, 16, 18), 0.6, 0.1);
+                t.Stroke(0.25, 0.7, 0.75, 0.7, Rgb.Of(16, 16, 18), 0.6, 0.1);
+                t.Stroke(0.25, 0.28, 0.25, 0.7, Rgb.Of(16, 16, 18), 0.6, 0.1);
+                t.Stroke(0.75, 0.28, 0.75, 0.7, Rgb.Of(16, 16, 18), 0.6, 0.1);
+                t.Specks(10, Rgb.Of(90, 88, 90), 0.5, 0.28);
+                break;
+            case 3:
+                t.Stroke(0.1, 0.52, 0.9, 0.48, Rgb.Of(12, 12, 14), 0.8, 0.5, true);
+                t.Stroke(0.12, 0.5, 0.88, 0.46, Rgb.Of(60, 62, 72), 0.4, 0.5);
+                t.Specks(5, Rgb.Of(16, 16, 18), 0.6, 0.3);
+                break;
+            case 4:
+                t.Crack(0.2, 0.5, 0.2, 0.7, crack, 0.8, 1);
+                for (int n = 0; n < 4; n++)
+                {
+                    (double gx, double gy) = (0.3 + (n * 0.14), 0.5 + (n * 0.04));
+                    (int x, int y) = GrimeTile.Px(gx, gy);
+                    Rgb green = n % 2 == 0 ? Rgb.Of(94, 130, 60) : Rgb.Of(120, 150, 72);
+                    t.Dot(x, y, Rgb.Of(60, 90, 44), 0.9);
+                    t.Dot(x - 1, y - 1, green, 0.9);
+                    t.Dot(x + 1, y - 1, green, 0.9);
+                    t.Dot(x, y - 2, green.Lighter(0.2), 0.85);
+                    t.Dot(x + 2, y - 2, green, 0.8);
+                }
+
+                break;
+            case 5:
+                t.Crack(0.7, 0.7, 3.6, 0.45, crack, 0.75, 1);
+                for (int n = 0; n < 12; n++)
+                {
+                    double a = t.Rng.NextDouble() * Math.Tau;
+                    double r = 0.05 + (t.Rng.NextDouble() * 0.2);
+                    Rgb chip = n % 2 == 0 ? Rgb.Of(150, 144, 134) : Rgb.Of(60, 58, 56);
+                    t.At(0.72 + (Math.Cos(a) * r), 0.72 + (Math.Sin(a) * r), chip, 0.85);
+                }
+
+                t.Blob(0.76, 0.76, 0.08, 0.08, Rgb.Of(30, 28, 30), 0.55, 0.4, 22);
+                break;
+            case 6:
+                for (int n = 0; n < 48; n++)
+                {
+                    double a = n * Math.Tau / 48;
+                    t.At(0.5 + (Math.Cos(a) * 0.34), 0.5 + (Math.Sin(a) * 0.34), Rgb.Of(20, 18, 20), 0.75);
+                    t.At(0.5 + (Math.Cos(a) * 0.3), 0.5 + (Math.Sin(a) * 0.3), Rgb.Of(150, 146, 140), 0.3);
+                }
+
+                t.Blob(0.5, 0.5, 0.24, 0.24, Rgb.Of(60, 58, 60), 0.12, 0.2, 23);
+                t.Specks(5, Rgb.Of(90, 60, 40), 0.5, 0.28);
+                break;
+            default:
+                for (int n = 0; n < 9; n++)
+                {
+                    (double gx, double gy) = t.Spot(0.18);
+                    double len = 0.06 + (t.Rng.NextDouble() * 0.12);
+                    t.Stroke(gx, gy, gx + len, gy + (len * 0.4), n % 2 == 0 ? Rgb.Of(220, 206, 150) : Rgb.Of(232, 230, 220), 0.5, 0.3);
+                }
+
+                t.Stroke(0.2, 0.7, 0.8, 0.35, Rgb.Of(16, 16, 18), 0.4, 0.4, true);
+                t.Stroke(0.24, 0.76, 0.84, 0.42, Rgb.Of(16, 16, 18), 0.3, 0.4);
+                break;
+        }
+    }
+
+    private static void Soot(GrimeTile t, int col)
+    {
+        Rgb grime = Rgb.Of(34, 32, 36);
+        switch (col)
+        {
+            case 0:
+                t.Wash((gx, gy) => 0.5 + (t.Noise(gx, gy, 5, 1) * 0.7), grime, 0.34);
+                break;
+            case 1:
+                t.Wash((gx, gy) => 0.3 + (t.Noise(gx, gy, 4, 2) * 0.5) + (Math.Max(0, 0.3 - Math.Abs(gy - 0.5)) * 3), grime, 0.34);
+                t.Wash((gx, gy) => Math.Max(0, 0.18 - Math.Abs(gy - 0.5)) * 6, Rgb.Of(16, 16, 18), 0.22, 7);
+                break;
+            case 2:
+                t.Wash((gx, gy) => 0.3 + (t.Noise(gx, gy, 4, 3) * 0.5) + (Math.Max(0, 0.3 - Math.Abs(gx - 0.5)) * 3), grime, 0.34);
+                t.Wash((gx, gy) => Math.Max(0, 0.18 - Math.Abs(gx - 0.5)) * 6, Rgb.Of(16, 16, 18), 0.22, 8);
+                break;
+            case 3:
+                t.Wash((gx, gy) => 0.25 + (t.Noise(gx, gy, 3, 4) * 0.4), Rgb.Of(60, 54, 48), 0.2);
+                t.Wash((gx, gy) => (t.Noise(gx, gy, 7, 5) - 0.55) * 3.2, Rgb.Of(98, 76, 52), 0.4, 9);
+                t.Specks(10, Rgb.Of(70, 52, 38), 0.6, 0.15);
+                break;
+            case 4:
+                t.Wash((gx, gy) => 0.35 + (t.Noise(gx, gy, 4, 6) * 0.7), Rgb.Of(150, 140, 124), 0.2);
+                t.Wash((gx, gy) => (t.Noise(gx, gy, 8, 7) - 0.6) * 3, Rgb.Of(176, 166, 146), 0.26, 10);
+                t.Specks(14, Rgb.Of(200, 190, 168), 0.4, 0.12);
+                break;
+            case 5:
+                t.Wash((gx, gy) => 0.8 + (t.Noise(gx, gy, 5, 8) * 0.9), Rgb.Of(24, 22, 26), 0.4);
+                t.Specks(12, Rgb.Of(10, 10, 12), 0.5, 0.12);
+                t.Wash((gx, gy) => (t.Noise(gx, gy, 8, 9) - 0.62) * 3, Rgb.Of(60, 56, 56), 0.2, 11);
+                break;
+            case 6:
+                t.Wash((gx, gy) => 0.3 + (t.Noise(gx, gy, 4, 10) * 0.4), grime, 0.22);
+                t.Wash((gx, gy) => Math.Max(0, 0.14 - Math.Abs(gy - gx)) * 7, Rgb.Of(16, 16, 20), 0.3, 12);
+                t.Wash((gx, gy) => Math.Max(0, 0.12 - Math.Abs(gy - (1 - gx))) * 6, Rgb.Of(16, 16, 20), 0.22, 13);
+                for (int n = 0; n < 6; n++)
+                {
+                    (int x, int y) = (6 + (n * 4) + t.Rng.Next(0, 3), t.Rng.Next(2, 6));
+                    for (int j = 0; j < 7; j++)
+                    {
+                        t.Dot(x, y + j, Rgb.Of(20, 20, 24), 0.25 - (j * 0.02));
+                    }
+                }
+
+                break;
+            default:
+                t.Wash((gx, gy) => 0.4 + (t.Noise(gx, gy, 6, 11) * 0.8), Rgb.Of(44, 36, 30), 0.3);
+                t.Wash((gx, gy) => (t.Noise(gx, gy, 10, 12) - 0.5) * 2.4, Rgb.Of(20, 18, 20), 0.34, 14);
+                t.Specks(8, Rgb.Of(120, 90, 50), 0.4, 0.15);
+                break;
+        }
     }
 }
