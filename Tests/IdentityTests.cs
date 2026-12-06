@@ -161,6 +161,38 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void DeepClothTakesTheHueButKeepsItsDepth()
+    {
+        // One button face of the interface, marked as the deep cloth.
+        byte[] pixels = [73, 17, 20, 249];
+
+        new Dye(identities).Apply(pixels, new CultIdentity { Cloth = ClothColor.Bone });
+
+        ((int)pixels[0]).ShouldBeInRange(34, 40);
+        ((int)pixels[2]).ShouldBeLessThan(pixels[0]);
+        Luminance(pixels).ShouldBe(Luminance([73, 17, 20]), 2);
+        pixels[3].ShouldBe((byte)255);
+    }
+
+    [Test]
+    public void TheImportedFramesHoldEveryPartAndTakeTheCultsColours()
+    {
+        using Image image = Sheet("res://Assets/Ui/Frames.png");
+        byte[] pixels = image.GetData();
+
+        foreach (UiPart part in Enum.GetValues<UiPart>())
+        {
+            Rect2I region = (Rect2I)part.Region;
+            new Rect2I(Vector2I.Zero, image.GetSize()).Encloses(region).ShouldBeTrue(part.ToString());
+            using Image drawn = image.GetRegion(region);
+            drawn.IsInvisible().ShouldBeFalse(part.ToString());
+        }
+
+        HashSet<int> marks = [.. pixels.Where((_, index) => index % 4 == 3).Where(alpha => alpha is >= 249 and < 255).Select(alpha => 255 - alpha)];
+        marks.ShouldBe([1, 2, 6], ignoreOrder: true);
+    }
+
+    [Test]
     public void TheImportedPeopleCarryEveryPartThatCanBeRecoloured()
     {
         using Image image = Sheet("res://Assets/Characters/People.png");
@@ -206,6 +238,9 @@ internal sealed class IdentityTests(Node testScene) : TestClass(testScene)
         people.Dispose();
         shack.Dispose();
     }
+
+    private double Luminance(ReadOnlySpan<byte> pixel)
+        => (0.299 * pixel[0]) + (0.587 * pixel[1]) + (0.114 * pixel[2]);
 
     private Vector2I Size(string path)
     {

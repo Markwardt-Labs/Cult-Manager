@@ -17,6 +17,11 @@ internal interface ILivery
     Texture2D People { get; }
 
     /// <summary>
+    /// Gets the sheet of the interface's frames and ornaments.
+    /// </summary>
+    Texture2D Frames { get; }
+
+    /// <summary>
     /// Gets where on the sheet of people one picture of somebody is.
     /// </summary>
     /// <param name="look">Their appearance.</param>
@@ -74,6 +79,9 @@ internal sealed class Livery(IShelf shelf, IDye dye) : ILivery
 
     /// <inheritdoc />
     public Texture2D People => Worn(TextureKeys.People, () => TextureKeys.People);
+
+    /// <inheritdoc />
+    public Texture2D Frames => Worn(TextureKeys.Frames, () => TextureKeys.Frames);
 
     /// <inheritdoc />
     public Rect2 Frame(int look, Facing facing, int column = 0)

@@ -41,9 +41,10 @@ internal sealed partial class PreferencesPanel : Control
         AddChild(middle);
         middle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(420, 0) };
-        middle.AddChild(panel);
-        VBoxContainer column = panel.Column(12);
+        middle.Enshrine(panel, false);
+        VBoxContainer column = panel.Column(10);
         column.Heading("Settings").HorizontalAlignment = HorizontalAlignment.Center;
+        column.Rule();
 
         Loudness(column, "Music", preferences.Current.Music, value => preferences.Change(preferences.Current with { Music = value }));
         Loudness(column, "Sounds", preferences.Current.Effects, value =>
@@ -71,7 +72,7 @@ internal sealed partial class PreferencesPanel : Control
         CheckButton hints = new() { Text = "Hints for new cults", ButtonPressed = preferences.Current.Hints, FocusMode = FocusModeEnum.None, TooltipText = "Up to the fifth reputation level, a line points out what is idle or stuck." };
         hints.Toggled += on => preferences.Change(preferences.Current with { Hints = on });
         column.AddChild(hints);
-        column.Action("Done", Leave);
+        column.Action("Done", Leave).ThemeTypeVariation = "Rite";
     }
 
     /// <inheritdoc />

@@ -15,11 +15,12 @@ internal sealed partial class Hud : CanvasLayer
     private readonly double floating = 2.2;
     private readonly float toastWidth = 600;
     private readonly float insideWidth = 300;
-    private readonly float barHeight = 52;
+    private readonly float barHeight = 56;
+    private readonly int tabSize = 36;
     // Roughly the room one mission takes in the corner, and what frames the list of them.
     private readonly ulong settling = 500;
     private readonly float missionHeight = 78;
-    private readonly float missionFrame = 90;
+    private readonly float missionFrame = 110;
     private readonly float missionRest = 48;
     private readonly float moreHeight = 32;
     private readonly string[] standingNames = ["Overlooked", "Ordinary", "Respected", "Influential", "Powerful"];
@@ -477,7 +478,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void BuildTop()
     {
-        PanelContainer bar = new();
+        PanelContainer bar = new() { ThemeTypeVariation = "Bar" };
         root.AddChild(bar);
         bar.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
         HBoxContainer row = bar.Row(10);
@@ -522,7 +523,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private void BuildReputation()
     {
-        PanelContainer panel = new() { Position = new Vector2(8, 52), CustomMinimumSize = new Vector2(270, 0) };
+        PanelContainer panel = new() { Position = new Vector2(8, barHeight), CustomMinimumSize = new Vector2(270, 0) };
         root.AddChild(panel);
         reputationPanel = panel.Column(3);
     }
@@ -531,6 +532,8 @@ internal sealed partial class Hud : CanvasLayer
     {
         corner = new VBoxContainer { CustomMinimumSize = new Vector2(270, 0), GrowVertical = Control.GrowDirection.Begin, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(corner);
+        // Room between the two panels for the corners of their frames.
+        corner.AddThemeConstantOverride("separation", 10);
         corner.AnchorTop = 1;
         corner.AnchorBottom = 1;
         corner.OffsetLeft = 8;
@@ -558,8 +561,8 @@ internal sealed partial class Hud : CanvasLayer
         side.AnchorBottom = 1;
         side.OffsetLeft = -348;
         side.OffsetRight = -8;
-        side.OffsetTop = 52;
-        side.OffsetBottom = -66;
+        side.OffsetTop = barHeight;
+        side.OffsetBottom = -80;
         VBoxContainer column = side.Column(6);
         // Above the scrolling part, so that it is never scrolled out of reach.
         HBoxContainer header = column.Row(6);
@@ -567,6 +570,7 @@ internal sealed partial class Hud : CanvasLayer
         sideAside = header.Tag(string.Empty, "Faint");
         sideAsk = header.Help(string.Empty);
         header.Small("X", Attention.Close, tooltip: "Close (Esc)");
+        column.Rule();
         sideScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         column.AddChild(sideScroll);
         sideContent = sideScroll.Column(4);
@@ -585,7 +589,7 @@ internal sealed partial class Hud : CanvasLayer
         foreach ((PageKind page, Icon icon, _, string tip, _) in tabbed)
         {
             PageKind target = page;
-            tabs[page] = IconButton(row, icon, tip, () => Open(target), 36);
+            tabs[page] = IconButton(row, icon, tip, () => Open(target), tabSize);
         }
 
         ready = Badge(tabs[PageKind.Prospects], Palette.Bone);
@@ -614,14 +618,14 @@ internal sealed partial class Hud : CanvasLayer
         toastList.AnchorBottom = 1;
         toastList.OffsetLeft = -340;
         toastList.OffsetRight = 270;
-        toastList.OffsetTop = -190;
-        toastList.OffsetBottom = -70;
+        toastList.OffsetTop = -200;
+        toastList.OffsetBottom = -80;
 
         battlePanel = new PanelContainer { Visible = false, GrowHorizontal = Control.GrowDirection.Both, CustomMinimumSize = new Vector2(380, 0) };
         root.AddChild(battlePanel);
         battlePanel.AnchorLeft = 0.5f;
         battlePanel.AnchorRight = 0.5f;
-        battlePanel.OffsetTop = 52;
+        battlePanel.OffsetTop = barHeight;
         battleContent = battlePanel.Column(4);
 
         aimText = new Label { ThemeTypeVariation = "Toast", HorizontalAlignment = HorizontalAlignment.Center, Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -654,7 +658,7 @@ internal sealed partial class Hud : CanvasLayer
         walls.Pressed += SwitchWalls;
         indoorRow.AddChild(walls);
 
-        hover = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        hover = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, ThemeTypeVariation = "TooltipPanel" };
         root.AddChild(hover);
         hoverText = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
         hover.AddChild(hoverText);
@@ -709,7 +713,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private Button IconButton(Container row, Icon icon, string tip, Action pressed, int size)
     {
-        Button button = new() { Icon = Shelf.Icon(icon), TooltipText = tip, FocusMode = Control.FocusModeEnum.None, ExpandIcon = true, CustomMinimumSize = new Vector2(size + 12, size + 6), IconAlignment = HorizontalAlignment.Center };
+        Button button = new() { Icon = Shelf.Icon(icon), TooltipText = tip, FocusMode = Control.FocusModeEnum.None, ExpandIcon = true, CustomMinimumSize = new Vector2(size + 12, size + 6), IconAlignment = HorizontalAlignment.Center, ThemeTypeVariation = size >= tabSize ? "Tab" : "Glyph" };
         button.Pressed += pressed;
         row.AddChild(button);
         return button;
@@ -755,7 +759,8 @@ internal sealed partial class Hud : CanvasLayer
         resumed = Clock.Speed > 0 ? Clock.Speed : resumed;
         foreach ((int speed, Button button) in speeds)
         {
-            button.Modulate = Clock.Speed == speed ? Colors.White : new Color(1, 1, 1, 0.5f);
+            button.Modulate = Clock.Speed == speed ? Colors.White : new Color(1, 1, 1, 0.65f);
+            button.ThemeTypeVariation = Clock.Speed == speed ? "GlyphChosen" : "Glyph";
         }
 
         foreach ((PageKind page, _, _, _, Feature feature) in tabbed)
@@ -771,7 +776,7 @@ internal sealed partial class Hud : CanvasLayer
             bool fresh = button.Visible && !seenTabs.Contains(page);
             float pulse = fresh ? 1.2f + (0.6f * Math.Abs(MathF.Sin((float)now * 3f))) : 1.25f;
             button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Colors.White;
-            button.ThemeTypeVariation = Attention.Page == page ? "Chosen" : string.Empty;
+            button.ThemeTypeVariation = Attention.Page == page ? "TabChosen" : "Tab";
         }
 
         RiteBadge();
@@ -884,6 +889,7 @@ internal sealed partial class Hud : CanvasLayer
         header.Heading($"{step.Level}. {step.Title}");
         header.Action(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation");
         header.Help(state.Identity.Speak(step.Advice));
+        reputationPanel.Rule();
         reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
         reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Cult.Reputation, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         if (sourcesHidden)
@@ -975,7 +981,7 @@ internal sealed partial class Hud : CanvasLayer
                 name.ClipText = true;
                 row.Action("x", () => CallOff(current), current.Phase == MissionPhase.Fighting ? "Fighting" : null, Missions.Get(current.Kind).Price(Board.Cost(current.Kind)).Length > 0 ? "Call them back. What was paid is not returned." : "Call them back");
                 Label status = card.Text(string.Empty, "Faint");
-                ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 5) };
+                ProgressBar bar = new() { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) };
                 card.AddChild(bar);
                 progress[mission.Id] = (status, bar);
             }
@@ -1179,6 +1185,7 @@ internal sealed partial class Hud : CanvasLayer
         battleSpells.Clear();
         battleContent.Clear();
         battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}").HorizontalAlignment = HorizontalAlignment.Center;
+        battleContent.Rule();
         if (spells.Count > 0)
         {
             battleContent.Text($"{Session.State.Cult.Essence}{Icon.Essence.Glyph}", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
@@ -1248,8 +1255,8 @@ internal sealed partial class Hud : CanvasLayer
         float under = barHeight + (battlePanel.Visible ? battlePanel.Size.Y + 6 : 0);
         toastList.OffsetLeft = inside ? edge - insideWidth : -340;
         toastList.OffsetRight = inside ? edge : 270;
-        toastList.OffsetTop = inside ? under : -190;
-        toastList.OffsetBottom = inside ? under : -70;
+        toastList.OffsetTop = inside ? under : -200;
+        toastList.OffsetBottom = inside ? under : -80;
 
         if (inside != indoors)
         {

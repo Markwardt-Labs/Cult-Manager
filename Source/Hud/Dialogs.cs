@@ -88,14 +88,15 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
         shade.AddChild(center);
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         PanelContainer panel = new() { CustomMinimumSize = new Vector2(dialog.Body.Length > longWords ? 760 : 540, 0) };
-        center.AddChild(panel);
-        VBoxContainer column = panel.Column(12);
+        center.Enshrine(panel, true);
+        VBoxContainer column = panel.Column(10);
         column.Heading(dialog.Title).HorizontalAlignment = HorizontalAlignment.Center;
+        column.Rule();
         // Words too many for the window scroll, so that the buttons under them are never pushed off it.
         ScrollContainer reading = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         column.AddChild(reading);
         Label body = reading.Text(dialog.Body);
-        float room = Math.Max(120, Size.Y - 140 - (dialog.Choices.Length * 42));
+        float room = Math.Max(120, Size.Y - 230 - (dialog.Choices.Length * 42));
         body.MinimumSizeChanged += () => reading.CustomMinimumSize = new Vector2(0, Math.Min(body.GetCombinedMinimumSize().Y, room));
         VBoxContainer buttons = column.Column(6);
         escape = null;
@@ -119,7 +120,7 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
                 }
             }
 
-            buttons.Action(chosen.Text, Choose, chosen.Refusal);
+            buttons.Action(chosen.Text, Choose, chosen.Refusal).ThemeTypeVariation = "Rite";
             if (chosen.Escape)
             {
                 escape = Choose;

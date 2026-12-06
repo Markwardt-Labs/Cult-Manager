@@ -61,6 +61,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Texture2D>(TextureKeys.Lot, "res://Assets/Buildings/HqLot.png");
         Shelve<Texture2D>(TextureKeys.Banners, "res://Assets/Ui/Banners.png");
         Shelve<Texture2D>(TextureKeys.Symbols, "res://Assets/Ui/Symbols.png");
+        Shelve<Texture2D>(TextureKeys.Frames, "res://Assets/Ui/Frames.png");
         Shelve<Texture2D>(TextureKeys.Floors, "res://Assets/Interior/Floors.png");
         Shelve<Texture2D>(TextureKeys.Walls, "res://Assets/Interior/Walls.png");
         Shelve<Texture2D>(TextureKeys.Furniture, "res://Assets/Interior/Furniture.png");

@@ -1,7 +1,7 @@
 #:property TreatWarningsAsErrors=true
 
 // Procedural isometric pixel art for what moves in Cult Manager and what frames it: people, cars, effects,
-// speech bubbles, the selection marker, interface icons (as a sheet and as a colour font) and the menu backdrop. The town itself is drawn by
+// speech bubbles, the selection marker, interface icons (as a sheet and as a colour font), the interface's frames and ornaments and the menu backdrop. The town itself is drawn by
 // GenerateTownArt.cs. The drawing toolkit is adapted from City-Builder (same author, MIT).
 // Run from anywhere in the repo: dotnet run --file Scripts/GenerateActorArt.cs
 // Optional: dotnet run --file Scripts/GenerateActorArt.cs -- --preview <dir> writes enlarged previews.
@@ -25,6 +25,7 @@ string? previewDir = args.Length >= 2 && args[0] == "--preview" ? Path.GetFullPa
     ("Effects/Bubbles.png", BubbleArt.Sheet(), 10),
     ("Effects/Marker.png", BubbleArt.Marker(), 10),
     ("Ui/Icons.png", IconArt.Sheet(), 3),
+    ("Ui/Frames.png", UiArt.Sheet(), 2),
     ("Ui/MenuBackdrop.png", BackdropArt.Paint(), 2),
 ];
 
@@ -4241,5 +4242,545 @@ static class BackdropArt
         Rect(c, lx - 3, ground - 44, 1, 9, deep);
         Rect(c, lx + 3, ground - 44, 1, 9, deep);
         Rect(c, lx - 4, ground - 35, 9, 2, deep);
+    }
+}
+
+/// <summary>
+/// The interface's frames, buttons and ornaments: one part to a cell, in the order of the game's <c>UiPart</c>,
+/// drawn at half size and doubled so that its pixels are as chunky as the town's. Gold is marked to take the
+/// cult's trim, gems its cloth, and button faces the hue of its cloth at the depth drawn.
+/// </summary>
+static class UiArt
+{
+    private const int Cell = 64;
+    private const int Columns = 8;
+
+    private static readonly Rgb Ink = Rgb.Of(12, 6, 14);
+    private static readonly Rgb Shadow = Rgb.Of(15, 9, 20);
+
+    // The cult's trim. The brightest but one is the colour the game recolours from.
+    private static readonly Rgb GoldDim = Trim(112, 88, 44);
+    private static readonly Rgb GoldMid = Trim(166, 132, 64);
+    private static readonly Rgb Gold = Trim(220, 176, 84);
+    private static readonly Rgb GoldLight = Trim(244, 214, 140);
+
+    // The cult's cloth, as it is worn.
+    private static readonly Rgb Gem = Rgb.Of(146, 34, 40) with { Tag = 1 };
+    private static readonly Rgb GemLight = Rgb.Of(198, 88, 66) with { Tag = 1 };
+    private static readonly Rgb GemDark = Rgb.Of(96, 22, 32) with { Tag = 1 };
+
+    public static Canvas Sheet()
+    {
+        Func<Canvas>[] parts =
+        [
+            Panel, Grimoire, Card,
+            () => Button(GoldMid, null, Deep(98, 30, 42), Deep(76, 20, 32), Deep(54, 13, 24)),
+            () => Button(GoldLight, null, Deep(146, 48, 54), Deep(116, 32, 42), Deep(86, 22, 33)),
+            () => Button(Gold, null, Deep(38, 9, 18), Deep(56, 14, 24), Deep(74, 20, 31)),
+            () => Button(Rgb.Of(76, 68, 80), null, Rgb.Of(48, 42, 54), Rgb.Of(38, 33, 45), Rgb.Of(30, 26, 37)),
+            () => Button(GoldLight, Gold, Deep(150, 52, 56), Deep(118, 34, 43), Deep(90, 24, 35)),
+            () => Button(Rgb.Of(188, 178, 188), Rgb.Of(120, 110, 126), Rgb.Of(58, 51, 66), Rgb.Of(44, 38, 52), Rgb.Of(34, 30, 42)),
+            () => Rite(GoldMid, Deep(98, 30, 42), Deep(76, 20, 32), Deep(54, 13, 24), Gem),
+            () => Rite(GoldLight, Deep(146, 48, 54), Deep(116, 32, 42), Deep(86, 22, 33), GemLight),
+            () => Rite(Gold, Deep(38, 9, 18), Deep(56, 14, 24), Deep(74, 20, 31), Gem),
+            () => Rite(Rgb.Of(76, 68, 80), Rgb.Of(48, 42, 54), Rgb.Of(38, 33, 45), Rgb.Of(30, 26, 37), Rgb.Of(76, 68, 80)),
+            () => Niche(GoldDim, Deep(62, 18, 32), Deep(48, 13, 27), Deep(36, 10, 22)),
+            () => Niche(Gold, Deep(108, 34, 44), Deep(86, 24, 36), Deep(62, 16, 28)),
+            () => Niche(GoldLight, Deep(176, 76, 60), Deep(138, 46, 48), Deep(100, 28, 38)),
+            Bar, Tooltip, Channel, Fill,
+            () => Ribbon(GoldDim, Rgb.Of(14, 9, 20) with { Tag = 28 }),
+            () => Ribbon(GoldLight, Rgb.Of(36, 20, 40) with { Tag = 10 }),
+            Section, RuleLine, RuleGem, Medallion,
+            () => Candle(0), () => Candle(1), () => Candle(2),
+            () => Box(false), () => Box(true), Knob,
+            () => Slim(GoldDim, Deep(92, 28, 40), Deep(72, 19, 31), Deep(56, 14, 25)),
+            () => Slim(GoldLight, Deep(140, 44, 52), Deep(112, 31, 41), Deep(88, 23, 34)),
+            () => Slim(Gold, Deep(38, 9, 18), Deep(52, 13, 23), Deep(70, 19, 30)),
+            () => Slim(Rgb.Of(70, 62, 74), Rgb.Of(44, 38, 50), Rgb.Of(36, 31, 43), Rgb.Of(30, 26, 37)),
+            () => Slim(GoldLight, Deep(166, 66, 62), Deep(134, 42, 48), Deep(104, 29, 40)),
+            () => Slim(Rgb.Of(214, 204, 214), Rgb.Of(58, 51, 66), Rgb.Of(44, 38, 52), Rgb.Of(34, 30, 42)),
+        ];
+        int rows = (parts.Length + Columns - 1) / Columns;
+        Canvas sheet = new(Columns * Cell * 2, rows * Cell * 2);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            Canvas part = parts[i]();
+            int left = i % Columns * Cell;
+            int top = i / Columns * Cell;
+            for (int y = 0; y < part.Height * 2; y++)
+            {
+                for (int x = 0; x < part.Width * 2; x++)
+                {
+                    if (part.IsOpaque(x / 2, y / 2))
+                    {
+                        sheet.Set((left * 2) + x, (top * 2) + y, part.Get(x / 2, y / 2));
+                    }
+                }
+            }
+        }
+
+        return sheet;
+    }
+
+    private static Rgb Trim(int r, int g, int b) => Rgb.Of(r, g, b) with { Tag = 2 };
+
+    private static Rgb Deep(int r, int g, int b) => Rgb.Of(r, g, b) with { Tag = 6 };
+
+    // Fills a shape ring by ring: the shader is told how many pixels in from the edge of the shape it is.
+    private static void Shape(Canvas c, Func<int, int, bool> inside, Func<int, int, int, Rgb?> shader)
+    {
+        int[,] depth = new int[c.Width, c.Height];
+        bool In(int x, int y) => x >= 0 && y >= 0 && x < c.Width && y < c.Height && inside(x, y);
+        for (int y = 0; y < c.Height; y++)
+        {
+            for (int x = 0; x < c.Width; x++)
+            {
+                depth[x, y] = !In(x, y) ? -1 : !In(x - 1, y) || !In(x + 1, y) || !In(x, y - 1) || !In(x, y + 1) ? 0 : int.MaxValue;
+            }
+        }
+
+        for (int ring = 1; ring < 8; ring++)
+        {
+            for (int y = 1; y < c.Height - 1; y++)
+            {
+                for (int x = 1; x < c.Width - 1; x++)
+                {
+                    if (depth[x, y] == int.MaxValue && (depth[x - 1, y] == ring - 1 || depth[x + 1, y] == ring - 1 || depth[x, y - 1] == ring - 1 || depth[x, y + 1] == ring - 1))
+                    {
+                        depth[x, y] = ring;
+                    }
+                }
+            }
+        }
+
+        for (int y = 0; y < c.Height; y++)
+        {
+            for (int x = 0; x < c.Width; x++)
+            {
+                if (depth[x, y] >= 0 && shader(x, y, depth[x, y]) is Rgb color)
+                {
+                    c.Set(x, y, color);
+                }
+            }
+        }
+    }
+
+    // A rectangle with its corners cut off.
+    private static Func<int, int, bool> Cut(int width, int height, int corner)
+        => (x, y) => Math.Min(x, width - 1 - x) + Math.Min(y, height - 1 - y) >= corner;
+
+    // Mottled like old velvet, repeating so that it can be tiled across a panel of any size.
+    private static Rgb Velvet(int x, int y, byte alpha)
+    {
+        double grain = Dither.Hash01(x % 24, y % 24, 211);
+        Rgb shade = grain < 0.12 ? Rgb.Of(18, 11, 24) : grain > 0.9 ? Rgb.Of(28, 18, 35) : grain > 0.72 ? Rgb.Of(24, 15, 31) : Rgb.Of(22, 14, 29);
+        return shade with { Tag = (byte)(255 - alpha) };
+    }
+
+    private static void Diamond(Canvas c, int cx, int cy, int radius, Func<int, int, int, Rgb?> shader)
+    {
+        for (int dy = -radius; dy <= radius; dy++)
+        {
+            for (int dx = -radius; dx <= radius; dx++)
+            {
+                int from = Math.Abs(dx) + Math.Abs(dy);
+                if (from <= radius && shader(from, dx, dy) is Rgb color)
+                {
+                    c.Set(cx + dx, cy + dy, color);
+                }
+            }
+        }
+    }
+
+    // Sets a pixel and its likeness in the other three corners.
+    private static void Corners(Canvas c, int u, int v, Rgb color)
+    {
+        c.Set(u, v, color);
+        c.Set(c.Width - 1 - u, v, color);
+        c.Set(u, c.Height - 1 - v, color);
+        c.Set(c.Width - 1 - u, c.Height - 1 - v, color);
+    }
+
+    private static Canvas Panel()
+    {
+        Canvas c = new(48, 48);
+        Shape(c, Cut(48, 48, 2), (x, y, d) => d switch
+        {
+            0 => Ink,
+            1 => x < 2 || y < 2 ? Gold : GoldMid,
+            2 => Ink,
+            3 => Deep(70, 18, 32),
+            4 => Shadow,
+            _ => Velvet(x, y, 244),
+        });
+        // Filigree running a little way from each stud.
+        for (int i = 7; i <= 10; i++)
+        {
+            Corners(c, i, 5, GoldDim);
+            Corners(c, 5, i, GoldDim);
+        }
+
+        Corners(c, 11, 6, GoldMid);
+        Corners(c, 6, 11, GoldMid);
+        foreach ((int x, int y) in new[] { (3, 3), (44, 3), (3, 44), (44, 44) })
+        {
+            Diamond(c, x, y, 3, (from, dx, dy) => from switch
+            {
+                3 => Ink,
+                2 => dy < 0 ? GoldLight : Gold,
+                1 => dy < 0 ? GoldLight : GoldMid,
+                _ => GemLight,
+            });
+        }
+
+        return c;
+    }
+
+    private static Canvas Grimoire()
+    {
+        Canvas c = new(64, 64);
+        Shape(c, Cut(64, 64, 3), (x, y, d) => d switch
+        {
+            0 => Ink,
+            1 => x < 2 || y < 2 ? GoldLight : Gold,
+            2 => x < 3 || y < 3 ? Gold : GoldMid,
+            3 => Ink,
+            4 => Deep(104, 28, 42),
+            5 => Deep(70, 18, 32),
+            6 => Ink,
+            _ => null,
+        });
+        for (int y = 7; y < 57; y++)
+        {
+            for (int x = 7; x < 57; x++)
+            {
+                int d = Math.Min(Math.Min(x, y), Math.Min(63 - x, 63 - y));
+                c.Set(x, y, d == 7 ? GoldDim : d == 8 ? Shadow : Velvet(x, y, 246));
+            }
+        }
+
+        for (int i = 12; i <= 17; i++)
+        {
+            Corners(c, i, 10, GoldMid);
+            Corners(c, 10, i, GoldMid);
+        }
+
+        foreach ((int u, int v) in new[] { (18, 10), (10, 18) })
+        {
+            Corners(c, u, v, Gold);
+            Corners(c, u + 1, v, GoldDim);
+            Corners(c, u, v + 1, GoldDim);
+        }
+
+        foreach ((int x, int y) in new[] { (6, 6), (57, 6), (6, 57), (57, 57) })
+        {
+            Diamond(c, x, y, 6, (from, dx, dy) => from switch
+            {
+                6 => Ink,
+                5 => dy < 0 ? GoldLight : Gold,
+                4 => dy < 0 ? Gold : GoldMid,
+                3 => Ink,
+                2 => Gem,
+                1 => dy <= 0 ? GemLight : Gem,
+                _ => GemLight,
+            });
+            c.Set(x - 1, y - 1, GoldLight);
+        }
+
+        return c;
+    }
+
+    private static Canvas Card()
+    {
+        Canvas c = new(16, 16);
+        Shape(c, Cut(16, 16, 2), (x, y, d) => d switch
+        {
+            0 => GoldDim,
+            1 => y < 2 ? Rgb.Of(56, 40, 64) with { Tag = 9 } : Rgb.Of(30, 20, 38) with { Tag = 9 },
+            _ => Rgb.Of(34, 23, 42) with { Tag = 9 },
+        });
+        Corners(c, 2, 2, Gold);
+        return c;
+    }
+
+    private static Canvas Button(Rgb border, Rgb? inner, Rgb top, Rgb face, Rgb bottom)
+    {
+        Canvas c = new(16, 16);
+        Shape(c, Cut(16, 16, 3), (x, y, d) => d switch
+        {
+            0 => Ink,
+            1 => border,
+            2 when inner is Rgb second => second,
+            _ => y <= 3 ? top : y >= 12 ? bottom : face,
+        });
+        return c;
+    }
+
+    // A compact button, with no more rim than its few pixels can spare.
+    private static Canvas Slim(Rgb border, Rgb top, Rgb face, Rgb bottom)
+    {
+        Canvas c = new(12, 10);
+        Shape(c, Cut(12, 10, 2), (x, y, d) => d == 0 ? border : y <= 2 ? top : y >= 7 ? bottom : face);
+        return c;
+    }
+
+    // A long button that comes to a point at each end, with a stone set in each.
+    private static Canvas Rite(Rgb border, Rgb top, Rgb face, Rgb bottom, Rgb stone)
+    {
+        Canvas c = new(40, 18);
+        Shape(c, (x, y) => Math.Min(x, 39 - x) >= (int)(Math.Abs(y - 8.5) * 0.75), (x, y, d) => d switch
+        {
+            0 => Ink,
+            1 => border,
+            _ => y <= 4 ? top : y >= 13 ? bottom : face,
+        });
+        foreach (int x in new[] { 8, 31 })
+        {
+            Diamond(c, x, 8, 2, (from, dx, dy) => from == 2 ? border : stone);
+            Diamond(c, x, 9, 2, (from, dx, dy) => from == 2 && dy >= 0 ? border : from < 2 ? stone : null);
+        }
+
+        return c;
+    }
+
+    // A pointed arch on a sill, for the buttons that open panels.
+    private static Canvas Niche(Rgb border, Rgb top, Rgb face, Rgb bottom)
+    {
+        Canvas c = new(24, 21);
+        double[] half = [1, 4, 6.5, 8, 9.5, 10.5, 11, 11.5];
+        Shape(c, (x, y) => y >= 18 || Math.Abs(x - 11.5) <= (y < half.Length ? half[y] : 11.5), (x, y, d) =>
+            y >= 18 ? (y == 18 ? border : y == 19 ? GoldDim : Ink)
+            : d switch
+            {
+                0 => Ink,
+                1 => border,
+                2 => bottom,
+                _ => y <= 7 ? top : y >= 14 ? bottom : face,
+            });
+        return c;
+    }
+
+    // The bar along the top: velvet over a gold hem, with pennants hanging below it.
+    private static Canvas Bar()
+    {
+        Canvas c = new(32, 25);
+        for (int x = 0; x < 32; x++)
+        {
+            for (int y = 0; y < 18; y++)
+            {
+                c.Set(x, y, y == 0 ? Ink : Velvet(x % 16, y, 246));
+            }
+
+            c.Set(x, 18, Gold);
+            c.Set(x, 19, GoldDim);
+            c.Set(x, 20, Ink);
+            int across = x % 8;
+            double from = Math.Abs(across - 3.5);
+            for (int row = 0; row < 4; row++)
+            {
+                if (from <= 3.5 - row)
+                {
+                    c.Set(x, 21 + row, from > 2.5 - row ? GoldMid : row == 0 ? Deep(104, 28, 42) : Deep(76, 20, 32));
+                }
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Tooltip()
+    {
+        Canvas c = new(16, 16);
+        Shape(c, Cut(16, 16, 2), (x, y, d) => d switch
+        {
+            0 => GoldMid,
+            1 => Ink,
+            _ => Rgb.Of(24, 15, 31) with { Tag = 7 },
+        });
+        Corners(c, 2, 2, GoldLight);
+        return c;
+    }
+
+    private static Canvas Channel()
+    {
+        Canvas c = new(12, 8);
+        Shape(c, Cut(12, 8, 1), (x, y, d) => d == 0 ? GoldDim : y == 1 ? Ink : Rgb.Of(20, 12, 28));
+        return c;
+    }
+
+    // Inset by a pixel, so that the rim of the channel it lies in still shows.
+    private static Canvas Fill()
+    {
+        Canvas c = new(12, 8);
+        for (int y = 1; y < 7; y++)
+        {
+            for (int x = 1; x < 11; x++)
+            {
+                c.Set(x, y, y == 1 ? GemLight : y >= 5 ? GemDark : Gem);
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Ribbon(Rgb border, Rgb fill)
+    {
+        Canvas c = new(24, 12);
+        Shape(c, Cut(24, 12, 4), (x, y, d) => d == 0 ? border : fill);
+        return c;
+    }
+
+    // A rule under the words, from a small stone at its start.
+    private static Canvas Section()
+    {
+        Canvas c = new(24, 8);
+        for (int x = 3; x < 24; x++)
+        {
+            c.Set(x, 5, x < 18 ? GoldMid : GoldDim);
+        }
+
+        Diamond(c, 2, 5, 2, (from, dx, dy) => from == 2 ? Gold : GemLight);
+        return c;
+    }
+
+    private static Canvas RuleLine()
+    {
+        Canvas c = new(32, 7);
+        for (int x = 0; x < 32; x++)
+        {
+            if (x >= 9 || x == 1 || x == 4 || x == 5 || x == 7)
+            {
+                c.Set(x, 3, x < 14 ? GoldDim : GoldMid);
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas RuleGem()
+    {
+        Canvas c = new(17, 7);
+        Diamond(c, 8, 3, 3, (from, dx, dy) => from == 3 ? Gold : from == 2 ? Ink : GemLight);
+        Diamond(c, 2, 3, 1, (from, dx, dy) => from == 1 ? GoldMid : GoldLight);
+        Diamond(c, 14, 3, 1, (from, dx, dy) => from == 1 ? GoldMid : GoldLight);
+        return c;
+    }
+
+    // The round setting the cult's symbol is shown in.
+    private static Canvas Medallion()
+    {
+        Canvas c = new(28, 28);
+        double From(int x, int y) => Math.Sqrt(((x - 13.5) * (x - 13.5)) + ((y - 13.5) * (y - 13.5)));
+        Shape(c, (x, y) => From(x, y) <= 13.8, (x, y, d) =>
+        {
+            double from = From(x, y);
+            return d == 0 ? Ink
+                : from > 11.4 ? (x + y < 27 ? GoldLight : GoldMid)
+                : from > 10.4 ? Ink
+                : from > 8.5 ? Deep(70, 18, 32)
+                : Rgb.Of(22, 14, 29);
+        });
+        foreach ((int x, int y) in new[] { (13, 1), (13, 25), (1, 13), (25, 13) })
+        {
+            foreach ((int dx, int dy) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) })
+            {
+                c.Set(x + dx, y + dy, GemLight);
+            }
+        }
+
+        return c;
+    }
+
+    // A candle in a brass dish, its flame leaning a different way in each picture.
+    private static Canvas Candle(int frame)
+    {
+        Canvas c = new(11, 24);
+        Rgb wax = Rgb.Of(222, 208, 172);
+        for (int y = 11; y < 21; y++)
+        {
+            c.Set(3, y, wax.Darker(0.1));
+            c.Set(4, y, wax.Lighter(0.4));
+            c.Set(5, y, wax);
+            c.Set(6, y, wax.Darker(0.15));
+            c.Set(7, y, wax.Darker(0.35));
+        }
+
+        foreach ((int x, int y) in new[] { (3, 10), (4, 10), (5, 10), (6, 10), (7, 11), (2, 13), (2, 14), (8, 16) })
+        {
+            c.Set(x, y, wax.Lighter(0.2));
+        }
+
+        for (int x = 1; x < 10; x++)
+        {
+            c.Set(x, 21, Gold);
+            if (x is > 1 and < 9)
+            {
+                c.Set(x, 22, GoldDim);
+            }
+        }
+
+        c.Set(4, 23, GoldMid);
+        c.Set(5, 23, GoldMid);
+        c.Set(6, 23, GoldDim);
+        c.Set(5, 9, Ink);
+        int lean = frame - 1;
+        string[] flame = ["..o..", ".oo..", ".oyo.", "ooyoo", "oywyo", "oywyo", ".oyo."];
+        for (int row = 0; row < flame.Length; row++)
+        {
+            int shift = row < 3 ? lean : 0;
+            for (int x = 0; x < 5; x++)
+            {
+                Rgb? color = flame[row][x] switch
+                {
+                    'o' => Rgb.Of(232, 120, 48),
+                    'y' => Rgb.Of(250, 196, 80),
+                    'w' => Rgb.Of(255, 240, 190),
+                    _ => null,
+                };
+                if (color is Rgb lit)
+                {
+                    c.Set(3 + x + shift, 2 + row, lit);
+                }
+            }
+        }
+
+        // A faint warmth round the flame.
+        for (int y = 0; y < 11; y++)
+        {
+            for (int x = 0; x < 11; x++)
+            {
+                double from = Math.Sqrt(((x - 5) * (x - 5)) + ((y - 6) * (y - 6)));
+                if (!c.IsOpaque(x, y) && from <= 5)
+                {
+                    c.Set(x, y, Rgb.Of(240, 150, 60) with { Tag = (byte)(255 - (int)(46 - (from * 7))) });
+                }
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Box(bool ticked)
+    {
+        Canvas c = new(9, 9);
+        Shape(c, Cut(9, 9, 1), (x, y, d) => d switch
+        {
+            0 => ticked ? GoldLight : GoldMid,
+            1 => Ink,
+            _ => ticked ? Deep(100, 28, 40) : Rgb.Of(20, 12, 28),
+        });
+        if (ticked)
+        {
+            Diamond(c, 4, 4, 2, (from, dx, dy) => from == 2 ? Gold : GoldLight);
+        }
+
+        return c;
+    }
+
+    private static Canvas Knob()
+    {
+        Canvas c = new(9, 9);
+        Diamond(c, 4, 4, 4, (from, dx, dy) => from == 4 ? Ink : from == 3 ? GoldLight : from == 2 ? Gold : GemLight);
+        return c;
     }
 }

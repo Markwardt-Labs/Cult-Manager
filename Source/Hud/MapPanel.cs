@@ -83,6 +83,7 @@ internal sealed partial class MapPanel : Control
         header.Heading("Pine Valley");
         header.Help("Click to look there, right-click to walk there.");
         header.Action("Close", closed, tooltip: "Close (N or Esc)");
+        column.Rule();
 
         TownMap town = session.Town;
         canvas = new Control { CustomMinimumSize = (Vector2)projection.SizeOf(town) * scale, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.PointingHand };

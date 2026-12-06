@@ -8,7 +8,7 @@ The cult's name, one of eight symbols, and the colors of its cloth, trim and rob
 
 ## Colors
 
-The generators mark each pixel the player may recolor with the part it belongs to, stored in its alpha (255 less the part). The default colors look as drawn; any other color replaces the drawn one while keeping each pixel's shading. Recoloring at run time keeps one copy of the art however many colors there are.
+The generators mark each pixel the player may recolor with the part it belongs to, stored in its alpha (255 less the part). The default colors look as drawn; any other color replaces the drawn one while keeping each pixel's shading. Recoloring at run time keeps one copy of the art however many colors there are. One further part is the cloth again, taking its hue but keeping the drawn lightness: the interface's button faces use it, so the words on them stay readable under a pale cloth.
 
 The marks only survive a lossless import without premultiplied alpha. The part numbers and drawn colors are written in both the generators and the game and must agree.
 
@@ -24,7 +24,7 @@ The prophet wears what the player chooses. Rags are there from the start, the pr
 
 ## Repainting
 
-The livery hands out one texture per picture and repaints it in place on a change, so sprites already in the world or the interface follow without being rebuilt. The interface theme takes its button and trim colors from the cult the same way.
+The livery hands out one texture per picture and repaints it in place on a change, so sprites already in the world or the interface follow without being rebuilt. The interface's frames, buttons and ornaments are one such picture, and only the color of its words and plain boxes is set by the theme itself.
 
 ## Names in text
 

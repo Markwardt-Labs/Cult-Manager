@@ -50,6 +50,10 @@ The town marks water cell by cell, which walking and planning go by, but tiles o
 
 Art and sound come from C# scripts in `Scripts/`, so style and sizes change in one place and nothing needs external licences. It also lets the art mark what the player may recolor.
 
+## Look of the interface
+
+The interface reads as the cult's own grimoire and altar rather than plain boxes: gilt frames with stones at the corners over mottled velvet, a hem of pennants under the top bar, pointed arches for the panel buttons, and on screens that stop the game the cult's symbol in a medallion, with candles beside popups and the main menu. It is pixel art from the same generator as the rest, drawn at half size and doubled, on one sheet that the livery recolors, so a change of colors needs no rebuilding. Compact buttons have art of their own with a one pixel rim, since a heavier one would swallow their words. Ornaments (`Flourish`, `Candle`, `Crest`) take their pictures from the theme, so a screen adds one without being handed any assets.
+
 ## Icons in text
 
 Resources are written as pictures rather than words, in labels, buttons, tooltips, popups and news alike, so the icons are a font: each is a private use character that the theme falls back to, and the rules put it straight into their strings. It is a color font written by the art generator from the same grids as the icon sheet, because the engine tints any other kind of glyph, a bitmap font's included, with the color of the text around it.

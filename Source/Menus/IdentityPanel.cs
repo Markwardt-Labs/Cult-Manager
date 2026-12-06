@@ -66,10 +66,11 @@ internal sealed partial class IdentityPanel : Control
         CenterContainer middle = new() { MouseFilter = MouseFilterEnum.Ignore };
         AddChild(middle);
         middle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        PanelContainer panel = new();
+        PanelContainer panel = new() { ThemeTypeVariation = "Grimoire" };
         middle.AddChild(panel);
         VBoxContainer all = panel.Column(8);
         all.Heading(title).HorizontalAlignment = HorizontalAlignment.Center;
+        all.Rule();
         HBoxContainer columns = all.Row(10);
         BuildCult(Part(columns, "The cult"));
         BuildProphet(Part(columns, "The prophet"));
@@ -83,7 +84,9 @@ internal sealed partial class IdentityPanel : Control
         }
 
         buttons.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        buttons.Action(confirmation, Confirm).CustomMinimumSize = new Vector2(160, 36);
+        Button settled = buttons.Action(confirmation, Confirm);
+        settled.ThemeTypeVariation = "Rite";
+        settled.CustomMinimumSize = new Vector2(160, 36);
         Change(draft);
     }
 
@@ -248,7 +251,8 @@ internal sealed partial class IdentityPanel : Control
                 bool picked = EqualityComparer<T>.Default.Equals(current(), value);
                 StyleBoxFlat box = new() { BgColor = colour(value), BorderColor = picked ? Colors.White : new Color(0, 0, 0, 0.6f) };
                 box.SetBorderWidthAll(picked ? 3 : 1);
-                box.SetCornerRadiusAll(3);
+                box.CornerDetail = 1;
+                box.SetCornerRadiusAll(5);
                 foreach (string state in new[] { "normal", "hover", "pressed" })
                 {
                     button.AddThemeStyleboxOverride(state, box);

@@ -56,6 +56,37 @@ internal static class UiExtensions
             => parent.Text(text, "Section");
 
         /// <summary>
+        /// Adds a flourish that sets what is above it apart.
+        /// </summary>
+        public void Rule()
+            => parent.AddChild(new Flourish());
+
+        /// <summary>
+        /// Stands a screen's panel on the altar: the cult's symbol over it and, if asked, candles beside it.
+        /// </summary>
+        /// <param name="panel">The panel, still empty.</param>
+        /// <param name="lit">Whether candles burn beside it.</param>
+        public void Enshrine(PanelContainer panel, bool lit)
+        {
+            panel.ThemeTypeVariation = "Grimoire";
+            panel.AddChild(new Crest());
+            if (!lit)
+            {
+                parent.AddChild(panel);
+                return;
+            }
+
+            HBoxContainer altar = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+            altar.AddThemeConstantOverride("separation", 4);
+            parent.AddChild(altar);
+            altar.AddChild(new Candle(0));
+            altar.AddChild(new Candle(2));
+            altar.AddChild(panel);
+            altar.AddChild(new Candle(1));
+            altar.AddChild(new Candle(3));
+        }
+
+        /// <summary>
         /// Adds a faint line of text that wraps, in a color if it calls for one.
         /// </summary>
         /// <param name="text">The words.</param>

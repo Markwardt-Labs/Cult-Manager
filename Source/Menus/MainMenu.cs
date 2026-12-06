@@ -69,16 +69,22 @@ internal sealed partial class MainMenu : Control
         Label subtitle = new() { Text = "Something beneath Pine Valley is waiting for you.", ThemeTypeVariation = "Toast", Position = new Vector2(86, 140) };
         AddChild(subtitle);
 
-        PanelContainer panel = new() { Position = new Vector2(86, 200), CustomMinimumSize = new Vector2(300, 0) };
-        AddChild(panel);
+        Flourish underline = new() { Position = new Vector2(86, 168), Size = new Vector2(380, 14) };
+        AddChild(underline);
+
+        Control shrine = new() { Position = new Vector2(12, 212), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(shrine);
+        PanelContainer panel = new() { CustomMinimumSize = new Vector2(300, 0) };
+        shrine.Enshrine(panel, true);
         column = panel.Column(10);
-        column.Action("New game", New);
+        column.Action("New game", New).ThemeTypeVariation = "Rite";
         resume = column.Action("Continue", Continue, Saves.Exists ? null : "There is no saved game.");
+        resume.ThemeTypeVariation = "Rite";
         saved = column.Text(string.Empty, "Faint");
         saved.HorizontalAlignment = HorizontalAlignment.Center;
         saved.Visible = false;
-        column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { })));
-        column.Action("Quit", () => GetTree().Quit());
+        column.Action("Settings", () => AddChild(new PreferencesPanel(Preferences, Signals, () => { }))).ThemeTypeVariation = "Rite";
+        column.Action("Quit", () => GetTree().Quit()).ThemeTypeVariation = "Rite";
         notice = column.Text(string.Empty, "Faint");
         notice.Visible = false;
         dialogs = new Dialogs(Simulation, Clock);
