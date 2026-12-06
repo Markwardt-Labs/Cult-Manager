@@ -11,6 +11,16 @@ internal interface IRecruiting
     int Trust { get; }
 
     /// <summary>
+    /// Gets how much trust somebody not seen to loses each night, unless it is complete.
+    /// </summary>
+    int Cooling { get; }
+
+    /// <summary>
+    /// Gets how much brainwashing somebody not seen to loses each night.
+    /// </summary>
+    int Fading { get; }
+
+    /// <summary>
     /// Gets the trust at which somebody shows that they have taken to the prophet.
     /// </summary>
     int Fondness { get; }
@@ -68,6 +78,12 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
 
     /// <inheritdoc />
     public int Trust { get; } = 100;
+
+    /// <inheritdoc />
+    public int Cooling { get; } = 3;
+
+    /// <inheritdoc />
+    public int Fading { get; } = 2;
 
     /// <inheritdoc />
     public int Fondness { get; } = 70;
@@ -152,8 +168,8 @@ internal sealed class Recruiting(IGameSession session, IReputationCatalog levels
         {
             bool kept = tended.Contains(person.Id);
             // Complete trust holds, or whoever was not seen to that very night could not be brainwashed again.
-            person.Confidence = Math.Max(0, person.Confidence - (kept || person.Confidence >= Trust ? 0 : 3));
-            person.Brainwash = Math.Max(0, person.Brainwash - (kept ? 0 : 2));
+            person.Confidence = Math.Max(0, person.Confidence - (kept || person.Confidence >= Trust ? 0 : Cooling));
+            person.Brainwash = Math.Max(0, person.Brainwash - (kept ? 0 : Fading));
             person.Opinion = Math.Max(0, person.Opinion - (reminded ? 0 : 1));
         }
     }

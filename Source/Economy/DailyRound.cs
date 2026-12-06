@@ -83,8 +83,9 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         cult.Funds = Math.Max(0, cult.Funds + accounts.Net);
         if (unpaid)
         {
+            bool aired = cult.Campaign != Campaign.None;
             cult.Campaign = Campaign.None;
-            news.Post("The bills could not be paid.", Tone.Bad);
+            news.Post(aired ? "The bills could not be paid. The campaign goes off the air." : "The bills could not be paid.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
             signals.Play(Cue.Failure);
             signals.Alarm();
         }
@@ -104,18 +105,24 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         double devotion = Spirits(hungry, unpaid, cult.Heat).Change;
         if (hungry)
         {
-            news.Post("There is not enough to feed the faithful.", Tone.Bad);
+            news.Post("There is not enough to feed the faithful.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
             signals.Play(Cue.Failure);
             signals.Alarm();
         }
 
         foreach (Person person in state.Followers.ToList())
         {
+            bool steady = person.Loyalty >= flock.Shaky;
             person.Loyalty = Math.Clamp(person.Loyalty + devotion, 0, 100);
             if (person.Loyalty < Breaking)
             {
                 flock.Lose(person, $"{person.Name} has lost faith and left.");
                 signals.Alarm();
+            }
+            else if (steady && person.Loyalty < flock.Shaky)
+            {
+                news.Post($"{person.Name} is wavering.", Tone.Bad, person.Id);
+                signals.Float(person, "Wavering", Tone.Bad);
             }
         }
 

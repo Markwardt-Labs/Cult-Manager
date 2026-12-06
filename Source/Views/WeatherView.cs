@@ -9,7 +9,9 @@ internal sealed partial class WeatherView : Node2D
     private readonly float easing = 4f;
     private readonly int area = 600;
     private readonly int banks = 12;
+    private readonly int ripplesPerArea = 9000;
     private readonly Texture2D bank;
+    private readonly IRipples ripples = new Ripples();
     private float rain;
     private float fog;
     private double time;
@@ -82,15 +84,21 @@ internal sealed partial class WeatherView : Node2D
                     ((Scatter(i, 2) * size.Y) + ((float)time * fall)) % size.Y);
                 DrawLine(from, from + new Vector2(1.2f, 6f), water, 1f);
             }
+
+            int rings = (int)(size.X * size.Y / ripplesPerArea);
+            for (int i = 0; i < rings; i++)
+            {
+                Ripple ring = ripples.At(i, time, size);
+                DrawSetTransform(ring.Position, 0f, new Vector2(1f, 0.5f));
+                DrawArc(Vector2.Zero, ring.Radius, 0f, Mathf.Tau, 10, water with { A = water.A * ring.Fade }, 1f);
+            }
+
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
     }
 
-    // A repeatable number from 0 to 1 for each drop or bank, so none need be remembered.
     private float Scatter(int index, int salt)
-    {
-        float value = MathF.Sin((index * 12.9898f) + (salt * 78.233f)) * 43758.5453f;
-        return value - MathF.Floor(value);
-    }
+        => ripples.Scatter(index, salt);
 
     private Texture2D Bank()
     {

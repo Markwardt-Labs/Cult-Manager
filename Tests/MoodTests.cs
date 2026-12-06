@@ -96,6 +96,24 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void SomebodyWhoDropsIntoWaveringIsToldOfOnceAndNotWhileTheyStayThere()
+    {
+        rig.Cult.SanctumLevel = 2;
+        rig.Cult.Funds = 0;
+        follower.Loyalty = 31;
+
+        daily.Midnight();
+
+        follower.Loyalty.ShouldBe(21);
+        follower.IsFollower.ShouldBeTrue();
+        rig.News.Count(item => item.Text == $"{follower.Name} is wavering.").ShouldBe(1);
+
+        daily.Midnight();
+
+        rig.News.Count(item => item.Text == $"{follower.Name} is wavering.").ShouldBe(1);
+    }
+
+    [Test]
     public void LoyaltyIsNotSpokenOfEarly()
     {
         rig.Cult.ReputationLevel = 2;

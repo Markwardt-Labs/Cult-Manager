@@ -20,15 +20,21 @@ void fragment() {
 	ivec3 exact = ivec3(round(texture(TEXTURE, UV).rgb * 255.0));
 	if (night > 0.01) {
 		vec3 lit = vec3(0.0);
-		bool lamp = exact == ivec3(46, 41, 48);
-		if (lamp) {
+		float on = night;
+		if (exact == ivec3(46, 41, 48)) {
 			lit = vec3(1.0, 0.88, 0.56);
-		} else if (exact == ivec3(45, 41, 47) && chance(floor(world / vec2(7.0, 11.0))) < 0.42) {
-			lit = vec3(0.95, 0.74, 0.38);
+		} else if (exact == ivec3(45, 41, 47)) {
+			float share = chance(floor(world / vec2(7.0, 11.0)));
+			if (share < 0.42) {
+				lit = vec3(0.95, 0.74, 0.38);
+				// Each window has its own moment, so a street lights up window by window as dusk deepens.
+				float moment = 0.1 + 0.8 * (share / 0.42);
+				on = smoothstep(moment, moment + 0.1, night);
+			}
 		}
 		if (lit.r > 0.0) {
 			// The night tint is applied after this shader, so light is divided by it to shine through.
-			color.rgb = mix(color.rgb, lit / max(tint, vec3(0.1)), night);
+			color.rgb = mix(color.rgb, lit / max(tint, vec3(0.1)), on);
 		}
 	}
 	COLOR = color;

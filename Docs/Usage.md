@@ -78,7 +78,7 @@ Send yourself or a follower from the duties panel, a building's panel (to choose
 
 ## Loyalty
 
-From the third level, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves, and anyone who leaves is seen going and heard.
+From the third level, hover over the follower count to see what midnight will do to loyalty, why, who is least loyal and how many will leave. A number on the faithful button counts the wavering (under 30%); they are listed first. Anyone who ends a midnight under 15% leaves, and anyone who leaves is seen going and heard. Whoever falls under 30% is announced as wavering once.
 
 ## The record
 
@@ -99,7 +99,7 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 - Yourself: the buttons at the bottom left, your own page or Do it on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page. Duties are listed with the most lately learned at the top, there and on every other page.
 - At one place: Duties here on a building's panel, which is how to choose where it is seen or whom to look into.
-- On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%.
+- On a person: choose talk, a treat or rites on their page. Rites and vigils need their trust at 100%. Whoever is not seen to for a night loses a little trust (unless it is complete) and brainwashing, and opinion fades unless a campaign, billboard or the cinema reminds the town.
 
 You win people over by hand, step by step. Once you raise an Acolyte, a list appears on Prospects: put people on it (their page, List on Prospects, or Add the likeliest) and send an Acolyte down it. Each person is taken from talk to joining, passing over whoever is in a cell, laid up, on a job or being seen to by another. Between visits the Acolyte goes on with what they were doing, or begs. Up and Down change the order. Giving them any other order, or stopping them, takes them off the list; calling them off, or taking somebody off it while they are with them, lets the visit finish.
 

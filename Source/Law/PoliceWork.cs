@@ -90,7 +90,7 @@ internal sealed class PoliceWork : IPoliceWork
 
         if (before < 75 && warmth >= 75 && cult.SanctumLevel >= 1)
         {
-            news.Post($"{Icon.Heat.Glyph} is dangerously high. The police can raid your home at 21:00.", Tone.Bad);
+            news.Post($"{Icon.Heat.Glyph} is dangerously high. The police can raid your home at 21:00.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         }
         else if (before < 50 && warmth >= 50)
         {

@@ -120,12 +120,12 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         (ProgressBar trust, Label _) = card.Meter(person.Confidence, $"Trust {(int)person.Confidence}%");
         if (unlocks.Has(Feature.Faithful))
         {
-            trust.Explain($"Rites need {recruiting.Trust}%.");
+            trust.Explain($"Rites need {recruiting.Trust}%. Left alone for a night, it falls by {recruiting.Cooling} unless it is complete.");
         }
 
         if (unlocks.Has(Feature.Faithful) && (person.Brainwash > 0 || person.Confidence >= recruiting.Trust))
         {
-            card.Meter(person.Brainwash, $"Brainwashed {(int)person.Brainwash}%").Bar.Explain("They join at 100%.");
+            card.Meter(person.Brainwash, $"Brainwashed {(int)person.Brainwash}%").Bar.Explain($"They join at 100%. Left alone for a night, it falls by {recruiting.Fading}.");
         }
 
         if (recruiting.Reluctance(person) is string reluctance)
