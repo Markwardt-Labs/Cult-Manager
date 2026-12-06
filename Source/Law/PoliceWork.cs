@@ -11,6 +11,26 @@ internal interface IPoliceWork
     int? NextRaid { get; }
 
     /// <summary>
+    /// Gets the police attention at which detectives begin making arrests.
+    /// </summary>
+    int Watchful { get; }
+
+    /// <summary>
+    /// Gets the police attention at which raids can come.
+    /// </summary>
+    int Raiding { get; }
+
+    /// <summary>
+    /// Gets the hour of the evening a raid comes.
+    /// </summary>
+    int RaidHour { get; }
+
+    /// <summary>
+    /// Gets how much police attention a raid, fought off or not, cools.
+    /// </summary>
+    int Cooled { get; }
+
+    /// <summary>
     /// Says so, once, when the heat rises to where arrests begin or raids can come.
     /// </summary>
     void Watch();
@@ -30,7 +50,6 @@ internal interface IPoliceWork
 /// <inheritdoc />
 internal sealed class PoliceWork : IPoliceWork
 {
-    private readonly int raidHour = 21;
     private readonly IGameSession session;
     private readonly IUnlocks unlocks;
     private readonly IFlock flock;
@@ -64,12 +83,24 @@ internal sealed class PoliceWork : IPoliceWork
     }
 
     /// <inheritdoc />
+    public int Watchful { get; } = 50;
+
+    /// <inheritdoc />
+    public int Raiding { get; } = 75;
+
+    /// <inheritdoc />
+    public int RaidHour { get; } = 21;
+
+    /// <inheritdoc />
+    public int Cooled { get; } = 35;
+
+    /// <inheritdoc />
     public int? NextRaid
     {
         get
         {
             GameState state = session.State;
-            int evening = state.Clock < raidHour * 60 ? state.Day : state.Day + 1;
+            int evening = state.Clock < RaidHour * 60 ? state.Day : state.Day + 1;
             return state.Cult.SanctumLevel < 1 ? null : Math.Max(evening, Math.Max(state.Cult.LastRaidDay + 2, state.Cult.RaidsHeldTo));
         }
     }
@@ -88,11 +119,11 @@ internal sealed class PoliceWork : IPoliceWork
             return;
         }
 
-        if (before < 75 && warmth >= 75 && cult.SanctumLevel >= 1)
+        if (before < Raiding && warmth >= Raiding && cult.SanctumLevel >= 1)
         {
-            news.Post($"{Icon.Heat.Glyph} is dangerously high. The police can raid your home at 21:00.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
+            news.Post($"{Icon.Heat.Glyph} is dangerously high. The police can raid your home at {RaidHour}:00.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         }
-        else if (before < 50 && warmth >= 50)
+        else if (before < Watchful && warmth >= Watchful)
         {
             news.Post($"{Icon.Heat.Glyph} is high enough for detectives to start making arrests.", Tone.Bad);
         }
@@ -125,7 +156,7 @@ internal sealed class PoliceWork : IPoliceWork
     {
         GameState state = session.State;
         CultState cult = state.Cult;
-        if (hour != raidHour || cult.Heat < 75 || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || state.Day < cult.RaidsHeldTo || battlefield.Current is not null)
+        if (hour != RaidHour || cult.Heat < Raiding || cult.SanctumLevel < 1 || state.Day - cult.LastRaidDay < 2 || state.Day < cult.RaidsHeldTo || battlefield.Current is not null)
         {
             return;
         }
@@ -168,7 +199,7 @@ internal sealed class PoliceWork : IPoliceWork
 
         if (won)
         {
-            session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 35);
+            session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - Cooled);
         }
         else
         {
@@ -181,7 +212,7 @@ internal sealed class PoliceWork : IPoliceWork
         CultState cult = session.State.Cult;
         int taken = (int)(cult.Funds * 0.25);
         cult.Funds -= taken;
-        cult.Heat = Math.Max(0, cult.Heat - 35);
+        cult.Heat = Math.Max(0, cult.Heat - Cooled);
         string found = taken > 0 ? $"seize {taken.AsFunds}" : $"find no {Icon.Funds.Glyph} to take";
         news.Post($"The police search your home and {found}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         signals.Alarm();

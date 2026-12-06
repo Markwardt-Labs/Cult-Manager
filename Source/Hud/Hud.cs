@@ -252,6 +252,10 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required IDuties Duties { get; init; }
 
+    /// <summary>Gets what the police make of the cult.</summary>
+    [Inject]
+    public required IPoliceWork Police { get; init; }
+
     /// <summary>Gets the rules duties are held to.</summary>
     [Inject]
     public required IDutyRules Rules { get; init; }
@@ -765,7 +769,7 @@ internal sealed partial class Hud : CanvasLayer
         Stat(Icon.Pamphlets, $"{cult.Pamphlets}", Unlocks.Has(Feature.Pamphlets));
         Stat(Icon.Essence, $"{cult.Essence}", Unlocks.Has(Feature.DarkArts));
         Stat(Icon.Heat, $"{(int)cult.Heat}", Unlocks.Has(Feature.Heat));
-        stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= 75 ? Palette.Bad : cult.Heat >= 50 ? Palette.Gold : Palette.Bone);
+        stats[Icon.Heat].Value.AddThemeColorOverride("font_color", cult.Heat >= Police.Raiding ? Palette.Bad : cult.Heat >= Police.Watchful ? Palette.Gold : Palette.Bone);
         Stat(Icon.Support, $"{(int)state.Support}%", Unlocks.Has(Feature.Support));
         Explain(Icon.Funds, Ledger.Funds);
         Explain(Icon.Supplies, Ledger.Supplies);

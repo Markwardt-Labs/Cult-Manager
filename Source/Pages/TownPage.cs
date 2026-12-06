@@ -73,8 +73,8 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         double heat = session.State.Cult.Heat;
         VBoxContainer law = into.Card();
         string wariness = session.State.Wariness == Wariness.Ordinary ? string.Empty : $" This is a {session.State.Wariness.ToString().ToLowerInvariant()} town.";
-        Figured(law.Meter(heat, $"{(int)heat}{Icon.Heat.Glyph}")).Explain($"Police attention. {(heat < 50 ? "They are not much interested in you yet." : "The higher it is, the harder they come at you.")}{wariness}");
-        if (heat >= 50)
+        Figured(law.Meter(heat, $"{(int)heat}{Icon.Heat.Glyph}")).Explain($"Police attention. {(heat < police.Watchful ? "They are not much interested in you yet." : "The higher it is, the harder they come at you.")}{wariness}");
+        if (heat >= police.Watchful)
         {
             law.Note(Danger(), Palette.Gold);
         }
@@ -93,10 +93,10 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
     }
 
     private string Danger()
-        => session.State.Cult.Heat < 75 || police.NextRaid is not int day ? "Detectives are making arrests"
-            : day == session.State.Day ? "Raid due 21:00 tonight"
-            : day == session.State.Day + 1 ? "Raid due 21:00 tomorrow"
-            : $"Raid due 21:00 on day {day}";
+        => session.State.Cult.Heat < police.Raiding || police.NextRaid is not int day ? "Detectives are making arrests"
+            : day == session.State.Day ? $"Raid due {police.RaidHour}:00 tonight"
+            : day == session.State.Day + 1 ? $"Raid due {police.RaidHour}:00 tomorrow"
+            : $"Raid due {police.RaidHour}:00 on day {day}";
 
     private void Hearts(VBoxContainer into)
     {
