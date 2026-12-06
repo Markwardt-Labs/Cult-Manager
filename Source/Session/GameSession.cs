@@ -21,9 +21,23 @@ internal interface IGameSession
     GameState State { get; }
 
     /// <summary>
-    /// Gets the town.
+    /// Gets the map of the place in play: the town, or the city.
     /// </summary>
     TownMap Town { get; }
+
+    /// <summary>
+    /// Gets the map of a place, built on first asking.
+    /// </summary>
+    /// <param name="locale">The place.</param>
+    /// <returns>Its map.</returns>
+    TownMap MapOf(Locale locale);
+
+    /// <summary>
+    /// Puts another place's state into play, as the first one was put there. Whatever the old state held of the
+    /// other places goes to the new one.
+    /// </summary>
+    /// <param name="next">The state to play.</param>
+    void Switch(GameState next);
 
     /// <summary>
     /// Starts a new game.
@@ -47,8 +61,9 @@ internal interface IGameSession
 }
 
 /// <inheritdoc />
-internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder population, IIdentityCatalog identities) : IGameSession
+internal sealed class GameSession(ITownPlanner planner, ICityPlanner cityPlanner, IPopulationBuilder population, IIdentityCatalog identities) : IGameSession
 {
+    private readonly Dictionary<(Locale Locale, int Seed), TownMap> maps = [];
     private GameState? state;
     private TownMap? town;
 
@@ -65,9 +80,26 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     public TownMap Town => town ?? throw new InvalidOperationException("No game is under way.");
 
     /// <inheritdoc />
+    public TownMap MapOf(Locale locale)
+        => MapOf(locale, State.Seed);
+
+    /// <inheritdoc />
+    public void Switch(GameState next)
+    {
+        GameState previous = State;
+        next.Elsewhere = [.. previous.Elsewhere.Where(other => other != next), previous];
+        previous.Elsewhere = [];
+        next.Conquest = previous.Conquest;
+        previous.Conquest = new();
+        next.Id = previous.Id;
+        Enter(next);
+    }
+
+    /// <inheritdoc />
     public void New(int seed, CultIdentity? identity = null, Wariness wariness = Wariness.Ordinary)
     {
-        town = planner.Plan(seed);
+        maps.Clear();
+        town = MapOf(Locale.Valley, seed);
         state = new GameState { Id = Guid.NewGuid().ToString("N"), Seed = seed, Wariness = wariness, People = population.Populate(town, seed), Unwelcomed = true };
         Site park = town.Base(0);
         state.Prophet.Position = park.Entrance.Center;
@@ -81,22 +113,8 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
     /// <inheritdoc />
     public void Restore(GameState state)
     {
-        town = planner.Plan(state.Seed);
-        this.state = state;
-        state.Identity = Dressed(identities.Settle(state.Identity ?? new()));
-        StepClear(state);
-        // Routes are not saved: anyone on the way sets out again from where they stand.
-        foreach (Person person in state.People.Where(person => person.At < 0))
-        {
-            // Missions send their own people again, and would not if they still seemed bound for the place.
-            person.Resuming = person.Bound is not null && person.Mission == 0;
-            if (!person.Resuming)
-            {
-                person.Goal = -1;
-            }
-        }
-
-        Started?.Invoke();
+        maps.Clear();
+        Enter(state);
     }
 
     /// <inheritdoc />
@@ -110,6 +128,36 @@ internal sealed class GameSession(ITownPlanner planner, IPopulationBuilder popul
         {
             fighter.Look = State.Prophet.Look;
         }
+    }
+
+    private TownMap MapOf(Locale locale, int seed)
+    {
+        if (!maps.TryGetValue((locale, seed), out TownMap? map))
+        {
+            maps[(locale, seed)] = map = locale == Locale.City ? cityPlanner.Plan(seed) : planner.Plan(seed);
+        }
+
+        return map;
+    }
+
+    private void Enter(GameState entered)
+    {
+        town = MapOf(entered.Locale, entered.Seed);
+        state = entered;
+        entered.Identity = Dressed(identities.Settle(entered.Identity ?? new()));
+        StepClear(entered);
+        // Routes are not saved: anyone on the way sets out again from where they stand.
+        foreach (Person person in entered.People.Where(person => person.At < 0))
+        {
+            // Missions send their own people again, and would not if they still seemed bound for the place.
+            person.Resuming = person.Bound is not null && person.Mission == 0;
+            if (!person.Resuming)
+            {
+                person.Goal = -1;
+            }
+        }
+
+        Started?.Invoke();
     }
 
     // A save may have somebody, or the place they work from, where something is solid: all but those on a bench

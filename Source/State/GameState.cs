@@ -57,7 +57,16 @@ internal sealed class GameState
     public DutyTake DutyTake { get; set; } = new();
 
 
-    /// <summary>Gets or sets whether the cult has taken the town and left for the city.</summary>
+    /// <summary>Gets or sets which place this state is of: the others are kept in <see cref="Elsewhere"/>.</summary>
+    public Locale Locale { get; set; }
+
+    /// <summary>Gets or sets the states of the other places the cult has been to, while this one is in play.</summary>
+    public List<GameState> Elsewhere { get; set; } = [];
+
+    /// <summary>Gets or sets what the cult has done beyond the valley. It is kept with the place in play.</summary>
+    public ConquestState Conquest { get; set; } = new();
+
+    /// <summary>Gets or sets whether the cult has taken this place: the valley is taken by the Final Rite or the election, the city by the end of its own climb.</summary>
     public bool Finished { get; set; }
 
     /// <summary>Gets or sets the day on which the town was taken, 0 while it has not been or where that was not kept.</summary>
@@ -65,6 +74,42 @@ internal sealed class GameState
 
     /// <summary>Gets or sets how many were faithful when the town was taken, 0 while it has not been or where that was not kept.</summary>
     public int FinishedFaithful { get; set; }
+
+    /// <summary>Gets the level of the climb in this place: the cult's reputation in the valley, its standing in the city.</summary>
+    [JsonIgnore]
+    public int Level
+    {
+        get => Locale == Locale.Valley ? Cult.ReputationLevel : Cult.CityLevel;
+        set
+        {
+            if (Locale == Locale.Valley)
+            {
+                Cult.ReputationLevel = value;
+            }
+            else
+            {
+                Cult.CityLevel = value;
+            }
+        }
+    }
+
+    /// <summary>Gets the reputation earned towards the next level of the climb in this place.</summary>
+    [JsonIgnore]
+    public int Points
+    {
+        get => Locale == Locale.Valley ? Cult.Reputation : Cult.CityPoints;
+        set
+        {
+            if (Locale == Locale.Valley)
+            {
+                Cult.Reputation = value;
+            }
+            else
+            {
+                Cult.CityPoints = value;
+            }
+        }
+    }
 
     /// <summary>Gets the day, counted from 1.</summary>
     [JsonIgnore]
@@ -90,7 +135,7 @@ internal sealed class GameState
 
     /// <summary>Gets a line telling this game from another.</summary>
     [JsonIgnore]
-    public string Summary => $"{Identity.Name}, day {Day}, {(Finished ? "town taken" : $"reputation {Cult.ReputationLevel}")}, {Followers.Count()} faithful{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
+    public string Summary => $"{Identity.Name}, day {Day}, {(Locale == Locale.City ? (Finished ? "city taken" : $"city standing {Cult.CityLevel}") : Finished ? "town taken" : $"reputation {Cult.ReputationLevel}")}, {Followers.Count()} faithful{(Wariness == Wariness.Ordinary ? string.Empty : $", {Wariness.ToString().ToLowerInvariant()} town")}";
 
     /// <summary>Gets the player's character.</summary>
     [JsonIgnore]

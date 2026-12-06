@@ -111,4 +111,19 @@ On taking the Codex the cult swears to one of three: the Drowned Mother (devotio
 
 ## Ending and expansion
 
-Filling the last level takes the town; the Final Rite does it at a stroke, and rallies and the election get there more slowly. The cult then leaves for the city, which is not yet built: it is the planned next chapter.
+Filling the last level takes the town; the Final Rite does it at a stroke, and rallies and the election get there more slowly. The roads out of the valley then open and the world map appears.
+
+## The world and the city
+
+The world map shows Pine Valley, the city and smaller places between. Travel takes hours, only those called to the prophet's side go along (as many as the other end has room for), and the place left behind is frozen until the cult returns. Funds, supplies and essence are shared; people, buildings and reputation belong to each place. The city is a second game of its own, with its own ladder of ten levels, entered as a one-room shack with a few followers.
+
+The city is nine districts of one large map, the playable middle of a bigger city: its edge is more streets and buildings that are only scenery. It is about twice the area of the valley and has about three times the people.
+
+1. **Foothold (levels 1 to 2).** Find out about the city, win followers, claim districts nobody holds. Claimed districts pay each midnight.
+2. **Rival cults (from 3).** Looking into the city finds three rival cults, each holding districts. A rival's district can only be claimed once a raid on it has broken its guard.
+3. **Two fronts (from 5 to 7).** Looking further finds where each rival comes from; their towns appear on the world map and can be stormed. From level 6 the rivals march on Pine Valley every few days with three days of warning: stand with those at home, or the raiders take a fifth of the funds and shake the faithful left there.
+4. **Spoils.** A destroyed rival's districts fall open to be claimed.
+5. **The hidden order (from 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city.
+
+Smaller places are claimed once for funds and supplies and then send in goods every day: a farm (supplies), a lake (essence) and a quarry (funds).
+

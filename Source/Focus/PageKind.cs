@@ -40,4 +40,10 @@ internal enum PageKind
 
     /// <summary>What comes in and goes out each day.</summary>
     Supply,
+
+    /// <summary>The world map.</summary>
+    World,
+
+    /// <summary>The city's districts and the war for them.</summary>
+    City,
 }

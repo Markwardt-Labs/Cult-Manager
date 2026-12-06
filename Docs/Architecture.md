@@ -12,6 +12,10 @@ Buildings that come in several pictures have them dealt round, so a kind shows a
 
 Past the town's edge the same turf, streets and lamps run on into woods, further than the camera can see. None of it is part of the game: the camera's centre is held to the town on the grid, not to a box on screen, and the widest zoom is limited to what the country covers.
 
+## Places are separate games
+
+The valley and the city are each a `GameState` with its own people, map and reputation; the state in play holds the other in `Elsewhere`, so a save is one document nesting both, and `Switch` swaps them, rebuilds the town and restarts the day. Maps are rebuilt from the seed and cached per place. What spans places (the war in the city, outposts, raids on the valley) lives in `ConquestState`, which moves to whichever state is in play. Anyone who travels is copied into a twin in the destination and keeps the link, so they come back as the same follower with what they learned. Rules that mention reputation read the active place's ladder through `GameState.Level` and `Points`; what unlocks (capabilities, homes) keeps reading the valley's level. Views follow the place in play: the hud saves and reloads the game scene on arrival.
+
 ## Preferences apart from the game
 
 Loudness and full screen belong to whoever is at the machine, not to a cult, so they live in their own file and survive a new game. Failing to write them is ignored.

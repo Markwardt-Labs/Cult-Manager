@@ -36,34 +36,34 @@ internal sealed class Progression(IGameSession session, IReputationCatalog level
     public event Action? Won;
 
     /// <inheritdoc />
-    public ReputationStep Current => levels.Get(session.State.Cult.ReputationLevel);
+    public ReputationStep Current => levels.Step(session.State.Level);
 
     /// <inheritdoc />
     public void Check()
     {
         GameState state = session.State;
-        if (state.Finished || state.Cult.Reputation < Current.Needed)
+        if (state.Finished || state.Points < Current.Needed)
         {
             return;
         }
 
-        if (state.Cult.ReputationLevel >= levels.All.Count)
+        if (state.Level >= levels.Climb.Count)
         {
             state.Finished = true;
             state.FinishedDay = state.Day;
             state.FinishedFaithful = state.Followers.Count();
-            news.Post("Pine Valley is yours.", Tone.Omen);
+            news.Post(state.Locale == Locale.City ? "The city is yours." : "Pine Valley is yours.", Tone.Omen);
             signals.Play(Cue.Stage);
             Won?.Invoke();
             return;
         }
 
-        state.Cult.ReputationLevel++;
-        state.Cult.Reputation = 0;
+        state.Level++;
+        state.Points = 0;
         // The prophet grows into their name.
         arts.Grow();
         ReputationStep step = Current;
-        news.Post($"Your reputation grows. Level {step.Level}: {step.Title}.", Tone.Omen);
+        news.Post($"{(state.Locale == Locale.City ? "Your standing in the city grows" : "Your reputation grows")}. Level {step.Level}: {step.Title}.", Tone.Omen);
         signals.Play(Cue.Stage);
         Advanced?.Invoke(step);
     }

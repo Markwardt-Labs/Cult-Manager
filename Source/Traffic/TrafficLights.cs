@@ -16,7 +16,7 @@ internal interface ITrafficLights
 }
 
 /// <inheritdoc />
-internal sealed class TrafficLights(ITownPlanner planner) : ITrafficLights
+internal sealed class TrafficLights(IGameSession session) : ITrafficLights
 {
     private readonly double green = 9;
     private readonly double amber = 2;
@@ -27,7 +27,7 @@ internal sealed class TrafficLights(ITownPlanner planner) : ITrafficLights
     /// <inheritdoc />
     public Lamp At(int street, int crossing, double seconds)
     {
-        bool alongX = planner.Streets[street].AlongX;
+        bool alongX = session.Town.Streets[street].AlongX;
         (int east, int south) = alongX ? (street, crossing) : (crossing, street);
         double turn = green + amber + clear;
         // Junctions are out of step with each other, as in a real town.

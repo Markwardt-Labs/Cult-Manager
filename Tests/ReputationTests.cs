@@ -20,9 +20,10 @@ internal sealed class ReputationTests(Node testScene) : TestClass(testScene)
     public void EveryDeedCountsSomewhereAndEachFeatureOpensOnce()
     {
         levels.All.Select(step => step.Level).ShouldBe(Enumerable.Range(1, 12));
-        levels.All.SelectMany(step => step.Sources).Select(source => source.Deed).Distinct().ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
+        levels.All.Concat(levels.Standing).SelectMany(step => step.Sources).Select(source => source.Deed).Distinct().ShouldBe(Enum.GetValues<Deed>(), ignoreOrder: true);
         levels.All.ShouldAllBe(step => step.Sources.Select(source => source.Deed).Distinct().Count() == step.Sources.Count);
-        levels.All.SelectMany(step => step.Reveals).ShouldBe(Enum.GetValues<Feature>(), ignoreOrder: true);
+        levels.All.SelectMany(step => step.Reveals).ShouldBe(Enum.GetValues<Feature>().Except([Feature.World, Feature.City]), ignoreOrder: true);
+        levels.Standing.SelectMany(step => step.Reveals).Where(feature => feature is Feature.World or Feature.City).ShouldBe([Feature.World, Feature.City], ignoreOrder: true);
     }
 
     [Test]

@@ -62,7 +62,10 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         // Half the officers walk the town while the rest hold the desk.
         if (person.Role == Role.Officer && person.Id % 2 != 0)
         {
-            return new ScheduleStep(town.First(rounds[Hash(person.Id, day, (int)(hour * 2)) % (uint)rounds.Length]).Id, Activity.Patrolling);
+            if (town.Near(rounds[Hash(person.Id, day, (int)(hour * 2)) % (uint)rounds.Length], town.Sites[person.Work].Center) is Site beat)
+            {
+                return new ScheduleStep(beat.Id, Activity.Patrolling);
+            }
         }
 
         if (person.Role == Role.Student)
@@ -73,14 +76,17 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         // Half way through a shift, some step out for a bite.
         if (stretch.Into is >= 240 and < 285 && Hash(person.Id, day, 1) % 3 == 0)
         {
-            List<Site> open = [.. lunches.Select(town.First).Where(site => site.Type.OpenAt((int)hour))];
-            Site spot = open[(int)(Hash(person.Id, day, 2) % (uint)open.Count)];
-            return new ScheduleStep(spot.Id, Activity.Eating);
+            List<Site> open = [.. lunches.Select(kind => town.Near(kind, town.Sites[person.Work].Center)).OfType<Site>().Where(site => site.Type.OpenAt((int)hour))];
+            if (open.Count > 0)
+            {
+                Site spot = open[(int)(Hash(person.Id, day, 2) % (uint)open.Count)];
+                return new ScheduleStep(spot.Id, Activity.Eating);
+            }
         }
 
-        if (person.Role == Role.Priest && hour is >= 12 and < 13)
+        if (person.Role == Role.Priest && hour is >= 12 and < 13 && town.Near(SiteKind.Cemetery, town.Sites[person.Work].Center) is Site graves)
         {
-            return new ScheduleStep(town.First(SiteKind.Cemetery).Id, Activity.Praying);
+            return new ScheduleStep(graves.Id, Activity.Praying);
         }
 
         return new ScheduleStep(person.Work, Activity.Working);
@@ -91,7 +97,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         // The Saturday market draws half of whoever is free.
         if (sky != Sky.Rain && day % 7 == 5 && hour is >= 9 and < 15 && Hash(person.Id, day, 12) % 2 == 0)
         {
-            return new ScheduleStep(town.First(SiteKind.TownSquare).Id, Activity.Shopping);
+            return new ScheduleStep(town.Near(SiteKind.TownSquare, town.Sites[person.Home].Center)!.Id, Activity.Shopping);
         }
 
         choices.Clear();
@@ -99,7 +105,7 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         foreach ((SiteKind kind, Activity activity, int weight) in Pastimes(person, day, (int)hour))
         {
             // Nobody idles out of doors in the rain, and nobody goes where the door is locked.
-            if (weight > 0 && town.First(kind) is Site site && site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !site.Type.Outdoor))
+            if (weight > 0 && town.Near(kind, town.Sites[person.Home].Center) is Site site && site.Type.OpenAt((int)hour) && (sky != Sky.Rain || !site.Type.Outdoor))
             {
                 choices.Add((new ScheduleStep(site.Id, activity), weight));
                 total += weight;

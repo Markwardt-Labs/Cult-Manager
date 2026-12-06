@@ -137,6 +137,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         PaveCemetery(map);
         PavePaths(map);
         Furnish(map, random);
+        map.Streets = Streets;
         map.Close();
         return map;
     }

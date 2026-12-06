@@ -58,4 +58,10 @@ internal enum Feature
 
     /// <summary>The support of the whole town.</summary>
     Support,
+
+    /// <summary>The map of the world, and journeys over it.</summary>
+    World,
+
+    /// <summary>The state of the city: its districts, rivals and secrets.</summary>
+    City,
 }

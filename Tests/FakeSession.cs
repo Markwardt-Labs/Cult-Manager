@@ -20,6 +20,14 @@ internal sealed class FakeSession(GameState state) : IGameSession
     public TownMap Town { get; } = new TownPlanner(new SiteCatalog()).Plan(1);
 
     /// <inheritdoc />
+    public TownMap MapOf(Locale locale)
+        => Town;
+
+    /// <inheritdoc />
+    public void Switch(GameState next)
+        => State = next;
+
+    /// <inheritdoc />
     public void New(int seed, CultIdentity? identity = null, Wariness wariness = Wariness.Ordinary)
         => Started?.Invoke();
 

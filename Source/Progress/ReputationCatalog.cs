@@ -11,6 +11,23 @@ internal interface IReputationCatalog
     IReadOnlyList<ReputationStep> All { get; }
 
     /// <summary>
+    /// Gets the levels of the climb in the place in play: the reputation levels in the valley, the standing in the city.
+    /// </summary>
+    IReadOnlyList<ReputationStep> Climb { get; }
+
+    /// <summary>
+    /// Gets the levels of the standing in the city, whichever place is in play.
+    /// </summary>
+    IReadOnlyList<ReputationStep> Standing { get; }
+
+    /// <summary>
+    /// Gets a level of the climb in the place in play.
+    /// </summary>
+    /// <param name="level">Its number, from 1.</param>
+    /// <returns>The level.</returns>
+    ReputationStep Step(int level);
+
+    /// <summary>
     /// Gets a level.
     /// </summary>
     /// <param name="level">Its number, from 1.</param>
@@ -28,6 +45,8 @@ internal interface IReputationCatalog
 /// <inheritdoc />
 internal sealed class ReputationCatalog : IReputationCatalog
 {
+    private readonly CityClimb climb = new();
+    private readonly IGameSession? session;
     private readonly Lead prospects = new() { Page = PageKind.Prospects, Hint = "Click to see your prospects." };
     private readonly Lead prospect = new() { Prospect = true, Page = PageKind.Prospects, Hint = "Click to see about your likeliest prospect." };
     private readonly Lead found = new() { Page = PageKind.Prospects, Hint = "Search Trash from the buttons below. Click to see who you have found." };
@@ -38,8 +57,10 @@ internal sealed class ReputationCatalog : IReputationCatalog
     /// <summary>
     /// Initializes a new instance of the <see cref="ReputationCatalog"/> class.
     /// </summary>
-    public ReputationCatalog()
+    /// <param name="session">The game, which says whether the valley or the city is in play; a catalog without one is of the valley.</param>
+    public ReputationCatalog(IGameSession? session = null)
     {
+        this.session = session;
         All =
         [
             new()
@@ -131,6 +152,16 @@ internal sealed class ReputationCatalog : IReputationCatalog
 
     /// <inheritdoc />
     public IReadOnlyList<ReputationStep> All { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ReputationStep> Standing => climb.All;
+
+    /// <inheritdoc />
+    public IReadOnlyList<ReputationStep> Climb => session is { Active: true } && session.State.Locale == Locale.City ? climb.All : All;
+
+    /// <inheritdoc />
+    public ReputationStep Step(int level)
+        => Climb[Math.Clamp(level, 1, Climb.Count) - 1];
 
     /// <inheritdoc />
     public ReputationStep Get(int level)

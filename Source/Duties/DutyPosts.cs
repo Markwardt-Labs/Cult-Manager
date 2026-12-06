@@ -17,7 +17,7 @@ internal interface IDutyPosts
 }
 
 /// <inheritdoc />
-internal sealed class DutyPosts(IGameSession session, IFormations formations, ISpots spots, ITownPlanner planner) : IDutyPosts
+internal sealed class DutyPosts(IGameSession session, IFormations formations, ISpots spots) : IDutyPosts
 {
     // Before a door and to either side of it, nearest first.
     private readonly Vector2[] doorways = [new(0, 1), new(-2, 1), new(2, 1), new(-1, 2), new(1, 2), new(-3, 2), new(3, 2)];
@@ -118,11 +118,11 @@ internal sealed class DutyPosts(IGameSession session, IFormations formations, IS
         surveyed = town;
         pavements.Clear();
         HashSet<GridCell> cluttered = [.. town.Props.Select(prop => prop.Cell)];
-        foreach (Street street in planner.Streets)
+        foreach (Street street in session.Town.Streets)
         {
             int[] strips = [street.Start, street.Start + 1, street.End - 2, street.End - 1];
             int length = street.AlongX ? town.Width : town.Height;
-            List<Street> crossings = [.. planner.Streets.Where(other => other.AlongX != street.AlongX)];
+            List<Street> crossings = [.. session.Town.Streets.Where(other => other.AlongX != street.AlongX)];
             foreach (int along in Enumerable.Range(0, length).Where(along => !crossings.Any(other => along >= other.Start && along < other.End)))
             {
                 pavements.AddRange(strips

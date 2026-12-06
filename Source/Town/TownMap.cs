@@ -11,6 +11,7 @@ internal sealed class TownMap
     private readonly List<Site> sites = [];
     private readonly List<Prop> props = [];
     private readonly Dictionary<SiteKind, Site> firsts = [];
+    private readonly Dictionary<SiteKind, List<Site>> kinds = [];
     private readonly (int X, int Y)[] sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
     /// <summary>
@@ -22,6 +23,7 @@ internal sealed class TownMap
     {
         Width = width;
         Height = height;
+        Playable = new GridRegion(0, 0, width, height);
         ground = new Ground[width * height];
         blocked = new bool[width * height];
         siteAt = new int[width * height];
@@ -33,6 +35,18 @@ internal sealed class TownMap
 
     /// <summary>Gets the number of rows.</summary>
     public int Height { get; }
+
+    /// <summary>Gets or sets the streets, which run across the whole map and on past its edge.</summary>
+    public IReadOnlyList<Street> Streets { get; set; } = [];
+
+    /// <summary>Gets or sets the part of the map that can be entered and chosen from: the rest is only for looks.</summary>
+    public GridRegion Playable { get; set; }
+
+    /// <summary>Gets the districts a large map is divided into, in order.</summary>
+    public List<Quarter> Quarters { get; } = [];
+
+    /// <summary>Gets the buildings that stand past the edge of play, drawn but never chosen or entered.</summary>
+    public List<Backdrop> Backdrops { get; } = [];
 
     /// <summary>Gets every place, indexed by identifier.</summary>
     public IReadOnlyList<Site> Sites => sites;
@@ -55,6 +69,21 @@ internal sealed class TownMap
     /// <returns>Its ground.</returns>
     public Ground GroundAt(GridCell cell)
         => ground[Index(cell)];
+
+    /// <summary>
+    /// Shuts a rectangle to walkers, for the part of the map that is only scenery.
+    /// </summary>
+    /// <param name="region">The rectangle.</param>
+    public void Wall(GridRegion region)
+    {
+        for (int row = Math.Max(0, region.Y); row < Math.Min(Height, region.Y + region.Height); row++)
+        {
+            for (int column = Math.Max(0, region.X); column < Math.Min(Width, region.X + region.Width); column++)
+            {
+                blocked[(row * Width) + column] = true;
+            }
+        }
+    }
 
     /// <summary>
     /// Tells whether people can walk on a cell.
@@ -101,12 +130,29 @@ internal sealed class TownMap
         => Has(cell) && siteAt[Index(cell)] >= 0 ? sites[siteAt[Index(cell)]] : null;
 
     /// <summary>
+    /// Finds the district a place stands in.
+    /// </summary>
+    /// <param name="site">The place.</param>
+    /// <returns>The number of the district, or -1 on a map without any.</returns>
+    public int QuarterOf(Site site)
+        => Quarters.FindIndex(quarter => quarter.Region.Contains(site.Origin));
+
+    /// <summary>
     /// Gets the first place of a kind.
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <returns>The place.</returns>
     public Site First(SiteKind kind)
         => firsts[kind];
+
+    /// <summary>
+    /// Finds the place of a kind that is nearest to a spot, which on a map with one of the kind is that one.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="from">The spot, in fractional cells.</param>
+    /// <returns>The place, or null if there is none.</returns>
+    public Site? Near(SiteKind kind, Vector2 from)
+        => kinds.TryGetValue(kind, out List<Site>? same) ? (same.Count == 1 ? same[0] : same.MinBy(site => site.Center.DistanceSquaredTo(from))) : null;
 
     /// <summary>
     /// Gets every place of a kind.
@@ -148,6 +194,12 @@ internal sealed class TownMap
         Site site = new() { Id = sites.Count, Type = type, Origin = origin, Name = name, Look = look };
         sites.Add(site);
         firsts.TryAdd(site.Kind, site);
+        if (!kinds.TryGetValue(site.Kind, out List<Site>? same))
+        {
+            kinds[site.Kind] = same = [];
+        }
+
+        same.Add(site);
         for (int y = 0; y < type.Depth; y++)
         {
             for (int x = 0; x < type.Width; x++)

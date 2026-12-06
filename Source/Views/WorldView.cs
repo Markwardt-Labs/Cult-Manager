@@ -85,10 +85,6 @@ internal sealed partial class WorldView : TextureRect
     [Inject]
     public required IShoreline Shoreline { get; init; }
 
-    /// <summary>Gets the town planner, for its streets.</summary>
-    [Inject]
-    public required ITownPlanner Planner { get; init; }
-
     /// <summary>Gets who is in view.</summary>
     [Inject]
     public required ICrowds Crowds { get; init; }
@@ -216,7 +212,7 @@ internal sealed partial class WorldView : TextureRect
         {
             for (int x = -margin; x < map.Width + margin; x += 16)
             {
-                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), Shelf.Get<Texture2D>(TextureKeys.Decals), map, Planner.Streets, Projection, new Rect2I(x, y, 16, 16)));
+                ground.AddChild(new GroundView(Shelf.Get<Texture2D>(TextureKeys.Ground), Shelf.Get<Texture2D>(TextureKeys.Decals), map, map.Streets, Projection, new Rect2I(x, y, 16, 16)));
             }
         }
 
@@ -225,9 +221,13 @@ internal sealed partial class WorldView : TextureRect
         ground.AddChild(puddles);
         Livery.Dress(Session.State.Identity);
         scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery, Lights);
-        _ = new Outskirts(map, Planner.Streets, Session.State.Seed, margin, Projection, scenery, far);
+        if (map.Quarters.Count == 0)
+        {
+            _ = new Outskirts(map, map.Streets, Session.State.Seed, margin, Projection, scenery, far);
+        }
+
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery, Wardrobe, Tracking);
-        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities, Tracking);
+        traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, map.Streets, floor, entities, Tracking);
         overlay = new OverlayView(Shelf, Session, Projection, Battlefield, Attention, Signals, Crowds, Recruiting, actors, Livery, Identities, new GroundMarksView(Shelf, Projection, Footprints, entities), Sorcery, PublicWorks, Tracking);
         // Under the marks of the interface but over whatever stands.
         Node2D rising = new() { Name = "Rising" };
@@ -810,7 +810,7 @@ internal sealed partial class WorldView : TextureRect
 
     // The town is a diamond on screen, so the camera is held to it on the grid rather than in a box about it.
     private Vector2 Within(Vector2 point)
-        => Projection.ToScreen(Projection.ToGrid(point).Clamp(Vector2.Zero, new Vector2(Session.Town.Width - 1, Session.Town.Height - 1)));
+        => Projection.ToScreen(Session.Town.Playable.Clamp(Projection.ToGrid(point)));
 
     private void Pan(float delta)
     {

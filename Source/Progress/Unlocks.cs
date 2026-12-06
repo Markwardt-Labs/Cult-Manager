@@ -14,9 +14,9 @@ internal interface IUnlocks
 }
 
 /// <inheritdoc />
-internal sealed class Unlocks(IGameSession session, IReputationCatalog levels) : IUnlocks
+internal sealed class Unlocks(IGameSession session, IReputationCatalog levels, ITravel travel) : IUnlocks
 {
     /// <inheritdoc />
     public bool Has(Feature feature)
-        => levels.All.Take(session.State.Cult.ReputationLevel).Any(step => step.Reveals.Contains(feature));
+        => (feature == Feature.World && travel.Open) || levels.Climb.Take(session.State.Level).Any(step => step.Reveals.Contains(feature));
 }

@@ -45,6 +45,6 @@ internal sealed partial class GroundView(Texture2D atlas, Texture2D decals, Town
             }
         }
 
-        return Ground.Lawn;
+        return town.Quarters.Count > 0 ? Ground.Concrete : Ground.Lawn;
     }
 }

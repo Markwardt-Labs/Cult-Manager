@@ -43,6 +43,15 @@ internal interface IWardrobe
     int Police(int number);
 
     /// <summary>
+    /// Gets the look of one of the other side in a fight.
+    /// </summary>
+    /// <param name="cause">Who is fought.</param>
+    /// <param name="subject">The rival fought, or -1.</param>
+    /// <param name="number">Their place in the line.</param>
+    /// <returns>The row of the people sheet.</returns>
+    int Foe(SkirmishCause cause, int subject, int number);
+
+    /// <summary>
     /// Gets the shade somebody is drawn in, a little different for each so that two in the same clothes are not
     /// quite alike. It only ever darkens, and leaves the prophet as drawn.
     /// </summary>
@@ -133,6 +142,16 @@ internal sealed class Wardrobe(IGameSession session, ITimetable timetable) : IWa
     /// <inheritdoc />
     public int Police(int number)
         => trades + ((Trade(Role.Officer) ?? 0) * faces) + policemen[number % policemen.Length];
+
+    /// <inheritdoc />
+    public int Foe(SkirmishCause cause, int subject, int number)
+        => cause switch
+        {
+            // Each rival wears one of the three armbands, in its own colour.
+            SkirmishCause.Turf or SkirmishCause.Assault or SkirmishCause.Defence => armband + ((Math.Max(subject, 0) % palettes) * faces) + ((number * 5) % faces),
+            SkirmishCause.Purge => trades + ((Trade(Role.Priest) ?? 0) * faces) + ((number * 3) % faces),
+            _ => Police(number),
+        };
 
     /// <inheritdoc />
     public Color Tint(Person person)

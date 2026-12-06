@@ -39,6 +39,8 @@ internal sealed partial class Hud : CanvasLayer
         (PageKind.Missions, Icon.Missions, Key.M, "Missions (M)", Feature.Missions),
         (PageKind.Town, Icon.Town, Key.T, "The town (T)", Feature.Town),
         (PageKind.Spells, Icon.Spells, Key.G, "Dark arts (G)", Feature.DarkArts),
+        (PageKind.City, Icon.Sigil, Key.Y, "The city (Y)", Feature.City),
+        (PageKind.World, Icon.Map, Key.O, "World map (O)", Feature.World),
     ];
     private Control root = null!;
     private Dialogs dialogs = null!;
@@ -320,10 +322,26 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ISupplyPage SupplyPage { get; init; }
 
+    /// <summary>Gets the world map page.</summary>
+    [Inject]
+    public required IWorldPage WorldPage { get; init; }
+
+    /// <summary>Gets the page about the war for the city.</summary>
+    [Inject]
+    public required ICityPage CityPage { get; init; }
+
+    /// <summary>Gets the roads between places.</summary>
+    [Inject]
+    public required ITravel Travel { get; init; }
+
+    /// <summary>Gets the game scene, which is built again for the place the cult arrives in.</summary>
+    [Inject(SceneKeys.Game)]
+    public required ISceneAsset GameScene { get; init; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage, WorldPage, CityPage })
         {
             pages[page.Kind] = page;
         }
@@ -351,6 +369,7 @@ internal sealed partial class Hud : CanvasLayer
         Signals.Said += Remark;
         Progression.Advanced += Advanced;
         Progression.Won += Ending;
+        Travel.Arrived += Arrived;
         Happenings.Arose += Happened;
 
         if (Session.State.Unwelcomed)
@@ -379,6 +398,7 @@ internal sealed partial class Hud : CanvasLayer
         Signals.Said -= Remark;
         Progression.Advanced -= Advanced;
         Progression.Won -= Ending;
+        Travel.Arrived -= Arrived;
         Happenings.Arose -= Happened;
     }
 
@@ -946,7 +966,7 @@ internal sealed partial class Hud : CanvasLayer
     {
         GameState state = Session.State;
         ReputationStep step = Progression.Current;
-        string signature = $"{step.Level}|{state.Cult.Reputation}|{state.Finished}|{sourcesHidden}|{string.Join(',', step.Sources.Select(source => Reputation.Exhausted(source.Deed)))}";
+        string signature = $"{state.Locale}|{step.Level}|{state.Points}|{state.Finished}|{sourcesHidden}|{string.Join(',', step.Sources.Select(source => Reputation.Exhausted(source.Deed)))}";
         if (signature == reputationSignature)
         {
             return;
@@ -956,7 +976,7 @@ internal sealed partial class Hud : CanvasLayer
         reputationPanel.Clear();
         if (state.Finished)
         {
-            reputationPanel.Heading("The Town Is Ours");
+            reputationPanel.Heading(state.Locale == Locale.City ? "The City Is Ours" : "The Town Is Ours");
             reputationPanel.Action("Look back on it", Ending, tooltip: "The record of how it was done.");
             return;
         }
@@ -966,8 +986,8 @@ internal sealed partial class Hud : CanvasLayer
         header.Small(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation").CustomMinimumSize = new Vector2(22, 0);
         header.Help(state.Identity.Speak(step.Advice));
         reputationPanel.Rule();
-        reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
-        reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Cult.Reputation, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
+        reputationPanel.Text($"{(state.Locale == Locale.City ? "Standing" : "Reputation")} {state.Points}/{step.Needed}");
+        reputationPanel.AddChild(new ProgressBar { MaxValue = step.Needed, Value = state.Points, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8) });
         if (sourcesHidden)
         {
             return;
@@ -1317,9 +1337,17 @@ internal sealed partial class Hud : CanvasLayer
         battleSignature = signature;
         battleSpells.Clear();
         battleContent.Clear();
-        Label standing = battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}");
+        string foes = skirmish.Cause switch
+        {
+            SkirmishCause.Police => police == 1 ? "officer" : "officers",
+            SkirmishCause.Purge => police == 1 ? "knight" : "knights",
+            _ => police == 1 ? "rival" : "rivals",
+        };
+        Label standing = battleContent.Heading($"{faithful} faithful against {police} {foes}");
         standing.HorizontalAlignment = HorizontalAlignment.Center;
-        standing.Explain("Lose, and the prophet is arrested and each of the faithful is arrested or laid up. Win, and only those who fell are laid up.");
+        standing.Explain(skirmish.Cause == SkirmishCause.Police
+            ? "Lose, and the prophet is arrested and each of the faithful is arrested or laid up. Win, and only those who fell are laid up."
+            : "Lose, and the prophet is taken and each of the faithful is taken or laid up. Win, and only those who fell are laid up.");
         battleContent.Rule();
         if (spells.Count > 0)
         {
@@ -1621,7 +1649,7 @@ internal sealed partial class Hud : CanvasLayer
     private void Welcome()
     {
         Session.State.Unwelcomed = false;
-        Feed.Post("You have seen what sleeps beneath the valley.", Tone.Omen);
+        Feed.Post(Session.State.Locale == Locale.City ? "The city lights come on." : "You have seen what sleeps beneath the valley.", Tone.Omen);
         Tell(Progression.Current);
     }
 
@@ -1630,7 +1658,8 @@ internal sealed partial class Hud : CanvasLayer
 
     private void Advanced(ReputationStep step)
     {
-        ReputationStep last = Levels.Get(step.Level - 1);
+        ReputationStep last = Levels.Step(step.Level - 1);
+        bool city = Session.State.Locale == Locale.City;
         List<string> news = [];
         if (step.Reveals.Select(News).Where(words => words.Length > 0).ToList() is { Count: > 0 } revealed)
         {
@@ -1642,43 +1671,43 @@ internal sealed partial class Hud : CanvasLayer
             news.Add($"{standingNames[step.Reaches]} people now listen");
         }
 
-        string[] homes = [.. SanctumKinds.Levels.Where(home => home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
+        string[] homes = [.. SanctumKinds.Levels.Where(home => !city && home.ReputationLevel == step.Level).Select(home => $"{home.Name} (room for {home.Capacity})")];
         if (homes.Length > 0)
         {
             news.Add($"Home: {string.Join(", ", homes)}");
         }
 
-        string[] duties = [.. DutyKinds.All.Where(duty => duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
+        string[] duties = [.. DutyKinds.All.Where(duty => !city && duty.ReputationLevel == step.Level && !duty.ForPerson && Unlocks.Has(Feature.Duties)).Select(duty => duty.Name)];
         if (duties.Length > 0 && !step.Reveals.Contains(Feature.Duties))
         {
             news.Add($"Duties: {string.Join(", ", duties)}");
         }
 
-        string[] approaches = [.. DutyKinds.Approaches.Where(approach => approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
+        string[] approaches = [.. DutyKinds.Approaches.Where(approach => !city && approach.ReputationLevel == step.Level && step.Level > 1).Select(approach => approach.Name)];
         if (approaches.Length > 0)
         {
             news.Add($"Approaches: {string.Join(", ", approaches)}");
         }
 
-        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => room.ReputationLevel == step.Level).Select(room => room.Name)];
+        string[] rooms = [.. SanctumKinds.Upgrades.Where(room => !city && room.ReputationLevel == step.Level).Select(room => room.Name)];
         if (rooms.Length > 0)
         {
             news.Add($"Rooms: {string.Join(", ", rooms)}");
         }
 
-        string[] missions = [.. Missions.All.Where(mission => mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
+        string[] missions = [.. Missions.All.Where(mission => !city && mission.ReputationLevel == step.Level && !mission.Hidden).Select(mission => mission.Awaits.Length > 0 ? $"{mission.Name} ({mission.Awaits})" : mission.Name)];
         if (missions.Length > 0)
         {
             news.Add($"Missions: {string.Join(", ", missions)}");
         }
 
-        if (step.Level == Identities.PreachingLevel)
+        if (!city && step.Level == Identities.PreachingLevel)
         {
             news.Add($"Outfit: {ProphetOutfit.Preacher}");
         }
 
         string learned = news.Count > 0 ? "\n\n" + string.Join('\n', news) : string.Empty;
-        dialogs.Ask($"Reputation level {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
+        dialogs.Ask($"{(city ? "Standing in the city" : "Reputation level")} {step.Level}: {step.Title}", Session.State.Identity.Speak(step.Story) + learned);
     }
 
     private void Happened()
@@ -1724,6 +1753,8 @@ internal sealed partial class Hud : CanvasLayer
             Feature.DarkArts => "Dark Arts",
             Feature.Ranks => "Ranks",
             Feature.Support => $"{Icon.Support.Glyph} Town support",
+            Feature.World => "World map",
+            Feature.City => "The city",
             _ => string.Empty,
         };
 
@@ -1734,8 +1765,10 @@ internal sealed partial class Hud : CanvasLayer
             new Choice($"The Many-Eyed: {Patron.ManyEyed.Effect}", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
-        => dialogs.Ask("The Town Is Ours", $"{Chronicle.Conquest}\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
-            new Choice("Stay a while in your town", () => { }, Escape: true),
+    {
+        bool city = Session.State.Locale == Locale.City;
+        dialogs.Ask(city ? "The City Is Ours" : "The Town Is Ours", city ? $"{Chronicle.Conquest}\n\nThe record\n{Chronicle.Words}" : $"{Chronicle.Conquest}\n\nThe roads out of the valley are open: the world map shows where they lead.\n\nThe record\n{Chronicle.Words}",
+            new Choice(city ? "Stay a while in your city" : "Stay a while in your town", () => { }, Escape: true),
             new Choice("Return to the main menu", async () =>
             {
                 // The win is written first, or Continue would come back to the night before it.
@@ -1748,6 +1781,16 @@ internal sealed partial class Hud : CanvasLayer
                     Ending();
                 }
             }));
+    }
+
+    private async void Arrived()
+    {
+        Clock.Speed = 0;
+        Attention.Close();
+        Attention.Team.Clear();
+        await Save();
+        await GameScene.Open();
+    }
 
     private void HowTo()
     {

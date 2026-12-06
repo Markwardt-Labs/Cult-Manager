@@ -70,4 +70,22 @@ internal enum Deed
 
     /// <summary>The Final Rite performed.</summary>
     FinalRite,
+
+    /// <summary>A district of the city staked out.</summary>
+    Claim,
+
+    /// <summary>Something found out about the cult's enemies in the city.</summary>
+    Scout,
+
+    /// <summary>A rival cult beaten in its own district.</summary>
+    Turf,
+
+    /// <summary>A rival's home town stormed.</summary>
+    Assault,
+
+    /// <summary>A raid on the valley beaten off.</summary>
+    Defence,
+
+    /// <summary>The order's cathedral stormed.</summary>
+    Purge,
 }

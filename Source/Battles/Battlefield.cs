@@ -46,7 +46,9 @@ internal interface IBattlefield
     /// <param name="members">The cult members taking part.</param>
     /// <param name="officers">How many officers answer.</param>
     /// <param name="riot">How many riot police join them.</param>
-    void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot);
+    /// <param name="cause">Who is fought.</param>
+    /// <param name="subject">The rival fought, or -1.</param>
+    void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot, SkirmishCause cause = SkirmishCause.Police, int subject = -1);
 
     /// <summary>
     /// Fights on.
@@ -120,11 +122,11 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
     }
 
     /// <inheritdoc />
-    public void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot)
+    public void Start(int mission, int site, IReadOnlyList<int> members, int officers, int riot, SkirmishCause cause = SkirmishCause.Police, int subject = -1)
     {
         Site place = session.Town.Sites[site];
         Vector2 front = place.Entrance.Center;
-        Skirmish skirmish = new() { Mission = mission, Site = site };
+        Skirmish skirmish = new() { Mission = mission, Site = site, Cause = cause, Subject = subject };
         for (int i = 0; i < members.Count; i++)
         {
             skirmish.Fighters.Add(Faithful(session.State.People[members[i]], Line(site, i)));
@@ -139,7 +141,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
             skirmish.Fighters.Add(new Fighter
             {
                 Police = true,
-                Look = armoured ? 21 : wardrobe.Police(i),
+                Look = armoured && cause == SkirmishCause.Police ? 21 : wardrobe.Foe(cause, subject, i),
                 Health = armoured ? 95 : 55,
                 MaxHealth = armoured ? 95 : 55,
                 Power = (armoured ? 10 : 7) * weaken,
@@ -150,7 +152,7 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
 
         session.State.Skirmishes.Add(skirmish);
         signals.Play(Cue.Siren);
-        news.Post($"A fight breaks out at {place.Name}!", Tone.Bad, site: place.Id);
+        news.Post(cause == SkirmishCause.Police ? $"A fight breaks out at {place.Name}!" : $"The faithful meet {skirmish.Foes} at {place.Name}!", Tone.Bad, site: place.Id);
         signals.Alarm();
         Began?.Invoke(skirmish);
     }
@@ -403,13 +405,17 @@ internal sealed class Battlefield(IGameSession session, IFlock flock, INewsFeed 
 
         if (won)
         {
-            session.State.Cult.Tally(Counter.PoliceFightsWon);
-            news.Post("The officers break and run. The faithful hold the ground.", Tone.Good);
+            if (skirmish.Cause == SkirmishCause.Police)
+            {
+                session.State.Cult.Tally(Counter.PoliceFightsWon);
+            }
+
+            news.Post(skirmish.Cause == SkirmishCause.Police ? "The officers break and run. The faithful hold the ground." : $"{skirmish.Foes} break and run. The faithful hold the ground.", Tone.Good);
             signals.Play(Cue.Success);
         }
         else
         {
-            news.Post(late ? "Time runs out and the law arrives in numbers." : "Your people are beaten down.", Tone.Bad);
+            news.Post(late ? (skirmish.Cause == SkirmishCause.Police ? "Time runs out and the law arrives in numbers." : "Time runs out and more of them arrive.") : "Your people are beaten down.", Tone.Bad);
             signals.Play(Cue.Failure);
         }
 

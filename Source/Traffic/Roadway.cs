@@ -47,7 +47,7 @@ internal interface IRoadway
 }
 
 /// <inheritdoc />
-internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITrafficLights lights, ICrowds crowds) : IRoadway
+internal sealed class Roadway(IGameSession session, ITrafficLights lights, ICrowds crowds) : IRoadway
 {
     private readonly List<Car> cars = [];
     private readonly List<Vector2> walkers = [];
@@ -116,21 +116,21 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
     /// <inheritdoc />
     public Vector2 PositionOf(Car car)
     {
-        Street street = planner.Streets[car.Street];
+        Street street = session.Town.Streets[car.Street];
         float lane = street.LaneMiddle(car.Direction, car.Lane);
         return street.AlongX ? new Vector2(car.Along, lane) : new Vector2(lane, car.Along);
     }
 
     /// <inheritdoc />
     public Facing FacingOf(Car car)
-        => planner.Streets[car.Street].AlongX
+        => session.Town.Streets[car.Street].AlongX
             ? car.Direction > 0 ? Facing.SouthEast : Facing.NorthWest
             : car.Direction > 0 ? Facing.SouthWest : Facing.NorthEast;
 
     /// <inheritdoc />
     public Rect2 FootprintOf(Car car)
     {
-        Vector2 half = planner.Streets[car.Street].AlongX ? new Vector2(halfLength, halfWidth) : new Vector2(halfWidth, halfLength);
+        Vector2 half = session.Town.Streets[car.Street].AlongX ? new Vector2(halfLength, halfWidth) : new Vector2(halfWidth, halfLength);
         return new Rect2(PositionOf(car) - half, half * 2);
     }
 
@@ -160,11 +160,11 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
     private Car Place(int index, bool entering)
     {
         // Every lane is as likely as any other, so a wider road carries more of the traffic.
-        int lane = random.Next(planner.Streets.Sum(each => each.LanesEachWay));
+        int lane = random.Next(session.Town.Streets.Sum(each => each.LanesEachWay));
         int street = 0;
-        while (lane >= planner.Streets[street].LanesEachWay)
+        while (lane >= session.Town.Streets[street].LanesEachWay)
         {
-            lane -= planner.Streets[street].LanesEachWay;
+            lane -= session.Town.Streets[street].LanesEachWay;
             street++;
         }
 
@@ -192,7 +192,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
     }
 
     private float Length(Car car)
-        => planner.Streets[car.Street].AlongX ? session.Town.Width : session.Town.Height;
+        => session.Town.Streets[car.Street].AlongX ? session.Town.Width : session.Town.Height;
 
     private bool Left(Car car)
         => car.Direction > 0 ? car.Along > Length(car) + beyond : car.Along < -beyond;
@@ -218,10 +218,10 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
     // How far the lights let a car go.
     private float RoomBeforeLights(Car car, float reach, float seconds)
     {
-        Street street = planner.Streets[car.Street];
-        for (int i = 0; i < planner.Streets.Count; i++)
+        Street street = session.Town.Streets[car.Street];
+        for (int i = 0; i < session.Town.Streets.Count; i++)
         {
-            Street cross = planner.Streets[i];
+            Street cross = session.Town.Streets[i];
             if (cross.AlongX == street.AlongX)
             {
                 continue;
@@ -262,7 +262,7 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
     // Whether crossing traffic, or somebody on foot, is just ahead.
     private bool Obstructed(Car car, float reach)
     {
-        Vector2 heading = planner.Streets[car.Street].AlongX ? new Vector2(car.Direction, 0) : new Vector2(0, car.Direction);
+        Vector2 heading = session.Town.Streets[car.Street].AlongX ? new Vector2(car.Direction, 0) : new Vector2(0, car.Direction);
         Vector2 position = PositionOf(car);
         Rect2 ahead = FootprintOf(car);
         ahead.Position += heading * (reach + 0.4f);
@@ -308,10 +308,10 @@ internal sealed class Roadway(IGameSession session, ITownPlanner planner, ITraff
 
     private void Turn(Car car, float before)
     {
-        Street street = planner.Streets[car.Street];
-        for (int i = 0; i < planner.Streets.Count; i++)
+        Street street = session.Town.Streets[car.Street];
+        for (int i = 0; i < session.Town.Streets.Count; i++)
         {
-            Street cross = planner.Streets[i];
+            Street cross = session.Town.Streets[i];
             if (cross.AlongX == street.AlongX || car.Junction == i)
             {
                 continue;

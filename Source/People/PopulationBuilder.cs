@@ -68,24 +68,35 @@ internal sealed class PopulationBuilder : IPopulationBuilder
             new() { Id = 0, Name = "The Prophet", Look = 16, Role = Role.Prophet, Home = park.Id, Susceptibility = 0, Skills = [3, 1, 1, 1], Loyalty = 100, Known = true },
         ];
 
-        // Everybody who needs a bed, with their place in line among those who share a workplace.
+        // Everybody who needs a bed, with their place in line among those who share a workplace. A large map has
+        // many of a kind of place, each with a staff of its own.
+        bool city = town.Quarters.Count > 0;
         List<(Role Role, SiteKind? Work, int Index, int Wealth)> roster = [];
+        List<Site?> workplaces = [];
         foreach ((SiteKind site, Role role, int count) in jobs)
         {
-            for (int i = 0; i < count; i++)
+            foreach (Site place in city ? town.AllOf(site) : [town.First(site)])
             {
-                roster.Add((role, site, roster.Count(other => other.Work == site), WealthOf(role)));
+                for (int i = 0; i < count; i++)
+                {
+                    roster.Add((role, site, workplaces.Count(other => other == place), WealthOf(role)));
+                    workplaces.Add(place);
+                }
             }
         }
 
-        roster.AddRange(Enumerable.Range(0, retirees).Select(i => (Role.Retiree, (SiteKind?)null, i, i < wealthyRetirees ? 4 : WealthOf(Role.Retiree))));
-        roster.AddRange(Enumerable.Range(0, drifters).Select(i => (Role.Drifter, (SiteKind?)null, i, WealthOf(Role.Drifter))));
+        int retired = city ? retirees * 3 : retirees;
+        int wealthy = city ? wealthyRetirees * 3 : wealthyRetirees;
+        int drifting = city ? drifters * 3 : drifters;
+        roster.AddRange(Enumerable.Range(0, retired).Select(i => (Role.Retiree, (SiteKind?)null, i, i < wealthy ? 4 : WealthOf(Role.Retiree))));
+        roster.AddRange(Enumerable.Range(0, drifting).Select(i => (Role.Drifter, (SiteKind?)null, i, WealthOf(Role.Drifter))));
+        workplaces.AddRange(Enumerable.Repeat<Site?>(null, retired + drifting));
 
         (Site Home, string Family, int Partner)[] homes = HousePeople(roster, town, random);
         HashSet<string> used = [];
         for (int i = 0; i < roster.Count; i++)
         {
-            Add((homes[i].Home, homes[i].Family), roster[i]);
+            Add((homes[i].Home, homes[i].Family), roster[i], workplaces[i]);
         }
 
         for (int i = 0; i < roster.Count; i++)
@@ -110,16 +121,18 @@ internal sealed class PopulationBuilder : IPopulationBuilder
         ];
         foreach (SiteKind kind in headed)
         {
-            int site = town.First(kind).Id;
-            if (people.FirstOrDefault(person => person.Work == site && person.Role != Role.Student && person.Owns < 0) is Person head)
+            foreach (Site place in city ? town.AllOf(kind) : [town.First(kind)])
             {
-                head.Owns = site;
+                if (people.FirstOrDefault(person => person.Work == place.Id && person.Role != Role.Student && person.Owns < 0) is Person head)
+                {
+                    head.Owns = place.Id;
+                }
             }
         }
 
         return people;
 
-        void Add((Site Home, string Family) bed, (Role Role, SiteKind? Work, int Index, int Wealth) entry)
+        void Add((Site Home, string Family) bed, (Role Role, SiteKind? Work, int Index, int Wealth) entry, Site? work)
         {
             string name;
             do
@@ -128,7 +141,6 @@ internal sealed class PopulationBuilder : IPopulationBuilder
             }
             while (!used.Add(name));
 
-            Site? work = entry.Work is SiteKind kind ? town.First(kind) : null;
             Person person = new()
             {
                 Id = people.Count,
@@ -185,6 +197,11 @@ internal sealed class PopulationBuilder : IPopulationBuilder
                 int one = waiting[0];
                 waiting.RemoveAt(0);
                 int other = Pairs(roster[one]) ? waiting.FindIndex(i => Pairs(roster[i])) : -1;
+                if (free.Count == 0)
+                {
+                    free.AddRange(town.Sites.Where(site => site.Type.Residents > 0).Select(home => (home, home.Name.Split(' ')[0], false)));
+                }
+
                 int room = Find(wanted, other >= 0);
                 (Site home, string family, bool twin) = free[room];
                 free.RemoveAt(room);
@@ -206,6 +223,7 @@ internal sealed class PopulationBuilder : IPopulationBuilder
             => wanted
                 .SelectMany(group => new[] { couple, !couple }
                     .SelectMany(twin => group.Select(kind => free.FindIndex(room => room.Double == twin && (houses.Contains(kind) ? houses.Contains(room.Home.Kind) : room.Home.Kind == kind)))))
+                .Append(0)
                 .First(found => found >= 0);
 
         // Students and drifters sleep on their own.

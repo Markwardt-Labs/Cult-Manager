@@ -62,6 +62,11 @@ internal sealed class SceneryView
             }
         }
 
+        foreach (Backdrop backdrop in session.Town.Backdrops)
+        {
+            Stand(-1, shelf.Get<Texture2D>(TextureKeys.Site(backdrop.Type.Kind, backdrop.Look)), backdrop.Origin, backdrop.Type.Width, backdrop.Type.Depth);
+        }
+
         foreach (Prop prop in session.Town.Props)
         {
             Place(prop);

@@ -156,6 +156,12 @@ internal sealed class Person
     /// <summary>Gets or sets whether the prophet has called them to his side, to go where he goes.</summary>
     public bool Entourage { get; set; }
 
+    /// <summary>Gets or sets whether they went with the prophet to another place, leaving only this record of them behind.</summary>
+    public bool Away { get; set; }
+
+    /// <summary>Gets or sets who they are in the other place they have been to, or -1.</summary>
+    public int Twin { get; set; } = -1;
+
     /// <summary>Gets or sets whether they are at the cult's home sitting through rites.</summary>
     public bool Attending { get; set; }
 

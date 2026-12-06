@@ -41,6 +41,12 @@ internal sealed class CultState
     /// <summary>Gets or sets the reputation earned toward the next level.</summary>
     public int Reputation { get; set; }
 
+    /// <summary>Gets or sets the cult's standing in the city, from 1.</summary>
+    public int CityLevel { get; set; } = 1;
+
+    /// <summary>Gets or sets what it has earned towards the next level of its standing in the city.</summary>
+    public int CityPoints { get; set; }
+
     /// <summary>Gets or sets who is lined up to be won over, in the order they are to be seen to.</summary>
     public List<int> Listed { get; set; } = [];
 
@@ -126,4 +132,26 @@ internal sealed class CultState
     /// <param name="counter">The deed.</param>
     public void Tally(Counter counter)
         => Counters[counter] = Count(counter) + 1;
+
+    /// <summary>
+    /// Takes up what the cult carries from place to place: its means, its patron, the Codex and what it has learned from it.
+    /// </summary>
+    /// <param name="other">The cult as it was where it came from.</param>
+    public void Carry(CultState other)
+    {
+        Funds = other.Funds;
+        Supplies = other.Supplies;
+        Pamphlets = other.Pamphlets;
+        Essence = other.Essence;
+        Patron = other.Patron;
+        DarkLevel = other.DarkLevel;
+        GrownRenown = other.GrownRenown;
+        GrownDepth = other.GrownDepth;
+        CityLevel = other.CityLevel;
+        CityPoints = other.CityPoints;
+        Relics = [.. other.Relics];
+        Counters = new(other.Counters);
+        SpellReady = new(other.SpellReady);
+        PowerReady = new(other.PowerReady);
+    }
 }

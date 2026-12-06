@@ -21,7 +21,7 @@ internal sealed partial class MapPanel : Control
     private readonly Action<Vector2, Person?, Site?> picked;
     private readonly Action<Vector2> sent;
     private readonly Action closed;
-    private readonly float scale = 3f;
+    private readonly float scale;
     private readonly float reach = 8f;
     private readonly Color police = new(0.35f, 0.6f, 1f);
     private readonly Color tribute = new(0.95f, 0.5f, 0.1f);
@@ -52,6 +52,7 @@ internal sealed partial class MapPanel : Control
     public MapPanel(IGameSession session, IMapProjection projection, IShoreline shore, IIdentityCatalog identities, ICrowds crowds, IHeadquarters headquarters, IUnlocks unlocks, IMissionCatalog missions, Func<Person, string> described, Func<Vector2[]> view, Func<int> chosen, Action<Vector2, Person?, Site?> picked, Action<Vector2> sent, Action closed)
     {
         this.session = session;
+        scale = session.Town.Quarters.Count > 0 ? 2f : 3f;
         this.projection = projection;
         this.shore = shore;
         this.identities = identities;
@@ -83,7 +84,7 @@ internal sealed partial class MapPanel : Control
         VBoxContainer column = panel.Column(8);
 
         HBoxContainer header = column.Row();
-        header.Heading("Pine Valley");
+        header.Heading(session.State.Locale == Locale.City ? "The City" : "Pine Valley");
         header.Help("Click to look there and open who or what is under the pointer, right-click to walk there.");
         header.Action("Close", closed, tooltip: "Close (N or Esc)");
         column.Rule();
@@ -158,7 +159,7 @@ internal sealed partial class MapPanel : Control
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click:
                 Vector2 grid = projection.ToGrid(town, click.Position / scale);
-                if (!town.Has(GridCell.At(grid)))
+                if (!town.Playable.Contains(GridCell.At(grid)))
                 {
                     break;
                 }
@@ -262,7 +263,7 @@ internal sealed partial class MapPanel : Control
             {
                 Vector2 point = projection.ToGrid(town, new Vector2(x + 0.5f, y + 0.5f));
                 GridCell cell = GridCell.At(point);
-                if (town.Has(cell))
+                if (town.Playable.Contains(cell))
                 {
                     // Water has the same rounded edge here as in the world.
                     image.SetPixel(x, y, ColorOf(town, cell, cloth, shore.Depth(town, point) > 0));

@@ -52,6 +52,7 @@ internal sealed class Entourage(IGameSession session, ITownLife life, ITimetable
     private readonly Dictionary<int, Vector2> sent = [];
     private Vector2 heading = Facing.SouthEast.Step;
     private Vector2 last;
+    private GameState? known;
 
     /// <inheritdoc />
     public int Count => Members().Count();
@@ -99,6 +100,13 @@ internal sealed class Entourage(IGameSession session, ITownLife life, ITimetable
     public void Update(double minutes)
     {
         Person prophet = session.State.Prophet;
+        if (known != session.State)
+        {
+            known = session.State;
+            sent.Clear();
+            last = prophet.Position;
+        }
+
         if (prophet.Position.DistanceTo(last) > 0.05f)
         {
             heading = (prophet.Position - last).Normalized();

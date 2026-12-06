@@ -17,7 +17,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | F11 | Full screen |
 | Backspace | Go back from a person or building to the panel it was opened from |
 | V | While looking inside, walls between rooms at half or full height |
-| P, F, U, R, H, M, T, G | Prospects, followers, duties, supply, home, missions, town, dark arts |
+| P, F, U, R, H, M, T, G, Y, O | Prospects, followers, duties, supply, home, missions, town, dark arts, the city, world map |
 | Space, 1, 2, 3 | Pause and go on at the same speed, normal, 10 times as fast, 60 times as fast |
 | Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
@@ -144,6 +144,12 @@ Settings can drop a fast forward back to normal speed when a mission ends, or wo
 ## Town map
 
 The map button at the top right shows the whole town: the prophet, people you know, the faithful, police, what the cult holds, who pays it protection and where errands and fights are. Hover to have a mark or place named. Click anywhere on it to look at that spot, opening whoever or whatever building is under the pointer (a person is followed), or right-click to walk there.
+
+## The world and the city
+
+Once the town is taken the world map (O) opens. Click a place to read about it; Travel takes hours and brings those you have called to your side. Small places can be claimed and then pay out each midnight. Rival towns appear once found, and can be stormed from the city.
+
+In the city the city page (Y) lists the nine districts, who holds each, and what can be done: Look into your enemies (once a day), Claim a free or broken district, Fight a rival in its district, and, when the order is found, Storm the cathedral. A fight sends the strongest free people with you to the place; win it and the page shows the change. A warning on the page and the world map says when raiders are marching on the valley. The town map (N) shows only the playable middle.
 
 ## Happenings
 

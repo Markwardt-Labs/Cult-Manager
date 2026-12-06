@@ -74,7 +74,8 @@ internal sealed class Simulation : ISimulation
     /// <param name="courtship">Those working down the list.</param>
     /// <param name="skies">Changes of weather.</param>
     /// <param name="entourage">The followers kept at the prophet's side.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship, ISkyWatch skies, IEntourage entourage)
+    /// <param name="conquest">The war beyond the valley.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship, ISkyWatch skies, IEntourage entourage, IConquest conquest)
     {
         this.session = session;
         this.clock = clock;
@@ -96,6 +97,7 @@ internal sealed class Simulation : ISimulation
         {
             daily.Midnight();
             police.Midnight();
+            conquest.Midnight();
         };
         clock.HourPassed += hour =>
         {
@@ -104,6 +106,7 @@ internal sealed class Simulation : ISimulation
             duties.Hour(hour);
             happenings.Hour(hour);
             skies.Hour();
+            conquest.Hour(hour);
         };
     }
 
