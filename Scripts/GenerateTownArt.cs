@@ -3331,14 +3331,15 @@ static class Interiors
         (1, 1, GrandfatherClock),
         (1, 1, Washer),
         (1, 1, Font),
+        (1, 1, Stove),
     ];
 
     /// <summary>
-    /// The frames of every animated piece, six to a row in the order of <see cref="Animated"/>, each in the same kind of box as the furniture.
+    /// The frames of every animated piece, seven to a row in the order of <see cref="Animated"/>, each in the same kind of box as the furniture. The last frame is the piece switched off.
     /// </summary>
     public static Canvas Animations()
     {
-        int frames = 6;
+        int frames = 7;
         Canvas atlas = new(frames * PieceWidth, Animated.Length * PieceHeight);
         for (int row = 0; row < Animated.Length; row++)
         {
@@ -3728,13 +3729,29 @@ static class Interiors
         s.Line(0.72, 0.7, 9, 0.72, 0.7, 13, Pal.Chrome[2]);
     }
 
-    private static void Stove(Scene s)
+    private static void Stove(Scene s) => Stove(s, 6);
+
+    private static void Stove(Scene s, int frame)
     {
+        bool on = frame != 6;
         s.Box(0.1, 0.15, 0, 0.9, 0.75, 11, Pal.Chrome[3]);
-        s.Box(0.2, 0.75, 2, 0.8, 0.77, 8, Pal.Iron[1]);
-        s.Disc(0.32, 0.45, 11, 3.5, (_, _, _) => Pal.Iron[0]);
-        s.Disc(0.68, 0.45, 11, 3.5, (_, _, _) => Pal.Iron[0]);
+        s.Box(0.2, 0.75, 2, 0.8, 0.77, 8, on ? Pal.Orange : Pal.Iron[1]);
+        s.Disc(0.32, 0.45, 11, 3.5, (_, _, _) => on ? Pal.Orange : Pal.Iron[0]);
+        s.Disc(0.68, 0.45, 11, 3.5, (_, _, _) => on ? Pal.Red : Pal.Iron[0]);
         s.Drum(0.68, 0.45, 3.5, 11, 16, Pal.Metal[3]);
+        if (on)
+        {
+            for (int n = 0; n < 6; n++)
+            {
+                double turn = (n / 6.0) * Math.Tau;
+                s.Dot(0.32 + (Math.Cos(turn) * 0.08), 0.45 + (Math.Sin(turn) * 0.08), 12, 0, 0, (n + frame) % 2 == 0 ? Pal.Sky : Pal.Blue);
+            }
+
+            for (int n = 0; n < 3; n++)
+            {
+                s.Dot(0.68, 0.45, 18 + (((frame + (n * 2)) % 6) * 2), (n - 1) * 2, 0, Pal.White);
+            }
+        }
     }
 
     private static void Sink(Scene s)
@@ -3761,7 +3778,7 @@ static class Interiors
                 if (r <= 4.4)
                 {
                     int band = (int)Math.Floor((Math.Atan2(y, x) / Math.Tau * 12) + (frame * 2) + 24) % 3;
-                    s.Canvas.Set((int)door.X + x, (int)door.Y + y + (x / 2), r > 2.8 ? Pal.Chrome[2] : clothes[band]);
+                    s.Canvas.Set((int)door.X + x, (int)door.Y + y + (x / 2), r > 2.8 ? Pal.Chrome[2] : frame == 6 ? Pal.Iron[1] : clothes[band]);
                 }
             }
         }
@@ -3779,6 +3796,7 @@ static class Interiors
         {
             Rgb row = frame switch
             {
+                6 => Pal.Iron[0],
                 0 => z > 13 ? Pal.Sky : z > 10 ? Pal.Reflect : Pal.Blue,
                 1 => Dither.Hash01(z, frame, 41) < 0.5 ? Pal.White : Pal.Iron[4],
                 2 => z > 13 ? Pal.Yellow : z > 10 ? Pal.Orange : Pal.Brick[3],
@@ -3789,7 +3807,7 @@ static class Interiors
             s.Line(0.2, 0.45, z, 0.8, 0.45, z, row);
         }
 
-        s.Dot(0.8, 0.45, 5, 0, 0, frame % 2 == 0 ? Pal.Red : Pal.Iron[2]);
+        s.Dot(0.8, 0.45, 5, 0, 0, frame % 2 == 0 && frame != 6 ? Pal.Red : Pal.Iron[2]);
     }
 
     private static void Plant(Scene s)
@@ -3816,11 +3834,12 @@ static class Interiors
     private static void Jukebox(Scene s, int frame)
     {
         s.Box(0.15, 0.2, 0, 0.85, 0.65, 22, Pal.Terracotta[1]);
-        s.Box(0.2, 0.25, 22, 0.8, 0.6, 25, frame % 2 == 0 ? Pal.Gold : Pal.Yellow);
+        bool off = frame == 6;
+        s.Box(0.2, 0.25, 22, 0.8, 0.6, 25, off ? Pal.Terracotta[2] : frame % 2 == 0 ? Pal.Gold : Pal.Yellow);
         Rgb[] lights = [Pal.Violet, Pal.Pink, Pal.Sky, Pal.Yellow];
         for (int z = 12; z < 19; z++)
         {
-            s.Line(0.25, 0.65, z, 0.75, 0.65, z, lights[(z + frame) % lights.Length]);
+            s.Line(0.25, 0.65, z, 0.75, 0.65, z, off ? Pal.Iron[1] : lights[(z + frame) % lights.Length]);
         }
 
         s.Line(0.25, 0.65, 6, 0.75, 0.65, 6, Pal.Yellow);
@@ -4157,7 +4176,8 @@ static class Interiors
 
     private static void Fireplace(Scene s, int frame)
     {
-        double heat = 0.26 + (0.06 * Dither.Hash01(frame, 1, 91));
+        bool off = frame == 6;
+        double heat = off ? 0 : 0.26 + (0.06 * Dither.Hash01(frame, 1, 91));
         s.Quad(0.0, 0.4, 2.0, 0.9, 0, h =>
         {
             double warm = Math.Abs(h.Gx - 1.0) / 1.1 + Math.Abs(h.Gy - 0.5) / 0.6;
@@ -4200,7 +4220,7 @@ static class Interiors
         s.Post(1.42, 0.43, 0, 6, Pal.Iron[2]);
         s.Dot(0.58, 0.43, 6, 0, 0, Pal.Brass);
         s.Dot(1.42, 0.43, 6, 0, 0, Pal.Brass);
-        for (int n = 0; n < 7; n++)
+        for (int n = 0; n < (off ? 0 : 7); n++)
         {
             double fx = 0.68 + (n * 0.105);
             double centre = 1.0 - (Math.Abs(n - 3) / 4.0);
@@ -4213,10 +4233,10 @@ static class Interiors
 
         for (int n = 0; n < 6; n++)
         {
-            s.Dot(0.65 + (n * 0.14), 0.43, 2, 0, 0, Dither.Hash01(n, frame, 12) < 0.5 ? Pal.Orange : Pal.Red);
+            s.Dot(0.65 + (n * 0.14), 0.43, 2, 0, 0, off ? Pal.Iron[1] : Dither.Hash01(n, frame, 12) < 0.5 ? Pal.Orange : Pal.Red);
         }
 
-        for (int n = 0; n < 2; n++)
+        for (int n = 0; n < (off ? 0 : 2); n++)
         {
             int rise = 8 + (int)(Dither.Hash01(n, frame, 13) * 4);
             s.Dot(0.8 + (Dither.Hash01(frame, n, 14) * 0.4), 0.45, rise + 6, 0, 0, Pal.Yellow);
@@ -4549,14 +4569,18 @@ static class Interiors
         s.Box(0.2, 0.2, 0, 0.8, 0.65, 28, Pal.Purple.Darker(0.3));
         for (int z = 15; z < 23; z++)
         {
-            s.Line(0.28, 0.65, z, 0.72, 0.65, z, (z + frame) % 3 == 0 ? Pal.Pink : Pal.Black);
+            s.Line(0.28, 0.65, z, 0.72, 0.65, z, frame != 6 && (z + frame) % 3 == 0 ? Pal.Pink : Pal.Black);
         }
 
-        s.Dot(0.3 + (0.08 * ((frame * 2) % 5)), 0.65, 17 + (frame % 4), 0, 0, Pal.Yellow);
+        if (frame != 6)
+        {
+            s.Dot(0.3 + (0.08 * ((frame * 2) % 5)), 0.65, 17 + (frame % 4), 0, 0, Pal.Yellow);
+        }
+
         s.Box(0.2, 0.65, 10, 0.8, 0.8, 12, Pal.Iron[2]);
-        s.Dot(0.4, 0.72, 13, 0, 0, frame % 2 == 0 ? Pal.Red : Pal.Brick[3]);
-        s.Dot(0.6, 0.72, 13, 0, 0, frame % 3 == 0 ? Pal.Yellow : Pal.Gold.Darker(0.3));
-        s.Box(0.22, 0.22, 25, 0.78, 0.68, 28, frame % 2 == 0 ? Pal.Yellow : Pal.Orange);
+        s.Dot(0.4, 0.72, 13, 0, 0, frame % 2 == 0 && frame != 6 ? Pal.Red : Pal.Brick[3]);
+        s.Dot(0.6, 0.72, 13, 0, 0, frame % 3 == 0 && frame != 6 ? Pal.Yellow : Pal.Gold.Darker(0.3));
+        s.Box(0.22, 0.22, 25, 0.78, 0.68, 28, frame == 6 ? Pal.Purple.Darker(0.5) : frame % 2 == 0 ? Pal.Yellow : Pal.Orange);
     }
 
     private static void Popcorn(Scene s)
@@ -4641,11 +4665,22 @@ static class Interiors
         s.Drum(0.35, 0.5, 3.5, 0, 2, Pal.Iron[2]);
         s.Post(0.35, 0.5, 2, 16, Pal.Chrome[3]);
         s.Box(0.2, 0.35, 16, 0.55, 0.6, 23, Pal.Whitewash[3]);
-        s.Line(0.24, 0.6, 19, 0.5, 0.6, 19, Pal.Green.Lighter(0.4));
-        s.Line(0.24, 0.6, 21, 0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, Pal.Green.Lighter(0.4));
-        s.Dot(0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, 2, 0, frame % 2 == 0 ? Pal.White : Pal.Green.Darker(0.5));
+        if (frame == 6)
+        {
+            for (int z = 18; z < 23; z++)
+            {
+                s.Line(0.24, 0.6, z, 0.5, 0.6, z, Pal.Iron[0]);
+            }
+        }
+        else
+        {
+            s.Line(0.24, 0.6, 19, 0.5, 0.6, 19, Pal.Green.Lighter(0.4));
+            s.Line(0.24, 0.6, 21, 0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, Pal.Green.Lighter(0.4));
+            s.Dot(0.24 + (0.05 * (1 + (frame % 4))), 0.6, 21, 2, 0, frame % 2 == 0 ? Pal.White : Pal.Green.Darker(0.5));
+        }
+
         s.Post(0.75, 0.5, 0, 28, Pal.Chrome[2]);
-        s.Box(0.68, 0.46, 22, 0.84, 0.54, 27, frame % 3 == 0 ? Pal.Sky.Lighter(0.5) : Pal.Sky.Lighter(0.3));
+        s.Box(0.68, 0.46, 22, 0.84, 0.54, 27, frame == 6 ? Pal.Iron[2] : frame % 3 == 0 ? Pal.Sky.Lighter(0.5) : Pal.Sky.Lighter(0.3));
     }
 
     private static void Curtain(Scene s)

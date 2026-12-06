@@ -427,6 +427,7 @@ internal static class FurnitureKindExtensions
             FurnitureKind.GrandfatherClock => 7,
             FurnitureKind.Washer => 8,
             FurnitureKind.Font => 9,
+            FurnitureKind.Stove => 10,
             _ => -1,
         };
 
@@ -439,11 +440,27 @@ internal static class FurnitureKindExtensions
             FurnitureKind.Candles => 7,
             FurnitureKind.Television => 3,
             FurnitureKind.Arcade => 5,
-            FurnitureKind.Washer => 6,
+            FurnitureKind.Washer or FurnitureKind.Stove => 6,
             FurnitureKind.Jukebox => 4,
             FurnitureKind.GrandfatherClock or FurnitureKind.Font => 3,
             FurnitureKind.Aquarium => 2.5f,
             _ => 2,
+        };
+
+        /// <summary>
+        /// Gets whether it is on only while somebody uses it, and shows its last frame switched off the rest of the time.
+        /// </summary>
+        public bool Switched => kind is FurnitureKind.Fireplace or FurnitureKind.Television or FurnitureKind.Washer or FurnitureKind.Stove or FurnitureKind.Jukebox or FurnitureKind.Arcade or FurnitureKind.Monitor;
+
+        /// <summary>
+        /// Gets how far from its middle somebody can be and still be using it, in cells.
+        /// </summary>
+        public float Reach => kind switch
+        {
+            FurnitureKind.Television => 6f,
+            FurnitureKind.Fireplace => 4.5f,
+            FurnitureKind.Jukebox => 3.5f,
+            _ => 2.2f,
         };
 
         /// <summary>

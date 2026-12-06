@@ -57,7 +57,7 @@ internal sealed class InteriorView
     private readonly Node2D hearths = new() { ZIndex = 90 };
     private readonly List<(Node2D Open, Node2D Shut, Vector2 Gap)> doors = [];
     private readonly List<(Sprite2D Sprite, Furnishing Piece, int Seed)> moving = [];
-    private readonly List<(Sprite2D Glow, int Seed)> fires = [];
+    private readonly List<(Sprite2D Glow, Furnishing Piece, int Seed)> fires = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteriorView"/> class.
@@ -215,16 +215,29 @@ internal sealed class InteriorView
     {
         foreach ((Sprite2D sprite, Furnishing piece, int seed) in moving)
         {
-            int frame = Frame(piece.Kind, seed);
+            int frame = Used(piece) ? Frame(piece.Kind, seed) : 6;
             sprite.RegionRect = new Rect2(frame * 64, piece.Kind.Animation * 80, 64, 80);
         }
 
-        foreach ((Sprite2D glow, int seed) in fires)
+        foreach ((Sprite2D glow, Furnishing piece, int seed) in fires)
         {
+            glow.Visible = Used(piece);
             float flare = 0.5f + (0.5f * Frame(FurnitureKind.Fireplace, seed) / 5f);
             Color tint = new(1f / Math.Max(washed.R, 0.25f), 0.55f / Math.Max(washed.G, 0.25f), 0.2f / Math.Max(washed.B, 0.25f), 0.07f + (0.09f * flare));
             glow.Modulate = tint;
         }
+    }
+
+    // Whatever has a switch is on only while somebody is at it, awake and not passing through.
+    private bool Used(Furnishing piece)
+    {
+        if (!piece.Kind.Switched)
+        {
+            return true;
+        }
+
+        Vector2 middle = new(piece.Cell.X + (piece.Size.X / 2f), piece.Cell.Y + (piece.Size.Y / 2f));
+        return stage.Actors.Any(actor => actor.Floor == level && !actor.Walking && !actor.Leaving && !actor.Lying && actor.Position.DistanceTo(middle) <= piece.Kind.Reach);
     }
 
     private int Frame(FurnitureKind kind, int seed)
@@ -734,7 +747,7 @@ internal sealed class InteriorView
                     Vector2 front = piece.Turned ? Screen(new(piece.Cell.X + 0.8f, piece.Cell.Y + 1f)) : Screen(new(piece.Cell.X + 1f, piece.Cell.Y + 0.8f));
                     Sprite2D glow = new() { Texture = glare, Position = front - new Vector2(0, 8), Scale = new Vector2(0.8f, 0.8f), Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
                     hearths.AddChild(glow);
-                    fires.Add((glow, seed));
+                    fires.Add((glow, piece, seed));
                 }
             }
 

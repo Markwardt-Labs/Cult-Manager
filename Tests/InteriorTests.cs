@@ -27,7 +27,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         rows.ShouldBe(Enumerable.Range(0, rows.Length));
         Image sheet = Image.LoadFromFile("res://Assets/Interior/Animations.png");
         sheet.GetHeight().ShouldBe(rows.Length * 80);
-        sheet.GetWidth().ShouldBe(6 * 64);
+        sheet.GetWidth().ShouldBe(7 * 64);
     }
 
     [Test]
