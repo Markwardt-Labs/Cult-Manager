@@ -49,7 +49,7 @@ internal sealed class TownPlanner(ISiteCatalog sites) : ITownPlanner
         (SiteKind.House3, 40, 113), (SiteKind.House2, 50, 111), (SiteKind.House1, 58, 112),
         (SiteKind.Park, 83, 111),
         (SiteKind.Factory, 126, 118),
-        (SiteKind.Billboard, 0, 38), (SiteKind.Billboard, 184, 58), (SiteKind.Billboard, 184, 96), (SiteKind.Billboard, 0, 96),
+        (SiteKind.Billboard, 0, 115), (SiteKind.Billboard, 158, 1), (SiteKind.Billboard, 181, 0), (SiteKind.Billboard, 22, 96),
 
         // Hillcrest, where the funds lives, and one old family that never moved there.
         (SiteKind.Mansion, 100, 2), (SiteKind.Mansion, 171, 9), (SiteKind.Mansion, 157, 35), (SiteKind.Mansion, 171, 33), (SiteKind.Mansion, 157, 50), (SiteKind.Mansion, 171, 49),

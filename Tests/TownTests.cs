@@ -120,6 +120,21 @@ internal sealed class TownTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void BillboardsStandWellApartFromTheBuildings()
+    {
+        TownMap town = planner.Plan(1);
+        foreach (Site board in town.AllOf(SiteKind.Billboard))
+        {
+            foreach (Site other in town.Sites.Where(site => site.Kind != SiteKind.Billboard))
+            {
+                int across = Math.Max(0, Math.Max(board.Origin.X - (other.Origin.X + other.Type.Width - 1), other.Origin.X - (board.Origin.X + board.Type.Width - 1)));
+                int down = Math.Max(0, Math.Max(board.Origin.Y - (other.Origin.Y + other.Type.Depth - 1), other.Origin.Y - (board.Origin.Y + board.Type.Depth - 1)));
+                Math.Max(across, down).ShouldBeGreaterThanOrEqualTo(5, $"the billboard at {board.Origin} is too near {other.Name}");
+            }
+        }
+    }
+
+    [Test]
     public void EveryHomeButATentHasADrivewayToARoadAndAGarageKeepsItsCarInside()
     {
         foreach (int seed in new[] { 1, 2, 3 })
