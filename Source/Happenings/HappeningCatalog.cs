@@ -224,7 +224,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Cult.Pamphlets += 25;
-                            return ("25 pamphlets, more or less.", Tone.Good);
+                            return ($"25{Icon.Pamphlets.Glyph}, more or less.", Tone.Good);
                         },
                     },
                     new()
@@ -235,7 +235,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             Cult.Pamphlets += 15;
                             if (printer is null)
                             {
-                                return ("15 pamphlets, handed over without a glance.", Tone.Plain);
+                                return ($"15{Icon.Pamphlets.Glyph}, handed over without a glance.", Tone.Plain);
                             }
 
                             Impress(printer, 20);
@@ -342,12 +342,12 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.Envelope, ReputationLevel = 6, Title = "An Envelope Under the Door",
-                Story = "A thick envelope, stuffed with funds. No letter, no name.",
+                Story = $"A thick envelope, stuffed with {Icon.Funds.Glyph}. No letter, no name.",
                 Choices =
                 [
                     new()
                     {
-                        Text = "Take the funds",
+                        Text = $"Take the {Icon.Funds.Glyph}",
                         Outcome = _ =>
                         {
                             int enclosed = Scaled(300);
@@ -355,7 +355,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             if (dice.Chance(0.35))
                             {
                                 Heat(18);
-                                return ("The funds were marked. The police know where they went.", Tone.Bad);
+                                return ($"The {Icon.Funds.Glyph} were marked. The police know where they went.", Tone.Bad);
                             }
 
                             return ($"{enclosed.AsFunds}, and nothing comes of it.", Tone.Good);
@@ -504,7 +504,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Cult.Essence += 10;
-                            return ("Wet black stones, warm to hold. 10 essence.", Tone.Omen);
+                            return ($"Wet black stones, warm to hold. 10{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                     new()
@@ -540,7 +540,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Essence += 8;
                             Devote(-3);
-                            return ("They wake pale. 8 essence.", Tone.Omen);
+                            return ($"They wake pale. 8{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                 ],
@@ -823,7 +823,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Funds -= Math.Min(Cult.Funds, Scaled(60));
                             Heat(6);
-                            return ("Officers look into everything, and half the funds turn up.", Tone.Plain);
+                            return ($"Officers look into everything, and half the {Icon.Funds.Glyph} turn up.", Tone.Plain);
                         },
                     },
                     new()
@@ -840,7 +840,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
 
                             Cult.Funds -= Math.Min(Cult.Funds, Scaled(120));
                             Heat(8);
-                            return ("They break down the wrong door, and the funds are gone.", Tone.Bad);
+                            return ($"They break down the wrong door, and the {Icon.Funds.Glyph} are gone.", Tone.Bad);
                         },
                     },
                     new()
@@ -868,7 +868,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Essence += 6;
                             Devote(-3);
-                            return ("They drink, and speak in their sleep. 6 essence.", Tone.Omen);
+                            return ($"They drink, and speak in their sleep. 6{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                     new()
@@ -898,12 +898,12 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                 [
                     new()
                     {
-                        Text = "Burn funds at the altar", Funds = 300,
+                        Text = $"Burn {Icon.Funds.Glyph} at the altar", Funds = 300,
                         Outcome = _ =>
                         {
                             Cult.Essence += 15;
                             Devote(4);
-                            return ("The smoke goes down instead of up. 15 essence.", Tone.Omen);
+                            return ($"The smoke goes down instead of up. 15{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                     new()
@@ -913,7 +913,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Essence += 6;
                             Devote(-5);
-                            return ("By dawn something is satisfied. 6 essence.", Tone.Omen);
+                            return ($"By dawn something is satisfied. 6{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                     new()
@@ -923,7 +923,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             int taken = Math.Min(Cult.Essence, 8);
                             Cult.Essence -= taken;
-                            return (taken > 0 ? $"It helps itself to {taken} essence." : "It waits, and remembers.", Tone.Bad);
+                            return (taken > 0 ? $"It helps itself to {taken}{Icon.Essence.Glyph}." : "It waits, and remembers.", Tone.Bad);
                         },
                     },
                 ],
@@ -1052,7 +1052,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
             new()
             {
                 Kind = HappeningKind.BudgetVote, ReputationLevel = 11, Title = "The Budget Vote",
-                Story = "The council cannot pay to mend the college roof, and somebody has noticed that {cult} has funds.",
+                Story = $"The council cannot pay to mend the college roof, and somebody has noticed that {{cult}} has {Icon.Funds.Glyph}.",
                 Choices =
                 [
                     new()
@@ -1081,7 +1081,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         Outcome = _ =>
                         {
                             Sway(-2);
-                            return ("Buckets in the lecture rooms, and talk about where the funds are.", Tone.Plain);
+                            return ($"Buckets in the lecture rooms, and talk about where the {Icon.Funds.Glyph} are.", Tone.Plain);
                         },
                     },
                 ],
@@ -1109,7 +1109,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Essence += 5;
                             Devote(-6);
-                            return ("They hum all night with their eyes open. 5 essence gathers in the wires.", Tone.Omen);
+                            return ($"They hum all night with their eyes open. 5{Icon.Essence.Glyph} gathers in the wires.", Tone.Omen);
                         },
                     },
                     new()
@@ -1180,7 +1180,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                         {
                             Cult.Essence += 12;
                             Heat(8);
-                            return ("Something under the surface keeps time with the singing. 12 essence.", Tone.Omen);
+                            return ($"Something under the surface keeps time with the singing. 12{Icon.Essence.Glyph}.", Tone.Omen);
                         },
                     },
                     new()
@@ -1349,7 +1349,7 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                             {
                                 Devote(member, 20);
                                 Cult.Essence += 4;
-                                return ($"{member.Name} weeps, then asks to be considered. 4 essence.", Tone.Omen);
+                                return ($"{member.Name} weeps, then asks to be considered. 4{Icon.Essence.Glyph}.", Tone.Omen);
                             }
 
                             Heat(10);

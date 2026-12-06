@@ -781,7 +781,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
     {
         foreach ((Goods good, int amount) in person.Labor.Unshown.Where(gain => gain.Value > 0))
         {
-            signals.Float(person, $"+{amount.Figure} {good.ToString().ToLowerInvariant()}", Tone.Good);
+            signals.Float(person, $"+{amount.Figure}{good.Icon.Glyph}", Tone.Good);
             if (good == Goods.Funds && person.IsProphet && unlocks.Has(Feature.Speed))
             {
                 signals.Play(Cue.Coin);

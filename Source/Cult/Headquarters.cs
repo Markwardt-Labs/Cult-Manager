@@ -170,9 +170,9 @@ internal sealed class Headquarters(IGameSession session, ISanctumCatalog sanctum
         if (cult.Funds < funds)
         {
             // Both at once, or the second is only found out about once the first has been saved up.
-            return cult.Supplies < supplies ? $"Needs {funds.AsFunds} and {supplies} supplies." : $"Needs {funds.AsFunds}.";
+            return cult.Supplies < supplies ? $"Needs {funds.AsFunds} and {supplies}{Icon.Supplies.Glyph}." : $"Needs {funds.AsFunds}.";
         }
 
-        return cult.Supplies < supplies ? $"Needs {supplies} supplies." : null;
+        return cult.Supplies < supplies ? $"Needs {supplies}{Icon.Supplies.Glyph}." : null;
     }
 }

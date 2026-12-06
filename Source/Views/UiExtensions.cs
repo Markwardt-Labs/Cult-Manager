@@ -9,6 +9,7 @@ internal static class UiExtensions
     // Words that wrap are given a width before they are shown, or they are first laid out a word to a line.
     private static readonly float wrapping = 280;
     private static readonly int tipped = 56;
+    private static readonly string readingKey = "figures";
 
     extension(Node parent)
     {
@@ -185,6 +186,40 @@ internal static class UiExtensions
             flow.AddThemeConstantOverride("v_separation", 3);
             parent.AddChild(flow);
             return flow;
+        }
+
+        /// <summary>
+        /// Fills it with figures, each a small plate of a number and its icon, leaving it be while they read the same.
+        /// </summary>
+        /// <param name="figures">The figures.</param>
+        /// <param name="tooltip">What each is, shown when it is pointed at.</param>
+        /// <param name="otherwise">The words where there are no figures.</param>
+        /// <param name="explanation">The tooltip of those words.</param>
+        public void Rates(IReadOnlyList<RateFigure> figures, Func<RateFigure, string> tooltip, string otherwise = "", string explanation = "")
+        {
+            string reading = string.Join('|', figures.Select(figure => $"{figure.Text}{tooltip(figure)}").Append(otherwise));
+            if (parent.HasMeta(readingKey) && parent.GetMeta(readingKey).AsString() == reading)
+            {
+                return;
+            }
+
+            parent.SetMeta(readingKey, reading);
+            parent.Clear();
+            foreach (RateFigure figure in figures)
+            {
+                string variation = figure.Tone switch
+                {
+                    Tone.Good => "Gain",
+                    Tone.Bad => "Cost",
+                    _ => "Found",
+                };
+                parent.Tag(figure.Text, variation).Explain(tooltip(figure));
+            }
+
+            if (figures.Count == 0 && otherwise.Length > 0)
+            {
+                parent.Tag(otherwise, "Faint").Explain(explanation);
+            }
         }
 
         /// <summary>

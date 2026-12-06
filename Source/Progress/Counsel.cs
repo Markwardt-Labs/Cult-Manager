@@ -29,13 +29,13 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
         Person prophet = session.State.Prophet;
         return prophet is { Doing: DutyKind kind } && rules.Obstacle(prophet) is not null
             && rules.Uses(kind, prophet.Approach).ContainsKey(Goods.Funds) && rules.Short(kind, prophet.Approach) is not null
-            ? ("No funds for this", "Press Beg, then take it up again.")
+            ? ($"No {Icon.Funds.Glyph} for this", "Press Beg, then take it up again.")
             : null;
     }
 
     private (string Words, string About)? Hunted()
         => session.State.Cult.Heat >= watched && session.State.People.Any(person => person.Doing is DutyKind kind && catalog.Get(kind).Heat > 0)
-            ? ("Police attention is high", "Call off the crime (Duties) and let it cool.")
+            ? ($"{Icon.Heat.Glyph} is high", "Call off the crime (Duties) and let it cool.")
             : null;
 
     // Somebody walking where they were sent is not at a loose end.
@@ -55,7 +55,7 @@ internal sealed class Counsel(IGameSession session, IDuties duties, IDutyRules r
 
         if (duties.Ready is [Person ready, ..])
         {
-            return ($"{ready.Name} is ready for rites", rules.Short(DutyKind.Rite) is null ? "See Prospects (P)." : "Beg for candle funds first.");
+            return ($"{ready.Name} is ready for rites", rules.Short(DutyKind.Rite) is null ? "See Prospects (P)." : $"Beg for candle {Icon.Funds.Glyph} first.");
         }
 
         List<Person> met = [.. session.State.People.Where(person => person.Known && !person.IsProphet && !person.IsFollower && !person.Gone)];

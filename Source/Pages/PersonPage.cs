@@ -303,7 +303,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         foreach (ApproachDefinition way in duties.Approaches)
         {
             double price = rules.Price(way.Approach) * rules.Pace;
-            string name = price > 0 ? $"{way.Name}  {price:#,0.#} funds/h" : way.Name;
+            string name = price > 0 ? $"{way.Name}  {new RateFigure { Icon = Icon.Funds, Amount = -price }.Text}" : way.Name;
             Person worker = Sent(person, DutyKind.Befriend, way.Approach);
             yield return (DutyKind.Befriend, way.Approach, name, way.Description, worker, duties.Refusal(worker, DutyKind.Befriend, person.Id, way.Approach) ?? Unpaid(person, DutyKind.Befriend, way.Approach));
         }
@@ -312,11 +312,15 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (rite.ReputationLevel <= session.State.Cult.ReputationLevel)
         {
             Person leader = Sent(person, DutyKind.Rite, Approach.Talk);
-            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  {rite.Uses[Goods.Funds] * rules.Pace:#,0.#} funds/h", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
+            yield return (DutyKind.Rite, Approach.Talk, $"{rite.Name}  {new RateFigure { Icon = Icon.Funds, Amount = -rite.Uses[Goods.Funds] * rules.Pace }.Text}", rite.Description, leader, duties.Refusal(leader, DutyKind.Rite, person.Id) ?? Unpaid(person, DutyKind.Rite, Approach.Talk));
         }
     }
 
-    // What is under way already may wait for its funds; nothing else is dropped for what cannot be paid for.
+    // Preaching of a kind uses and brings nothing that could be counted, and would otherwise say nothing.
+    private string Noticed(DutyKind kind)
+        => catalog.Get(kind).Hearers > 0 ? "gets the cult noticed" : string.Empty;
+
+    // What is under way already may wait to be paid for; nothing else is dropped for what cannot be.
     private string? Unpaid(Person subject, DutyKind kind, Approach approach)
         => duties.Worker(subject.Id) is Person worker && worker.Doing == kind && (kind == DutyKind.Rite || worker.Approach == approach) ? null : rules.Short(kind, approach);
 
@@ -347,7 +351,7 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             string title = rank == Rank.Acolyte ? "Acolyte" : "High Priest";
             string? refusal = arts.PromoteRefusal(person);
             string gains = rank > person.Rewarded ? "Every talent grows by 2, they fight and lead far better, and can win people over as you do, working down a list on their own." : "They kept the talents of this rank, and will fight, lead and win people over again.";
-            card.Small($"Raise to {title} ({funds.AsFunds}, {essence} essence)", () => arts.Promote(person), refusal, gains);
+            card.Small($"Raise to {title} ({funds.AsFunds}  {essence}{Icon.Essence.Glyph})", () => arts.Promote(person), refusal, gains);
         }
 
         Duty(into, person);
@@ -423,9 +427,10 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
             {
                 card.Note(waiting, Palette.Gold);
             }
-            else if (rules.Brief(held, person) is { Length: > 0 } brief)
+            else
             {
-                card.Note(brief).Explain(rules.Rate(held, person));
+                string told = rules.Rate(held, person);
+                card.Flow().Rates(rules.Figures(held, person), _ => told, Noticed(held), told);
             }
         }
 

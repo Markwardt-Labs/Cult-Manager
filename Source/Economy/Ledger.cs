@@ -59,20 +59,20 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             List<string> lines = ["Funds", "At midnight:"];
             if (accounts.Protection > 0)
             {
-                lines.Add($"Protection  +{accounts.Protection.Figure}");
+                lines.Add($"Protection  +{accounts.Protection.AsFunds}");
             }
 
             if (accounts.Business > 0)
             {
-                lines.Add($"Businesses  +{accounts.Business.Figure}");
+                lines.Add($"Businesses  +{accounts.Business.AsFunds}");
             }
 
             if (accounts.Upkeep > 0)
             {
-                lines.Add($"Rent and upkeep  -{accounts.Upkeep.Figure}");
+                lines.Add($"Rent and upkeep  -{accounts.Upkeep.AsFunds}");
             }
 
-            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Figure}");
+            lines.Add($"In all  {(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).AsFunds}");
             if (session.State.Cult.Funds + accounts.Net < 0)
             {
                 lines.Add("The bills cannot be met: loyalty will suffer.");
@@ -89,10 +89,10 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
         {
             Accounts accounts = daily.Forecast();
             int stock = session.State.Cult.Supplies;
-            List<string> lines = ["Supplies", session.State.Cult.Works.Contains(PublicWork.SoupKitchen) ? "The soup kitchen feeds the faithful." : accounts.SuppliesUsed == 0 ? "Too few followers to need feeding." : $"The faithful eat {accounts.SuppliesUsed} a night."];
+            List<string> lines = ["Supplies", session.State.Cult.Works.Contains(PublicWork.SoupKitchen) ? "The soup kitchen feeds the faithful." : accounts.SuppliesUsed == 0 ? "Too few followers to need feeding." : $"The faithful eat {accounts.SuppliesUsed}{Icon.Supplies.Glyph} a night."];
             if (accounts.SuppliesGained > 0)
             {
-                lines.Add($"{accounts.SuppliesGained} arrive each night.");
+                lines.Add($"{accounts.SuppliesGained}{Icon.Supplies.Glyph} arrive each night.");
             }
 
             int shortfall = accounts.SuppliesUsed - accounts.SuppliesGained;
@@ -120,7 +120,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
             int nightly = daily.Forecast().EssenceGained;
             if (nightly > 0)
             {
-                lines.Add($"{nightly} gathers each night.");
+                lines.Add($"{nightly}{Icon.Essence.Glyph} gathers each night.");
             }
 
             // Neither the rite nor the reagents are spoken of before they can be had.
@@ -139,7 +139,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
 
     /// <inheritdoc />
     public string Heat
-        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? "Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your funds are seized." : "A raid seizes a quarter of your funds and arrests two.");
+        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0}{Icon.Heat.Glyph} each night.", "At 50, detectives may arrest a follower overnight.", "At 75, they raid your home at 21:00, though never two evenings running.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your {Icon.Funds.Glyph} are seized." : $"A raid seizes a quarter of your {Icon.Funds.Glyph} and arrests two.");
 
     /// <inheritdoc />
     public string Mending

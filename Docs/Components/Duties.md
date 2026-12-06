@@ -71,8 +71,8 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Reporting
 
-Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. The duties panel shows what everything under way comes to in an hour awake, and the police attention it would draw in a day.
+Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. Every duty figure shown is by the awake hour and names no unit (`IDutyRules.Figures`), so that any two can be compared at a glance; the duties panel adds up everything under way the same way.
 
 ## The supply account
 
-`Supply` adds up a day as things stand: a day's amount of every duty under way and not held up, and what each midnight settles. Because rates are fixed it needs no history or sampling. Missions, spells and other one-off takings and costs are left out, and held up duties are listed apart so a missing figure explains itself.
+`Supply` adds up a day as things stand: a day's amount of every duty under way and not held up, and what each midnight settles. Because rates are fixed it needs no history or sampling. The panel shows duties by the awake hour like everywhere else and keeps midnight's sums apart under a moon, as they are not rates; only how long a stock lasts is worked out from the whole day. Missions, spells and other one-off takings and costs are left out, and held up duties are listed apart so a missing figure explains itself.

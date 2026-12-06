@@ -1,7 +1,7 @@
 #:property TreatWarningsAsErrors=true
 
 // Procedural isometric pixel art for what moves in Cult Manager and what frames it: people, cars, effects,
-// speech bubbles, the selection marker, interface icons and the menu backdrop. The town itself is drawn by
+// speech bubbles, the selection marker, interface icons (as a sheet and as a colour font) and the menu backdrop. The town itself is drawn by
 // GenerateTownArt.cs. The drawing toolkit is adapted from City-Builder (same author, MIT).
 // Run from anywhere in the repo: dotnet run --file Scripts/GenerateActorArt.cs
 // Optional: dotnet run --file Scripts/GenerateActorArt.cs -- --preview <dir> writes enlarged previews.
@@ -53,6 +53,9 @@ foreach ((string relative, Canvas image, int scale) in outputs)
         }
     }
 }
+
+File.WriteAllBytes(Path.Combine(assets, "Ui/Fonts/Icons.ttf"), IconFont.Build());
+Console.WriteLine("Assets/Ui/Fonts/Icons.ttf");
 
 Console.WriteLine($"Done. Clipped pixels: {totalClipped}");
 return totalClipped == 0 ? 0 : 1;
@@ -2921,7 +2924,7 @@ static class IconArt
         "Sanctum", "Town", "Spells", "Help", "Menu", "Whisper", "Veil",
         "Hex", "Dread", "Mend", "Shade", "Charm", "Stealth", "Muscle", "Occult",
         "Business", "Police", "Jail", "Warning", "Check", "Lock", "Sigil", "Prophet",
-        "Map", "Rain", "Fog", "Duties",
+        "Map", "Rain", "Fog", "Duties", "Find",
     ];
 
     // w cream, y gold, o orange, r red, g green, b blue, v violet, p pale violet, n tan, s skin, a grey,
@@ -3358,6 +3361,16 @@ static class IconArt
             "..yyy.....Yy..", "..y.yyyYYyyy..",
             "..y..yyyyy....", "..............",
         ],
+        // Find
+        [
+            "....wwww......", "..wwppppww....",
+            ".wpwwppppvw...", ".wpwppppppw...",
+            "wppppppppppw..", "wppppppppppw..",
+            "wppppppppppw..", ".wppppppppw...",
+            ".wvppppppvwn..", "..wwppppwwnnn.",
+            "....wwww..nnNn", "...........nnN",
+            "............NN", "..............",
+        ],
     ];
 
     public static Canvas Sheet()
@@ -3368,31 +3381,14 @@ static class IconArt
         }
 
         Canvas sheet = new(Grids.Length * 32, 32);
-        Rgb outline = Rgb.Of(36, 26, 34);
         for (int n = 0; n < Grids.Length; n++)
         {
-            Rgb?[,] cell = new Rgb?[16, 16];
-            for (int y = 0; y < 14; y++)
-            {
-                for (int x = 0; x < 14; x++)
-                {
-                    cell[x + 1, y + 1] = Colour(Grids[n][y][x], Names[n]);
-                }
-            }
-
+            Rgb?[,] pixels = Pixels(n);
             for (int y = 0; y < 16; y++)
             {
                 for (int x = 0; x < 16; x++)
                 {
-                    Rgb? color = cell[x, y];
-                    if (color is null)
-                    {
-                        bool touches = (x > 0 && cell[x - 1, y] is not null) || (x < 15 && cell[x + 1, y] is not null)
-                            || (y > 0 && cell[x, y - 1] is not null) || (y < 15 && cell[x, y + 1] is not null);
-                        color = touches ? outline : null;
-                    }
-
-                    if (color is Rgb set)
+                    if (pixels[x, y] is Rgb set)
                     {
                         for (int dy = 0; dy < 2; dy++)
                         {
@@ -3407,6 +3403,36 @@ static class IconArt
         }
 
         return sheet;
+    }
+
+    public static readonly Rgb Outline = Rgb.Of(36, 26, 34);
+
+    public static int Count => Grids.Length;
+
+    /// <summary>One icon in its sixteen by sixteen cell, outlined.</summary>
+    public static Rgb?[,] Pixels(int n)
+    {
+        Rgb?[,] cell = new Rgb?[16, 16];
+        for (int y = 0; y < 14; y++)
+        {
+            for (int x = 0; x < 14; x++)
+            {
+                cell[x + 1, y + 1] = Colour(Grids[n][y][x], Names[n]);
+            }
+        }
+
+        Rgb?[,] pixels = new Rgb?[16, 16];
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                bool touches = (x > 0 && cell[x - 1, y] is not null) || (x < 15 && cell[x + 1, y] is not null)
+                    || (y > 0 && cell[x, y - 1] is not null) || (y < 15 && cell[x, y + 1] is not null);
+                pixels[x, y] = cell[x, y] ?? (touches ? Outline : null);
+            }
+        }
+
+        return pixels;
     }
 
     private static Rgb? Colour(char key, string name) => key switch
@@ -3435,6 +3461,243 @@ static class IconArt
         'd' => Rgb.Of(52, 34, 46),
         _ => throw new InvalidOperationException($"Icon {name} uses the unknown colour '{key}'."),
     };
+}
+
+/// <summary>
+/// The icons again as a TrueType colour font (COLR and CPAL tables), one private use character each from U+E000 in sheet
+/// order, so that any line of text can carry them. The engine tints every other kind of glyph with the colour of its text.
+/// </summary>
+static class IconFont
+{
+    private const int First = 0xE000;
+    private const int Em = 1500;
+    private const int Pixel = 100;
+    private const int Bearing = 80;
+
+    // Short of the cell's right edge, which holds nothing but outline, so that a comma sits close.
+    private const int Advance = (16 * Pixel) + 40;
+    private const int Bottom = -300;
+    private const int Ascent = 1200;
+    private const int Descent = 300;
+
+    public static byte[] Build()
+    {
+        List<Rgb> palette = [IconArt.Outline];
+        List<bool[,]> shapes = [new bool[16, 16]];
+        List<(int Glyph, int First, int Count)> bases = [];
+        List<(int Glyph, int Colour)> layers = [];
+        List<Rgb?[,]> icons = [.. Enumerable.Range(0, IconArt.Count).Select(IconArt.Pixels)];
+
+        // Glyph 0 is the missing glyph, then one for each icon (all of its pixels), then the colour layers.
+        shapes.AddRange(icons.Select(icon => Mask(icon, _ => true)));
+        for (int n = 0; n < icons.Count; n++)
+        {
+            Rgb?[,] icon = icons[n];
+            List<Rgb> order = [IconArt.Outline, .. icon.Cast<Rgb?>().OfType<Rgb>().Distinct().Where(colour => colour != IconArt.Outline)];
+            bases.Add((n + 1, layers.Count, order.Count));
+            for (int k = 0; k < order.Count; k++)
+            {
+                // Each layer runs on under those after it, so that no seam shows where two colours meet.
+                int from = k;
+                layers.Add((shapes.Count, Index(palette, order[k])));
+                shapes.Add(Mask(icon, colour => order.IndexOf(colour) >= from));
+            }
+        }
+
+        List<byte[]> glyphs = [.. shapes.Select(Outline)];
+        Dictionary<string, byte[]> tables = new(StringComparer.Ordinal)
+        {
+            ["COLR"] = Colr(bases, layers),
+            ["CPAL"] = Cpal(palette),
+            ["OS/2"] = Os2(icons.Count),
+            ["cmap"] = Cmap(icons.Count),
+            ["glyf"] = [.. glyphs.SelectMany(glyph => glyph)],
+            ["head"] = Head(),
+            ["hhea"] = Hhea(shapes.Count),
+            // A side bearing other than the glyph's own left edge would shift that layer against the others.
+            ["hmtx"] = [.. glyphs.SelectMany(glyph => glyph.Length == 0 ? Words(Advance, 0) : [.. Words(Advance), glyph[2], glyph[3]])],
+            ["loca"] = Loca(glyphs),
+            ["maxp"] = [.. Longs(0x00010000), .. Words(shapes.Count, 1024, 256, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0)],
+            ["name"] = Name(),
+            ["post"] = [.. Longs(0x00030000, 0), .. Words(-200, 100), .. Longs(0, 0, 0, 0, 0)],
+        };
+        return Assemble(tables);
+    }
+
+    private static int Index(List<Rgb> palette, Rgb colour)
+    {
+        if (!palette.Contains(colour))
+        {
+            palette.Add(colour);
+        }
+
+        return palette.IndexOf(colour);
+    }
+
+    private static bool[,] Mask(Rgb?[,] icon, Func<Rgb, bool> wanted)
+    {
+        bool[,] mask = new bool[16, 16];
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                mask[x, y] = icon[x, y] is Rgb colour && wanted(colour);
+            }
+        }
+
+        return mask;
+    }
+
+    /// <summary>One rectangle for every run of pixels in a row, wound clockwise.</summary>
+    private static byte[] Outline(bool[,] mask)
+    {
+        List<(int X, int Y)> points = [];
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                if (!mask[x, y])
+                {
+                    continue;
+                }
+
+                int end = x;
+                while (end < 16 && mask[end, y])
+                {
+                    end++;
+                }
+
+                int left = Bearing + (x * Pixel);
+                int right = Bearing + (end * Pixel);
+                int low = Bottom + ((15 - y) * Pixel);
+                points.AddRange([(left, low), (left, low + Pixel), (right, low + Pixel), (right, low)]);
+                x = end;
+            }
+        }
+
+        if (points.Count == 0)
+        {
+            return [];
+        }
+
+        int contours = points.Count / 4;
+        List<byte> glyph = [.. Words(contours, points.Min(p => p.X), points.Min(p => p.Y), points.Max(p => p.X), points.Max(p => p.Y))];
+        glyph.AddRange(Words([.. Enumerable.Range(0, contours).Select(i => (i * 4) + 3)]));
+        glyph.AddRange(Words(0));
+        glyph.AddRange(points.Select(_ => (byte)1));
+        glyph.AddRange(Words([.. points.Select((p, i) => p.X - (i == 0 ? 0 : points[i - 1].X))]));
+        glyph.AddRange(Words([.. points.Select((p, i) => p.Y - (i == 0 ? 0 : points[i - 1].Y))]));
+        while (glyph.Count % 4 != 0)
+        {
+            glyph.Add(0);
+        }
+
+        return [.. glyph];
+    }
+
+    private static byte[] Loca(List<byte[]> glyphs)
+    {
+        List<long> offsets = [0];
+        foreach (byte[] glyph in glyphs)
+        {
+            offsets.Add(offsets[^1] + glyph.Length);
+        }
+
+        return Longs([.. offsets]);
+    }
+
+    private static byte[] Colr(List<(int Glyph, int First, int Count)> bases, List<(int Glyph, int Colour)> layers)
+        =>
+        [
+            .. Words(0, bases.Count), .. Longs(14, 14 + (bases.Count * 6)), .. Words(layers.Count),
+            .. bases.SelectMany(b => Words(b.Glyph, b.First, b.Count)),
+            .. layers.SelectMany(l => Words(l.Glyph, l.Colour)),
+        ];
+
+    private static byte[] Cpal(List<Rgb> palette)
+        => [.. Words(0, palette.Count, 1, palette.Count), .. Longs(14), .. Words(0), .. palette.SelectMany(c => new byte[] { c.B, c.G, c.R, 255 })];
+
+    private static byte[] Cmap(int count)
+        =>
+        [
+            .. Words(0, 1, 3, 1), .. Longs(12),
+            .. Words(4, 32, 0, 4, 4, 1, 0),
+            .. Words(First + count - 1, 0xFFFF, 0, First, 0xFFFF, 1 - First, 1, 0, 0),
+        ];
+
+    private static byte[] Head()
+        =>
+        [
+            .. Longs(0x00010000, 0x00010000, 0, 0x5F0F3CF5), .. Words(3, Em), .. Longs(0, 0, 0, 0),
+            .. Words(Bearing, Bottom, Bearing + (16 * Pixel), Bottom + (16 * Pixel), 0, 8, 2, 1, 0),
+        ];
+
+    private static byte[] Hhea(int glyphs)
+        => [.. Longs(0x00010000), .. Words(Ascent, -Descent, 0, Advance, Bearing, Advance - Bearing - (16 * Pixel), Bearing + (16 * Pixel), 1, 0, 0, 0, 0, 0, 0, 0, glyphs)];
+
+    private static byte[] Os2(int count)
+        =>
+        [
+            .. Words(4, Advance, 400, 5, 0, 650, 600, 0, 75, 650, 600, 0, 350, 50, 300, 0),
+            .. new byte[10], .. Longs(0, 1 << 28, 0, 0), .. "NONE"u8,
+            .. Words(0x40, First, First + count - 1, Ascent, -Descent, 0, Ascent + 100, Descent), .. Longs(1, 0),
+            .. Words(700, 1000, 0, 32, 1),
+        ];
+
+    private static byte[] Name()
+    {
+        (int Id, string Text)[] names = [(1, "Cult Icons"), (2, "Regular"), (4, "Cult Icons"), (6, "CultIcons")];
+        List<byte> records = [.. Words(0, names.Length, 6 + (names.Length * 12))];
+        List<byte> strings = [];
+        foreach ((int id, string text) in names)
+        {
+            byte[] encoded = System.Text.Encoding.BigEndianUnicode.GetBytes(text);
+            records.AddRange(Words(3, 1, 0x409, id, encoded.Length, strings.Count));
+            strings.AddRange(encoded);
+        }
+
+        return [.. records, .. strings];
+    }
+
+    private static byte[] Assemble(Dictionary<string, byte[]> tables)
+    {
+        string[] tags = [.. tables.Keys.Order(StringComparer.Ordinal)];
+        int power = (int)Math.Log2(tags.Length);
+        List<byte> font = [.. Longs(0x00010000), .. Words(tags.Length, 16 << power, power, (tags.Length - (1 << power)) * 16)];
+        List<byte> body = [];
+        int start = 12 + (tags.Length * 16);
+        int head = 0;
+        foreach (string tag in tags)
+        {
+            byte[] table = tables[tag];
+            head = tag == "head" ? start + body.Count : head;
+            font.AddRange(System.Text.Encoding.ASCII.GetBytes(tag));
+            font.AddRange(Longs(Sum(table), start + body.Count, table.Length));
+            body.AddRange(table);
+            body.AddRange(new byte[(4 - (table.Length % 4)) % 4]);
+        }
+
+        byte[] whole = [.. font, .. body];
+        BinaryPrimitives.WriteUInt32BigEndian(whole.AsSpan(head + 8), unchecked(0xB1B0AFBA - Sum(whole)));
+        return whole;
+    }
+
+    private static uint Sum(byte[] bytes)
+    {
+        uint sum = 0;
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            sum = unchecked(sum + ((uint)bytes[i] << (24 - (8 * (i % 4)))));
+        }
+
+        return sum;
+    }
+
+    private static byte[] Words(params int[] values)
+        => [.. values.SelectMany(value => new[] { (byte)(value >> 8), (byte)value })];
+
+    private static byte[] Longs(params long[] values)
+        => [.. values.SelectMany(value => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value })];
 }
 
 /// <summary>The town at night seen from a hill, with something opening its eye above it.</summary>

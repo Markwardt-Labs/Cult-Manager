@@ -102,16 +102,16 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
     private void Show(Person leader, (int Funds, int Supplies, int Pamphlets, int Essence, double Heat) before)
     {
         CultState cult = session.State.Cult;
-        (int Change, string Name)[] gains = [(cult.Funds - before.Funds, " funds"), (cult.Supplies - before.Supplies, " supplies"), (cult.Pamphlets - before.Pamphlets, " pamphlets"), (cult.Essence - before.Essence, " essence")];
-        foreach ((int change, string name) in gains.Where(gain => gain.Change > 0))
+        (int Change, Icon Icon)[] gains = [(cult.Funds - before.Funds, Icon.Funds), (cult.Supplies - before.Supplies, Icon.Supplies), (cult.Pamphlets - before.Pamphlets, Icon.Pamphlets), (cult.Essence - before.Essence, Icon.Essence)];
+        foreach ((int change, Icon icon) in gains.Where(gain => gain.Change > 0))
         {
-            signals.Float(leader, $"+{change.Figure}{name}", Tone.Good);
+            signals.Float(leader, $"+{change.Figure}{icon.Glyph}", Tone.Good);
         }
 
         int attention = (int)Math.Round(cult.Heat - before.Heat);
         if (attention != 0 && unlocks.Has(Feature.Heat))
         {
-            signals.Float(leader, $"{attention:+0;-0} police attention", attention > 0 ? Tone.Bad : Tone.Good);
+            signals.Float(leader, $"{attention:+0;-0}{Icon.Heat.Glyph}", attention > 0 ? Tone.Bad : Tone.Good);
         }
     }
 
@@ -183,7 +183,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     cult.Supplies += supplies;
                     cult.Tally(Counter.Burglaries);
                     signals.Play(Cue.Coin);
-                    return $"{funds.AsFunds} and {supplies} supplies.";
+                    return $"{funds.AsFunds} and {supplies}{Icon.Supplies.Glyph}.";
                 }
 
             case MissionKind.Bail:
@@ -237,7 +237,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     if (!success)
                     {
                         cult.Essence += 3;
-                        return "The candles gutter. Only a trickle of essence comes.";
+                        return $"The candles gutter. Only a trickle of {Icon.Essence.Glyph} comes.";
                     }
 
                     double essence = dice.Range(13, 19) + (team.Sum(person => person.Level(Skill.Occult)) * 0.6);
@@ -245,7 +245,7 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
                     cult.Essence += (int)essence;
                     cult.Tally(Counter.Rituals);
                     signals.Show(EffectKind.Summon, session.State.Prophet.Position);
-                    return $"Something answers: {(int)essence} essence.";
+                    return $"Something answers: {(int)essence}{Icon.Essence.Glyph}.";
                 }
 
             case MissionKind.Curse:

@@ -133,4 +133,33 @@ internal enum Icon
 
     /// <summary>Duties.</summary>
     Duties,
+
+    /// <summary>Somebody found out about.</summary>
+    Find,
+}
+
+/// <summary>
+/// Writes an icon within a line of text.
+/// </summary>
+internal static class IconExtensions
+{
+    extension(Icon icon)
+    {
+        /// <summary>
+        /// Gets the character the icon font draws as this icon, set close after a figure so the two are never parted.
+        /// </summary>
+        public string Glyph => char.ConvertFromUtf32(0xE000 + (int)icon);
+
+        /// <summary>
+        /// Gets what a resource's icon stands for, said where somebody points at it.
+        /// </summary>
+        public string Named => icon switch
+        {
+            Icon.Essence => "Dark essence",
+            Icon.Heat => "Police attention",
+            Icon.Support => "Town support",
+            Icon.Find => "People found out about",
+            _ => $"{icon}",
+        };
+    }
 }

@@ -33,7 +33,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     public IReadOnlyList<SpellDefinition> All { get; } =
     [
         new() { Kind = SpellKind.Whisper, Name = "Whisper", Effect = "Everyone near the spot you choose thinks better of you, and those you have found out about trust you more.", Level = 1, Cost = 12, Cooldown = 120, Aimed = true, Reach = 10 },
-        new() { Kind = SpellKind.Veil, Name = "Veil", Effect = "Witnesses forget. Police attention falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
+        new() { Kind = SpellKind.Veil, Name = "Veil", Effect = $"Witnesses forget. {Icon.Heat.Glyph} falls by 20.", Level = 1, Cost = 15, Cooldown = 360 },
         new() { Kind = SpellKind.Hex, Name = "Hex", Effect = "In a fight, wracks the sturdiest officer. Outside one, lays a chosen soul up for two days.", Level = 2, Cost = 8, Cooldown = 0.8, Aimed = true, Reach = 3 },
         new() { Kind = SpellKind.Mend, Name = "Mend", Effect = "Heals your fighters, or every hurt follower outside a fight.", Level = 2, Cost = 10, Cooldown = 1.6 },
         new() { Kind = SpellKind.Dread, Name = "Dread", Effect = "Officers freeze in terror for six seconds.", Level = 3, Cost = 15, Cooldown = 3, CombatOnly = true },
@@ -52,7 +52,7 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
 
         if (state.Cult.Essence < spell.Cost)
         {
-            return $"Needs {spell.Cost} essence.";
+            return $"Needs {spell.Cost}{Icon.Essence.Glyph}.";
         }
 
         double left = state.Cult.SpellReady.GetValueOrDefault(kind.ToString()) - state.Minutes;

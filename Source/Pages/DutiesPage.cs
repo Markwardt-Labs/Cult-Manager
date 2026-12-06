@@ -54,19 +54,12 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
     {
         live.Clear();
         HBoxContainer summary = into.Row();
-        Label totals = summary.Note(string.Empty, Palette.Good);
-        Keep(() => totals.Text = Totals() is { Length: > 0 } amounts ? $"Each hour awake: {amounts}" : string.Empty);
+        HFlowContainer totals = summary.Flow();
+        Keep(() => totals.Rates(Totals(), Together));
         if (Busy())
         {
             summary.Small("Stop all followers", duties.StopAll);
         }
-
-        Label notice = into.Note(string.Empty, Palette.Bad);
-        Keep(() =>
-        {
-            Say(notice, Notice());
-            notice.Explain($"At this rate. It cools by {daily.Forecast().Cooling:0} each midnight.");
-        });
 
         foreach (DutyKind kind in duties.Offered)
         {
@@ -116,11 +109,12 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         }
 
         HBoxContainer about = card.Row();
-        Label rate = about.Note(string.Empty);
+        HFlowContainer rate = about.Flow();
         Keep(() =>
         {
-            rate.Text = rules.Brief(kind);
-            rate.Explain(rules.Rate(kind));
+            // Preaching of a kind uses and brings nothing that could be counted, and would otherwise say nothing.
+            string told = rules.Rate(kind);
+            rate.Rates(rules.Figures(kind), _ => told, duty.Hearers > 0 ? "gets the cult noticed" : string.Empty, told);
         });
         if (workers.Count > 0)
         {
@@ -267,19 +261,21 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
         return (int)(person.Doing == DutyKind.Rite ? subject.Brainwash : subject.Confidence);
     }
 
-    private string Totals()
-        => string.Join(", ", duties.Hourly().OrderBy(total => total.Key).Select(total =>
-        {
-            string sign = total.Value < 0 ? "-" : "+";
-            double size = Math.Abs(total.Value);
-            return $"{sign}{size.ToString("#,0.#", CultureInfo.InvariantCulture)} {total.Key.ToString().ToLowerInvariant()}";
-        }));
-
-    private string Notice()
+    // Everybody's duties together, and the attention they draw.
+    private List<RateFigure> Totals()
     {
-        double notice = duties.Notice();
-        return unlocks.Has(Feature.Heat) && notice > 0
-            ? $"Police attention +{notice.ToString("0", CultureInfo.InvariantCulture)} a day"
-            : string.Empty;
+        List<RateFigure> totals = [.. duties.Hourly().OrderBy(total => total.Key).Select(total => new RateFigure { Icon = total.Key.Icon, Amount = total.Value })];
+        double heat = duties.Notice() * rules.Pace / 24;
+        if (unlocks.Has(Feature.Heat) && heat > 0)
+        {
+            totals.Add(new() { Icon = Icon.Heat, Amount = heat });
+        }
+
+        return totals;
     }
+
+    private string Together(RateFigure figure)
+        => figure.Icon == Icon.Heat
+            ? $"{figure.Icon.Named} from all duties together. Cools by {daily.Forecast().Cooling:0}{figure.Icon.Glyph} each midnight."
+            : $"{figure.Icon.Named} from all duties together.";
 }

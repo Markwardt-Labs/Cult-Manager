@@ -38,7 +38,7 @@ internal sealed class PublicWorksTests(Node testScene) : TestClass(testScene)
 
         rig.Cult.ReputationLevel = 11;
         rig.Cult.Funds = 599999;
-        works.Refusal(PublicWork.ClinicWing).ShouldBe("You need 600,000 funds.");
+        works.Refusal(PublicWork.ClinicWing).ShouldBe($"You need 600,000{Icon.Funds.Glyph}.");
     }
 
     [Test]

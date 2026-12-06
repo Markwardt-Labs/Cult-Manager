@@ -135,7 +135,7 @@ internal sealed class PoliceWork : IPoliceWork
         int taken = (int)(cult.Funds * 0.25);
         cult.Funds -= taken;
         cult.Heat = Math.Max(0, cult.Heat - 35);
-        string found = taken > 0 ? $"seize {taken.AsFunds}" : "find no funds to take";
+        string found = taken > 0 ? $"seize {taken.AsFunds}" : $"find no {Icon.Funds.Glyph} to take";
         news.Post($"The police search your home and {found}.", Tone.Bad, site: session.Town.Base(cult.SanctumLevel).Id);
         signals.Alarm();
         foreach (Person person in session.State.Followers.Where(flock.Free).OrderBy(_ => dice.Roll()).Take(arrests).ToList())

@@ -1163,7 +1163,7 @@ internal sealed partial class Hud : CanvasLayer
         battleContent.Heading($"{faithful} faithful against {police} {(police == 1 ? "officer" : "officers")}").HorizontalAlignment = HorizontalAlignment.Center;
         if (spells.Count > 0)
         {
-            battleContent.Text($"Essence {Session.State.Cult.Essence}", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
+            battleContent.Text($"{Session.State.Cult.Essence}{Icon.Essence.Glyph}", "Faint").HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         // Narrower at the side of a room.
@@ -1182,9 +1182,9 @@ internal sealed partial class Hud : CanvasLayer
 
         if (skirmish.Mission == 0)
         {
-            Label raid = battleContent.Text("Raid: funds at stake", "Faint");
+            Label raid = battleContent.Text($"Raid: {Icon.Funds.Glyph} at stake", "Faint");
             raid.HorizontalAlignment = HorizontalAlignment.Center;
-            raid.Explain("Lose, and they also seize a quarter of your funds.");
+            raid.Explain($"Lose, and they also seize a quarter of your {Icon.Funds.Glyph}.");
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");
@@ -1528,15 +1528,15 @@ internal sealed partial class Hud : CanvasLayer
             Feature.Map => "Town map",
             Feature.Missions => "Missions",
             Feature.Skills => "Talents",
-            Feature.Pamphlets => "Pamphlets",
-            Feature.Supplies => "Supplies",
+            Feature.Pamphlets => $"{Icon.Pamphlets.Glyph} Pamphlets",
+            Feature.Supplies => $"{Icon.Supplies.Glyph} Supplies",
             Feature.Duties => "Duties",
             Feature.SupplyPanel => "Supply",
-            Feature.Heat => "Police attention",
+            Feature.Heat => $"{Icon.Heat.Glyph} Police attention",
             Feature.Town => "The town",
             Feature.DarkArts => "Dark Arts",
             Feature.Ranks => "Ranks",
-            Feature.Support => "Town support",
+            Feature.Support => $"{Icon.Support.Glyph} Town support",
             _ => string.Empty,
         };
 
@@ -1544,7 +1544,7 @@ internal sealed partial class Hud : CanvasLayer
         => dialogs.Ask("The Codex Asks a Name", "The pages stop turning at three names. To which do you swear the faithful?",
             new Choice("The Drowned Mother: devotion and hardier followers", () => Session.State.Cult.Patron = Patron.DrownedMother),
             new Choice("The Hollow King: your followers strike harder", () => Session.State.Cult.Patron = Patron.HollowKing),
-            new Choice("The Many-Eyed: stealth, and police attention that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
+            new Choice($"The Many-Eyed: stealth, and {Icon.Heat.Glyph} that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
         => dialogs.Ask("The Town Is Ours", $"On day {(Session.State.FinishedDay > 0 ? Session.State.FinishedDay : Session.State.Day)} the sky above Pine Valley opened its eye, and the town did not look away.\n\nThe mayor kneels. The radio repeats your words. {(Session.State.FinishedFaithful > 0 ? Session.State.FinishedFaithful : Flock.Count)} of the faithful load their cars before dawn.\n\nBeyond the hills the city is still awake: a million souls who have never heard of {Session.State.Identity.Name}.\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
@@ -1571,6 +1571,12 @@ internal sealed partial class Hud : CanvasLayer
         {
             lines.Add("The small square over a head: gray is somebody you know about, green one open to you, red one ready for a rite, purple one of the faithful.");
         }
+        (Icon Icon, bool Shown)[] pictured =
+        [
+            (Icon.Funds, true), (Icon.Supplies, Unlocks.Has(Feature.Supplies)), (Icon.Pamphlets, Unlocks.Has(Feature.Pamphlets)), (Icon.Essence, Unlocks.Has(Feature.DarkArts)),
+            (Icon.Heat, Unlocks.Has(Feature.Heat)), (Icon.Support, Unlocks.Has(Feature.Support)), (Icon.Find, Unlocks.Has(Feature.Duties)),
+        ];
+        lines.Add(string.Join("   ", pictured.Where(entry => entry.Shown).Select(entry => $"{entry.Icon.Glyph} {entry.Icon.Named.ToLowerInvariant()}")));
         lines.Add("Nobody can be talked round until you know something about them. Only investigations find that out, from the trash for drifters and the retired up to tapped phones for the heads of the town: better ones cost more, ask for more followers and open at higher levels.");
 
         if (Unlocks.Has(Feature.Speed))
@@ -1591,7 +1597,7 @@ internal sealed partial class Hud : CanvasLayer
 
         if (Unlocks.Has(Feature.Accounts))
         {
-            string watched = Unlocks.Has(Feature.Heat) ? "funds, supplies or police attention to see where they are" : Unlocks.Has(Feature.Supplies) ? "funds or supplies to see where they are" : "funds to see where it is";
+            string watched = Unlocks.Has(Feature.Heat) ? $"{Icon.Funds.Glyph}, {Icon.Supplies.Glyph} or {Icon.Heat.Glyph} to see where they are" : Unlocks.Has(Feature.Supplies) ? $"{Icon.Funds.Glyph} or {Icon.Supplies.Glyph} to see where they are" : $"{Icon.Funds.Glyph} to see where it is";
             lines.Add($"Hover over {watched} heading.");
         }
 
@@ -1600,8 +1606,8 @@ internal sealed partial class Hud : CanvasLayer
             lines.Add("Put people on the list from their page or Prospects, then send an Acolyte down it: each is taken from talk to joining without further orders.");
         }
 
-        lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the funds tonight's bills need.");
-        lines.Add("A duty uses and brings a set amount every hour its holder is awake, from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
+        lines.Add($"Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the {Icon.Funds.Glyph} tonight's bills need.");
+        lines.Add("The figures of a duty are what it uses and brings every hour its holder is awake, from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The top left lists what earns reputation now. Filling the bar raises your level, which opens more and asks for new deeds.");
         dialogs.Ask("How to Play", string.Join('\n', lines.Select(line => $"\u2022 {line}")));

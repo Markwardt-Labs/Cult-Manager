@@ -33,7 +33,7 @@ internal sealed class CounselTests(Node testScene) : TestClass(testScene)
         rig.Get<IDuties>().Assign(rig.State.Prophet, DutyKind.Rite, drifter.Id).ShouldBeNull();
         rig.Cult.Funds = 0;
 
-        counsel.Now.ShouldNotBeNull().Words.ShouldBe("No funds for this");
+        counsel.Now.ShouldNotBeNull().Words.ShouldBe($"No {Icon.Funds.Glyph} for this");
     }
 
     [Test]

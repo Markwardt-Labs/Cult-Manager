@@ -59,6 +59,7 @@
 ## Interface
 
 - Keep the UI compact and clean. On screen go only names, figures, current state, control labels and a few words of warning about what is held up or at risk. Instructions, rules, descriptions, flavor, key shortcuts and why a button is grayed go in a hover tooltip (a button's `tooltip`, else `Explain`, or `Help` for a "?" mark where there is nothing natural to point at), never in a visible line, and nothing repeats what is already on screen. Popups are for news, story, choices and help the player asked for, not unprompted teaching.
+- Write a resource as its icon, never its name (`Icon.Funds.Glyph`, `AsFunds`, `RateFigure`), except where the icon is explained (its top bar tooltip, How to Play, unlock notices). Duty rates are always by the awake hour and name no unit.
 
 ## Verification
 

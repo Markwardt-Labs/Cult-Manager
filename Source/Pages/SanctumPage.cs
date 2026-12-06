@@ -36,7 +36,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             top.Line($"Next: {next.Name}", "Section");
             string? refusal = headquarters.ExpandRefusal();
             top.Small("Move in", () => headquarters.Expand(), refusal);
-            string supplies = next.Supplies > 0 ? $" and {next.Supplies} supplies" : string.Empty;
+            string supplies = next.Supplies > 0 ? $" and {next.Supplies}{Icon.Supplies.Glyph}" : string.Empty;
             card.Note($"Room for {next.Capacity + flock.Capacity - level.Capacity}; {headquarters.Price(next.Funds).AsFunds}{supplies} to move in, {next.Upkeep.AsFunds} a day");
         }
 
@@ -59,7 +59,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             }
             else
             {
-                top.Tag($"{headquarters.Price(upgrade.Funds).AsFunds}, {upgrade.Supplies} supplies", "Faint");
+                top.Tag($"{headquarters.Price(upgrade.Funds).AsFunds}  {upgrade.Supplies}{Icon.Supplies.Glyph}", "Faint");
                 top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade), upgrade.Effect);
             }
         }
@@ -69,42 +69,42 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
     {
         Accounts accounts = daily.Forecast();
         VBoxContainer books = into.Card();
-        books.Section("Funds at midnight");
+        books.Section("At midnight");
         GridContainer lines = books.Grid(2);
         if (accounts.Protection > 0)
         {
-            Entry(lines, "Protection", $"+{accounts.Protection.Figure}");
+            Entry(lines, "Protection", $"+{accounts.Protection.AsFunds}");
         }
 
         if (accounts.Business > 0)
         {
-            Entry(lines, "Businesses", $"+{accounts.Business.Figure}");
+            Entry(lines, "Businesses", $"+{accounts.Business.AsFunds}");
         }
 
-        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.Figure}");
-        Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).Figure}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
+        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.AsFunds}");
+        Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).AsFunds}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
         if (unlocks.Has(Feature.Supplies))
         {
-            Entry(lines, "Supplies eaten", $"{accounts.SuppliesUsed}");
+            Entry(lines, "Eaten", $"{accounts.SuppliesUsed}{Icon.Supplies.Glyph}");
             if (accounts.SuppliesGained > 0)
             {
-                Entry(lines, "Supplies arriving", $"{accounts.SuppliesGained}");
+                Entry(lines, "Arriving", $"{accounts.SuppliesGained}{Icon.Supplies.Glyph}");
             }
         }
 
         if (accounts.PamphletsGained > 0)
         {
-            Entry(lines, "Pamphlets printed", $"{accounts.PamphletsGained}");
+            Entry(lines, "Printed", $"{accounts.PamphletsGained}{Icon.Pamphlets.Glyph}");
         }
 
         if (accounts.EssenceGained > 0 && unlocks.Has(Feature.DarkArts))
         {
-            Entry(lines, "Essence gathering", $"{accounts.EssenceGained}");
+            Entry(lines, "Gathering", $"{accounts.EssenceGained}{Icon.Essence.Glyph}");
         }
 
         if (unlocks.Has(Feature.Heat))
         {
-            Entry(lines, "Police attention fades", $"{accounts.Cooling:0}");
+            Entry(lines, "Fading", $"{accounts.Cooling:0}{Icon.Heat.Glyph}");
         }
     }
 

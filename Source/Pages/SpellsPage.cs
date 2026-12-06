@@ -19,7 +19,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
     public string Title => "Dark Arts";
 
     /// <inheritdoc />
-    public string Aside => session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Depth {session.State.Cult.DarkLevel}/{arts.Depths.Count}, essence {session.State.Cult.Essence}" : string.Empty;
+    public string Aside => session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Depth {session.State.Cult.DarkLevel}/{arts.Depths.Count}  {session.State.Cult.Essence}{Icon.Essence.Glyph}" : string.Empty;
 
     /// <inheritdoc />
     public string Signature()
@@ -61,7 +61,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             HBoxContainer top = card.Row(6);
             top.AddChild(UiExtensions.Picture(shelf.Icon(spell.Kind), new Vector2(22, 22)));
             top.Line(spell.Name).Explain(spell.Effect);
-            top.Tag($"{spell.Cost} essence", "Faint");
+            top.Tag($"{spell.Cost}{Icon.Essence.Glyph}", "Faint");
             top.Small(attention.Aiming == spell.Kind ? "Aiming" : "Cast", () => Use(spell), sorcery.Refusal(spell.Kind), spell.Effect);
         }
     }

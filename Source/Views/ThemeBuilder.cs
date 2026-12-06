@@ -33,8 +33,10 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
             return theme;
         }
 
-        Font body = shelf.Get<Font>(OtherKeys.BodyFont);
-        Font heading = shelf.Get<Font>(OtherKeys.HeadingFont);
+        // Any line of text may carry icons, which neither lettering has characters for.
+        Font icons = shelf.Get<Font>(OtherKeys.IconFont);
+        FontVariation body = new() { BaseFont = shelf.Get<Font>(OtherKeys.BodyFont), Fallbacks = [icons] };
+        FontVariation heading = new() { BaseFont = shelf.Get<Font>(OtherKeys.HeadingFont), Fallbacks = [icons] };
         theme = new Theme { DefaultFont = body, DefaultFontSize = 15 };
 
         theme.SetColor("font_color", "Label", Palette.Bone);
@@ -56,6 +58,18 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities) : 
         theme.SetFontSize("font_size", "Section", 15);
         theme.SetTypeVariation("Value", "Label");
         theme.SetFontSize("font_size", "Value", 13);
+        // The figures of what comes in and goes out, each a small plate edged in its own colour.
+        foreach ((string type, Color color) in new[] { ("Gain", Palette.Good), ("Cost", Palette.Bad), ("Found", Palette.Bone) })
+        {
+            StyleBoxFlat chip = Plate(new Color(0.045f, 0.025f, 0.07f, 0.9f), color with { A = 0.4f }, 6, 8);
+            chip.ContentMarginTop = 1;
+            chip.ContentMarginBottom = 1;
+            theme.SetTypeVariation(type, "Label");
+            theme.SetStylebox("normal", type, chip);
+            theme.SetColor("font_color", type, color);
+            theme.SetFontSize("font_size", type, 13);
+        }
+
         theme.SetTypeVariation("Meter", "Label");
         theme.SetFontSize("font_size", "Meter", 12);
         theme.SetColor("font_outline_color", "Meter", new Color(0.03f, 0.01f, 0.05f));

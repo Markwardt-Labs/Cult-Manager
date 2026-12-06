@@ -34,7 +34,8 @@ internal sealed class FloaterTests(Node testScene) : TestClass(testScene)
     {
         Apply(MissionKind.Smuggling, [0]);
 
-        floated.ShouldContain(floater => floater.Over.IsProphet && floater.Words == $"+{rig.Cult.Funds:N0} funds" && floater.Tone == Tone.Good);
+        string gained = $"+{rig.Cult.Funds:N0}{Icon.Funds.Glyph}";
+        floated.ShouldContain(floater => floater.Over.IsProphet && floater.Words == gained && floater.Tone == Tone.Good);
     }
 
     [Test]

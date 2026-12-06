@@ -41,12 +41,12 @@ internal sealed class SanctumCatalog : ISanctumCatalog
     /// <inheritdoc />
     public IReadOnlyList<UpgradeDefinition> Upgrades { get; } =
     [
-        new() { Upgrade = Upgrade.PrintingPress, Name = "Printing Press", Effect = "20 pamphlets a day, and printing at home.", Funds = 500, Supplies = 8, ReputationLevel = 5 },
-        new() { Upgrade = Upgrade.Pantry, Name = "Pantry", Effect = "4 supplies a day.", Funds = 600, Supplies = 5, ReputationLevel = 5 },
+        new() { Upgrade = Upgrade.PrintingPress, Name = "Printing Press", Effect = $"20{Icon.Pamphlets.Glyph} a day, and printing at home.", Funds = 500, Supplies = 8, ReputationLevel = 5 },
+        new() { Upgrade = Upgrade.Pantry, Name = "Pantry", Effect = $"4{Icon.Supplies.Glyph} a day.", Funds = 600, Supplies = 5, ReputationLevel = 5 },
         new() { Upgrade = Upgrade.Dormitory, Name = "Dormitory", Effect = "Room for 8 more followers; loyalty grows faster.", Funds = 8750, Supplies = 15, ReputationLevel = 7 },
-        new() { Upgrade = Upgrade.Safehouse, Name = "Safehouse", Effect = "Police attention cools 6 more a day.", Funds = 50000, Supplies = 20, ReputationLevel = 8 },
+        new() { Upgrade = Upgrade.Safehouse, Name = "Safehouse", Effect = $"{Icon.Heat.Glyph} cools 6 more a day.", Funds = 50000, Supplies = 20, ReputationLevel = 8 },
         new() { Upgrade = Upgrade.TrainingYard, Name = "Training Yard", Effect = "Followers learn faster and fight harder.", Funds = 12500, Supplies = 20, ReputationLevel = 7 },
-        new() { Upgrade = Upgrade.RitualChamber, Name = "Ritual Chamber", Effect = "Rites take hold faster and the Midnight Rite yields half as much again; 5 essence a day.", Funds = 120000, Supplies = 40, ReputationLevel = 9 },
+        new() { Upgrade = Upgrade.RitualChamber, Name = "Ritual Chamber", Effect = $"Rites take hold faster and the Midnight Rite yields half as much again; 5{Icon.Essence.Glyph} a day.", Funds = 120000, Supplies = 40, ReputationLevel = 9 },
         new() { Upgrade = Upgrade.Armory, Name = "Armory", Effect = "Followers strike a third harder.", Funds = 150000, Supplies = 40, ReputationLevel = 10 },
         new() { Upgrade = Upgrade.BroadcastBooth, Name = "Broadcast Booth", Effect = "Propaganda is a third stronger.", Funds = 200000, Supplies = 40, ReputationLevel = 11 },
     ];

@@ -175,7 +175,7 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
         (string Cause, double Pull)[] causes =
         [
             (want, hungry || unpaid ? -10 : 3),
-            ("Police attention", heat > 70 ? -4 : 0),
+            (Icon.Heat.Glyph, heat > 70 ? -4 : 0),
             ("The dormitory", cult.Upgrades.Contains(Upgrade.Dormitory) ? 1 : 0),
             ("The Drowned Mother", cult.Patron == Patron.DrownedMother ? 2 : 0),
             ("Acolytes among them", session.State.Followers.Count(person => person.Rank >= Rank.Acolyte) / 2),

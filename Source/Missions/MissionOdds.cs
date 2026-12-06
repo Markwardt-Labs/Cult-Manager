@@ -106,7 +106,7 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
         [
             new Factor("Base", 30),
             // Half the town is what it takes to break even: less counts against.
-            new Factor("Town support", ((int)state.Support - 50) * 2),
+            new Factor(Icon.Support.Glyph, ((int)state.Support - 50) * 2),
             new Factor("Officials in your pocket", state.OfficialsHeld * 6),
             new Factor("Campaign team", Math.Min(15, members.Sum(id => state.People[id].Level(Skill.Charm)) / 6)),
         ];

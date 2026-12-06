@@ -360,7 +360,7 @@ internal sealed class Courtship(IGameSession session, IDutyCatalog catalog, IDut
 
         if (kind == DutyKind.Rite)
         {
-            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles * rules.Pace ? "There are no funds for candles." : null);
+            return duties.Refusal(worker, kind, subject.Id) ?? (Spare() < candles * rules.Pace ? $"There are no {Icon.Funds.Glyph} for candles." : null);
         }
 
         bool reluctant = recruiting.Reluctance(subject) is not null;

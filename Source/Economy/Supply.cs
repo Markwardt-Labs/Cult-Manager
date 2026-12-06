@@ -68,14 +68,14 @@ internal sealed class Supply(IGameSession session, IDuties duties, IDutyRules ru
         Accounts accounts = daily.Forecast();
         return
         [
-            new() { Commodity = Commodity.Funds, Source = "Protection", Daily = accounts.Protection },
-            new() { Commodity = Commodity.Funds, Source = "Businesses", Daily = accounts.Business },
-            new() { Commodity = Commodity.Funds, Source = "Rent and upkeep", Daily = -accounts.Upkeep },
-            new() { Commodity = Commodity.Supplies, Source = "Nightly deliveries", Daily = accounts.SuppliesGained },
-            new() { Commodity = Commodity.Supplies, Source = "Feeding the faithful", Daily = -accounts.SuppliesUsed },
-            new() { Commodity = Commodity.Pamphlets, Source = "Printed overnight", Daily = accounts.PamphletsGained },
-            new() { Commodity = Commodity.Essence, Source = "Gathers overnight", Daily = accounts.EssenceGained },
-            new() { Commodity = Commodity.Heat, Source = "Fades overnight", Daily = -accounts.Cooling },
+            new() { Commodity = Commodity.Funds, Source = "Protection", Daily = accounts.Protection, Nightly = true },
+            new() { Commodity = Commodity.Funds, Source = "Businesses", Daily = accounts.Business, Nightly = true },
+            new() { Commodity = Commodity.Funds, Source = "Rent and upkeep", Daily = -accounts.Upkeep, Nightly = true },
+            new() { Commodity = Commodity.Supplies, Source = "Nightly deliveries", Daily = accounts.SuppliesGained, Nightly = true },
+            new() { Commodity = Commodity.Supplies, Source = "Feeding the faithful", Daily = -accounts.SuppliesUsed, Nightly = true },
+            new() { Commodity = Commodity.Pamphlets, Source = "Printed overnight", Daily = accounts.PamphletsGained, Nightly = true },
+            new() { Commodity = Commodity.Essence, Source = "Gathers overnight", Daily = accounts.EssenceGained, Nightly = true },
+            new() { Commodity = Commodity.Heat, Source = "Fades overnight", Daily = -accounts.Cooling, Nightly = true },
         ];
     }
 

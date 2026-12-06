@@ -20,3 +20,22 @@ internal enum Commodity
     /// <summary>Police attention, which is better kept low.</summary>
     Heat,
 }
+
+/// <summary>
+/// Pictures the commodities.
+/// </summary>
+internal static class CommodityExtensions
+{
+    extension(Commodity commodity)
+    {
+        /// <summary>Gets its icon.</summary>
+        public Icon Icon => commodity switch
+        {
+            Commodity.Funds => Icon.Funds,
+            Commodity.Supplies => Icon.Supplies,
+            Commodity.Pamphlets => Icon.Pamphlets,
+            Commodity.Essence => Icon.Essence,
+            _ => Icon.Heat,
+        };
+    }
+}

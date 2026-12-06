@@ -159,7 +159,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
         CultState cult = session.State.Cult;
         int funds = catalog.Scaled(answer.Funds);
         return cult.Funds < funds ? $"You need {funds.AsFunds}."
-            : cult.Supplies < answer.Supplies ? $"You need {answer.Supplies} supplies."
+            : cult.Supplies < answer.Supplies ? $"You need {answer.Supplies}{Icon.Supplies.Glyph}."
             : null;
     }
 
@@ -179,7 +179,7 @@ internal sealed class Happenings(IGameSession session, IHappeningCatalog catalog
             words = words.EndsWith(')') ? $"{words[..^1]}, {odds})" : $"{words} ({odds})";
         }
 
-        string[] costs = [answer.Funds > 0 ? catalog.Scaled(answer.Funds).AsFunds : string.Empty, answer.Supplies > 0 ? $"{answer.Supplies} supplies" : string.Empty];
+        string[] costs = [answer.Funds > 0 ? catalog.Scaled(answer.Funds).AsFunds : string.Empty, answer.Supplies > 0 ? $"{answer.Supplies}{Icon.Supplies.Glyph}" : string.Empty];
         string cost = string.Join(", ", costs.Where(part => part.Length > 0));
         return cost.Length > 0 ? $"{words} ({cost})" : words;
     }

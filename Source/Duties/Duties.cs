@@ -509,17 +509,17 @@ internal sealed class Duties(IGameSession session, IDutyCatalog catalog, IDutyRu
 
         if (take.Supplies > 0)
         {
-            brought.Add(take.Supplies == 1 ? "1 supply" : $"{take.Supplies} supplies");
+            brought.Add($"{take.Supplies}{Icon.Supplies.Glyph}");
         }
 
         if (take.Pamphlets > 0)
         {
-            brought.Add($"{take.Pamphlets} pamphlets printed");
+            brought.Add($"{take.Pamphlets}{Icon.Pamphlets.Glyph}");
         }
 
         if (take.Essence > 0)
         {
-            brought.Add($"{take.Essence} essence");
+            brought.Add($"{take.Essence}{Icon.Essence.Glyph}");
         }
 
         if (brought.Count > 0)

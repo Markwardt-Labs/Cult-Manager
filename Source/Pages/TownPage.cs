@@ -65,7 +65,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         double heat = session.State.Cult.Heat;
         VBoxContainer law = into.Card();
         string wariness = session.State.Wariness == Wariness.Ordinary ? string.Empty : $" This is a {session.State.Wariness.ToString().ToLowerInvariant()} town.";
-        law.Meter(heat, $"Police attention {(int)heat}").Bar.Explain($"{(heat < 50 ? "They are not much interested in you yet." : "The higher it is, the harder they come at you.")}{wariness}");
+        Figured(law.Meter(heat, $"{(int)heat}{Icon.Heat.Glyph}")).Explain($"Police attention. {(heat < 50 ? "They are not much interested in you yet." : "The higher it is, the harder they come at you.")}{wariness}");
         if (heat >= 50)
         {
             law.Note(Danger(), Palette.Gold);
@@ -75,6 +75,13 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         {
             law.Note($"{person.Name}: {person.Status(session.State.Minutes).ToLowerInvariant()}", Palette.Bad);
         }
+    }
+
+    // The outline that sets words off against a bar would be drawn heavily around an icon too.
+    private ProgressBar Figured((ProgressBar Bar, Label Words) meter)
+    {
+        meter.Words.ThemeTypeVariation = "Value";
+        return meter.Bar;
     }
 
     private string Danger()
@@ -88,7 +95,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         CultState cult = session.State.Cult;
         int voices = session.State.Voices;
         VBoxContainer hearts = into.Card();
-        hearts.Meter(session.State.Support, $"Town support {(int)session.State.Support}%");
+        Figured(hearts.Meter(session.State.Support, $"{(int)session.State.Support}%{Icon.Support.Glyph}")).Explain("Town support.");
         if (voices > 0 || cult.Billboards.Count > 0)
         {
             Label owned = hearts.Note($"Voices {voices}/2, billboards {cult.Billboards.Count}/4");
@@ -100,19 +107,19 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
 
         if (cult.ElectionWon)
         {
-            hearts.Note("The mayor is yours").Explain("Police attention fades faster.");
+            hearts.Note("The mayor is yours").Explain($"{Icon.Heat.Glyph} fades faster.");
         }
 
         if (voices > 0)
         {
             VBoxContainer air = into.Card();
-            air.Section("On the air").Explain("A campaign works hour by hour and costs 8,000 funds for any day it airs.");
+            air.Section("On the air").Explain($"A campaign works hour by hour and costs 8,000{Icon.Funds.Glyph} for any day it airs.");
             GridContainer campaigns = air.Grid(4);
             foreach ((Campaign campaign, string name, string words) in new[]
             {
-                (Campaign.Hope, "Hope", "Hope: wins hearts fastest. 8,000 funds for any day it airs."),
-                (Campaign.Fear, "Fear", "Fear: slower, police hit softer in fights. 8,000 funds for any day it airs."),
-                (Campaign.Order, "Order", "Order: slower, calms the police. 8,000 funds for any day it airs."),
+                (Campaign.Hope, "Hope", $"Hope: wins hearts fastest. 8,000{Icon.Funds.Glyph} for any day it airs."),
+                (Campaign.Fear, "Fear", $"Fear: slower, police hit softer in fights. 8,000{Icon.Funds.Glyph} for any day it airs."),
+                (Campaign.Order, "Order", $"Order: slower, calms the police. 8,000{Icon.Funds.Glyph} for any day it airs."),
                 (Campaign.None, "Silence", "Nothing on the air, and nothing paid."),
             })
             {
@@ -137,7 +144,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
             else
             {
                 row.Line(work.Name, "Value").Explain(work.Brings);
-                string cost = work.Supplies > 0 ? $"{work.Funds.AsFunds}, {work.Supplies} supplies" : work.Funds.AsFunds;
+                string cost = work.Supplies > 0 ? $"{work.Funds.AsFunds}  {work.Supplies}{Icon.Supplies.Glyph}" : work.Funds.AsFunds;
                 row.Small(cost, () => works.Fund(work.Kind), works.Refusal(work.Kind), work.Brings);
             }
         }

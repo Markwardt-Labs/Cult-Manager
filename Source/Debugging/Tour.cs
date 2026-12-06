@@ -265,7 +265,7 @@ internal sealed partial class Tour : Node
         await Shot("04-begging");
         await Until(() => cult.Count(Counter.Begs) >= 1);
         await Wait(0.3);
-        Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith('+') && label.Text.EndsWith(" funds", StringComparison.Ordinal)), "what was begged rises over the prophet");
+        Expect(GetTree().Root.FindChildren("*", nameof(Label), true, false).OfType<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith('+') && label.Text.EndsWith(Icon.Funds.Glyph, StringComparison.Ordinal)), "what was begged rises over the prophet");
         await Shot("04b-gains");
         await Until(() => cult.Count(Counter.Begs) >= 2);
         Expect(prophet.Doing == DutyKind.Beg, "begging carries on by itself");

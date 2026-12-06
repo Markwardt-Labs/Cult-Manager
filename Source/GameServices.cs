@@ -85,6 +85,7 @@ internal sealed partial class GameServices : ServiceManager
         Shelve<Shader>(OtherKeys.Windows, "res://Assets/Shaders/Windows.gdshader");
         Shelve<Font>(OtherKeys.HeadingFont, "res://Assets/Ui/Fonts/Cinzel.ttf");
         Shelve<Font>(OtherKeys.BodyFont, "res://Assets/Ui/Fonts/CrimsonPro.ttf");
+        Shelve<Font>(OtherKeys.IconFont, "res://Assets/Ui/Fonts/Icons.ttf");
         Shelve<AudioStream>(OtherKeys.Music, "res://Assets/Audio/Music.wav");
         Shelve<AudioStream>(OtherKeys.Rain, "res://Assets/Audio/Rain.wav");
         Shelve<AudioStream>(OtherKeys.Crickets, "res://Assets/Audio/Crickets.wav");

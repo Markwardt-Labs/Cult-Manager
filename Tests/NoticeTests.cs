@@ -150,7 +150,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
         happenings.Raise(HappeningKind.WorriedFamily).ShouldBeTrue();
 
         happenings.Words(0).ShouldBe("Let them talk it out (62%)");
-        happenings.Words(2).ShouldBe("Feed them and show them around (500 funds)");
+        happenings.Words(2).ShouldBe($"Feed them and show them around (500{Icon.Funds.Glyph})");
         happenings.Story.ShouldEndWith($"{follower.Name}'s loyalty: 62%.");
     }
 
@@ -166,7 +166,7 @@ internal sealed class NoticeTests(Node testScene) : TestClass(testScene)
 
         happenings.Raise(HappeningKind.Murmurs).ShouldBeTrue();
 
-        happenings.Words(0).ShouldBe("Lay on a feast (30,000 funds, 15 supplies)");
+        happenings.Words(0).ShouldBe($"Lay on a feast (30,000{Icon.Funds.Glyph}, 15{Icon.Supplies.Glyph})");
     }
 
     private Person Follower()

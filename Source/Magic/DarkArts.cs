@@ -231,7 +231,7 @@ internal sealed class DarkArts(IGameSession session, INewsFeed news, ISignals si
         }
 
         (int funds, int essence) = Cost(rank);
-        return state.Cult.Funds < funds || state.Cult.Essence < essence ? $"Needs {funds.AsFunds} and {essence} essence." : null;
+        return state.Cult.Funds < funds || state.Cult.Essence < essence ? $"Needs {funds.AsFunds} and {essence}{Icon.Essence.Glyph}." : null;
     }
 
     /// <inheritdoc />

@@ -46,7 +46,7 @@ internal sealed class MoodTests(Node testScene) : TestClass(testScene)
         double before = follower.Loyalty;
         daily.Midnight();
 
-        mood.Causes.Select(cause => cause.Cause).ShouldBe(["Unpaid bills", "Police attention", "The dormitory", "The Drowned Mother", "Acolytes among them"]);
+        mood.Causes.Select(cause => cause.Cause).ShouldBe(["Unpaid bills", Icon.Heat.Glyph, "The dormitory", "The Drowned Mother", "Acolytes among them"]);
         follower.Loyalty.ShouldBe(before + mood.Change);
     }
 

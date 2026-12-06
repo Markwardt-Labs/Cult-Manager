@@ -47,7 +47,7 @@ internal sealed class SiteCatalog : ISiteCatalog
             Shop(SiteKind.PawnShop, "Gold Star Pawn", 7, 7, 3, 9, 19, "Asks no questions about where things came from.") with { Protection = 4000, Income = 14000, Price = 1300 },
             Shop(SiteKind.Hardware, "Miller Hardware", 10, 8, 4, 8, 18, "Rope, shovels and candles.") with { Protection = 3500, Income = 11000, Price = 1100 },
             Shop(SiteKind.Convenience, "Quick Stop", 8, 7, 3, 0, 24, "Open all night.") with { Protection = 3500, Income = 10500, Price = 900 },
-            Shop(SiteKind.Bank, "First Harvest Bank", 10, 9, 4, 9, 16, "Where the town keeps its funds.") with { Income = 20000 },
+            Shop(SiteKind.Bank, "First Harvest Bank", 10, 9, 4, 9, 16, "Where the town keeps its money.") with { Income = 20000 },
             Shop(SiteKind.PrintShop, "Inkwell Print and Copy", 8, 7, 3, 8, 19, "Prints anything for cash.") with { Protection = 3000, Income = 9000, Price = 900 },
             Shop(SiteKind.AutoShop, "Lou's Auto", 12, 8, 2, 8, 18, "Grease, tools and spare parts.") with { Protection = 4000, Income = 13000, Price = 1300 },
             Shop(SiteKind.Nightclub, "Club Neon", 10, 9, 4, 19, 3, "Loud, dark and full of the searching.") with { Protection = 6000, Income = 22000, Price = 2400 },

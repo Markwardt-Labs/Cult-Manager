@@ -43,7 +43,7 @@ internal sealed class LedgerTests(Node testScene) : TestClass(testScene)
         rig.Get<ILedger>().Supplies.ShouldContain("Not enough for tonight.");
 
         rig.Cult.Upgrades.Add(Upgrade.Pantry);
-        rig.Get<ILedger>().Supplies.ShouldContain("4 arrive each night.");
+        rig.Get<ILedger>().Supplies.ShouldContain($"4{Icon.Supplies.Glyph} arrive each night.");
         rig.Get<ILedger>().Supplies.ShouldNotContain("Enough for");
     }
 
@@ -52,6 +52,6 @@ internal sealed class LedgerTests(Node testScene) : TestClass(testScene)
     {
         GameRig rig = new();
 
-        rig.Get<ILedger>().Heat.ShouldContain($"Fades by {rig.Get<IDailyRound>().Forecast().Cooling:0} each night.");
+        rig.Get<ILedger>().Heat.ShouldContain($"Fades by {rig.Get<IDailyRound>().Forecast().Cooling:0}{Icon.Heat.Glyph} each night.");
     }
 }

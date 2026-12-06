@@ -254,12 +254,12 @@ internal sealed class MissionBoard : IMissionBoard
 
         if (cult.Supplies < definition.Supplies)
         {
-            return $"Needs {definition.Supplies} supplies.";
+            return $"Needs {definition.Supplies}{Icon.Supplies.Glyph}.";
         }
 
         if (cult.Essence < definition.Essence)
         {
-            return $"Needs {definition.Essence} essence.";
+            return $"Needs {definition.Essence}{Icon.Essence.Glyph}.";
         }
 
         if (definition.Leader == Leader.Prophet && !flock.Free(state.Prophet))

@@ -30,7 +30,7 @@ internal sealed class WarinessTests(Node testScene) : TestClass(testScene)
         rig.Get<IMissionOutcomes>().Apply(mission, true);
 
         rig.Cult.Heat.ShouldBe(42);
-        rig.Get<IMissionCatalog>().Get(MissionKind.BankJob).Notice(rig.State.Wariness).ShouldBe("Draws 42 police attention, twice that if it fails.");
+        rig.Get<IMissionCatalog>().Get(MissionKind.BankJob).Notice(rig.State.Wariness).ShouldBe($"Draws 42{Icon.Heat.Glyph}, twice that if it fails.");
     }
 
     [Test]

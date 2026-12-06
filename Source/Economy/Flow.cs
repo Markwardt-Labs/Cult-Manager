@@ -13,4 +13,7 @@ internal sealed record Flow
 
     /// <summary>Gets how much it changes the commodity in a day, negative where it takes.</summary>
     public required double Daily { get; init; }
+
+    /// <summary>Gets a value indicating whether it is settled at midnight rather than earned by the hour.</summary>
+    public bool Nightly { get; init; }
 }

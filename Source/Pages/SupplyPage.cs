@@ -7,7 +7,7 @@ internal interface ISupplyPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties duties, IUnlocks unlocks) : ISupplyPage
+internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties duties, IDutyRules rules, IUnlocks unlocks) : ISupplyPage
 {
     private readonly int named = 8;
 
@@ -18,14 +18,14 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     public string Title => "Supply";
 
     /// <inheritdoc />
-    public string About => "What a day brings and takes as things stand: duties at their set rates through everybody's waking hours, and what each midnight settles. Missions, spells and other one-off takings and costs are not counted.";
+    public string About => $"What comes in and goes out as things stand: duties at their set rates while people are awake, and, after {Icon.Moon.Glyph}, what each midnight settles. Missions, spells and other one-off takings and costs are not counted.";
 
     /// <inheritdoc />
     public string Signature()
         => string.Join(
             '|',
             string.Join(';', Shown().Select(commodity => $"{commodity}{Stock(commodity)}")),
-            string.Join(';', supply.Flows().Select(flow => $"{flow.Commodity}{flow.Source}{Amount(flow.Commodity, flow.Daily)}")),
+            string.Join(';', supply.Flows().Select(flow => $"{flow.Source}{Figure(flow).Text}")),
             string.Join(';', Held()));
 
     /// <inheritdoc />
@@ -57,12 +57,8 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     private void Account(VBoxContainer card, Commodity commodity, IReadOnlyList<Flow> flows)
     {
         HBoxContainer header = card.Row(8);
-        Label title = header.Line($"{Name(commodity)}: {Stock(commodity)}", "Section");
-        if (commodity == Commodity.Pamphlets)
-        {
-            title.Explain("Printing stops once there are sixty.");
-        }
-
+        Label title = header.Line($"{commodity.Icon.Glyph} {Stock(commodity)}", "Section");
+        title.Explain(commodity == Commodity.Pamphlets ? "Pamphlets. Printing stops once there are sixty." : $"{commodity.Icon.Named}.");
         if (flows.Count == 0)
         {
             header.Tag("no change", "Faint");
@@ -70,13 +66,11 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
         }
 
         double net = flows.Sum(flow => flow.Daily);
-        // Police attention is the one thing that is better falling.
-        bool good = commodity == Commodity.Heat ? net <= 0 : net >= 0;
-        header.Tag($"{Amount(commodity, net)} a day").AddThemeColorOverride("font_color", good ? Palette.Good : Palette.Bad);
+        header.Flow().Rates(Sums(commodity, flows), figure => figure.Nightly ? "Settled at midnight, all together." : "All duties together.");
         GridContainer lines = card.Grid(2);
-        foreach (Flow flow in flows.OrderByDescending(flow => flow.Daily))
+        foreach (Flow flow in flows.OrderBy(flow => flow.Nightly).ThenByDescending(flow => flow.Daily))
         {
-            Label amount = lines.Tag(Amount(commodity, flow.Daily), "Faint");
+            Label amount = lines.Tag(Figure(flow).Text, "Faint");
             amount.HorizontalAlignment = HorizontalAlignment.Right;
             amount.CustomMinimumSize = new Vector2(48, 0);
             lines.Line(flow.Source, "Faint");
@@ -119,18 +113,14 @@ internal sealed class SupplyPage(IGameSession session, ISupply supply, IDuties d
     private string Stock(Commodity commodity)
         => Held(commodity).Figure;
 
-    private string Name(Commodity commodity)
-        => commodity switch
-        {
-            Commodity.Heat => "Police attention",
-            Commodity.Essence => "Dark essence",
-            _ => $"{commodity}",
-        };
+    // What the duties come to by the hour, then what midnight settles.
+    private List<RateFigure> Sums(Commodity commodity, IReadOnlyList<Flow> flows)
+        => [.. flows
+            .GroupBy(flow => flow.Nightly)
+            .OrderBy(group => group.Key)
+            .Select(group => Figure(new() { Commodity = commodity, Source = string.Empty, Daily = group.Sum(flow => flow.Daily), Nightly = group.Key }))
+            .Where(figure => Math.Abs(figure.Amount) >= 0.05)];
 
-    private string Amount(Commodity commodity, double amount)
-    {
-        string sign = amount < 0 ? "-" : "+";
-        string size = Math.Abs(amount).ToString(commodity == Commodity.Funds ? "#,0" : "#,0.#", CultureInfo.InvariantCulture);
-        return $"{sign}{size}";
-    }
+    private RateFigure Figure(Flow flow)
+        => new() { Icon = flow.Commodity.Icon, Amount = flow.Nightly ? flow.Daily : flow.Daily * rules.Pace / 24, Nightly = flow.Nightly };
 }

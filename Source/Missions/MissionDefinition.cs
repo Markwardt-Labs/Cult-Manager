@@ -110,12 +110,12 @@ internal static class MissionDefinitionExtensions
 
             if (mission.Supplies > 0)
             {
-                parts.Add($"{mission.Supplies} supplies");
+                parts.Add($"{mission.Supplies}{Icon.Supplies.Glyph}");
             }
 
             if (mission.Essence > 0)
             {
-                parts.Add($"{mission.Essence} essence");
+                parts.Add($"{mission.Essence}{Icon.Essence.Glyph}");
             }
 
             return parts.Count == 0 ? string.Empty : "Costs " + string.Join(", ", parts);
@@ -128,7 +128,7 @@ internal static class MissionDefinitionExtensions
         /// <returns>The words.</returns>
         public string Notice(Wariness wariness = Wariness.Ordinary)
             => !mission.Crime ? string.Empty
-                : mission.Fight || mission.Certain ? $"Draws {mission.Heat * wariness.Notice:0} police attention."
-                : $"Draws {mission.Heat * wariness.Notice:0} police attention, twice that if it fails.";
+                : mission.Fight || mission.Certain ? $"Draws {mission.Heat * wariness.Notice:0}{Icon.Heat.Glyph}."
+                : $"Draws {mission.Heat * wariness.Notice:0}{Icon.Heat.Glyph}, twice that if it fails.";
     }
 }

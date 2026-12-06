@@ -92,7 +92,7 @@ While you are jailed or laid up, the corner above your own buttons says for how 
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour its holder is awake, from the moment it is given, changed only by who does it and what the cult owns. The walking, meetings and passers-by you see are a picture of it: weather and opening hours change nothing. Treats and rites that run out of money wait for more, and the news says so.
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour its holder is awake, from the moment it is given, changed only by who does it and what the cult owns. Funds, supplies, pamphlets, dark essence, police attention and town support are written as their icons (the top bar and How to Play say which is which). A duty's figures are always what an awake hour brings, or takes where negative, so no unit is written; the magnifier counts people found out about. The walking, meetings and passers-by you see are a picture of it: weather and opening hours change nothing. Treats and rites that run out of money wait for more, and the news says so.
 
 - Yourself: the buttons at the bottom left, your own page or Do it on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page.
@@ -107,7 +107,7 @@ Who, beside a duty on that panel, lists everyone doing it and why any of them is
 
 ## Supply
 
-From the third level the supply panel (R) shows what a day brings and takes of funds, supplies, pamphlets, dark essence and police attention: each duty under way and what midnight settles, the net, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
+From the third level the supply panel (R) shows what comes in and goes out of funds, supplies, pamphlets, dark essence and police attention: each duty under way by the awake hour, what midnight settles (marked with a moon), the net of each, what is held and how long a falling stock lasts. Held up duties are listed instead of counted. Missions, spells and other one-off takings and costs are not included.
 
 ## Accounts
 

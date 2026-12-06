@@ -50,7 +50,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Cult.Funds = 1;
         rig.Run(60);
 
-        rig.News.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There are no funds for it.").ShouldBe(1);
+        rig.News.Count(entry => entry.Text == $"The treats for {subject.Name} are held up. There are no {Icon.Funds.Glyph} for it.").ShouldBe(1);
     }
 
     [Test]
@@ -164,11 +164,11 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
 
         duties.Assign(follower, DutyKind.Print).ShouldBeNull();
 
-        duties.Waiting(follower).ShouldBe("The funds are being kept for the rent.");
+        duties.Waiting(follower).ShouldBe($"The {Icon.Funds.Glyph} are being kept for the rent.");
 
         rig.Cult.Funds = 500;
         rig.Cult.Pamphlets = 60;
-        duties.Waiting(follower).ShouldBe("There are pamphlets enough.");
+        duties.Waiting(follower).ShouldBe($"There are {Icon.Pamphlets.Glyph} enough.");
 
         rig.Cult.Pamphlets = 0;
         rig.Run(5 * 60);
@@ -189,10 +189,10 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         duties.Assign(baker, DutyKind.BakeSale);
 
         eaten.ShouldBe(2);
-        duties.Waiting(baker).ShouldBe("The supplies are being kept for supper.");
+        duties.Waiting(baker).ShouldBe($"The {Icon.Supplies.Glyph} are being kept for supper.");
 
         rig.Cult.Supplies = eaten + 1;
-        duties.Waiting(baker).ShouldNotBe("The supplies are being kept for supper.");
+        duties.Waiting(baker).ShouldNotBe($"The {Icon.Supplies.Glyph} are being kept for supper.");
     }
 
     [Test]
@@ -206,7 +206,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(5 * 60);
 
         rig.Cult.Pamphlets.ShouldBe(0);
-        duties.Waiting(follower).ShouldBe("There are no pamphlets left.");
+        duties.Waiting(follower).ShouldBe($"There are no {Icon.Pamphlets.Glyph} left.");
         rig.State.People.Count(person => person.Known && !person.IsFollower).ShouldBeGreaterThan(0);
     }
 
@@ -232,11 +232,11 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         prophet.Approach = Approach.Meal;
         IDutyRules rules = rig.Get<IDutyRules>();
 
-        rules.Rate(DutyKind.Befriend, prophet).ShouldContain("10.5 funds an hour awake");
+        rules.Rate(DutyKind.Befriend, prophet).ShouldContain($"10.5{Icon.Funds.Glyph}");
 
         rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBeNull();
         rig.Cult.Funds = 0;
-        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBe("There are no funds for it.");
+        rules.Short(DutyKind.Befriend, Approach.Meal).ShouldBe($"There are no {Icon.Funds.Glyph} for it.");
         rules.Short(DutyKind.Befriend).ShouldBeNull();
     }
 
@@ -572,7 +572,7 @@ internal sealed class DutyTests(Node testScene) : TestClass(testScene)
         rig.Run(5);
 
         drifter.Attending.ShouldBeFalse();
-        duties.Waiting(rig.State.Prophet).ShouldBe("There are no funds for it.");
+        duties.Waiting(rig.State.Prophet).ShouldBe($"There are no {Icon.Funds.Glyph} for it.");
     }
 
     [Test]

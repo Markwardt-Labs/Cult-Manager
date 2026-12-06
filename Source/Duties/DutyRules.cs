@@ -126,12 +126,12 @@ internal interface IDutyRules
     string Rate(DutyKind kind, Person? worker = null);
 
     /// <summary>
-    /// Sums up the same in as few words as will go on a panel.
+    /// Gets the same as figures: what is brought, what is used, who is found out about and the attention drawn.
     /// </summary>
     /// <param name="kind">The duty.</param>
     /// <param name="worker">Who would do it, or null for anybody.</param>
-    /// <returns>The figures, empty where there are none.</returns>
-    string Brief(DutyKind kind, Person? worker = null);
+    /// <returns>The figures, none where nothing can be counted.</returns>
+    IReadOnlyList<RateFigure> Figures(DutyKind kind, Person? worker = null);
 }
 
 /// <inheritdoc />
@@ -239,7 +239,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         CultState cult = session.State.Cult;
         if (kind == DutyKind.Print && cult.Pamphlets >= enoughPamphlets)
         {
-            return "There are pamphlets enough.";
+            return $"There are {Icon.Pamphlets.Glyph} enough.";
         }
 
         if (!catalog.Get(kind).ForPerson && Places(kind).Count == 0)
@@ -264,13 +264,13 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         CultState cult = session.State.Cult;
         return good switch
         {
-            Goods.Funds when cult.Funds < 1 => "There are no funds for it.",
+            Goods.Funds when cult.Funds < 1 => $"There are no {Icon.Funds.Glyph} for it.",
             // Something that runs by itself must never spend what the cult would miss.
-            Goods.Funds when cult.Funds - 1 < daily.Upkeep => "The funds are being kept for the rent.",
-            Goods.Supplies when cult.Supplies < 1 => "There are no supplies left.",
-            Goods.Supplies when cult.Supplies - 1 < Shortfall() => "The supplies are being kept for supper.",
-            Goods.Pamphlets when cult.Pamphlets < 1 => "There are no pamphlets left.",
-            Goods.Essence when cult.Essence < 1 => "There is no essence left.",
+            Goods.Funds when cult.Funds - 1 < daily.Upkeep => $"The {Icon.Funds.Glyph} are being kept for the rent.",
+            Goods.Supplies when cult.Supplies < 1 => $"There are no {Icon.Supplies.Glyph} left.",
+            Goods.Supplies when cult.Supplies - 1 < Shortfall() => $"The {Icon.Supplies.Glyph} are being kept for supper.",
+            Goods.Pamphlets when cult.Pamphlets < 1 => $"There are no {Icon.Pamphlets.Glyph} left.",
+            Goods.Essence when cult.Essence < 1 => $"There is no {Icon.Essence.Glyph} left.",
             _ => null,
         };
     }
@@ -301,39 +301,39 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
     /// <inheritdoc />
     public string Rate(DutyKind kind, Person? worker = null)
     {
-        List<string> parts = [.. Yields(kind, worker).Select(yield => Amount(yield.Key, yield.Value * Pace))];
-        List<string> costs = [.. Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => Amount(use.Key, use.Value * Pace))];
-        string brings = parts.Count > 0 ? $"Brings {string.Join(", ", parts)} an hour awake." : string.Empty;
-        string uses = costs.Count > 0 ? $"Uses {string.Join(", ", costs)} an hour awake." : string.Empty;
-        string notice = unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0 ? "Draws police attention." : string.Empty;
-        string finds = catalog.Get(kind).Uncovers is not null ? $"Finds somebody out about every {Math.Round(Search(kind, worker) / Pace / 5) * 5:0} minutes awake." : string.Empty;
-        return string.Join(' ', new[] { finds, brings, uses, Reaching(kind, worker), notice, "Nothing is done asleep." }.Where(words => words.Length > 0));
+        IReadOnlyList<RateFigure> figures = Figures(kind, worker);
+        return string.Join(' ', new[]
+        {
+            Told("Finds", figures.Where(figure => figure.Icon == Icon.Find)),
+            Told("Brings", figures.Where(figure => figure.Icon is not (Icon.Find or Icon.Heat) && figure.Amount > 0)),
+            Told("Uses", figures.Where(figure => figure.Amount < 0).Select(figure => figure with { Amount = -figure.Amount })),
+            Reaching(kind, worker),
+            Told("Draws", figures.Where(figure => figure.Icon == Icon.Heat)),
+            "Nothing is done asleep.",
+        }.Where(words => words.Length > 0));
     }
 
     /// <inheritdoc />
-    public string Brief(DutyKind kind, Person? worker = null)
+    public IReadOnlyList<RateFigure> Figures(DutyKind kind, Person? worker = null)
     {
-        List<string> figures = [.. Yields(kind, worker).Select(yield => $"+{Amount(yield.Key, yield.Value * Pace)}")];
-        figures.AddRange(Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => $"-{Amount(use.Key, use.Value * Pace)}"));
-        List<string> parts = [];
-        if (figures.Count > 0)
+        DutyDefinition duty = catalog.Get(kind);
+        List<RateFigure> figures = [.. Yields(kind, worker).Select(yield => new RateFigure { Icon = yield.Key.Icon, Amount = yield.Value * Pace })];
+        figures.AddRange(Uses(kind, worker?.Doing == kind ? worker.Approach : Approach.Talk).Select(use => new RateFigure { Icon = use.Key.Icon, Amount = -use.Value * Pace }));
+        if (duty.Uncovers is not null)
         {
-            parts.Add($"{string.Join(", ", figures)} an hour");
+            figures.Add(new() { Icon = Icon.Find, Amount = 60 * Pace / Search(kind, worker) });
         }
 
-        if (catalog.Get(kind).Uncovers is not null)
+        if (unlocks.Has(Feature.Heat) && duty.Heat > 0)
         {
-            parts.Add($"a find every {Math.Round(Search(kind, worker) / Pace / 5) * 5:0} min");
+            figures.Add(new() { Icon = Icon.Heat, Amount = duty.Heat * session.State.Wariness.Notice * Pace });
         }
 
-        if (unlocks.Has(Feature.Heat) && catalog.Get(kind).Heat > 0)
-        {
-            parts.Add("draws police");
-        }
-
-        // Preaching of a kind uses and brings nothing that could be counted, and would otherwise say nothing.
-        return parts.Count == 0 && catalog.Get(kind).Hearers > 0 ? "gets the cult noticed" : string.Join("; ", parts);
+        return figures;
     }
+
+    private string Told(string verb, IEnumerable<RateFigure> figures)
+        => string.Join(", ", figures.Select(figure => figure.Text)) is { Length: > 0 } told ? $"{verb} {told}." : string.Empty;
 
     // A follower's paper and baking get the cult noticed, but win nobody's trust.
     private string Reaching(DutyKind kind, Person? worker)
@@ -343,7 +343,4 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
             : worker is not null && !Trusted(worker) ? "Gets the cult noticed in town."
             : $"Warms up to {duty.Hearers} you have found, and gets the cult noticed.";
     }
-
-    private string Amount(Goods good, double amount)
-        => $"{amount.ToString("#,0.#", CultureInfo.InvariantCulture)} {good.ToString().ToLowerInvariant()}";
 }

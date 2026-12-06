@@ -25,6 +25,7 @@ internal static class OtherKeys
 
     internal const string HeadingFont = nameof(HeadingFont);
     internal const string BodyFont = nameof(BodyFont);
+    internal const string IconFont = nameof(IconFont);
 
     /// <summary>
     /// Gets the name of a cue's sound.
