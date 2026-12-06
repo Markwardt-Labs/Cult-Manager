@@ -712,7 +712,7 @@ internal sealed partial class Tour : Node
     {
         CultState cult = Session.State.Cult;
         (int level, int sanctum, int funds, double minutes, int pamphlets, int supplies) = (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, Session.State.Minutes, cult.Pamphlets, cult.Supplies);
-        (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, cult.Pamphlets, cult.Supplies) = (12, 2, 5000, 60, 100);
+        (cult.ReputationLevel, cult.SanctumLevel, cult.Funds, cult.Pamphlets, cult.Supplies) = (12, 2, 500000, 60, 100);
         Session.State.Minutes = (Session.State.Day * 1440) + 720;
         Duties.StopAll();
         Person prophet = Session.State.Prophet;
