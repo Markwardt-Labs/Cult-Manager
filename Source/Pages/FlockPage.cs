@@ -100,12 +100,6 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
             top.Small("Raise", () => arts.Promote(raised), arts.PromoteRefusal(person) is not string refusal ? null : refusal.StartsWith("Needs ", StringComparison.Ordinal) ? $"{refusal} {price}" : $"{price} {refusal}", price);
         }
 
-        top.Small("Find", () =>
-        {
-            attention.PickPerson(person.Id);
-            attention.Watch(person.Id);
-        });
-
         Label doing = words.Note(string.Empty);
         Person busy = person;
         Keep(() =>
@@ -146,6 +140,12 @@ internal sealed class FlockPage(IGameSession session, IAttention attention, IFlo
         {
             words.Text(string.Join("   ", Enum.GetValues<Skill>().Select(skill => $"{skill} {person.Level(skill)}{(person.Level(skill) >= flock.Mastery ? " (max)" : string.Empty)}")), "Faint").Explain($"Skills grow with use, up to {flock.Mastery}.");
         }
+
+        card.ClickToFind(() =>
+        {
+            attention.PickPerson(person.Id);
+            attention.Watch(person.Id);
+        });
     }
 
     private void Sorting(VBoxContainer into)

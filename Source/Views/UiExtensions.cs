@@ -368,6 +368,36 @@ internal static class UiExtensions
         }
 
         /// <summary>
+        /// Makes the card this stack was added to act when pressed anywhere but on a button of its own.
+        /// </summary>
+        /// <param name="find">What it does.</param>
+        public void ClickToFind(Action find)
+        {
+            Control card = (Control)parent.GetParent();
+            card.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+            card.TooltipText = "Find them.";
+            card.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    card.AcceptEvent();
+                    find();
+                }
+            };
+            Passing(card);
+
+            static void Passing(Node node)
+            {
+                foreach (Control child in node.GetChildren().OfType<Control>().Where(child => child is not BaseButton))
+                {
+                    child.MouseFilter = child.MouseFilter == Control.MouseFilterEnum.Ignore ? child.MouseFilter : Control.MouseFilterEnum.Pass;
+                    child.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+                    Passing(child);
+                }
+            }
+        }
+
+        /// <summary>
         /// Removes every child.
         /// </summary>
         public void Clear()

@@ -7,7 +7,7 @@ internal interface IProspectsPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDutyCatalog catalog, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ICourtship courtship) : IProspectsPage
+internal sealed class ProspectsPage(IGameSession session, IAttention attention, IDuties duties, IDutyRules rules, IRecruiting recruiting, ILivery livery, INeeds needs, ICourtship courtship) : IProspectsPage
 {
     private readonly Approach[] steps = [Approach.Present, Approach.Meal, Approach.Coffee, Approach.Talk];
     private readonly int batch = 25;
@@ -73,7 +73,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         foreach (Person person in Shown(listed))
         {
             seen.Add(person.Id);
-            Prospect(into.Card(), person, places.IndexOf(person.Id), places.Count, listing);
+            Prospect(into.Card(), person, places.IndexOf(person.Id));
         }
 
         Button more = into.Small(string.Empty, () => shown += batch);
@@ -86,7 +86,7 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
     }
 
     // The place is that on the list, or -1 for somebody not on it.
-    private void Prospect(VBoxContainer card, Person person, int place, int listed, bool listing)
+    private void Prospect(VBoxContainer card, Person person, int place)
     {
         HBoxContainer row = card.Row(6);
         row.AddChild(UiExtensions.Picture(livery.Likeness(person.Face), new Vector2(24, 40)));
@@ -98,47 +98,11 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
         Label standing = card.Note(string.Empty);
         Label work = card.Note(string.Empty, Palette.Gold);
 
-        // What the buttons act on is what they were last made to say.
-        Person? worker = null;
-        (DutyKind Kind, Approach Approach, Person Worker)? offer = null;
-        HBoxContainer actions = card.Row();
-        actions.Small("Find", () =>
-        {
-            attention.PickPerson(person.Id);
-            attention.Watch(person.Id);
-        });
-        Button stop = actions.Small("Stop", () =>
-        {
-            if (worker is not null)
-            {
-                duties.Stop(worker);
-            }
-        });
-        Button send = actions.Small(string.Empty, () =>
-        {
-            if (offer is (DutyKind kind, Approach approach, Person by))
-            {
-                duties.Assign(by, kind, person.Id, approach);
-            }
-        });
-
-        actions.Spring();
-        if (place >= 0)
-        {
-            actions.Small("Up", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
-            actions.Small("Down", () => courtship.Move(person, 1), place == listed - 1 ? "Already last." : null, "See to them later.");
-            actions.Small("Unlist", () => courtship.Remove(person), tooltip: "Take them off the list. Whoever is seeing to them finishes first.");
-        }
-        else if (listing)
-        {
-            actions.Small("List", () => courtship.Add(person), tooltip: "Put them at the end of the list.");
-        }
-
         Keep(() =>
         {
-            worker = duties.Worker(person.Id);
+            Person? worker = duties.Worker(person.Id);
             // The list decides what the listed get next; ordering by hand is left to their own page.
-            offer = worker is null && place < 0 ? Next(person) : null;
+            bool offered = worker is null && place < 0 && Next(person) is not null;
             name.Text = place < 0 ? person.Name : $"{place + 1}. {person.Name}";
             string lack = needs.Read(person) is Lack read ? $" {read.Short}." : string.Empty;
             about.Text = $"{person.Title}. {person.Mind}.{lack}";
@@ -150,20 +114,14 @@ internal sealed class ProspectsPage(IGameSession session, IAttention attention, 
             bar.Value = washing ? person.Brainwash : person.Confidence;
             trust.Text = washing ? $"Trust {(int)person.Confidence}%, brainwashed {(int)person.Brainwash}%" : $"Trust {(int)person.Confidence}%";
             // Who is listed is told where they stand.
-            Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : worker is null && offer is null && reluctance is null ? "Nobody can see to them now." : string.Empty);
+            Say(standing, worker is null && place >= 0 ? courtship.Standing(person) : worker is null && !offered && reluctance is null ? "Nobody can see to them now." : string.Empty);
             string waiting = worker is not null && duties.Waiting(worker) is string reason ? $" {reason}" : string.Empty;
             Say(work, worker is null ? string.Empty : $"{(worker.IsProphet ? "You" : worker.Name)}: {duties.Words(worker)}.{waiting}");
-            stop.Visible = worker is not null;
-            Gate(stop, null, worker?.Stopping ?? string.Empty);
-            send.Visible = offer is not null;
-            if (offer is (DutyKind kind, Approach approach, _))
-            {
-                double price = kind == DutyKind.Rite ? catalog.Get(kind).Uses[Goods.Funds] * rules.Pace : rules.Price(approach) * rules.Pace;
-                string label = kind == DutyKind.Rite ? catalog.Get(kind).Name : catalog.Get(approach).Name;
-                send.Text = price > 0 ? $"{label}  {new RateFigure { Icon = Icon.Funds, Amount = -price }.Text}" : label;
-                string description = kind == DutyKind.Rite ? catalog.Get(kind).Description : catalog.Get(approach).Description;
-                Gate(send, rules.Short(kind, approach), description);
-            }
+        });
+        card.ClickToFind(() =>
+        {
+            attention.PickPerson(person.Id);
+            attention.Watch(person.Id);
         });
     }
 

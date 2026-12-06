@@ -210,6 +210,9 @@ internal sealed class PersonPage(IGameSession session, IAttention attention, IDu
         if (place >= 0)
         {
             into.Small($"Unlist (number {place + 1})", () => courtship.Remove(person), tooltip: "Take them off the list.").ClipText = true;
+            HBoxContainer order = into.Row();
+            order.Small("Sooner", () => courtship.Move(person, -1), place == 0 ? "Already first." : null, "See to them sooner.");
+            order.Small("Later", () => courtship.Move(person, 1), place == courtship.Listed.Count - 1 ? "Already last." : null, "See to them later.");
         }
         else
         {

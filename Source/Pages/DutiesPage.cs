@@ -219,7 +219,6 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
             HBoxContainer row = card.Row();
             Label doing = row.Text(string.Empty);
             int subject = person.Subject;
-            row.Small("Find", () => Show(subject), tooltip: "Find who is being won over.");
             row.Small("Stop", () => duties.Stop(person), tooltip: person.Stopping);
             (ProgressBar bar, Label words) = card.Meter(0, string.Empty);
             Label waiting = card.Note(string.Empty, Palette.Gold);
@@ -230,6 +229,7 @@ internal sealed class DutiesPage(IGameSession session, IAttention attention, IDu
                 bar.Value = Progress(worker);
                 words.Text = $"{(worker.Doing == DutyKind.Rite ? "Brainwashed" : "Trust")} {Progress(worker)}%";
             });
+            card.ClickToFind(() => Show(subject));
         }
 
         foreach (Person person in duties.Ready.Take(named))
