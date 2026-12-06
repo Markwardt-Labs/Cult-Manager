@@ -340,8 +340,8 @@ internal sealed class InteriorView
         foreach (float middle in hung)
         {
             Vector2 foot = Screen(new(middle, own.Position.Y)).Round();
-            // On a wall between rooms raised to full height, a banner has to stand before it, not under it.
-            if (full && own.Position.Y > 0)
+            // A wall between rooms stands among the furniture, so a banner on it must too, just before the wall.
+            if (own.Position.Y > 0)
             {
                 Node2D cloth = new() { Position = foot };
                 things.AddChild(cloth);
@@ -403,8 +403,8 @@ internal sealed class InteriorView
         List<(float From, float To)> hidden = [.. plan.Furnishings
             .Where(piece => piece.Kind.Tall && piece.Cell.Y == room.Position.Y)
             .Select(piece => ((float)piece.Cell.X - 1, (float)(piece.Cell.X + piece.Size.X)))];
-        // Nor can one hang where a raised wall has its doorway.
-        if (full && room.Position.Y > 0)
+        // Nor can one hang across a doorway.
+        if (room.Position.Y > 0)
         {
             hidden.AddRange(Enumerable.Range(room.Position.X, room.Size.X)
                 .Where(x => plan.Joined(new(x, room.Position.Y - 1), new(x, room.Position.Y)))

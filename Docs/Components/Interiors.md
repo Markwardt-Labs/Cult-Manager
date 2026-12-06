@@ -24,19 +24,21 @@ A building is drawn inside to the scale of what it is, about a metre to a cell, 
 
 A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
 
-Each floor is shared out exactly into rooms, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to.
+Each floor is shared out exactly into rooms, with doorways between them and stairs in the same place on every floor. The lockup's walls are bars, with no way through. Each room is furnished and decorated, walls included, from what it is for and what building it is in, at whatever size it is. Furniture that would block a doorway or cut off a corner is not put there, so every place can always be walked to. Pieces are drawn facing down and to the left, or mirrored to face down and to the right, never away from the viewer: mirroring suits the left-hand wall, but against a right-hand one it would point a front into the wall, so there a piece with a front is left as drawn, and only if it is one cell long.
 
 ## No two homes alike
 
 Each home is numbered among its kind, and each flat and motel unit within its building, counting from a point the town's seed picks. The number is spent digit by digit on the choices of plan (mirroring, order and size of rooms, how a flat or unit is divided), so no two share a plan; it also picks floors, walls, furniture and wall hangings. A tent is one room in a few sizes, so tents differ mainly in how their things lie. Nothing needs saving, since the same town always comes out the same. Other buildings are drawn alike for each kind, and so are the shared rooms of blocks and motels and the cult's own room.
 
-Plans that vary must still hold every bed wherever doorways fall, so beds are tried everywhere before being given up, and the tests go through every plan of every home. Two rooms of a strip that can swap places need different widths, or swapping them changes nothing. In the rooms of a home that vary, only furniture without a front goes against the right-hand side, since turned pieces face right.
+Plans that vary must still hold every bed wherever doorways fall, so beds are tried everywhere before being given up, and the tests go through every plan of every home. Two rooms of a strip that can swap places need different widths, or swapping them changes nothing.
 
 ## What hides what
 
-The walls between rooms are cut low by default, so that nothing hides anyone. The player can raise them to the height of the back walls (a preference, not part of the save), trading what is behind them for the look of real rooms; marks over people still show through. The two near edges stay open either way. Raised walls are painted like the back ones, without windows, and the cult's banners then stand before them and keep clear of doorways.
+The walls between rooms are cut low by default, so that nothing hides anyone. The player can raise them to the height of the back walls (a preference, not part of the save), trading what is behind them for the look of real rooms; marks over people still show through. The two near edges stay open either way. Raised walls are painted like the back ones, without windows.
 
 Walls, furniture, people and candles are ordered by the floor each stands on, not by a single point: of two that overlap on screen, the one farther back along that part of the screen is drawn first. Sorting by one point goes wrong for anything long, as a wall beside the far end of a bed would be drawn over the bed. Somebody on a chair or a bed is drawn over it.
+
+The cult's banners hang on the back wall of its room. Where that is a wall between rooms (a motel unit, a flat) they are ordered like anything else that stands, just before it, at either height, and never across a doorway.
 
 ## Whose room
 

@@ -108,7 +108,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
                 }
 
                 Row(nook, 0, FurnitureKind.Cooler);
-                Side(nook, width - 1, 2, 0, FurnitureKind.Cooler);
+                Side(nook, 0, 2, 0, FurnitureKind.Cooler);
                 Row(nook, depth - 1, 3, 2, FurnitureKind.Produce, FurnitureKind.ShoppingCart, FurnitureKind.Barrel);
                 break;
             case RoomUse.Laundry:
@@ -194,7 +194,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
                     }
                 }
 
-                Side(nook, width - 1, 1, 1, FurnitureKind.Wardrobe);
+                Side(nook, width - 1, 1, 1, FurnitureKind.Cabinet);
                 Row(nook, depth - 1, 2, 1, FurnitureKind.Luggage, FurnitureKind.CoatRack, FurnitureKind.Basket);
                 Stand(nook, width - 1.5f, depth - 1.5f, Facing.NorthWest);
                 break;
@@ -482,7 +482,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             }
         }
 
-        Side(nook, width - 1, 2, 2, FurnitureKind.Wardrobe, FurnitureKind.Luggage);
+        Side(nook, width - 1, 2, 2, FurnitureKind.Cabinet, FurnitureKind.Luggage);
         Row(nook, depth - 1, 1, 2, FurnitureKind.Luggage, FurnitureKind.Basket, FurnitureKind.Bookshelf, FurnitureKind.CoatRack);
         Stand(nook, width - 1.5f, depth - 0.5f, Facing.NorthWest);
     }
@@ -636,10 +636,9 @@ internal sealed class RoomFurnisher : IRoomFurnisher
                 break;
         }
 
-        // Only what has no front to it goes against the right-hand side in a home.
         if (nook.Room.Decor == 0)
         {
-            Side(nook, width - 1, 1, 0, FurnitureKind.KitchenCounter, FurnitureKind.Fridge);
+            Side(nook, width - 1, 1, 1, FurnitureKind.Fridge, FurnitureKind.Barrel, FurnitureKind.Basket);
         }
         else
         {
@@ -897,7 +896,7 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         Side(nook, 0, 2, 1, FurnitureKind.FloorLamp, One(nook, 5, FurnitureKind.Cabinet, FurnitureKind.Bookshelf, FurnitureKind.Dresser), FurnitureKind.Plant);
         if (nook.Room.Decor == 0)
         {
-            Side(nook, width - 1, 1, 1, FurnitureKind.Bookshelf);
+            Side(nook, width - 1, 1, 1, FurnitureKind.Cabinet, FurnitureKind.Globe);
         }
         else
         {
@@ -1721,17 +1720,22 @@ internal sealed class RoomFurnisher : IRoomFurnisher
     private void Row(Nook nook, int y, params IReadOnlyList<FurnitureKind> kinds)
         => Row(nook, y, 0, 0, kinds);
 
-    // Down a side wall from the back, each turned to stand along it.
+    // Down a side wall from the back, each turned to stand along it. Turning points a front away from the left wall
+    // but into the right one, so there a piece with a front stands as drawn, clear of the next so as to be seen, and
+    // one too long to stand so is left out.
     private void Side(Nook nook, int x, int from, int gap, params IReadOnlyList<FurnitureKind> kinds)
     {
+        bool rightHand = x > 0 && x == nook.Width - 1;
+        List<FurnitureKind> fitting = [.. kinds.Where(kind => !rightHand || !kind.Fronted || kind.Size.X == 1)];
         int next = 0;
         int y = from;
-        while (y < nook.Depth)
+        while (fitting.Count > 0 && y < nook.Depth)
         {
-            FurnitureKind kind = kinds[next % kinds.Count];
-            if (Put(nook, kind, x, y, true))
+            FurnitureKind kind = fitting[next % fitting.Count];
+            bool asDrawn = rightHand && kind.Fronted;
+            if (Put(nook, kind, x, y, !asDrawn))
             {
-                y += kind.Size.X + gap;
+                y += kind.Size.X + (asDrawn ? Math.Max(1, gap) : gap);
                 next++;
             }
             else

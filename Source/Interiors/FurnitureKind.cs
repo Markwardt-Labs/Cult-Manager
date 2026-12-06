@@ -348,6 +348,11 @@ internal static class FurnitureKindExtensions
         public bool Flat => kind is FurnitureKind.Rug or FurnitureKind.DanceFloor or FurnitureKind.Mat or FurnitureKind.BlueRug or FurnitureKind.Runner;
 
         /// <summary>
+        /// Gets whether it has a front, which must not be turned to a wall.
+        /// </summary>
+        public bool Fronted => kind is not (FurnitureKind.Plant or FurnitureKind.Palm or FurnitureKind.Candles or FurnitureKind.FloorLamp or FurnitureKind.Boxes or FurnitureKind.Barrel or FurnitureKind.Basket or FurnitureKind.TrashBin or FurnitureKind.CoatRack or FurnitureKind.Globe or FurnitureKind.Statue or FurnitureKind.Tyres or FurnitureKind.Luggage or FurnitureKind.RopePost);
+
+        /// <summary>
         /// Gets whether it stands high enough to hide what hangs on the wall behind it.
         /// </summary>
         public bool Tall => kind is FurnitureKind.Bookshelf or FurnitureKind.StairsUp or FurnitureKind.Wardrobe or FurnitureKind.Fireplace or FurnitureKind.GrandfatherClock or FurnitureKind.Cooler or FurnitureKind.VendingMachine or FurnitureKind.CoatRack or FurnitureKind.Organ or FurnitureKind.Statue or FurnitureKind.Shower or FurnitureKind.FloorLamp or FurnitureKind.Palm or FurnitureKind.EquipmentRack or FurnitureKind.Mailboxes;

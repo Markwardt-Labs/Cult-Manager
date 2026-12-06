@@ -105,6 +105,30 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void NothingTurnsItsFrontToARightHandWall()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        List<string> wrong = [];
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor))
+        {
+            foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
+            {
+                // Homes differ, so a few of each are looked at: ten is every way of dividing a room to let.
+                foreach (int home in Enumerable.Range(0, type.Residents > 0 ? 10 : 1))
+                {
+                    wrong.AddRange(planner.Plan(type, sanctum, home: home).Floors.SelectMany(floor => floor.Furnishings
+                        // Turned pieces face right, so only the left-hand side of a room has its back to them.
+                        .Where(piece => piece.Turned && piece.Kind.Fronted && piece.Kind != FurnitureKind.Chair)
+                        .Where(piece => piece.Cell.X + piece.Size.X == floor.Rooms[floor.RoomAt(piece.Cell)].Area.End.X)
+                        .Select(piece => $"{type.Kind} {piece.Kind} at {piece.Cell}")));
+                }
+            }
+        }
+
+        wrong.Take(20).ShouldBeEmpty(string.Join("; ", wrong.Take(20)));
+    }
+
+    [Test]
     public void EveryTenantHasARoomAndTheCultItsOwn()
     {
         IInteriors interiors = rig.Get<IInteriors>();
