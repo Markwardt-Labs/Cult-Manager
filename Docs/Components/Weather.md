@@ -1,6 +1,6 @@
 # Weather and the week
 
-`Weather`, `Almanac`, `Timetable` and `Routine`: what the sky and the day of the week change.
+What the sky and the day of the week change.
 
 ## Derived, not saved
 

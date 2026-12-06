@@ -26,7 +26,7 @@ Panel, map and time keys work once their buttons have appeared. Panel and map le
 
 ## Panels
 
-Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it, and what cannot be taken back (calling back a paid mission, stopping every follower, clearing the list) asks "Sure?" on a second press. A person or building opened from another panel has a "<" back to it, and each panel is where you scrolled it to when you return. Numbers on the Prospects, Followers and Duties buttons count those ready for a rite, wavering and idle, and a "!" on Home says you can move into the next one now.
+Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it, and what cannot be taken back (calling back a paid mission, stopping every follower, clearing the list) asks "Sure?" on a second press. A person or building opened from another panel has a "<" back to it, and each panel is where you scrolled it to when you return. Numbers on the Prospects, Followers and Duties buttons count those ready for a rite, wavering and idle (on Supply, those held up), and a "!" on Home says you can move into the next one now. Home also lists its rooms in the order they open and names the next one.
 
 ## Inside buildings
 
@@ -103,7 +103,7 @@ Begging, winning somebody over and other everyday work carry on by themselves un
 
 You win people over by hand, step by step. Once you raise an Acolyte, a list appears on Prospects: put people on it (their page, List on Prospects, or Add the likeliest) and send an Acolyte down it. Each person is taken from talk to joining, passing over whoever is in a cell, laid up, on a job or being seen to by another. Between visits the Acolyte goes on with what they were doing, or begs. Up and Down change the order. Giving them any other order, or stopping them, takes them off the list; calling them off, or taking somebody off it while they are with them, lets the visit finish.
 
-Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
+The send button on Prospects shows what the visit costs by the awake hour. Anybody of yours can investigate, but only you can talk to people, treat them, hold rites, knock on doors, preach or work the bar, until you raise Acolytes (Who on a person's page then picks the one to send). Knocking, preaching and the bar need followers behind you, and meetings and vigils need followers to help; a grayed button says how many.
 
 Who, beside a duty on that panel, lists everyone doing it and why any of them is held up; until then it only counts those held up. Duty holders sleep eight hours a day, when nothing comes of their duty. The duties panel also shows what everything under way brings each hour awake, who is being worked on and why anybody is held up. Duties never spend the funds tonight's bills need, or the supplies tonight's meal does, and a way of winning somebody that cannot be paid for is grayed out. Followers bring in funds and goods only through duties and jobs, so give the idle something to do.
 
@@ -113,11 +113,11 @@ From the third level the supply panel (R) shows what comes in and goes out of fu
 
 ## Accounts
 
-From the third level, hover over funds to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
+From the third level, hover over funds to see what midnight will bring. Supplies and police attention explain themselves the same way, and dark essence says where more comes from. A campaign on the air adds its daily airtime to rent and upkeep, and one just stopped is still owed that night. Once police attention is high enough for a raid, the town panel (T) says when one could come. It also offers good works once the town's opinion matters and lists the places still to be won, best paying first.
 
 ## Planning
 
-A plan opens on the place likeliest to succeed. The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if it fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. A blackmail plan names the official it will reach. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
+A plan opens on the place likeliest to succeed. The plan page shows the chance and what makes it up, how long it takes, what it uses up, the police attention it draws (twice as much if a mission without a fight fails), who may be arrested or how many police will fight and, for a gathering, how many would be invited. A blackmail plan names the official it will reach. Missions under way show their chance as it now stands and can be called back from the missions list (M). Casting a follower out asks for confirmation.
 
 ## Again
 
@@ -127,11 +127,11 @@ Once a mission has been planned, Again on the missions list (M) sends the same p
 
 Meetings, vigils, the collection plate and offerings are held at your home. So are the Midnight Rite and the Final Rite, which can be held at the cemetery and the town square only while you have no roof.
 
-One meeting and one vigil can be held an evening. Calling one back before it starts does not count. A vigil only takes those rested since their last rite.
+One collection plate, one meeting and one vigil can be held an evening. Calling one back before it starts does not count. A vigil only takes those rested since their last rite.
 
 ## Weather and the week
 
-The top bar names the weekday and shows the sky; hover over it to see what today changes. A dry Saturday brings a market to the square, rain empties open places, and rain or fog helps stealthy crimes on jobs. Duties are not affected.
+The top bar names the weekday and shows the sky; hover over it to see what today changes. A dry Saturday brings a market to the square, rain empties open places, and rain or fog helps stealthy crime missions (fog most). Duties are not affected.
 
 ## Time savers
 

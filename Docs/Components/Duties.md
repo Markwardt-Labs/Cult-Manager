@@ -1,6 +1,6 @@
 # Duties
 
-`DutyCatalog`, `DutyRules`, `Duties`, `DutyWork`, `Courtship`, `Preaching` and `Supply`: the activities the prophet and followers keep at, and what comes of them.
+The activities the prophet and followers keep at, and what comes of them.
 
 ## Why continuous
 
@@ -8,7 +8,7 @@ A day is two real hours long, so everyday work that had to be re-ordered after e
 
 ## Set rates, staged looks
 
-Every duty has a fixed amount it uses and brings in a day: funds, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given, except while its holder sleeps. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, shifts, the weather and anybody else's hours are only what the town shows of it and never change a figure. Tying the two together made the figures depend on hundreds of small movements that nobody could follow or plan around.
+Every duty has a fixed amount it uses and brings in a day: funds, goods, police attention, trust, the town's opinion, names turned up or brainwashing. It runs from the moment the duty is given, except while its holder sleeps. Where somebody stands, who walks by or comes up, how long the walk is, opening hours, shifts, the weather and anybody else's hours are only what the town shows of it and never change a figure. So the figures stay ones a player can follow and plan around.
 
 Only what the player chooses changes a rate: who does it (talent and charm) and which businesses the cult owns.
 
@@ -71,7 +71,7 @@ Work on a person ends by itself once it can go no further: they join, trust comp
 
 ## Reporting
 
-Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. Every duty figure shown is by the awake hour and names no unit (`IDutyRules.Figures`), so that any two can be compared at a glance; the duties panel adds up everything under way the same way.
+Gains rise over the worker now and then, more often for the prophet. What duties brought is totalled into one line of news at 22:00. Every duty figure shown is by the awake hour and names no unit, so that any two can be compared at a glance; the duties panel adds up everything under way the same way.
 
 ## The supply account
 
