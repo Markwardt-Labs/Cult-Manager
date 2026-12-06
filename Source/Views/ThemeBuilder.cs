@@ -125,6 +125,7 @@ internal sealed class ThemeBuilder(IShelf shelf, IIdentityCatalog identities, IL
         // The bar's pennants hang below the room it takes.
         StyleBoxTexture bar = Part(UiPart.Bar, 10, 6);
         (bar.TextureMarginTop, bar.TextureMarginBottom, bar.ExpandMarginBottom) = (2, 14, 8);
+        bar.AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.Tile;
         built.SetTypeVariation("Bar", "PanelContainer");
         built.SetStylebox("panel", "Bar", bar);
         // No frame of an explanation reaches past its room, which a popup would cut off.
