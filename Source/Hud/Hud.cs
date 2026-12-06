@@ -956,7 +956,7 @@ internal sealed partial class Hud : CanvasLayer
 
         HBoxContainer header = reputationPanel.Row();
         header.Heading($"{step.Level}. {step.Title}");
-        header.Action(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation");
+        header.Small(sourcesHidden ? "+" : "-", () => sourcesHidden = !sourcesHidden, tooltip: "Show or hide what earns reputation").CustomMinimumSize = new Vector2(22, 0);
         header.Help(state.Identity.Speak(step.Advice));
         reputationPanel.Rule();
         reputationPanel.Text($"Reputation {state.Cult.Reputation}/{step.Needed}");
