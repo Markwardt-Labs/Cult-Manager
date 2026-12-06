@@ -11,6 +11,11 @@ internal interface IDailyRound
     int Breaking { get; }
 
     /// <summary>
+    /// Gets what a day of airtime costs.
+    /// </summary>
+    int CampaignCost { get; }
+
+    /// <summary>
     /// Gets the rent and upkeep due at midnight, as in the forecast but without working the rest of it out.
     /// </summary>
     int Upkeep { get; }
@@ -46,6 +51,9 @@ internal sealed class DailyRound(IGameSession session, ISanctumCatalog sanctums,
 
     /// <inheritdoc />
     public int Breaking { get; } = 15;
+
+    /// <inheritdoc />
+    public int CampaignCost => campaignCost;
 
     /// <inheritdoc />
     public int Upkeep => sanctums.Get(session.State.Cult.SanctumLevel).Upkeep + (session.State.Cult.Campaign == Campaign.None && !session.State.Cult.CampaignOwed ? 0 : campaignCost);

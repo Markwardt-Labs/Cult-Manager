@@ -107,7 +107,7 @@ From the third level, something happens to the cult every ten to twenty game hou
 
 ## Patrons
 
-On taking the Codex the cult swears to one of three: the Drowned Mother (devotion), the Hollow King (strength) or the Many-Eyed (stealth).
+On taking the Codex the cult swears to one of three: the Drowned Mother (devotion), the Hollow King (strength) or the Many-Eyed (stealth). What each gives is said once, in the choice, and again on hover over the town page's line naming the patron.
 
 ## Ending and expansion
 

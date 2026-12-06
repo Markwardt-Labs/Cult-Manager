@@ -44,9 +44,16 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
             return;
         }
 
-        if (arts.Next is DarkDepth next && catalog.Get(MissionKind.Offering).ReputationLevel <= cult.ReputationLevel)
+        if (arts.Next is DarkDepth next)
         {
-            Offering(into, next);
+            if (catalog.Get(MissionKind.Offering).ReputationLevel <= cult.ReputationLevel)
+            {
+                Offering(into, next);
+            }
+            else
+            {
+                into.Note($"Next: {next.Name}, from level {catalog.Get(MissionKind.Offering).ReputationLevel}").Explain(next.Boon);
+            }
         }
 
         List<SpellDefinition> spells = [.. sorcery.All.Where(spell => spell.Level <= cult.DarkLevel)];
@@ -89,7 +96,7 @@ internal sealed class SpellsPage(IGameSession session, ISorcery sorcery, IDarkAr
 
         if (raised > 0)
         {
-            card.Note("Those raised are gone for good with the rest.", Palette.Bad).Explain("An Acolyte cost 20000 funds to raise and a High Priest 60000.");
+            card.Note("Those raised are gone for good with the rest.", Palette.Bad).Explain($"Raising cost {arts.Cost(Rank.Acolyte).Funds.AsFunds} {arts.Cost(Rank.Acolyte).Essence}{Icon.Essence.Glyph} for an Acolyte and {arts.Cost(Rank.HighPriest).Funds.AsFunds} {arts.Cost(Rank.HighPriest).Essence}{Icon.Essence.Glyph} for a High Priest.");
         }
 
         // Where a depth asks for the raised, they come first rather than at the foot of a long list.

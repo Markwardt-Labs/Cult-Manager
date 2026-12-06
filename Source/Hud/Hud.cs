@@ -768,6 +768,8 @@ internal sealed partial class Hud : CanvasLayer
         Explain(Icon.Essence, Ledger.Essence);
         Explain(Icon.Heat, Ledger.Heat);
         Explain(Icon.Followers, Ledger.Loyalty);
+        Explain(Icon.Pamphlets, "Pamphlets. Printing stops once there are sixty.");
+        Explain(Icon.Support, "Town support. It decides Election Day, where less than half counts against you.");
         cultButton.Text = state.Identity.Name;
         cultButton.TooltipText = $"{state.Identity.Name}. Click to change its name and looks.";
         ((AtlasTexture)cultButton.Icon).Region = new Rect2((int)state.Identity.Symbol * 32, 0, 32, 32);
@@ -1689,9 +1691,9 @@ internal sealed partial class Hud : CanvasLayer
 
     private void ChoosePatron()
         => dialogs.Ask("The Codex Asks a Name", "The pages stop turning at three names. To which do you swear the faithful?",
-            new Choice("The Drowned Mother: devotion and hardier followers", () => Session.State.Cult.Patron = Patron.DrownedMother),
-            new Choice("The Hollow King: your followers strike harder", () => Session.State.Cult.Patron = Patron.HollowKing),
-            new Choice($"The Many-Eyed: stealth, and {Icon.Heat.Glyph} that fades faster", () => Session.State.Cult.Patron = Patron.ManyEyed));
+            new Choice($"The Drowned Mother: {Patron.DrownedMother.Effect}", () => Session.State.Cult.Patron = Patron.DrownedMother),
+            new Choice($"The Hollow King: {Patron.HollowKing.Effect}", () => Session.State.Cult.Patron = Patron.HollowKing),
+            new Choice($"The Many-Eyed: {Patron.ManyEyed.Effect}", () => Session.State.Cult.Patron = Patron.ManyEyed));
 
     private void Ending()
         => dialogs.Ask("The Town Is Ours", $"{Chronicle.Conquest}\n\nThe city will be the next chapter.\n\nThe record\n{Chronicle.Words}",
@@ -1748,8 +1750,8 @@ internal sealed partial class Hud : CanvasLayer
 
         if (Unlocks.Has(Feature.Accounts))
         {
-            string watched = Unlocks.Has(Feature.Heat) ? $"{Icon.Funds.Glyph}, {Icon.Supplies.Glyph} or {Icon.Heat.Glyph} to see where they are" : Unlocks.Has(Feature.Supplies) ? $"{Icon.Funds.Glyph} or {Icon.Supplies.Glyph} to see where they are" : $"{Icon.Funds.Glyph} to see where it is";
-            lines.Add($"Hover over {watched} heading.");
+            string watched = Unlocks.Has(Feature.Heat) ? $"{Icon.Funds.Glyph}, {Icon.Supplies.Glyph} or {Icon.Heat.Glyph}" : Unlocks.Has(Feature.Supplies) ? $"{Icon.Funds.Glyph} or {Icon.Supplies.Glyph}" : Icon.Funds.Glyph;
+            lines.Add($"Hover over {watched} in the top bar to see what is coming in and going out.");
         }
 
         if (Courtship.Open)

@@ -122,4 +122,16 @@ internal sealed class LateGameTests(Node testScene) : TestClass(testScene)
         rig.Get<IFlock>().Join(person);
         return person;
     }
+
+    [Test]
+    public void EveryPatronHasANameAndSaysWhatItGives()
+    {
+        foreach (Patron patron in Enum.GetValues<Patron>().Where(patron => patron != Patron.None))
+        {
+            patron.Title.ShouldNotBeEmpty();
+            patron.Effect.ShouldNotBeEmpty();
+        }
+
+        new GameRig().Get<IDailyRound>().CampaignCost.ShouldBeGreaterThan(0);
+    }
 }

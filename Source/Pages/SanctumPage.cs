@@ -42,7 +42,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
 
         Books(into);
 
-        List<UpgradeDefinition> rooms = [.. sanctums.Upgrades.Where(upgrade => upgrade.ReputationLevel <= cult.ReputationLevel)];
+        List<UpgradeDefinition> rooms = [.. sanctums.Upgrades.Where(upgrade => upgrade.ReputationLevel <= cult.ReputationLevel).OrderBy(upgrade => upgrade.ReputationLevel).ThenBy(upgrade => upgrade.Funds)];
         if (rooms.Count > 0)
         {
             into.Section("Rooms");
@@ -63,6 +63,11 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
                 top.Small("Build", () => headquarters.Fit(upgrade.Upgrade), headquarters.FitRefusal(upgrade.Upgrade), upgrade.Effect);
             }
         }
+
+        if (sanctums.Upgrades.Where(upgrade => upgrade.ReputationLevel > cult.ReputationLevel).OrderBy(upgrade => upgrade.ReputationLevel).ThenBy(upgrade => upgrade.Funds).FirstOrDefault() is UpgradeDefinition coming)
+        {
+            into.Note($"Next room: {coming.Name}, level {coming.ReputationLevel}").Explain(coming.Effect);
+        }
     }
 
     private void Books(VBoxContainer into)
@@ -81,7 +86,7 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
             Entry(lines, "Businesses", $"+{accounts.Business.AsFunds}");
         }
 
-        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.AsFunds}");
+        Entry(lines, "Rent and upkeep", $"-{accounts.Upkeep.AsFunds}", tooltip: session.State.Cult.Campaign == Campaign.None && !session.State.Cult.CampaignOwed ? string.Empty : $"Includes {daily.CampaignCost.AsFunds} of airtime.");
         Entry(lines, "In all", $"{(accounts.Net < 0 ? "-" : "+")}{Math.Abs(accounts.Net).AsFunds}", accounts.Net < 0 ? Palette.Bad : Palette.Good);
         if (unlocks.Has(Feature.Supplies))
         {
@@ -108,11 +113,16 @@ internal sealed class SanctumPage(IGameSession session, ISanctumCatalog sanctums
         }
     }
 
-    private void Entry(GridContainer into, string what, string amount, Color? color = null)
+    private void Entry(GridContainer into, string what, string amount, Color? color = null, string tooltip = "")
     {
         into.Line(what, "Faint");
         Label figure = into.Tag(amount, "Value");
         figure.HorizontalAlignment = HorizontalAlignment.Right;
+        if (tooltip.Length > 0)
+        {
+            figure.Explain(tooltip);
+        }
+
         if (color is Color tint)
         {
             figure.AddThemeColorOverride("font_color", tint);

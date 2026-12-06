@@ -7,7 +7,7 @@ internal interface ITownPage : ISidePage;
 
 /// <inheritdoc />
 [ExcludeFromCodeCoverage]
-internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IPoliceWork police, IPublicWorks works) : ITownPage
+internal sealed class TownPage(IGameSession session, IAttention attention, IHoldings holdings, IUnlocks unlocks, IHeadquarters headquarters, IPoliceWork police, IPublicWorks works, IDailyRound daily) : ITownPage
 {
     /// <inheritdoc />
     public PageKind Kind => PageKind.Town;
@@ -64,7 +64,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
 
         if (cult.Patron != Patron.None)
         {
-            into.Card().Text($"Sworn to the {(cult.Patron == Patron.DrownedMother ? "Drowned Mother" : cult.Patron == Patron.HollowKing ? "Hollow King" : "Many-Eyed")}.");
+            into.Card().Text($"Sworn to the {cult.Patron.Title}.").Explain(cult.Patron.Effect);
         }
     }
 
@@ -121,13 +121,13 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
         if (voices > 0)
         {
             VBoxContainer air = into.Card();
-            air.Section("On the air").Explain($"A campaign works hour by hour and costs 8,000{Icon.Funds.Glyph} for any day it airs.");
+            air.Section("On the air").Explain($"A campaign works hour by hour and costs {daily.CampaignCost.AsFunds} for any day it airs.");
             GridContainer campaigns = air.Grid(4);
             foreach ((Campaign campaign, string name, string words) in new[]
             {
-                (Campaign.Hope, "Hope", $"Hope: wins hearts fastest. 8,000{Icon.Funds.Glyph} for any day it airs."),
-                (Campaign.Fear, "Fear", $"Fear: slower, police hit softer in fights. 8,000{Icon.Funds.Glyph} for any day it airs."),
-                (Campaign.Order, "Order", $"Order: slower, calms the police. 8,000{Icon.Funds.Glyph} for any day it airs."),
+                (Campaign.Hope, "Hope", $"Hope: wins hearts fastest. {daily.CampaignCost.AsFunds} for any day it airs."),
+                (Campaign.Fear, "Fear", $"Fear: slower, police hit softer in fights. {daily.CampaignCost.AsFunds} for any day it airs."),
+                (Campaign.Order, "Order", $"Order: slower, calms the police. {daily.CampaignCost.AsFunds} for any day it airs."),
                 (Campaign.None, "Silence", "Nothing on the air, and nothing paid."),
             })
             {
