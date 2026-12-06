@@ -106,7 +106,8 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
             }
         }
 
-        int home = hour is >= 23 or < 7 ? 6 : 5;
+        // Whoever is up late and is not old enough to mind would sooner be out than home.
+        int home = hour is >= 21 or < 3 && person.Role != Role.Retiree ? 2 : hour is >= 23 or < 7 ? 6 : 5;
         choices.Add((new ScheduleStep(person.Home, Activity.AtHome), home));
         total += home;
 
@@ -165,8 +166,9 @@ internal sealed class Routine(ITimetable timetable) : IRoutine
         yield return (SiteKind.Diner, Activity.Eating, meal ? 5 : 2);
         yield return (SiteKind.Cafe, Activity.Drinking, hour < 11 ? 5 : 2);
         yield return (SiteKind.BurgerBar, Activity.Eating, night ? 5 : meal ? 3 : 1);
-        yield return (SiteKind.Bar, Activity.Drinking, hour is >= 6 and < 17 ? 0 : (revel ? 6 : 3) + (rough ? 3 : 0));
-        yield return (SiteKind.Nightclub, Activity.Drinking, old ? 0 : (young ? 8 : 3) + (revel ? 3 : 0));
+        bool late = hour is >= 21 or < 3;
+        yield return (SiteKind.Bar, Activity.Drinking, hour is >= 6 and < 17 ? 0 : late ? (revel ? 12 : 8) + (rough ? 4 : 0) : (revel ? 6 : 3) + (rough ? 3 : 0));
+        yield return (SiteKind.Nightclub, Activity.Drinking, old ? 0 : late ? (young ? 14 : 8) + (revel ? 5 : 0) : (young ? 8 : 3) + (revel ? 3 : 0));
         yield return (SiteKind.Cinema, Activity.Relaxing, rough ? 0 : 3);
         yield return (SiteKind.Gym, Activity.Relaxing, old || rough ? 0 : person.Role is Role.Officer or Role.Firefighter || young ? 4 : 2);
         yield return (SiteKind.Library, Activity.Relaxing, young || person.Role == Role.Teacher ? 4 : 2);

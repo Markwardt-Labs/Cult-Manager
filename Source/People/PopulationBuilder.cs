@@ -221,8 +221,8 @@ internal sealed class PopulationBuilder : IPopulationBuilder
     {
         if (place is null)
         {
-            // A few drifters live by night.
-            bool owl = person.Role == Role.Drifter && index % 4 == 3;
+            // Half the drifters live by night.
+            bool owl = person.Role == Role.Drifter && index % 2 == 1;
             person.Rises = owl ? (16 * 60) + random.Next(240) : (6 * 60) + random.Next(120);
             return;
         }

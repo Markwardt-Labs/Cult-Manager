@@ -99,7 +99,7 @@ The prophet and followers are assigned an activity and keep at it, gaining a lit
 
 ## Weather and the week
 
-The town's hours, week and weather move its people about, which matters to jobs and to how the town looks: evenings fill the streets and the small hours empty them, markets draw crowds, rain drives people indoors, nights out fill the bars. Duties are not touched by any of it.
+The town's hours, week and weather move its people about, which matters to jobs and to how the town looks: evenings fill the streets and the small hours empty them, markets draw crowds, rain drives people indoors, nights out fill the bar and the club until they close, with half the drifters up all night to keep them company. Duties are not touched by any of it.
 
 ## Happenings
 

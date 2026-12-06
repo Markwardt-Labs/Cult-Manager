@@ -51,7 +51,7 @@ internal sealed class Timetable : ITimetable
     // Sixteen hours up and eight asleep.
     private readonly double waking = 960;
     private readonly double rising = 60;
-    private readonly double settling = 90;
+    private readonly double settling = 45;
     private readonly double leaving = 45;
     private readonly double travelling = 20;
 

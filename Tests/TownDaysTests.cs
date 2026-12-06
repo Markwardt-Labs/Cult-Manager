@@ -24,6 +24,17 @@ internal sealed class TownDaysTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheBarAndTheClubAreBusyLateOnAWeekendNight()
+    {
+        IRoutine routine = rig.Get<IRoutine>();
+        TownMap town = rig.Session.Town;
+        int[] places = [town.First(SiteKind.Bar).Id, town.First(SiteKind.Nightclub).Id];
+        double night = (4 * 1440) + (22.5 * 60);
+
+        Townsfolk().Count(person => timetable.At(person, night).Block == TimeBlock.Free && places.Contains(routine.Next(person, town, night, 0, Sky.Clear).Site)).ShouldBeGreaterThan(50);
+    }
+
+    [Test]
     public void EverybodyHasAHomeWithRoomForThemSuitedToTheirMeans()
     {
         TownMap town = rig.Session.Town;
