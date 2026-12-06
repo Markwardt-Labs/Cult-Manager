@@ -1314,7 +1314,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             Label raid = battleContent.Text($"Raid: {Icon.Funds.Glyph} at stake", "Faint");
             raid.HorizontalAlignment = HorizontalAlignment.Center;
-            raid.Explain($"Lose, and they also seize a quarter of your {Icon.Funds.Glyph}.");
+            raid.Explain($"Lose, and they also seize {(int)(Police.Seized * 100)}% of your {Icon.Funds.Glyph}.");
         }
 
         battleTime = battleContent.Text(string.Empty, "Faint");

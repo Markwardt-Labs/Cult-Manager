@@ -139,7 +139,7 @@ internal sealed class Ledger(IGameSession session, IDailyRound daily, IUnlocks u
 
     /// <inheritdoc />
     public string Heat
-        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0}{Icon.Heat.Glyph} each night.", $"At {police.Watchful}, detectives may arrest a follower overnight.", $"At {police.Raiding}, they raid your home at {police.RaidHour}:00, though never two evenings running. A raid, fought off or not, cools it by {police.Cooled}.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and a quarter of your {Icon.Funds.Glyph} are seized." : $"A raid seizes a quarter of your {Icon.Funds.Glyph} and arrests two.");
+        => string.Join('\n', "Police attention", $"Fades by {daily.Forecast().Cooling:0}{Icon.Heat.Glyph} each night.", $"At {police.Watchful}, detectives may arrest a follower overnight.", $"At {police.Raiding}, they raid your home at {police.RaidHour}:00, though never two evenings running. A raid, fought off or not, cools it by {police.Cooled}.", session.State.Cult.Relics.Contains(Relic.BlackCodex) ? $"Your people meet a raid at the door. Lose, and your defenders are jailed or laid up and {(int)(police.Seized * 100)}% of your {Icon.Funds.Glyph} are seized." : $"A raid seizes {(int)(police.Seized * 100)}% of your {Icon.Funds.Glyph} and arrests two.");
 
     /// <inheritdoc />
     public string Mending

@@ -31,6 +31,11 @@ internal interface IPoliceWork
     int Cooled { get; }
 
     /// <summary>
+    /// Gets the share of the cult's funds a raid seizes, 0 to 1.
+    /// </summary>
+    double Seized { get; }
+
+    /// <summary>
     /// Says so, once, when the heat rises to where arrests begin or raids can come.
     /// </summary>
     void Watch();
@@ -93,6 +98,9 @@ internal sealed class PoliceWork : IPoliceWork
 
     /// <inheritdoc />
     public int Cooled { get; } = 35;
+
+    /// <inheritdoc />
+    public double Seized { get; } = 0.25;
 
     /// <inheritdoc />
     public int? NextRaid
@@ -210,7 +218,7 @@ internal sealed class PoliceWork : IPoliceWork
     private void Seize(int arrests)
     {
         CultState cult = session.State.Cult;
-        int taken = (int)(cult.Funds * 0.25);
+        int taken = (int)(cult.Funds * Seized);
         cult.Funds -= taken;
         cult.Heat = Math.Max(0, cult.Heat - Cooled);
         string found = taken > 0 ? $"seize {taken.AsFunds}" : $"find no {Icon.Funds.Glyph} to take";
