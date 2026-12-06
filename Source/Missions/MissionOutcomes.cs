@@ -64,6 +64,16 @@ internal sealed class MissionOutcomes(IGameSession session, IMissionCatalog cata
         }
 
         news.Post($"{definition.Name} ({place}): {report}", success ? Tone.Good : Tone.Bad, site: mission.Site);
+        if (mission.Site >= 0)
+        {
+            signals.Show(definition.Fight ? EffectKind.Hit : success ? EffectKind.Whisper : EffectKind.Smoke, session.Town.Sites[mission.Site].Entrance.Center);
+        }
+
+        foreach (Person person in team)
+        {
+            signals.Show(person, success ? Bubble.Heart : Bubble.Anger);
+        }
+
         signals.Play(success ? Cue.Success : Cue.Failure);
 
         foreach (Person person in team.Where(person => person.IsFollower || person.IsProphet))

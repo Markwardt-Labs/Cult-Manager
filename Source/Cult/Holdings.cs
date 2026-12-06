@@ -179,18 +179,35 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
                     person.JailedUntil = 0;
                     person.Goal = -1;
                     news.Post($"{person.Name} walks out of the cells.", Tone.Good, person.Id);
+                    signals.Show(person, Bubble.Heart);
+                    signals.Float(person, "Freed", Tone.Good);
+                }
+
+                Site? station = session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.PoliceStation);
+                if (station is not null)
+                {
+                    signals.Show(EffectKind.Summon, station.Entrance.Center);
                 }
 
                 break;
             case PowerKind.DropCharges:
                 state.Cult.Heat = Math.Max(0, state.Cult.Heat - Relief);
                 news.Post("The mayor has a quiet word. Files go missing.", Tone.Good);
+                Site? hall = session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.TownHall);
+                if (hall is not null)
+                {
+                    signals.Show(EffectKind.Smoke, hall.Entrance.Center);
+                }
+
+                signals.Show(EffectKind.Smoke, state.Prophet.Position);
                 break;
             default:
                 foreach (Person person in Hurt().ToList())
                 {
                     person.HurtUntil = 0;
                     person.Goal = -1;
+                    signals.Show(EffectKind.Mend, person.Position);
+                    signals.Float(person, "Healed", Tone.Good);
                 }
 
                 news.Post("The clinic patches everybody up.", Tone.Good);

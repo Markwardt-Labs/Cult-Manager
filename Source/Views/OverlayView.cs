@@ -137,7 +137,8 @@ internal sealed partial class OverlayView : Node2D
         {
             Vector2 pole = (projection.ToScreen(session.Town.First(work.At).Entrance.Center) - new Vector2(0, 30)).Round();
             DrawRect(new Rect2(pole - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
-            DrawRect(new Rect2(pole + new Vector2(0, -14), new Vector2(7, 6)), identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+            DrawRect(new Rect2(pole + new Vector2(0, -14), new Vector2(9, 8)), identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+            Mark(work.Kind, pole + new Vector2(1, -13));
         }
 
         // A pennant marks where the cult lives.
@@ -145,6 +146,80 @@ internal sealed partial class OverlayView : Node2D
         Vector2 foot = (projection.ToScreen(home.Entrance.Center) - new Vector2(0, 30)).Round();
         DrawRect(new Rect2(foot - new Vector2(1, 14), new Vector2(1, 14)), new Color(0.08f, 0.05f, 0.08f));
         DrawColoredPolygon([foot + new Vector2(0, -14), foot + new Vector2(9, -11), foot + new Vector2(0, -8)], identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+
+        foreach (int id in state.Cult.Protected.Except(state.Controlled))
+        {
+            Vector2 plaque = (projection.ToScreen(session.Town.Sites[id].Entrance.Center) - new Vector2(11, 16)).Round();
+            DrawRect(new Rect2(plaque, new Vector2(7, 8)), new Color(0.08f, 0.05f, 0.08f));
+            DrawRect(new Rect2(plaque + new Vector2(1, 1), new Vector2(5, 6)), identities.Of(livery.Identity.Cloth).Lightened(0.25f));
+            DrawRect(new Rect2(plaque + new Vector2(2, 2), new Vector2(3, 3)), new Color(0.95f, 0.8f, 0.25f));
+        }
+
+        if (state.Cult.Campaign != Campaign.None && session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.TownSquare) is Site square)
+        {
+            Vector2 left = (projection.ToScreen(square.Entrance.Center) - new Vector2(24, 34)).Round();
+            Color tint = state.Cult.Campaign switch
+            {
+                Campaign.Hope => new Color(0.98f, 0.85f, 0.35f),
+                Campaign.Fear => new Color(0.6f, 0.08f, 0.1f),
+                _ => new Color(0.25f, 0.4f, 0.8f),
+            };
+            DrawRect(new Rect2(left, new Vector2(48, 1)), new Color(0.08f, 0.05f, 0.08f));
+            for (int flag = 0; flag < 8; flag++)
+            {
+                Vector2 hang = left + new Vector2(2 + (flag * 6), 1);
+                if (state.Cult.Campaign == Campaign.Order)
+                {
+                    DrawRect(new Rect2(hang, new Vector2(4, 7)), tint);
+                }
+                else
+                {
+                    DrawColoredPolygon([hang, hang + new Vector2(5, 0), hang + new Vector2(2.5f, state.Cult.Campaign == Campaign.Fear ? 8 : 5)], flag % 2 == 0 ? tint : tint.Lightened(0.3f));
+                }
+            }
+        }
+
+        if (state.Cult.Patron != Patron.None || state.Cult.DarkLevel > 0)
+        {
+            Vector2 sign = (foot + new Vector2(12, -8)).Round();
+            Color glow = state.Cult.Patron switch
+            {
+                Patron.DrownedMother => new Color(0.3f, 0.7f, 0.9f),
+                Patron.HollowKing => new Color(0.95f, 0.8f, 0.25f),
+                Patron.ManyEyed => new Color(0.8f, 0.3f, 0.85f),
+                _ => new Color(0.6f, 0.4f, 0.8f),
+            };
+            if (state.Cult.Patron != Patron.None)
+            {
+                DrawRect(new Rect2(sign, new Vector2(1, 8)), new Color(0.08f, 0.05f, 0.08f));
+                DrawCircle(sign + new Vector2(0, -2), MathF.Sin((float)time * 3f) > 0 ? 3.5f : 3f, glow);
+                DrawCircle(sign + new Vector2(0, -2), 1.2f, new Color(0.08f, 0.05f, 0.08f));
+            }
+
+            for (int candle = 0; candle < state.Cult.DarkLevel; candle++)
+            {
+                Vector2 wick = sign + new Vector2(4 + (candle * 3), 5);
+                DrawRect(new Rect2(wick, new Vector2(1, 3)), new Color(0.9f, 0.88f, 0.8f));
+                DrawRect(new Rect2(wick + new Vector2(0, -1), new Vector2(1, 1)), new Color(0.75f, 0.45f, 1f));
+            }
+        }
+
+        if (state.Cult.Heat >= 25 && session.Town.Sites.FirstOrDefault(site => site.Kind == SiteKind.PoliceStation) is Site station)
+        {
+            Vector2 beacon = (projection.ToScreen(station.Entrance.Center) - new Vector2(0, 38)).Round();
+            bool flip = MathF.Sin((float)time * (state.Cult.Heat >= 60 ? 9f : 5f)) > 0;
+            DrawRect(new Rect2(beacon + new Vector2(-4, 0), new Vector2(8, 3)), new Color(0.12f, 0.12f, 0.15f));
+            DrawRect(new Rect2(beacon + new Vector2(-4, -2), new Vector2(4, 2)), flip ? new Color(1f, 0.2f, 0.2f) : new Color(0.35f, 0.08f, 0.08f));
+            DrawRect(new Rect2(beacon + new Vector2(0, -2), new Vector2(4, 2)), flip ? new Color(0.1f, 0.15f, 0.4f) : new Color(0.3f, 0.55f, 1f));
+        }
+
+        int relic = 0;
+        foreach (Relic held in state.Cult.Relics)
+        {
+            Vector2 gem = (foot + new Vector2(-8 - (relic * 5), 4)).Round();
+            DrawColoredPolygon([gem + new Vector2(2, 0), gem + new Vector2(4, 2), gem + new Vector2(2, 4), gem + new Vector2(0, 2)], new Color(0.95f, 0.8f, 0.25f));
+            relic++;
+        }
 
         // Whoever is picked and out of sight indoors is still shown to be somewhere.
         if (Sheltering() is Site shelter)
@@ -330,6 +405,29 @@ internal sealed partial class OverlayView : Node2D
             fighters[i].RegionRect = livery.Frame(fighter.Look, fighter.Facing, column);
             fighters[i].Position = tracking.Snap(projection.ToScreen(fighter.Position));
             fighters[i].Modulate = fighter.Stunned > 0 ? new Color(0.7f, 0.6f, 1f) : Colors.White;
+        }
+    }
+
+    private void Mark(PublicWork work, Vector2 corner)
+    {
+        Color white = new(0.96f, 0.95f, 0.9f);
+        switch (work)
+        {
+            case PublicWork.SoupKitchen:
+                DrawRect(new Rect2(corner + new Vector2(2, 3), new Vector2(5, 3)), new Color(0.22f, 0.2f, 0.22f));
+                DrawRect(new Rect2(corner + new Vector2(3, 0), new Vector2(1, 2)), white);
+                DrawRect(new Rect2(corner + new Vector2(5, 1), new Vector2(1, 2)), white);
+                break;
+            case PublicWork.ClinicWing:
+                DrawRect(new Rect2(corner + new Vector2(0, 0), new Vector2(7, 6)), white);
+                DrawRect(new Rect2(corner + new Vector2(3, 1), new Vector2(1, 4)), new Color(0.8f, 0.1f, 0.12f));
+                DrawRect(new Rect2(corner + new Vector2(2, 2), new Vector2(3, 1)), new Color(0.8f, 0.1f, 0.12f));
+                break;
+            default:
+                DrawRect(new Rect2(corner + new Vector2(1, 0), new Vector2(5, 6)), new Color(0.12f, 0.2f, 0.5f));
+                DrawRect(new Rect2(corner + new Vector2(3, 1), new Vector2(1, 4)), new Color(0.95f, 0.8f, 0.25f));
+                DrawRect(new Rect2(corner + new Vector2(2, 2), new Vector2(3, 1)), new Color(0.95f, 0.8f, 0.25f));
+                break;
         }
     }
 }

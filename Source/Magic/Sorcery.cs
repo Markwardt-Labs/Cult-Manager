@@ -147,6 +147,12 @@ internal sealed class Sorcery(IGameSession session, IBattlefield battlefield, IF
     {
         session.State.Cult.Heat = Math.Max(0, session.State.Cult.Heat - 20);
         signals.Show(EffectKind.Smoke, session.State.Prophet.Position);
+        foreach (Person witness in session.State.People.Where(person => !person.IsFollower && !person.IsProphet && !person.Gone && crowds.Visible(person) && person.Position.DistanceTo(session.State.Prophet.Position) <= 8))
+        {
+            signals.Show(EffectKind.Smoke, witness.Position);
+            signals.Show(witness, Bubble.Question);
+        }
+
         news.Post("A veil falls. Witnesses cannot recall what they saw.", Tone.Omen);
         return true;
     }

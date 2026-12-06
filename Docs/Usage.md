@@ -174,7 +174,7 @@ Whatever is opened from the pause menu returns to it, so time starts again only 
 
 Pointing at somebody says which of these they are. Indoors the marks are dots told apart by color alone.
 
-A pennant in the cult's color marks where the cult lives, and a square flag what it has paid for. Marks stay bright after dark.
+A pennant in the cult's color marks where the cult lives, and a flag with its own emblem (a pot, a cross, a badge) each public work. A plaque by the door marks a business paying for protection, bunting over the square a campaign, a glowing sign beside the pennant a patron, with a candle for each depth of the dark arts and a gem for each relic. A flashing light on the police station tells of rising police attention. Marks stay bright after dark.
 
 ## Saving
 

@@ -471,6 +471,7 @@ internal sealed class DutyWork(IGameSession session, IDutyCatalog catalog, IDuty
                 break;
             case CultManager.Approach.Present or CultManager.Approach.Lavish:
                 person.Pose = Pose.Offer;
+                signals.Show(subject, Bubble.Heart);
                 break;
             default:
                 break;

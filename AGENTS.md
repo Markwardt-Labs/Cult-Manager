@@ -51,6 +51,7 @@
 - Rules never touch the scene tree: everything under `Source/` except views, pages, the HUD, menus and `GameServices` must run in a test with no scene. Views read state and follow events (`ISignals`, `IAttention`, `INewsFeed`); they do not decide outcomes.
 - Everything that must survive a save lives in `GameState`; the town is rebuilt from the seed, so `TownPlanner` must stay deterministic.
 - Chance in the rules goes through `IDice`, so a test can repeat a game.
+- Every mechanic, action, upgrade, favour, spell, duty and purchase must have a real, visible appearance in the game world (people acting it out, an effect or balloon at the spot, a structure, prop or mark where it happens), not only a number, a news line or a panel entry. Add the visual in the same change that adds the mechanic, extend `VisualCoverageTests` when the mechanic has a rules-level signal, and check it on a virtual display.
 - Every person in the game is an adult.
 - Art and sound are generated: change the generator in `Scripts/`, run it with `dotnet run --file Scripts/<Name>.cs` from the root and commit the output, never hand-edit the files.
 - After changing numbers, missions, duties, reputation levels or the economy, run `CampaignTests` once (by far the slowest suite, so not otherwise, and not again on other seeds): it must still finish all levels.
