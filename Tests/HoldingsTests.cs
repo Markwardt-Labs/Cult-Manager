@@ -142,6 +142,25 @@ internal sealed class HoldingsTests(Node testScene) : TestClass(testScene)
         rig.State.People.Count(person => !person.Known && !person.IsProphet && !person.IsFollower).ShouldBe(unknown - holdings.RecordsFound);
     }
 
+    [Test]
+    public void TheChurchBlessingShoresUpLoyaltyUntilEverybodyIsSure()
+    {
+        GameRig rig = new();
+        IFlock flock = rig.Get<IFlock>();
+        IHoldings holdings = rig.Get<IHoldings>();
+        Person priest = Head(rig, SiteKind.Church);
+        flock.Join(priest);
+        priest.Loyalty = 50;
+        holdings.Use(PowerKind.Blessing).ShouldBeTrue();
+        priest.Loyalty.ShouldBe(60);
+        holdings.Use(PowerKind.Blessing).ShouldBeFalse();
+
+        rig.Cult.PowerReady.Clear();
+        rig.State.Followers.ToList().ForEach(person => person.Loyalty = 100);
+
+        holdings.Refusal(PowerKind.Blessing).ShouldBe("Everybody is sure already.");
+    }
+
     private int Gains(bool school)
     {
         GameRig rig = new();

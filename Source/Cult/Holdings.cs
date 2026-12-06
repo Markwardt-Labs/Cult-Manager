@@ -31,6 +31,11 @@ internal interface IHoldings
     int RecordsFound { get; }
 
     /// <summary>
+    /// Gets how much loyalty a blessing gives each follower.
+    /// </summary>
+    int Blessed { get; }
+
+    /// <summary>
     /// Tells whether the cult controls a kind of place.
     /// </summary>
     /// <param name="kind">The kind.</param>
@@ -97,7 +102,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
         [SiteKind.Nightclub] = "Open ears: trust is won faster.",
         [SiteKind.Warehouse] = "Loading dock: smuggling pays half as much again.",
         [SiteKind.Factory] = "Shift bosses: odd jobs pay a quarter more.",
-        [SiteKind.Church] = "The pulpit: sermons and meetings are half as strong again.",
+        [SiteKind.Church] = "The pulpit: sermons and meetings are half as strong again, and a blessing for the faithful when you ask.",
         [SiteKind.Library] = "The records: investigations go a quarter faster, the Codex is easier to reach, and the files on a few strangers can be pulled when you ask.",
         [SiteKind.Clinic] = "House calls: heal everybody laid up.",
         [SiteKind.PostOffice] = "Opened letters: investigations go a third faster.",
@@ -127,6 +132,9 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
 
     /// <inheritdoc />
     public int RecordsFound { get; } = 3;
+
+    /// <inheritdoc />
+    public int Blessed { get; } = 10;
 
     /// <inheritdoc />
     public bool Controls(SiteKind kind)
@@ -182,6 +190,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.HouseCalls when !Hurt().Any() => "Nobody is laid up.",
             PowerKind.Retraction when state.Cult.Heat < 1 => "There is nothing to retract.",
             PowerKind.Records when !Unknown().Any() => "There is nobody left to find out about.",
+            PowerKind.Blessing when !state.Followers.Any(person => person.Loyalty < 95) => "Everybody is sure already.",
             _ => null,
         };
     }
@@ -260,6 +269,16 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
                 news.Post("The librarian slides a folder across the desk: names, addresses, habits.", Tone.Good);
                 Echo(SiteKind.Library, EffectKind.Whisper, Bubble.Eye);
                 break;
+            case PowerKind.Blessing:
+                foreach (Person follower in state.Followers)
+                {
+                    follower.Loyalty = Math.Min(100, follower.Loyalty + Blessed);
+                    signals.Show(follower, Bubble.Heart);
+                }
+
+                news.Post("The priest lays a hand on every head. The faithful stand a little straighter.", Tone.Good);
+                Echo(SiteKind.Church, EffectKind.Mend, Bubble.Heart);
+                break;
             default:
                 foreach (Person person in Hurt().ToList())
                 {
@@ -288,6 +307,7 @@ internal sealed class Holdings(IGameSession session, INewsFeed news, ISignals si
             PowerKind.Broadcast => Controls(SiteKind.RadioStation),
             PowerKind.FoodDrive => Controls(SiteKind.Supermarket),
             PowerKind.Records => Controls(SiteKind.Library),
+            PowerKind.Blessing => Controls(SiteKind.Church),
             _ => Controls(SiteKind.Clinic),
         };
 

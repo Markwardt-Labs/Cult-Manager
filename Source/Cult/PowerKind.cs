@@ -25,4 +25,7 @@ internal enum PowerKind
 
     /// <summary>The library pulls the town's files on a few people nobody has found out about.</summary>
     Records,
+
+    /// <summary>The church blesses the faithful, shoring up their loyalty.</summary>
+    Blessing,
 }

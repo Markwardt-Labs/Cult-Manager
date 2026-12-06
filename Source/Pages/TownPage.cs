@@ -241,6 +241,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
                 PowerKind.Broadcast => "Radio: air your word",
                 PowerKind.FoodDrive => "Supermarket: hold a food drive",
                 PowerKind.Records => "Library: pull the files",
+                PowerKind.Blessing => "Church: bless the faithful",
                 _ => "Clinic: heal the hurt",
             };
             string effect = power switch
@@ -250,6 +251,7 @@ internal sealed class TownPage(IGameSession session, IAttention attention, IHold
                 PowerKind.Broadcast => $"The whole town thinks better of you. Not again for {Waits(power)}.",
                 PowerKind.FoodDrive => $"{holdings.DriveSupplies}{Icon.Supplies.Glyph} at once. Not again for {Waits(power)}.",
                 PowerKind.Records => $"Finds out about {holdings.RecordsFound} more strangers. Not again for {Waits(power)}.",
+                PowerKind.Blessing => $"Every follower is {holdings.Blessed} more loyal. Not again for {Waits(power)}.",
                 _ => $"Heals everybody laid up. Not again for {Waits(power)}.",
             };
             offered.Small(words, () => holdings.Use(power), holdings.Refusal(power), effect);
