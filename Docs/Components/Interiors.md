@@ -20,7 +20,7 @@ One service holds which building and floor are looked into and who is followed, 
 
 ## Buildings, floors and rooms
 
-A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. A tent is too small to go into and has no inside at all. A building has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung.
+A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. A tent is too small to go into and has no inside at all. A building has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung, and each room fitted to it adds a room of its own in a wing along the east side of every floor (a plain lounge upstairs), which opens off whichever existing room it touches most and leaves every other room's place and number as it was.
 
 A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
 

@@ -70,6 +70,8 @@ The park bench is no home. From the motel room on, followers sleep under the cul
 
 A home otherwise is only room for followers. Homes cost funds (the later ones supplies too) and rent, and each is offered from a reputation level. A dormitory and a controlled motel add space; the other rooms need only a roof over them.
 
+Each room fitted to the house also changes it. Inside, every room but the training yard gives the house a room of its own in a wing on the east side of every floor (a press room, a pantry store, a dormitory, a vault, a ritual chamber, an armory, a studio); outside, every one puts its own things in the yard in front: a training yard its tyres and logs, the pantry a vegetable bed, the press its stacks of paper, the dormitory a tarp, the safehouse a guard dog, the ritual chamber an obelisk and candles, the armory crates and barrels and the booth a mast. Both show the moment the room is ready.
+
 ## The town's people
 
 Nearly four hundred people live here, from a tent camp and a trailer park through houses and apartments to the manors on the hill, many of them as couples. Work staggers their days so that somebody is always out, many of an evening and few in the small hours. Gatherings can only invite those up and off work; talk, treats and rites do not wait on anybody's hours. What they have on shows what they are about.

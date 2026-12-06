@@ -15,17 +15,23 @@ internal interface IInteriorPlanner
     /// <param name="couples">Who shares a bed with whom, each of a couple naming the other.</param>
     /// <param name="home">Which of its kind in the town the building is, so that no two homes are alike.</param>
     /// <param name="town">The town's seed, which settles where that counting begins.</param>
+    /// <param name="upgrades">The rooms fitted to the cult's own house, each of which gives it a room of its own.</param>
     /// <returns>The inside.</returns>
-    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0);
+    BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0, IReadOnlyCollection<Upgrade>? upgrades = null);
 }
 
 /// <inheritdoc />
-internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher furnisher) : IInteriorPlanner
+internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher furnisher, IHomeAnnexes annexes) : IInteriorPlanner
 {
     /// <inheritdoc />
-    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0)
+    public BuildingPlan Plan(SiteType type, int sanctum, bool seat = false, IReadOnlyList<int>? lodgers = null, IReadOnlyDictionary<int, int>? couples = null, int home = 0, int town = 0, IReadOnlyCollection<Upgrade>? upgrades = null)
     {
         BuildingLayout layout = layouts.Of(type, sanctum, home, town);
+        if (type.Kind == SiteKind.Headquarters && upgrades is not null)
+        {
+            layout = annexes.Add(layout, upgrades);
+        }
+
         // The cult's own room is the one kept back for it, or the main hall of its own house.
         RoomAddress? own = !seat ? null : layout.Reserved ?? (type.Kind == SiteKind.Headquarters ? new RoomAddress(0, 0) : null);
         List<FloorPlan> floors = [.. Enumerable.Range(0, layout.Floors.Count).Select(level => Storey(type, sanctum, layout, level, own))];

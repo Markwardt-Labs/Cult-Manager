@@ -38,6 +38,7 @@ internal sealed partial class WorldView : TextureRect
     private InteriorView room = null!;
     private int shown = -1;
     private int shownSanctum;
+    private int shownRooms;
     private int lamplit = -1;
     private float lamps;
     private int roomZoom = 1;
@@ -287,7 +288,7 @@ internal sealed partial class WorldView : TextureRect
         }
 
         Viewpoint.Update();
-        if (Viewpoint.Inside != shown || (shown >= 0 && Session.State.Cult.SanctumLevel != shownSanctum))
+        if (Viewpoint.Inside != shown || (shown >= 0 && (Session.State.Cult.SanctumLevel != shownSanctum || Session.State.Cult.Upgrades.Count != shownRooms)))
         {
             Switch();
         }
@@ -457,6 +458,7 @@ internal sealed partial class WorldView : TextureRect
         shown = Viewpoint.Inside;
         Tracking.Rest();
         shownSanctum = Session.State.Cult.SanctumLevel;
+        shownRooms = Session.State.Cult.Upgrades.Count;
         dragging = false;
         roomPan = Vector2.Zero;
         town.Visible = shown < 0;

@@ -62,7 +62,7 @@ internal sealed class Interiors(IGameSession session, IBattlefield battlefield, 
         List<int> lodgers = [.. residents.Select(person => person.Id)];
         Dictionary<int, int> couples = residents.Where(person => person.Spouse >= 0).ToDictionary(person => person.Id, person => person.Spouse);
         int home = session.Town.Sites.Count(other => other.Kind == place.Kind && other.Id < place.Id);
-        return planner.Plan(place.Type, level, session.Town.Base(level).Id == site && !place.Type.Outdoor, lodgers, couples, home, session.State.Seed);
+        return planner.Plan(place.Type, level, session.Town.Base(level).Id == site && !place.Type.Outdoor, lodgers, couples, home, session.State.Seed, session.State.Cult.Upgrades);
     }
 
     /// <inheritdoc />

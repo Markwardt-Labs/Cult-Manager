@@ -26,7 +26,9 @@ internal sealed class SceneryView
     private readonly List<StandingThing> hiding = [];
     private int hidden = -1;
     private StandingThing sanctum = null!;
+    private readonly HomeYard yard;
     private int sanctumLevel;
+    private int sanctumRooms;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SceneryView"/> class and stands the town up.
@@ -48,17 +50,19 @@ internal sealed class SceneryView
         this.entities = entities;
         this.floor = floor;
         glow = new Glare().Texture;
+        yard = new HomeYard(livery);
         Sheet = new PropSheet(livery);
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
         {
-            Texture2D picture = site.Kind == SiteKind.Headquarters ? livery.Sanctum(session.State.Cult.SanctumLevel) : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look));
+            Texture2D picture = site.Kind == SiteKind.Headquarters ? Home() : shelf.Get<Texture2D>(TextureKeys.Site(site.Kind, site.Look));
             StandingThing thing = Stand(site.Id, picture, site.Origin, site.Type.Width, site.Type.Depth);
             buildings[site.Id] = thing;
             if (site.Kind == SiteKind.Headquarters)
             {
                 sanctum = thing;
                 sanctumLevel = session.State.Cult.SanctumLevel;
+                sanctumRooms = session.State.Cult.Upgrades.Count;
             }
         }
 
@@ -120,10 +124,11 @@ internal sealed class SceneryView
             light.Modulate = lamplight;
         }
 
-        if (session.State.Cult.SanctumLevel != sanctumLevel)
+        if (session.State.Cult.SanctumLevel != sanctumLevel || session.State.Cult.Upgrades.Count != sanctumRooms)
         {
             sanctumLevel = session.State.Cult.SanctumLevel;
-            Redress(sanctum, livery.Sanctum(sanctumLevel));
+            sanctumRooms = session.State.Cult.Upgrades.Count;
+            Redress(sanctum, Home());
             hidden = -1;
         }
 
@@ -139,6 +144,11 @@ internal sealed class SceneryView
     /// </summary>
     public void Restyle()
     {
+        if (sanctum is not null && session.State.Cult.Upgrades.Count > 0)
+        {
+            Redress(sanctum, Home());
+        }
+
         foreach (StandingThing thing in things.Where(thing => thing.Strips.Count > 0 && thing.Strips[0].Texture is ImageTexture && thing.Strips[0].Texture != Sheet.Texture))
         {
             thing.Pixels = thing.Strips[0].Texture.GetImage();
@@ -352,6 +362,9 @@ internal sealed class SceneryView
 
         return own;
     }
+
+    private Texture2D Home()
+        => session.State.Cult.SanctumLevel >= 3 ? yard.Dress(livery.Sanctum(session.State.Cult.SanctumLevel), session.State.Cult.Upgrades) : livery.Sanctum(session.State.Cult.SanctumLevel);
 
     private Image PixelsOf(Texture2D texture)
         => pixels.TryGetValue(texture, out Image? known) ? known : pixels[texture] = texture.GetImage();

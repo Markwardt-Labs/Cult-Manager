@@ -51,11 +51,11 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
             bool home = type.Kind is SiteKind.Motel or SiteKind.Apartments or SiteKind.Headquarters;
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
             {
-                foreach (bool seat in home ? new[] { false, true } : [false])
+                foreach ((bool seat, bool fitted) in home ? new[] { (false, false), (true, false), (true, true) } : [(false, false)])
                 {
                     List<int> lodgers = [.. Enumerable.Range(1, type.Kind == SiteKind.Headquarters ? 0 : type.Residents)];
-                    BuildingPlan plan = planner.Plan(type, sanctum, seat, lodgers);
-                    wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{type.Kind} {sanctum}{(seat ? " as home" : string.Empty)}: {fault}"));
+                    BuildingPlan plan = planner.Plan(type, sanctum, seat, lodgers, upgrades: fitted && type.Kind == SiteKind.Headquarters ? Enum.GetValues<Upgrade>() : null);
+                    wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{type.Kind} {sanctum}{(seat ? " as home" : string.Empty)}{(fitted ? " fitted" : string.Empty)}: {fault}"));
                     if (type.Kind != SiteKind.Trailer && (plan.Width < type.Width || plan.Depth < type.Depth))
                     {
                         wrong.Add($"{type.Kind} is only {plan.Width}x{plan.Depth} on a {type.Width}x{type.Depth} lot");
@@ -65,6 +65,26 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         }
 
         wrong.ShouldBeEmpty(string.Join("; ", wrong));
+    }
+
+    [Test]
+    public void EachRoomFittedToTheHomeAddsARoomOfItsOwn()
+    {
+        IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
+        IHomeAnnexes annexes = rig.Get<IHomeAnnexes>();
+        SiteType home = rig.Get<ISiteCatalog>().All.First(type => type.Kind == SiteKind.Headquarters);
+        foreach (int sanctum in new[] { 3, 4, 5, 6 })
+        {
+            BuildingPlan bare = planner.Plan(home, sanctum, true, upgrades: []);
+            BuildingPlan fitted = planner.Plan(home, sanctum, true, upgrades: Enum.GetValues<Upgrade>());
+            int rooms = Enum.GetValues<Upgrade>().Count(upgrade => annexes.Room(upgrade) is not null);
+            fitted.Width.ShouldBeGreaterThan(bare.Width);
+            fitted.Floors[0].Rooms.Count.ShouldBe(bare.Floors[0].Rooms.Count + rooms);
+            fitted.Floors[0].Rooms.Select(room => room.Use).ShouldContain(RoomUse.Press);
+            fitted.Floors[0].Rooms.Take(bare.Floors[0].Rooms.Count).Select(room => room.Use).ShouldBe(bare.Floors[0].Rooms.Select(room => room.Use));
+            fitted.Heart.ShouldBe(bare.Heart);
+            fitted.Floors.Count.ShouldBe(bare.Floors.Count);
+        }
     }
 
     [Test]
@@ -199,7 +219,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
                 // Homes differ, so a few of each are looked at: ten is every way of dividing a room to let.
                 foreach (int home in Enumerable.Range(0, type.Residents > 0 ? 10 : 1))
                 {
-                    wrong.AddRange(planner.Plan(type, sanctum, home: home).Floors.SelectMany(floor => floor.Furnishings
+                    wrong.AddRange(planner.Plan(type, sanctum, home: home, upgrades: type.Kind == SiteKind.Headquarters ? Enum.GetValues<Upgrade>() : null).Floors.SelectMany(floor => floor.Furnishings
                         // Turned pieces face right, so only the left-hand side of a room has its back to them.
                         .Where(piece => piece.Turned && piece.Kind.Fronted && piece.Kind != FurnitureKind.Chair)
                         .Where(piece => piece.Cell.X + piece.Size.X == floor.Rooms[floor.RoomAt(piece.Cell)].Area.End.X)
