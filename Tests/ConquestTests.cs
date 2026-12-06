@@ -174,11 +174,25 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// A place that has not yet been told of cannot be claimed, and the map grows with the climb.
+    /// </summary>
+    [Test]
+    public void PlacesShowOnTheMapAsTheClimbGoesOn()
+    {
+        rig.Cult.ReputationLevel = 14;
+        conquest.OutpostRefusal(Destination.RidgeLookout).ShouldNotBeNull();
+        rig.Cult.ReputationLevel = 17;
+        conquest.OutpostRefusal(Destination.RidgeLookout).ShouldBeNull();
+        new Atlas().All.Where(place => place.Reveal <= 13).Select(place => place.Destination).ShouldBe([Destination.PineValley, Destination.City], ignoreOrder: true);
+    }
+
+    /// <summary>
     /// The lookout lowers police attention each midnight and the market brings in pamphlets.
     /// </summary>
     [Test]
     public void TheLookoutAndTheMarketGiveWhatTheyPromise()
     {
+        rig.Cult.ReputationLevel = 18;
         conquest.Outpost(Destination.RidgeLookout);
         rig.State.Conquest.Claimed.ShouldContain(Destination.RidgeLookout);
         conquest.Outpost(Destination.CrossroadsMarket);

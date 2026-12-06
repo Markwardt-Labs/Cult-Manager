@@ -24,6 +24,8 @@ internal static class TextureKeys
     internal const string Animations = nameof(Animations);
     internal const string Decals = nameof(Decals);
     internal const string Shore = nameof(Shore);
+    internal const string Terrain = nameof(Terrain);
+    internal const string Landmarks = nameof(Landmarks);
 
     /// <summary>
     /// Gets the name of a building's picture.

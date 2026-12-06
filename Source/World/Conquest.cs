@@ -431,6 +431,11 @@ internal sealed class Conquest : IConquest
             return "Not a place that can be claimed.";
         }
 
+        if (state.Level < place.Reveal)
+        {
+            return "Nobody has told you of it yet.";
+        }
+
         if (War.Claimed.Contains(destination))
         {
             return "Already yours.";

@@ -95,6 +95,7 @@ internal sealed partial class Hud : CanvasLayer
     private IdentityPanel? editor;
     private PreferencesPanel? settings;
     private MapPanel? map;
+    private WorldMap? world;
     private Button mapButton = null!;
     private Button cheatButton = null!;
     private Button cultButton = null!;
@@ -323,9 +324,13 @@ internal sealed partial class Hud : CanvasLayer
     [Inject]
     public required ISupplyPage SupplyPage { get; init; }
 
-    /// <summary>Gets the world map page.</summary>
+    /// <summary>Gets the places of the world map.</summary>
     [Inject]
-    public required IWorldPage WorldPage { get; init; }
+    public required IAtlas Atlas { get; init; }
+
+    /// <summary>Gets what can be done to the places of the world map.</summary>
+    [Inject]
+    public required IConquest Conquest { get; init; }
 
     /// <summary>Gets the page about the war for the city.</summary>
     [Inject]
@@ -350,7 +355,7 @@ internal sealed partial class Hud : CanvasLayer
     /// <inheritdoc />
     public override void _Ready()
     {
-        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage, WorldPage, CityPage, CheatPage })
+        foreach (ISidePage page in new ISidePage[] { MissionsPage, PlanPage, PersonPage, SitePage, FlockPage, SanctumPage, TownPage, SpellsPage, ProspectsPage, DutiesPage, SupplyPage, CityPage, CheatPage })
         {
             pages[page.Kind] = page;
         }
@@ -459,7 +464,7 @@ internal sealed partial class Hud : CanvasLayer
             case Key.N when Unlocks.Has(Feature.Map):
                 ToggleMap();
                 break;
-            case Key.Escape when map is not null:
+            case Key.Escape when map is not null || world is not null:
                 CloseMap();
                 break;
             case Key.C when Session.State.Prophet.Away:
@@ -475,10 +480,10 @@ internal sealed partial class Hud : CanvasLayer
                 CloseMap();
                 Attention.WatchHome();
                 break;
-            case Key.Equal or Key.KpAdd when map is null:
+            case Key.Equal or Key.KpAdd when map is null && world is null:
                 GetNode<WorldView>(World).Zoom(1);
                 break;
-            case Key.Minus or Key.KpSubtract when map is null:
+            case Key.Minus or Key.KpSubtract when map is null && world is null:
                 GetNode<WorldView>(World).Zoom(-1);
                 break;
             case Key.Space when timed:
@@ -500,7 +505,7 @@ internal sealed partial class Hud : CanvasLayer
             case Key.Escape when Viewpoint.Inside >= 0:
                 Viewpoint.Leave();
                 break;
-            case Key.Backspace when map is null && Attention.Origin != PageKind.None:
+            case Key.Backspace when map is null && world is null && Attention.Origin != PageKind.None:
                 Attention.Return();
                 break;
             case Key.Pageup when Viewpoint.Inside >= 0:
@@ -527,8 +532,16 @@ internal sealed partial class Hud : CanvasLayer
     public void Open(PageKind page)
     {
         Signals.Play(Cue.Click);
+        if (page == PageKind.World)
+        {
+            ToggleWorld();
+            seenTabs.Add(page);
+            Refresh();
+            return;
+        }
+
         // A page opened under the map could not be reached, and one already open there is not shut.
-        bool hidden = map is not null && Attention.Page == page;
+        bool hidden = (map is not null || world is not null) && Attention.Page == page;
         CloseMap();
         seenTabs.Add(page);
         if (!hidden)
@@ -757,6 +770,7 @@ internal sealed partial class Hud : CanvasLayer
             return;
         }
 
+        CloseMap();
         map = new MapPanel(Session, MapProjection, Shoreline, Identities, Crowds, Headquarters, Unlocks, Missions, person => GetNode<WorldView>(World).Describe(person), () => GetNode<WorldView>(World).Corners(), () => Attention.Person, LookAt, spot =>
         {
             if (GetNode<WorldView>(World).Walk(spot))
@@ -768,6 +782,21 @@ internal sealed partial class Hud : CanvasLayer
         root.AddChild(map);
         // Whatever must be answered still comes up over the map.
         root.MoveChild(map, dialogs.GetIndex());
+    }
+
+    private void ToggleWorld()
+    {
+        if (world is not null)
+        {
+            CloseMap();
+            return;
+        }
+
+        CloseMap();
+        Attention.Close();
+        world = new WorldMap(Session, Atlas, Travel, Conquest, Shelf, CloseMap);
+        root.AddChild(world);
+        root.MoveChild(world, dialogs.GetIndex());
     }
 
     // What was clicked on the map is opened as well as looked at, and somebody is followed.
@@ -795,6 +824,8 @@ internal sealed partial class Hud : CanvasLayer
     {
         map?.QueueFree();
         map = null;
+        world?.QueueFree();
+        world = null;
     }
 
     private Button IconButton(Container row, Icon icon, string tip, Action pressed, int size)
@@ -869,7 +900,7 @@ internal sealed partial class Hud : CanvasLayer
             bool fresh = button.Visible && !seenTabs.Contains(page);
             float pulse = fresh ? 1.2f + (0.6f * Math.Abs(MathF.Sin((float)now * 3f))) : 1.25f;
             button.Modulate = fresh ? new Color(pulse, pulse * 0.85f, 0.4f) : Colors.White;
-            button.ThemeTypeVariation = Attention.Page == page ? "TabChosen" : "Tab";
+            button.ThemeTypeVariation = (page == PageKind.World ? world is not null : Attention.Page == page) ? "TabChosen" : "Tab";
         }
 
         RiteBadge();
@@ -1253,6 +1284,12 @@ internal sealed partial class Hud : CanvasLayer
 
     private void SideBox()
     {
+        if (Attention.Page == PageKind.World)
+        {
+            Attention.Close();
+            ToggleWorld();
+        }
+
         if (!pages.TryGetValue(Attention.Page, out ISidePage? page))
         {
             Bookmark();
@@ -1673,7 +1710,7 @@ internal sealed partial class Hud : CanvasLayer
     // News is not aged away while something stands over it, nor while it is pointed at.
     private void Hold(double delta)
     {
-        bool covered = dialogs.Open || editor is not null || settings is not null || map is not null;
+        bool covered = dialogs.Open || editor is not null || settings is not null || map is not null || world is not null;
         Vector2 pointer = GetViewport().GetMousePosition();
         for (int i = 0; i < toasts.Count; i++)
         {
@@ -1742,6 +1779,12 @@ internal sealed partial class Hud : CanvasLayer
         if (missions.Length > 0)
         {
             news.Add($"Missions: {string.Join(", ", missions)}");
+        }
+
+        string[] places = [.. Atlas.All.Where(place => place.Reveal == step.Level && place.Kind == WaypointKind.Outpost).Select(place => place.Name)];
+        if (places.Length > 0)
+        {
+            news.Add($"On the world map: {string.Join(", ", places)}");
         }
 
         if (step.Level == Identities.PreachingLevel)

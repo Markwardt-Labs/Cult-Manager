@@ -41,6 +41,9 @@ internal sealed record Waypoint
     /// <summary>Gets where it lies on the world map, as a share of the map's width and height.</summary>
     public required Vector2 Spot { get; init; }
 
+    /// <summary>Gets the reputation level at which it first shows on the world map, so that the map grows with the climb. A rival's town also waits until its place is found out.</summary>
+    public int Reveal { get; init; }
+
     /// <summary>Gets the rival cult whose home it is, or -1.</summary>
     public int Rival { get; init; } = -1;
 
