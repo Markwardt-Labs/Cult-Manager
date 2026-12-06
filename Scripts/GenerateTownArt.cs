@@ -2444,6 +2444,8 @@ static partial class Plans
         new("HedgeX", 1, 1, YardArt.HedgeX),
         new("HedgeY", 1, 1, YardArt.HedgeY),
         new("Planter", 1, 1, YardArt.Planter),
+        new("Planter2", 1, 1, lot => YardArt.Planter(lot, Pal.GreyStone[3])),
+        new("Planter3", 1, 1, lot => YardArt.Planter(lot, Pal.Slate[2])),
         new("FlowersRed", 1, 1, YardArt.FlowersRed),
         new("FlowersBlue", 1, 1, YardArt.FlowersBlue),
         new("BushRound", 1, 1, YardArt.BushRound),
@@ -2460,7 +2462,11 @@ static partial class Plans
         new("AngelStatue", 1, 1, YardArt.AngelStatue),
         new("Crypt", 3, 2, YardArt.Crypt),
         new("ParkingMeter", 1, 1, YardArt.ParkingMeter),
+        new("ParkingMeter2", 1, 1, lot => YardArt.ParkingMeter(lot, Pal.Green)),
+        new("ParkingMeter3", 1, 1, lot => YardArt.ParkingMeter(lot, Pal.Blue)),
         new("BusShelter", 3, 1, YardArt.BusShelter),
+        new("BusShelter2", 3, 1, lot => YardArt.BusShelter(lot, Pal.Red.Darker(0.1), Pal.Pink)),
+        new("BusShelter3", 3, 1, lot => YardArt.BusShelter(lot, Pal.Blue, Pal.Yellow)),
         new("PhoneBooth", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Red)),
         new("PhoneBooth2", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Blue.Darker(0.1))),
         new("PhoneBooth3", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Metal[4])),
@@ -10631,9 +10637,12 @@ static class YardArt
     public static void HedgeY(Lot lot) => HedgeRun(lot, false);
 
     public static void Planter(Lot lot)
+        => Planter(lot, Pal.Terracotta[3]);
+
+    public static void Planter(Lot lot, Rgb pot)
     {
         Scene s = lot.S;
-        s.Box(0.2, 0.2, 0, 0.8, 0.8, 7, Pal.Terracotta[3]);
+        s.Box(0.2, 0.2, 0, 0.8, 0.8, 7, pot);
         s.Quad(0.25, 0.25, 0.75, 0.75, 7, Paving.Soil);
         (int x, int y) = At(s, 0.5, 0.5, 7);
         Nature.Bush(lot.Before.Canvas, x, y - 1, 120, 0.75, Nature.Light);
@@ -10827,16 +10836,22 @@ static class YardArt
     }
 
     public static void ParkingMeter(Lot lot)
+        => ParkingMeter(lot, Pal.Red);
+
+    public static void ParkingMeter(Lot lot, Rgb flag)
     {
         Scene s = lot.S;
         s.Post(0.5, 0.5, 0, 13, Pal.Metal[2], 2);
         s.Drum(0.5, 0.5, 3.5, 12, 18, Pal.Iron[3]);
         s.Drum(0.5, 0.5, 2.5, 18, 20, Pal.Metal[3]);
         (int x, int y) = At(s, 0.5, 0.5, 15);
-        Sprite(s.Canvas, x, y + 1, ["www", "wrw"], ch => ch == 'r' ? Pal.Red : Pal.Whitewash[5]);
+        Sprite(s.Canvas, x, y + 1, ["www", "wrw"], ch => ch == 'r' ? flag : Pal.Whitewash[5]);
     }
 
     public static void BusShelter(Lot lot)
+        => BusShelter(lot, Pal.Teal, Pal.Orange);
+
+    public static void BusShelter(Lot lot, Rgb roof, Rgb poster)
     {
         Scene s = lot.S;
         foreach (double x in new[] { 0.2, 1.5, 2.8 })
@@ -10847,12 +10862,12 @@ static class YardArt
         Face back = s.Front(0.2, 0.2, 2.8);
         back.Fill(0, 6, back.Length, 17, (i, j) => i % 10 == 0 || j is 0 or 16 ? Pal.Iron[3] : (i + j) % 9 == 0 ? Pal.Sky.Lighter(0.35) : (j % 2 == 0 ? Pal.Reflect : null));
         back.Rect(24, 9, 13, 12, Pal.Cream[5]);
-        back.Rect(26, 11, 9, 5, Pal.Orange);
+        back.Rect(26, 11, 9, 5, poster);
         back.Rect(26, 18, 9, 1, Pal.Black);
         s.Bench(0.5, 0.45, 1.8);
         s.Post(0.2, 0.85, 0, 26, Pal.Iron[3], 2);
         s.Post(2.8, 0.85, 0, 26, Pal.Iron[3], 2);
-        s.Box(0.08, 0.08, 26, 2.92, 0.95, 29, Pal.Teal);
+        s.Box(0.08, 0.08, 26, 2.92, 0.95, 29, roof);
     }
 
     public static void PhoneBooth(Lot lot, Rgb red)
