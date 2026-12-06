@@ -49,6 +49,11 @@ internal sealed class InteriorView
     private bool full;
     private float[] hung = [];
     private double time;
+    private bool partying;
+    private Color washed = Colors.White;
+    private readonly Texture2D glare = new Glare().Texture;
+    private readonly Node2D beams = new() { ZIndex = 90, Visible = false };
+    private readonly List<(Sprite2D Sprite, Vector2 Centre, float Phase, float Reach)> lamps = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InteriorView"/> class.
@@ -88,6 +93,7 @@ internal sealed class InteriorView
         root.AddChild(floor);
         root.AddChild(underfoot);
         root.AddChild(things);
+        root.AddChild(beams);
         root.AddChild(above);
         above.AddChild(arrow);
         hoverRing = Ring(new Color(1, 1, 1, 0.55f));
@@ -110,6 +116,14 @@ internal sealed class InteriorView
         get => root.Visible;
         set => root.Visible = value;
     }
+
+    /// <summary>
+    /// Puts the party lights on or off. They are only anywhere there is a dance floor.
+    /// </summary>
+    /// <param name="on">Whether a party is going.</param>
+    /// <param name="tint">The tint the world is drawn in, which the lights shine through.</param>
+    public void Party(bool on, Color tint)
+        => (partying, washed) = (on, tint);
 
     /// <summary>
     /// Lays out a building and begins showing it.
@@ -159,6 +173,12 @@ internal sealed class InteriorView
             child.QueueFree();
         }
 
+        foreach (Node child in beams.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        lamps.Clear();
         sprites.Clear();
         feet.Clear();
         footings.Clear();
@@ -167,6 +187,39 @@ internal sealed class InteriorView
         Shell(building, plan);
         Furnish(plan);
         Partitions(plan);
+        Spotlights(plan);
+    }
+
+    // A coloured light wheels over every piece of dance floor, each its own colour.
+    private void Spotlights(FloorPlan plan)
+    {
+        foreach (Furnishing piece in plan.Furnishings.Where(piece => piece.Kind == FurnitureKind.DanceFloor))
+        {
+            Vector2 middle = Screen(new Vector2(piece.Cell.X + (piece.Size.X / 2f), piece.Cell.Y + (piece.Size.Y / 2f)));
+            Sprite2D sprite = new() { Texture = glare, Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
+            beams.AddChild(sprite);
+            lamps.Add((sprite, middle, ((piece.Cell.X * 0.19f) + (piece.Cell.Y * 0.31f)) % 1f, 6));
+        }
+    }
+
+    private void Flash()
+    {
+        beams.Visible = partying && lamps.Count > 0;
+        if (!beams.Visible)
+        {
+            return;
+        }
+
+        float cast = (float)time;
+        foreach ((Sprite2D sprite, Vector2 centre, float phase, float reach) in lamps)
+        {
+            float turn = (cast * 0.9f) + (phase * Mathf.Tau);
+            sprite.Position = centre + new Vector2(MathF.Cos(turn) * reach * 1.6f, MathF.Sin(turn) * reach * 0.8f);
+            Color colour = Color.FromHsv((cast * 0.12f + phase) % 1f, 0.85f, 1f);
+            float beat = 0.2f + (0.1f * MathF.Sin((cast * 7f) + (phase * 9f)));
+            // The tint of the world darkens the light too, so it is divided by it.
+            sprite.Modulate = new Color(colour.R / Math.Max(washed.R, 0.25f), colour.G / Math.Max(washed.G, 0.25f), colour.B / Math.Max(washed.B, 0.25f), beat);
+        }
     }
 
     /// <summary>
@@ -234,6 +287,7 @@ internal sealed class InteriorView
         }
 
         time += delta;
+        Flash();
         stage.Update([.. interiors.Occupants(site)], walking);
         if (stage.Actors.FirstOrDefault(actor => actor.Person == viewpoint.Following) is RoomActor followed)
         {

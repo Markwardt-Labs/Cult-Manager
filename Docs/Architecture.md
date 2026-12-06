@@ -36,7 +36,7 @@ That viewport has the window's resolution though every coordinate in it is in pi
 
 ## Light after dark
 
-Night is one tint over the whole world. Lit windows, signals, street lamps and headlights are divided by that tint so they shine through it; lamps and headlights are additive pools on the ground, which buildings and people stand over. Rain and fog are drawn on a layer of their own above the world, so they stay put as the camera moves.
+Night is one tint over the whole world. Lit windows, signals, street lamps and headlights are divided by that tint so they shine through it; lamps and headlights are additive pools on the ground, which buildings and people stand over. Which buildings have their lights on is a rule (`IBuildingLights`): a place of business while its doors are open, a home (or the cult's own house) while somebody awake is in it. Each building has its own set of window materials, so one that is dark stays dark all night, and lights fade on and off over a moment. Indoors the tint follows the hour as daylight at the windows, and gives way to lamplight only where the lights are on, so a home of sleepers is bluish and dim. A nightclub that is open also throws coloured lights, one wheeling over each piece of dance floor, added over the floor and tinted back through the indoor tint. Rain and fog are drawn on a layer of their own above the world, so they stay put as the camera moves.
 
 ## Isometric sorting
 

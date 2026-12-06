@@ -38,6 +38,8 @@ internal sealed partial class WorldView : TextureRect
     private InteriorView room = null!;
     private int shown = -1;
     private int shownSanctum;
+    private int lamplit = -1;
+    private float lamps;
     private int roomZoom = 1;
     private Vector2 roomPan;
     private (int Building, Vector2 At) clicked = (-1, default);
@@ -110,6 +112,10 @@ internal sealed partial class WorldView : TextureRect
     /// <summary>Gets the light of the day.</summary>
     [Inject]
     public required IDayLight Light { get; init; }
+
+    /// <summary>Gets which buildings have their lights on.</summary>
+    [Inject]
+    public required IBuildingLights Lights { get; init; }
 
     /// <summary>Gets what the cult has paid for.</summary>
     [Inject]
@@ -218,7 +224,7 @@ internal sealed partial class WorldView : TextureRect
         puddles = new PuddlesView(map, new Puddles(), Projection) { Modulate = Colors.Transparent };
         ground.AddChild(puddles);
         Livery.Dress(Session.State.Identity);
-        scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery);
+        scenery = new SceneryView(Shelf, Session, Projection, floor, entities, Livery, Lights);
         _ = new Outskirts(map, Planner.Streets, Session.State.Seed, margin, Projection, scenery, far);
         actors = new ActorsView(Shelf, Session, Projection, Crowds, Battlefield, entities, Livery, Wardrobe, Tracking);
         traffic = new TrafficView(Shelf, Projection, Roadway, Battlefield, map, Planner.Streets, floor, entities, Tracking);
@@ -304,7 +310,7 @@ internal sealed partial class WorldView : TextureRect
         puddles.Modulate = Colors.White with { A = Preferences.Current.PlainWeather ? 0f : weather.Wet };
         tint.Color = light;
         float darkness = Math.Max(Light.Darkness(state.Clock), weather.Gloom * 0.5f);
-        scenery.Update(darkness, light);
+        scenery.Update(darkness, light, delta);
         // Marks are there to find people by, so the night does not dim them.
         overlay.SelfModulate = new Color(1f / Math.Max(light.R, 0.25f), 1f / Math.Max(light.G, 0.25f), 1f / Math.Max(light.B, 0.25f));
         actors.Update(delta);
@@ -458,6 +464,7 @@ internal sealed partial class WorldView : TextureRect
         backdrop.Visible = shown >= 0;
         room.Visible = shown >= 0;
         (overlay.HoveredPerson, overlay.HoveredSite) = (-1, -1);
+        lamplit = -1;
         if (shown >= 0)
         {
             room.Open(shown, Viewpoint.Arriving);
@@ -482,8 +489,15 @@ internal sealed partial class WorldView : TextureRect
 
     private void Indoors(double delta)
     {
-        // Lamps are lit once it is dark out.
-        tint.Color = Colors.White.Lerp(new Color(0.8f, 0.7f, 0.66f), Light.Darkness(Session.State.Clock));
+        // Daylight comes in at the windows, and whatever lamps are lit take over as it fails.
+        Site inside = Session.Town.Sites[shown];
+        float want = Lights.IsLit(inside) ? 1f : 0f;
+        lamps = lamplit == shown ? Mathf.MoveToward(lamps, want, (float)delta * 0.8f) : want;
+        lamplit = shown;
+        bool partying = Lights.Partying(inside);
+        Color lamplight = partying ? new Color(0.66f, 0.6f, 0.82f) : new Color(0.94f, 0.84f, 0.7f);
+        tint.Color = Light.Tint(Session.State.Clock).Lerp(Colors.White, 0.4f).Lerp(lamplight, lamps * Light.Darkness(Session.State.Clock));
+        room.Party(partying && lamps > 0.5f, tint.Color);
         room.Update(delta, Simulation.Held ? 0 : delta * Math.Min(Clock.Speed, 3));
         // Where the whole floor does not fit the window, the view goes along with whoever is followed.
         if (Viewpoint.Following >= 0 && !Whole() && room.Ground(Viewpoint.Following) is Vector2 ground)

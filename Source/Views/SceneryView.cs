@@ -10,11 +10,14 @@ internal sealed class SceneryView
     private readonly ILivery livery;
     private readonly IGameSession session;
     private readonly IIsometricProjection projection;
+    private readonly IBuildingLights building;
     private readonly Node entities;
     private readonly List<StandingThing> things = [];
     private readonly Dictionary<int, StandingThing> billboards = [];
     private readonly HashSet<StandingThing> faded = [];
     private readonly List<Sprite2D> glows = [];
+    private readonly Dictionary<int, ShaderMaterial> panes = [];
+    private readonly Dictionary<int, float> lights = [];
     // Asking a texture for its pixels copies them, and most things standing share a handful of pictures.
     private readonly Dictionary<Texture2D, Image> pixels = [];
     private readonly Texture2D glow;
@@ -34,15 +37,17 @@ internal sealed class SceneryView
     /// <param name="floor">The layer for flat things.</param>
     /// <param name="entities">The y-sorted layer.</param>
     /// <param name="livery">The pictures in the cult's colours.</param>
-    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities, ILivery livery)
+    /// <param name="building">Which buildings have their lights on.</param>
+    public SceneryView(IShelf shelf, IGameSession session, IIsometricProjection projection, Node floor, Node entities, ILivery livery, IBuildingLights building)
     {
+        this.building = building;
         this.shelf = shelf;
         this.livery = livery;
         this.session = session;
         this.projection = projection;
         this.entities = entities;
         this.floor = floor;
-        glow = Glow();
+        glow = new Glare().Texture;
         Sheet = new PropSheet(livery);
         Glass = new ShaderMaterial { Shader = shelf.Get<Shader>(OtherKeys.Windows) };
         foreach (Site site in session.Town.Sites.Where(site => !site.Type.Outdoor))
@@ -87,10 +92,21 @@ internal sealed class SceneryView
     /// </summary>
     /// <param name="darkness">How dark it is.</param>
     /// <param name="tint">The tint of the world.</param>
-    public void Update(float darkness, Color tint)
+    /// <param name="delta">The seconds since the last call.</param>
+    public void Update(float darkness, Color tint, double delta)
     {
         Glass.SetShaderParameter("night", darkness);
         Glass.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+        IReadOnlySet<int> lit = building.Lit();
+        foreach ((int site, ShaderMaterial pane) in panes)
+        {
+            // Lights go on and off over a moment rather than in a single frame.
+            float share = Mathf.MoveToward(lights.GetValueOrDefault(site, lit.Contains(site) ? 1f : 0f), lit.Contains(site) ? 1f : 0f, (float)delta * 0.8f);
+            lights[site] = share;
+            pane.SetShaderParameter("night", darkness);
+            pane.SetShaderParameter("tint", new Vector3(tint.R, tint.G, tint.B));
+            pane.SetShaderParameter("lit_share", share);
+        }
         // The night tint darkens everything drawn, lamplight included, so the light is divided by it.
         Color lamplight = new(1f / Math.Max(tint.R, 0.25f), 0.82f / Math.Max(tint.G, 0.25f), 0.45f / Math.Max(tint.B, 0.25f), darkness * 0.45f);
         foreach (Sprite2D light in glows)
@@ -263,6 +279,23 @@ internal sealed class SceneryView
         });
     }
 
+    // A building has windows of its own, lit or dark by itself; anything else shares the one set.
+    private ShaderMaterial Panes(int site)
+    {
+        if (site < 0 || session.Town.Sites[site].Kind == SiteKind.Billboard || session.Town.Sites[site].Type.Outdoor)
+        {
+            return Glass;
+        }
+
+        if (!panes.TryGetValue(site, out ShaderMaterial? own))
+        {
+            own = new ShaderMaterial { Shader = Glass.Shader };
+            panes[site] = own;
+        }
+
+        return own;
+    }
+
     private Image PixelsOf(Texture2D texture)
         => pixels.TryGetValue(texture, out Image? known) ? known : pixels[texture] = texture.GetImage();
 
@@ -274,7 +307,7 @@ internal sealed class SceneryView
             Site = site,
             Bounds = new Rect2(anchor - new Vector2(width * 16, texture.GetHeight()), texture.GetSize()),
             Pixels = PixelsOf(texture),
-            Strips = Strips.Add(entities, area is null ? texture : Sheet.Texture, anchor, width, Glass, area),
+            Strips = Strips.Add(entities, area is null ? texture : Sheet.Texture, anchor, width, Panes(site), area),
             Front = anchor.Y,
         };
         things.Add(thing);
@@ -293,7 +326,7 @@ internal sealed class SceneryView
             strip.QueueFree();
         }
 
-        thing.Strips = Strips.Add(entities, texture, anchor, width, Glass);
+        thing.Strips = Strips.Add(entities, texture, anchor, width, Panes(thing.Site));
         thing.Bounds = new Rect2(anchor - new Vector2(width * 16, texture.GetHeight()), texture.GetSize());
         thing.Pixels = PixelsOf(texture);
     }
@@ -304,22 +337,5 @@ internal sealed class SceneryView
         {
             strip.Modulate = new Color(1, 1, 1, alpha);
         }
-    }
-
-    private Texture2D Glow()
-    {
-        Image image = Image.CreateEmpty(128, 64, false, Image.Format.Rgba8);
-        for (int y = 0; y < 64; y++)
-        {
-            for (int x = 0; x < 128; x++)
-            {
-                float distance = new Vector2((x - 63.5f) / 64f, (y - 31.5f) / 32f).Length();
-                // Stepped bands keep the light in keeping with the pixel art.
-                float strength = MathF.Ceiling(Math.Max(0f, 1f - distance) * 5f) / 5f;
-                image.SetPixel(x, y, new Color(1, 1, 1, strength * 0.6f));
-            }
-        }
-
-        return ImageTexture.CreateFromImage(image);
     }
 }
