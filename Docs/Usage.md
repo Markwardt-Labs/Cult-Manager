@@ -24,7 +24,7 @@ Panel, map and time keys work once their buttons have appeared. Whatever is unde
 
 ## Panels
 
-Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for. A grayed button says why when pointed at. A panel's X closes it.
+Screens show names, figures and what is going on; point at a name, button, figure or "?" to read what it is for (a "?" can also be clicked). A grayed button says why when pointed at. A panel's X closes it.
 
 ## Inside buildings
 
@@ -92,7 +92,7 @@ While you are jailed or laid up, the corner above your own buttons says for how 
 
 ## Duties
 
-Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour from the moment it is given, changed only by who does it and what the cult owns. The walking, meetings and passers-by you see are a picture of it: weather, opening hours and the time of day change nothing. Treats and rites that run out of money wait for more, and the news says so.
+Begging, winning somebody over and other everyday work carry on by themselves until stopped, or until they can go no further. Each uses and brings a set amount every hour its holder is awake, from the moment it is given, changed only by who does it and what the cult owns. The walking, meetings and passers-by you see are a picture of it: weather and opening hours change nothing. Treats and rites that run out of money wait for more, and the news says so.
 
 - Yourself: the buttons at the bottom left, your own page or Do it on the duties panel.
 - Followers: the duties panel (U), where - and + take one off a duty or add one and All sends every idle follower, or a follower's own page.

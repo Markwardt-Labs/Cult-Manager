@@ -120,15 +120,27 @@ internal static class UiExtensions
         }
 
         /// <summary>
-        /// Adds a mark that explains something when pointed at.
+        /// Adds a mark that explains something when pointed at or clicked.
         /// </summary>
         /// <param name="words">The explanation.</param>
         /// <returns>The mark.</returns>
-        public Label Help(string words)
+        public Button Help(string words)
         {
-            Label mark = parent.Tag(" ? ", "Faint");
+            Button mark = new() { Text = "?", ThemeTypeVariation = "Small", FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(22, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, MouseDefaultCursorShape = Control.CursorShape.PointingHand };
             mark.Explain(words);
-            mark.MouseDefaultCursorShape = Control.CursorShape.Help;
+            // A click does away with the tooltip that was about to show, so what it says is put up at once.
+            mark.Pressed += () =>
+            {
+                // Last in the whole interface, so that it lies over all of it.
+                Control top = mark;
+                while (top.GetParent() is Control above)
+                {
+                    top = above;
+                }
+
+                top.AddChild(new Popover(mark, mark.TooltipText));
+            };
+            parent.AddChild(mark);
             return mark;
         }
 

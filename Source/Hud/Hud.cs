@@ -44,7 +44,7 @@ internal sealed partial class Hud : CanvasLayer
     private VBoxContainer sideContent = null!;
     private Label sideTitle = null!;
     private Label sideAside = null!;
-    private Label sideAsk = null!;
+    private Button sideAsk = null!;
     private ScrollContainer sideScroll = null!;
     private VBoxContainer reputationPanel = null!;
     private PanelContainer missionsPanel = null!;
@@ -1601,7 +1601,7 @@ internal sealed partial class Hud : CanvasLayer
         }
 
         lines.Add("Duties such as begging, or winning somebody over, carry on by themselves until you stop them or they can go no further. Duties never spend the funds tonight's bills need.");
-        lines.Add("A duty uses and brings a set amount every hour from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
+        lines.Add("A duty uses and brings a set amount every hour its holder is awake, from the moment it is given. What you see of it in town is only that: walking, weather and opening hours change none of it.");
         lines.Add("People keep their own hours, and the weather and the day of the week change them: hover over the clock.");
         lines.Add("The top left lists what earns reputation now. Filling the bar raises your level, which opens more and asks for new deeds.");
         dialogs.Ask("How to Play", string.Join('\n', lines.Select(line => $"\u2022 {line}")));
