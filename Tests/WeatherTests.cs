@@ -41,6 +41,25 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheSkyTurningIsToldOnceAtTheHourItComes()
+    {
+        GameRig rig = new();
+        IWeather weather = rig.Get<IWeather>();
+        ISkyWatch watch = rig.Get<ISkyWatch>();
+        double rain = Next(weather, Sky.Rain);
+        rig.State.Minutes = rain + 60;
+        int told = rig.News.Count;
+        watch.Hour();
+        rig.News.Count.ShouldBe(told);
+
+        rig.State.Minutes = rain;
+        watch.Hour();
+
+        rig.News.Count.ShouldBe(told + 1);
+        rig.News[^1].Text.ShouldBe("Rain begins to fall.");
+    }
+
+    [Test]
     public void TheWeekBeginsOnAMonday()
     {
         GameState state = new() { Minutes = 8 * 60 };

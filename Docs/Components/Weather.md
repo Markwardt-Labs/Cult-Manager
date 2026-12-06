@@ -6,6 +6,8 @@ What the sky and the day of the week change.
 
 The sky is worked out from the town's seed and the six-hour spell the clock is in, so a saved game needs nothing new and the same hour always has the same weather. The first day is always clear, while the player is still learning everything else. Rain can come at any hour; fog only before noon.
 
+The hour the sky turns, the news says so (rain begins, fog rolls in, the sky clears), since the top bar's icon is easily missed.
+
 ## What rain changes
 
 The view treats gloom as half a night for lights: street lamps, lit windows and headlights come on in heavy rain and fog as well as after dark. Windows light one by one as dusk deepens, each at its own moment, so a street does not switch on at once. On clear days a few birds cross the sky now and then, and faint cloud shadows drift over the town. In rain, puddles fade in on a fixed scatter of paved cells chosen from the town alone, and dry out with the sky. Rain also draws rings spreading on the ground; their place and age are worked out from the time alone.

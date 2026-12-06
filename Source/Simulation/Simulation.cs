@@ -47,6 +47,7 @@ internal sealed class Simulation : ISimulation
     private readonly IRoadway roadway;
     private readonly IPreferenceStore preferences;
     private readonly IPoliceWork police;
+    private readonly ISkyWatch skies;
     private int holds;
     private bool alarmed;
     private bool completed;
@@ -70,7 +71,8 @@ internal sealed class Simulation : ISimulation
     /// <param name="preferences">What the player wants done about trouble.</param>
     /// <param name="encounters">Meetings face to face.</param>
     /// <param name="courtship">Those working down the list.</param>
-    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship)
+    /// <param name="skies">Changes of weather.</param>
+    public Simulation(IGameSession session, IGameClock clock, ITownLife life, IMissionBoard board, IBattlefield battlefield, IProgression progression, IRoadway roadway, IDailyRound daily, IPoliceWork police, IHappenings happenings, IDuties duties, IDutyWork work, ISignals signals, IPreferenceStore preferences, IEncounters encounters, ICourtship courtship, ISkyWatch skies)
     {
         this.session = session;
         this.clock = clock;
@@ -84,6 +86,7 @@ internal sealed class Simulation : ISimulation
         this.roadway = roadway;
         this.preferences = preferences;
         this.police = police;
+        this.skies = skies;
         signals.Alarmed += () => alarmed = true;
         signals.Completed += () => completed = true;
         clock.DayPassed += _ =>
@@ -97,6 +100,7 @@ internal sealed class Simulation : ISimulation
             police.Hour(hour);
             duties.Hour(hour);
             happenings.Hour(hour);
+            skies.Hour();
         };
     }
 
