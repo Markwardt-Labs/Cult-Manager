@@ -204,9 +204,6 @@ internal sealed class RoomFurnisher : IRoomFurnisher
             case RoomUse.Sanctuary:
                 Sanctuary(nook);
                 break;
-            case RoomUse.Camp:
-                Camp(nook);
-                break;
             case RoomUse.Screen:
                 Auditorium(nook);
                 break;
@@ -373,26 +370,6 @@ internal sealed class RoomFurnisher : IRoomFurnisher
         Side(nook, 0, 2, 1, One(nook, 2, FurnitureKind.Basket, FurnitureKind.Barrel), FurnitureKind.Boxes);
         Side(nook, width - 1, 2, 1, nook.Room.Decor == 0 ? FurnitureKind.Cabinet : One(nook, 3, FurnitureKind.Boxes, FurnitureKind.TrashBin), FurnitureKind.Basket);
         Stand(nook, (width / 2) + 0.5f, 2.5f, Facing.NorthEast);
-    }
-
-    // A tent's one room. Its number is spent in turn on the end the bed lies at and where everything else is put down.
-    private void Camp(Nook nook)
-    {
-        int number = Math.Max(0, nook.Room.Decor - 1);
-        bool right = number % 2 == 1;
-        int near = right ? nook.Width - 1 : 0;
-        int far = nook.Width - 1 - near;
-        FurnitureKind[] things = [FurnitureKind.Boxes, FurnitureKind.Luggage, FurnitureKind.Barrel, FurnitureKind.Nightstand];
-        Vector2I[] places = [new(far, 0), new(right ? near - 1 : near + 1, 0), new(far, 2), new(near, 2)];
-        Bed(nook, near, 0);
-        foreach ((Vector2I place, int index) in places.Select((place, index) => (place, index)))
-        {
-            Put(nook, things[(index + (number / 2)) % things.Length], place.X, place.Y);
-        }
-
-        Put(nook, One(nook, 1, FurnitureKind.Runner, FurnitureKind.Rug, FurnitureKind.BlueRug), 1, 2);
-        Put(nook, One(nook, 2, FurnitureKind.Basket, FurnitureKind.Candles, FurnitureKind.Plant), nook.Width - 1, nook.Depth - 1);
-        Stand(nook, nook.Width - 1.5f, nook.Depth - 0.5f, Facing.NorthWest);
     }
 
     private void Guestroom(Nook nook)

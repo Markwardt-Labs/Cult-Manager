@@ -31,12 +31,22 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void ATentCannotBeLookedInto()
+    {
+        IInteriors interiors = rig.Get<IInteriors>();
+        Site tent = rig.Session.Town.First(SiteKind.Tent);
+
+        interiors.Enterable(tent.Id).ShouldBeFalse();
+        interiors.Enterable(rig.Session.Town.First(SiteKind.Trailer).Id).ShouldBeTrue();
+    }
+
+    [Test]
     public void EveryFloorOfEveryBuildingCanBeWalked()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         // Everything wrong with every kind is gathered, to be put right at once.
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
         {
             bool home = type.Kind is SiteKind.Motel or SiteKind.Apartments or SiteKind.Headquarters;
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
@@ -46,7 +56,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
                     List<int> lodgers = [.. Enumerable.Range(1, type.Kind == SiteKind.Headquarters ? 0 : type.Residents)];
                     BuildingPlan plan = planner.Plan(type, sanctum, seat, lodgers);
                     wrong.AddRange(Faults(plan, lodgers).Select(fault => $"{type.Kind} {sanctum}{(seat ? " as home" : string.Empty)}: {fault}"));
-                    if (type.Kind is not (SiteKind.Tent or SiteKind.Trailer) && (plan.Width < type.Width || plan.Depth < type.Depth))
+                    if (type.Kind != SiteKind.Trailer && (plan.Width < type.Width || plan.Depth < type.Depth))
                     {
                         wrong.Add($"{type.Kind} is only {plan.Width}x{plan.Depth} on a {type.Width}x{type.Depth} lot");
                     }
@@ -62,7 +72,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         int hung = 0;
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind is not (SiteKind.Headquarters or SiteKind.Tent)))
         {
             foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
             {
@@ -83,7 +93,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void OnlyASideWallIsEverLeftOut()
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Headquarters))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind is not (SiteKind.Headquarters or SiteKind.Tent)))
         {
             foreach (FloorPlan floor in planner.Plan(type, 2, false, [.. Enumerable.Range(1, type.Residents)]).Floors)
             {
@@ -122,7 +132,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         // Enough of each kind to go through every way its layouts have of being drawn.
         foreach ((SiteKind kind, int homes) in new[]
         {
-            (SiteKind.House1, 72), (SiteKind.House2, 64), (SiteKind.House3, 72), (SiteKind.House4, 144), (SiteKind.Tent, 32), (SiteKind.Trailer, 36),
+            (SiteKind.House1, 72), (SiteKind.House2, 64), (SiteKind.House3, 72), (SiteKind.House4, 144), (SiteKind.Trailer, 36),
             (SiteKind.Mansion, 12), (SiteKind.Apartments, 5), (SiteKind.Motel, 2),
         })
         {
@@ -154,7 +164,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     public void NoTwoHomesFlatsOrRoomsToLetAreAlike()
     {
         IInteriors interiors = rig.Get<IInteriors>();
-        SiteKind[] kinds = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Tent, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Apartments, SiteKind.Motel];
+        SiteKind[] kinds = [SiteKind.House1, SiteKind.House2, SiteKind.House3, SiteKind.House4, SiteKind.Trailer, SiteKind.Mansion, SiteKind.Apartments, SiteKind.Motel];
         foreach (SiteKind kind in kinds)
         {
             List<BuildingPlan> plans = [.. rig.Session.Town.Sites.Where(site => site.Kind == kind).Select(site => interiors.Plan(site.Id))];
@@ -164,11 +174,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
                 : [.. plans.Select(plan => string.Join('/', plan.Floors.Select(floor => Told(floor, floor.Rooms).Rooms))).Zip(plans.Select(plan => string.Join('/', plan.Floors.Select(floor => Told(floor, floor.Rooms).Things))))];
 
             homes.Select(home => home.Things).ShouldBeUnique($"{kind}");
-            // A tent is one room, which only comes in so many sizes.
-            if (kind != SiteKind.Tent)
-            {
-                homes.Select(home => home.Rooms).ShouldBeUnique($"{kind}");
-            }
+            homes.Select(home => home.Rooms).ShouldBeUnique($"{kind}");
         }
 
         // The rooms of a lodging, and what is in them, measured from its own back corner.
@@ -186,7 +192,7 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
     {
         IInteriorPlanner planner = rig.Get<IInteriorPlanner>();
         List<string> wrong = [];
-        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor))
+        foreach (SiteType type in rig.Get<ISiteCatalog>().All.Where(type => !type.Outdoor && type.Kind != SiteKind.Tent))
         {
             foreach (int sanctum in type.Kind == SiteKind.Headquarters ? new[] { 3, 4, 5, 6 } : [2])
             {

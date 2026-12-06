@@ -161,9 +161,6 @@ internal enum RoomUse
     /// <summary>Factory machines.</summary>
     Machines,
 
-    /// <summary>A bedroll and what little else somebody owns.</summary>
-    Camp,
-
     /// <summary>Seats before a movie screen.</summary>
     Screen,
 

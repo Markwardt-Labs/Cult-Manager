@@ -171,7 +171,7 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             Use = use,
             Floor = floor,
             Walls = walls,
-            Private = draft.Suite > 0 || use is RoomUse.Unit or RoomUse.Bedroom or RoomUse.Shrine or RoomUse.Camp,
+            Private = draft.Suite > 0 || use is RoomUse.Unit or RoomUse.Bedroom or RoomUse.Shrine,
             Beds = draft.Beds,
             Doubles = draft.Doubles,
             Suite = draft.Suite,
@@ -188,7 +188,6 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
                 [FloorStyle.Checker, FloorStyle.Tiles, FloorStyle.Boards, FloorStyle.Flagstone],
                 (IReadOnlyList<WallStyle>)[WallStyle.Tiled, WallStyle.Cream, WallStyle.Blue, WallStyle.Brick]),
             RoomUse.Washroom => ([FloorStyle.Tiles, FloorStyle.Checker, FloorStyle.Marble], [WallStyle.Tiled, WallStyle.Blue, WallStyle.Concrete, WallStyle.Cream]),
-            RoomUse.Camp => ([FloorStyle.Boards, FloorStyle.RedCarpet, FloorStyle.BlueCarpet, FloorStyle.Concrete], [WallStyle.Canvas]),
             _ => (Floors(kind, draft.Use, usual.Floor), Walls(kind, usual.Walls)),
         };
         // Two rooms of one home need not match either.
@@ -261,7 +260,6 @@ internal sealed class InteriorPlanner(IBuildingLayouts layouts, IRoomFurnisher f
             SiteKind.House3 => (FloorStyle.Boards, WallStyle.Blue),
             SiteKind.House4 => (FloorStyle.BlueCarpet, WallStyle.Cream),
             SiteKind.Apartments => (FloorStyle.Boards, WallStyle.Cream),
-            SiteKind.Tent => (FloorStyle.Boards, WallStyle.Canvas),
             SiteKind.Trailer => (FloorStyle.Boards, WallStyle.Panelled),
             SiteKind.Mansion => (FloorStyle.Marble, WallStyle.Panelled),
             SiteKind.Cafe => (FloorStyle.Boards, WallStyle.Striped),

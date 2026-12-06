@@ -935,7 +935,6 @@ internal sealed partial class Tour : Node
             (SiteKind.Gym, Activity.Working, Activity.Relaxing, 17),
             (SiteKind.Mansion, Activity.AtHome, Activity.AtHome, 19),
             (SiteKind.Trailer, Activity.AtHome, Activity.AtHome, 19),
-            (SiteKind.Tent, Activity.AtHome, Activity.AtHome, 19),
         })
         {
             Site site = Session.Town.First(kind);

@@ -1,6 +1,6 @@
 # Interiors
 
-Any building can be looked into. Open ground cannot, nor can the cult's own lot until a house stands on it.
+Any building can be looked into. Open ground cannot, nor can a tent, nor the cult's own lot until a house stands on it.
 
 ## Only a view
 
@@ -20,7 +20,7 @@ One service holds which building and floor are looked into and who is followed, 
 
 ## Buildings, floors and rooms
 
-A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. Only a tent is no more than it looks. It has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung.
+A building is drawn inside to the scale of what it is, about a metre to a cell, not to the lot it takes up in the town: a block of flats is a long hallway with whole flats off it, a school has its classrooms, hall and library, a warehouse is mostly racking. A tent is too small to go into and has no inside at all. A building has as many floors as its picture shows, and shared floors differ where the real thing would (a lobby downstairs, a laundry and lounges above). The cult's own house grows with each rung.
 
 A large floor would be too small to read if made to fit the window, so it opens no further out than the town is first seen. The wheel brings the whole floor into view, panning looks around, and the view goes along with whoever is followed. Where home does not fit, it opens on the cult's room.
 
@@ -46,7 +46,7 @@ The cult's banners hang on the back wall of its room. Where that is a wall betwe
 
 ## Whose room
 
-Every motel guest has a unit and every flat tenant a whole flat to themselves, and each member of a household a place in a bed in a bedroom, or the bedroll in a tent, dealt in a fixed order. A couple shares a double bed. Anyone else gets a single bed while one is left, then a double to themselves, and shares one only when there is nothing else. A tenant has the run of all their rooms and nobody else's; they sleep only in their own bed. One motel unit and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
+Every motel guest has a unit and every flat tenant a whole flat to themselves, and each member of a household a place in a bed in a bedroom, or a bedroll on the floor when there is no bed, dealt in a fixed order. A couple shares a double bed. Anyone else gets a single bed while one is left, then a double to themselves, and shares one only when there is nothing else. A tenant has the run of all their rooms and nobody else's; they sleep only in their own bed. One motel unit and one flat are kept back, so that the prophet can move in without moving anyone: while that building is home it is the cult's room, dressed in the cult's colours. In the cult's own house it is the main hall.
 
 Followers who had no bed there take a free one in a dormitory, and once those run out lay bedrolls in the dormitories, the cult's room and then the halls. Nobody else's bed is taken or moved for them.
 

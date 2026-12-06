@@ -32,7 +32,6 @@ internal sealed class BuildingLayouts : IBuildingLayouts
             SiteKind.House2 => Decorated(Townhouse(number), number),
             SiteKind.House3 => Decorated(Bungalow(number), number),
             SiteKind.House4 => Decorated(Ranch(number), number),
-            SiteKind.Tent => Decorated(Tent(number), number),
             SiteKind.Trailer => Decorated(Trailer(number), number),
             SiteKind.Mansion => Decorated(Mansion(number), number),
             SiteKind.Apartments => Apartments(shift + (home * 20)),
@@ -310,15 +309,6 @@ internal sealed class BuildingLayouts : IBuildingLayouts
                 Off(RoomUse.Workshop, 0, 6, workshop, 6), .. Strip(Arranged(back, order)),
             ]);
         return mirrored ? Mirrored(layout) : layout;
-    }
-
-    // The lowest eight turns of a tent's number are spent on how its things lie, and the rest on its size.
-    private BuildingLayout Tent(int number)
-    {
-        int rest = number / 8;
-        int width = 4 + Choose(ref rest, 2);
-        int depth = 4 + Choose(ref rest, 2);
-        return Plan(width, depth, 1, [Hub(RoomUse.Camp, 0, 0, width, depth) with { Beds = 1 }]);
     }
 
     // Four rooms in a row, each opening off its neighbor on the way to the living room.

@@ -49,7 +49,7 @@ internal sealed class Interiors(IGameSession session, IBattlefield battlefield, 
         }
 
         Site place = session.Town.Sites[site];
-        return !place.Type.Outdoor && (place.Kind != SiteKind.Headquarters || session.State.Cult.SanctumLevel >= firstHouse);
+        return !place.Type.Outdoor && place.Kind != SiteKind.Tent && (place.Kind != SiteKind.Headquarters || session.State.Cult.SanctumLevel >= firstHouse);
     }
 
     /// <inheritdoc />
