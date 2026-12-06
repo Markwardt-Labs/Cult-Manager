@@ -60,6 +60,26 @@ internal sealed class WeatherTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void TheMarketIsToldOfOnlyAsItOpens()
+    {
+        GameRig rig = new();
+        IWeather weather = rig.Get<IWeather>();
+        ISkyWatch watch = rig.Get<ISkyWatch>();
+        double day = DrySaturday(weather);
+        rig.State.Minutes = day + (9 * 60);
+        int told = rig.News.Count;
+
+        watch.Hour();
+        rig.News.Count.ShouldBe(told + 1);
+        rig.News[^1].Text.ShouldBe("The Saturday market opens in the square.");
+
+        rig.State.Minutes = day + (11 * 60);
+        watch.Hour();
+
+        rig.News.Count.ShouldBe(told + 1);
+    }
+
+    [Test]
     public void TheWeekBeginsOnAMonday()
     {
         GameState state = new() { Minutes = 8 * 60 };
