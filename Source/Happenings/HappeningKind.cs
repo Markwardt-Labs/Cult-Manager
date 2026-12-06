@@ -139,4 +139,10 @@ internal enum HappeningKind
 
     /// <summary>The paper's letters page runs against the cult.</summary>
     LettersPage,
+
+    /// <summary>A stranger asks at the door for a meal.</summary>
+    HungryCaller,
+
+    /// <summary>A follower asks the faithful to sit up for a relative's anniversary.</summary>
+    Anniversary,
 }

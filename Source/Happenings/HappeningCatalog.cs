@@ -1776,6 +1776,79 @@ internal sealed class HappeningCatalog : IHappeningCatalog
                     },
                 ],
             },
+            new()
+            {
+                Kind = HappeningKind.HungryCaller, ReputationLevel = 6, Title = "A Meal Asked For",
+                Story = "A stranger in a thin coat asks at the door whether the faithful have a meal to spare.",
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Feed them and hear them out", Supplies = 3,
+                        Outcome = _ =>
+                        {
+                            Sway(4);
+                            Encourage(3);
+                            return ("They eat slowly, and tell the street about it after.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Point them to the shelter",
+                        Outcome = _ =>
+                        {
+                            Sway(1);
+                            return ("They thank you and go.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Shut the door",
+                        Outcome = _ =>
+                        {
+                            Sway(-2);
+                            return ("Somebody on the street saw.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
+            new()
+            {
+                Kind = HappeningKind.Anniversary, ReputationLevel = 7, Title = "An Anniversary",
+                Story = "{name}'s grandmother died a year ago tonight. They ask whether the faithful might sit up for her.",
+                Subject = () => Anyone(Ordinary),
+                Choices =
+                [
+                    new()
+                    {
+                        Text = "Sit up with them all night", Supplies = 2,
+                        Outcome = member =>
+                        {
+                            Devote(member!, 20);
+                            Devote(2);
+                            return ($"{member!.Name} says it is the first night they have felt at home.", Tone.Good);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Give them an hour of silence",
+                        Outcome = member =>
+                        {
+                            Devote(member!, 8);
+                            return ($"{member!.Name} is grateful, and a little disappointed.", Tone.Plain);
+                        },
+                    },
+                    new()
+                    {
+                        Text = "Say the rites come first",
+                        Outcome = member =>
+                        {
+                            Devote(member!, -12);
+                            return ($"{member!.Name} goes to bed without a word.", Tone.Bad);
+                        },
+                    },
+                ],
+            },
         ];
         byKind = All.ToDictionary(happening => happening.Kind);
     }
