@@ -2449,7 +2449,9 @@ static partial class Plans
         new("Crypt", 3, 2, YardArt.Crypt),
         new("ParkingMeter", 1, 1, YardArt.ParkingMeter),
         new("BusShelter", 3, 1, YardArt.BusShelter),
-        new("PhoneBooth", 1, 1, YardArt.PhoneBooth),
+        new("PhoneBooth", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Red)),
+        new("PhoneBooth2", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Blue.Darker(0.1))),
+        new("PhoneBooth3", 1, 1, lot => YardArt.PhoneBooth(lot, Pal.Metal[4])),
         new("CafeTable", 1, 1, lot => YardArt.CafeTable(lot, Pal.Red)),
         new("CafeTable2", 1, 1, lot => YardArt.CafeTable(lot, Pal.Green)),
         new("CafeTable3", 1, 1, lot => YardArt.CafeTable(lot, Pal.Blue)),
@@ -10801,10 +10803,9 @@ static class YardArt
         s.Box(0.08, 0.08, 26, 2.92, 0.95, 29, Pal.Teal);
     }
 
-    public static void PhoneBooth(Lot lot)
+    public static void PhoneBooth(Lot lot, Rgb red)
     {
         Scene s = lot.S;
-        Rgb red = Pal.Red;
         (Face front, Face side) = s.Block(0.28, 0.28, 0.72, 0.72, 0, 30, Mats.Plain(red));
         foreach (Face f in new[] { front, side })
         {
