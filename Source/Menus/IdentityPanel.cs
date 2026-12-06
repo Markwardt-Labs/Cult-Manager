@@ -132,7 +132,7 @@ internal sealed partial class IdentityPanel : Control
         refreshes.Add(() => banner.TooltipText = draft.Symbol.ToString());
 
         GridContainer rows = Rows(into);
-        cultName = Field(Line(rows, "Name"), draft.Name, text => draft = draft with { Name = text });
+        cultName = Field(Line(rows, "Name"), draft.Name, new CultIdentity().Name, text => draft = draft with { Name = text });
         Swatches(Line(rows, "Cloth", "Banners and sashes"), Enum.GetValues<ClothColor>(), identities.Of, () => draft.Cloth, cloth => draft with { Cloth = cloth });
         Swatches(Line(rows, "Trim"), Enum.GetValues<TrimColor>(), identities.Of, () => draft.Trim, trim => draft with { Trim = trim });
         Swatches(Line(rows, "Robes"), Enum.GetValues<RobeColor>(), identities.Of, () => draft.Robe, robe => draft with { Robe = robe });
@@ -151,7 +151,7 @@ internal sealed partial class IdentityPanel : Control
         });
 
         GridContainer rows = Rows(into);
-        prophetName = Field(Line(rows, "Name"), draft.Prophet, text => draft = draft with { Prophet = text });
+        prophetName = Field(Line(rows, "Name"), draft.Prophet, new CultIdentity().Prophet, text => draft = draft with { Prophet = text });
         HBoxContainer bodies = Line(rows, "Body").Row(3);
         foreach (ProphetBody body in Enum.GetValues<ProphetBody>())
         {
@@ -219,10 +219,22 @@ internal sealed partial class IdentityPanel : Control
         return rows.Row(0);
     }
 
-    private LineEdit Field(Container into, string text, Action<string> changed)
+    private LineEdit Field(Container into, string text, string placeholder, Action<string> changed)
     {
-        LineEdit field = new() { Text = text, MaxLength = identities.NameLength, SelectAllOnFocus = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        field.TextChanged += value => changed(value);
+        LineEdit field = new() { Text = text, PlaceholderText = placeholder, MaxLength = identities.NameLength, SelectAllOnFocus = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        field.TextChanged += value =>
+        {
+            // Braces would be read as places for names in the stories, so they are never kept.
+            if (value.Contains('{') || value.Contains('}'))
+            {
+                int caret = field.CaretColumn;
+                field.Text = value.Replace("{", string.Empty).Replace("}", string.Empty);
+                field.CaretColumn = Math.Min(caret, field.Text.Length);
+                value = field.Text;
+            }
+
+            changed(value);
+        };
         field.TextSubmitted += _ => field.ReleaseFocus();
         into.AddChild(field);
         return field;

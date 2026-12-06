@@ -107,6 +107,10 @@ internal sealed partial class MapPanel : Control
         if (unlocks.Has(Feature.Followers))
         {
             Key(legend, Palette.Omen, "Faithful");
+            if (session.State.Followers.Any(Laid))
+            {
+                Key(legend, Palette.Omen.Darkened(0.55f), "Jailed or hurt");
+            }
         }
 
         if (unlocks.Has(Feature.Heat))
@@ -229,10 +233,13 @@ internal sealed partial class MapPanel : Control
             .Where(person => Shade(person) is not null && At(town, person.Position).DistanceTo(pointer) <= reach)
             .MinBy(person => At(town, person.Position).DistanceSquaredTo(pointer));
 
+    private bool Laid(Person person)
+        => person.JailedUntil > session.State.Minutes || person.HurtUntil > session.State.Minutes;
+
     // The colour of somebody's mark, or null for those the map leaves out.
     private Color? Shade(Person person)
         => person.IsProphet || person.Gone ? null
-            : person.IsFollower ? Palette.Omen
+            : person.IsFollower ? Laid(person) ? Palette.Omen.Darkened(0.55f) : Palette.Omen
             : person.Role == Role.Officer && unlocks.Has(Feature.Heat) && crowds.Visible(person) ? police
             : person.Known && unlocks.Has(Feature.Prospects) ? Palette.Good
             : null;

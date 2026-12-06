@@ -10,6 +10,7 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
     private bool open;
     private Action? escape;
     private Action? only;
+    private readonly List<Action?> numbered = [];
     private readonly int longWords = 700;
     private readonly ulong settling = 500;
     private ulong raised;
@@ -47,6 +48,11 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
             // Taken here even when nothing answers to it, so that nothing underneath acts on it.
             GetViewport().SetInputAsHandled();
             escape?.Invoke();
+        }
+        else if (key.PhysicalKeycode is >= Key.Key1 and <= Key.Key9 && key.PhysicalKeycode - Key.Key1 < numbered.Count && numbered[(int)(key.PhysicalKeycode - Key.Key1)] is Action answer)
+        {
+            GetViewport().SetInputAsHandled();
+            answer();
         }
         else if (key.PhysicalKeycode is Key.Enter or Key.KpEnter && only is not null)
         {
@@ -101,6 +107,8 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
         VBoxContainer buttons = column.Column(6);
         escape = null;
         only = null;
+        numbered.Clear();
+        bool keyed = dialog.Choices.Length is > 1 and <= 9;
         foreach (Choice choice in dialog.Choices)
         {
             Choice chosen = choice;
@@ -110,6 +118,7 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
                 open = false;
                 escape = null;
                 only = null;
+                numbered.Clear();
                 simulation.Release();
                 // Never faster than normal after a popup, though whoever stopped time themselves finds it still stopped.
                 clock.Speed = Math.Min(clock.Speed, 1);
@@ -120,7 +129,8 @@ internal sealed partial class Dialogs(ISimulation simulation, IGameClock clock) 
                 }
             }
 
-            buttons.Action(chosen.Text, Choose, chosen.Refusal).ThemeTypeVariation = "Rite";
+            buttons.Action(chosen.Text, Choose, chosen.Refusal, keyed ? $"Press {numbered.Count + 1}." : string.Empty).ThemeTypeVariation = "Rite";
+            numbered.Add(keyed && chosen.Refusal is null ? Choose : null);
             if (chosen.Escape)
             {
                 escape = Choose;
