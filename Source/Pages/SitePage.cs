@@ -32,7 +32,7 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         CultState cult = session.State.Cult;
         string actions = string.Join(',', Here().Select(mission => Refusal(mission) ?? "ok"));
-        return $"{attention.Site}|{!session.Town.Sites[attention.Site].Type.OpenAt(session.State.Clock / 60)}|{cult.ReputationLevel}|{cult.SanctumLevel}|{string.Join(',', crowds.Inside(attention.Site).Select(person => $"{person.Id}{person.Known}{person.IsFollower}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
+        return $"{attention.Site}|{!session.Town.Sites[attention.Site].Type.OpenAt(session.State.Clock / 60)}|{cult.ReputationLevel}|{cult.SanctumLevel}|{string.Join(',', Roster(session.Town.Sites[attention.Site]).Select(entry => $"{entry.Group}{entry.Person.Id}{entry.Person.Known}{entry.Person.IsFollower}{entry.Here}"))}|{cult.Protected.Contains(attention.Site)}|{session.State.Controlled.Contains(attention.Site)}|{actions}|{string.Join(',', DutiesHere().Select(kind => $"{kind}{(duties.Best(kind) is Person best ? $"{best.Id}{duties.Words(best)}" : string.Empty)}{string.Join('.', Posted(kind).Select(person => person.Id))}"))}";
     }
 
     /// <inheritdoc />
@@ -83,18 +83,31 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
 
         Work(into, site);
 
-        List<Person> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone)];
-        Label count = into.Section($"{(site.Type.Outdoor ? "Stopped here" : "Inside now")}: {inside.Count}");
-        if (site.Type.Outdoor)
+        List<(string Group, Person Person, bool Here)> roster = [.. Roster(site)];
+        into.Section($"Here now: {roster.Where(entry => entry.Here).Select(entry => entry.Person.Id).Distinct().Count()}").Explain(site.Type.Outdoor ? "Those only passing through are not counted." : "Everyone inside, whether they work or live here or not.");
+        People(into, "Workers", roster, "Work", "Those who work here. A filled dot is somebody here now.");
+        People(into, "Residents", roster, "Home", "Those who live here. A filled dot is somebody here now.");
+        People(into, "Visitors", roster, "Visit", "Here now, but neither working nor living here.");
+    }
+
+    private void People(VBoxContainer into, string title, List<(string Group, Person Person, bool Here)> roster, string group, string explanation)
+    {
+        List<(string Group, Person Person, bool Here)> members = [.. roster.Where(entry => entry.Group == group).OrderByDescending(entry => entry.Here)];
+        if (members.Count == 0)
         {
-            count.Explain("Those only passing through are not counted.");
+            return;
         }
 
+        string count = group == "Visit" ? $"{members.Count}" : $"{members.Count(entry => entry.Here)} of {members.Count} here";
+        into.Section($"{title}: {count}").Explain(explanation);
         GridContainer people = into.Grid(2);
-        foreach (Person person in inside.Take(occupants))
+        foreach ((string _, Person person, bool here) in members.Take(occupants))
         {
             HBoxContainer row = people.Row(2);
             row.AddChild(UiExtensions.Picture(livery.Likeness(wardrobe.Portrait(person)), new Vector2(14, 24)));
+            Label dot = row.Text(here ? "\u25cf" : "\u25cb");
+            dot.AddThemeColorOverride("font_color", here ? Palette.Good : Palette.Faint);
+            dot.Explain(here ? "Here now." : "Not here.");
             bool met = person.Known && !person.IsProphet;
             string mark = person.IsFollower ? ", one of the faithful" : met ? ", somebody you have met" : string.Empty;
             Button button = row.Link(person.Name, () => attention.PickPerson(person.Id), $"{person.Title}{mark}");
@@ -104,9 +117,35 @@ internal sealed class SitePage(IGameSession session, IAttention attention, IMiss
             }
         }
 
-        if (inside.Count > occupants)
+        if (members.Count > occupants)
         {
-            into.Note($"And {inside.Count - occupants} more.");
+            into.Note($"And {members.Count - occupants} more.");
+        }
+    }
+
+    private IEnumerable<(string Group, Person Person, bool Here)> Roster(Site site)
+    {
+        HashSet<int> inside = [.. crowds.Inside(site.Id).Where(person => !person.Gone).Select(person => person.Id)];
+        bool housed = !headquarters.Base.Type.Outdoor;
+        foreach (Person person in session.State.People.Where(person => !person.Gone))
+        {
+            bool lives = person.IsFollower && housed ? site.Id == headquarters.Base.Id : person.Home == site.Id;
+            bool works = person.Work == site.Id;
+            bool here = inside.Contains(person.Id);
+            if (works)
+            {
+                yield return ("Work", person, here);
+            }
+
+            if (lives)
+            {
+                yield return ("Home", person, here);
+            }
+
+            if (here && !works && !lives)
+            {
+                yield return ("Visit", person, true);
+            }
         }
     }
 
