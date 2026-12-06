@@ -481,6 +481,16 @@ internal sealed class Conquest : IConquest
             cult.Essence += 4;
         }
 
+        if (War.Claimed.Contains(Destination.RidgeLookout))
+        {
+            cult.Heat = Math.Max(0, cult.Heat - 15);
+        }
+
+        if (War.Claimed.Contains(Destination.CrossroadsMarket))
+        {
+            cult.Pamphlets += 12;
+        }
+
         if (War.Claimed.Contains(Destination.OldQuarry))
         {
             cult.Funds += 9000 + (1000 * Standing);

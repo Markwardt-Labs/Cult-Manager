@@ -12,6 +12,7 @@ internal sealed class TownMap
     private readonly List<Prop> props = [];
     private readonly Dictionary<SiteKind, Site> firsts = [];
     private readonly Dictionary<SiteKind, List<Site>> kinds = [];
+    private readonly Dictionary<(SiteKind Kind, Vector2 From), Site?> nearest = [];
     private readonly (int X, int Y)[] sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
     /// <summary>
@@ -152,7 +153,16 @@ internal sealed class TownMap
     /// <param name="from">The spot, in fractional cells.</param>
     /// <returns>The place, or null if there is none.</returns>
     public Site? Near(SiteKind kind, Vector2 from)
-        => kinds.TryGetValue(kind, out List<Site>? same) ? (same.Count == 1 ? same[0] : same.MinBy(site => site.Center.DistanceSquaredTo(from))) : null;
+    {
+        if (nearest.TryGetValue((kind, from), out Site? known))
+        {
+            return known;
+        }
+
+        Site? found = kinds.TryGetValue(kind, out List<Site>? same) ? (same.Count == 1 ? same[0] : same.MinBy(site => site.Center.DistanceSquaredTo(from))) : null;
+        nearest[(kind, from)] = found;
+        return found;
+    }
 
     /// <summary>
     /// Gets every place of a kind.
@@ -194,6 +204,7 @@ internal sealed class TownMap
         Site site = new() { Id = sites.Count, Type = type, Origin = origin, Name = name, Look = look };
         sites.Add(site);
         firsts.TryAdd(site.Kind, site);
+        nearest.Clear();
         if (!kinds.TryGetValue(site.Kind, out List<Site>? same))
         {
             kinds[site.Kind] = same = [];

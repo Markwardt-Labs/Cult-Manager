@@ -171,6 +171,22 @@ internal sealed class ConquestTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>
+    /// The lookout lowers police attention each midnight and the market brings in pamphlets.
+    /// </summary>
+    [Test]
+    public void TheLookoutAndTheMarketGiveWhatTheyPromise()
+    {
+        conquest.Outpost(Destination.RidgeLookout);
+        rig.State.Conquest.Claimed.ShouldContain(Destination.RidgeLookout);
+        conquest.Outpost(Destination.CrossroadsMarket);
+        rig.Cult.Heat = 50;
+        int pamphlets = rig.Cult.Pamphlets;
+        conquest.Midnight();
+        rig.Cult.Heat.ShouldBeLessThan(50);
+        rig.Cult.Pamphlets.ShouldBeGreaterThan(pamphlets);
+    }
+
+    /// <summary>
     /// Rivals only march on the valley from a high enough standing, and when the cult is away those left behind decide it.
     /// </summary>
     [Test]

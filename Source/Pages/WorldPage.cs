@@ -80,7 +80,7 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
     }
 
     private Destination Selected
-        => chosen is Destination picked && Visible(picked) ? picked : session.State.Locale == Locale.City ? Destination.City : Destination.PineValley;
+        => chosen is Destination picked && Visible(picked) ? picked : session.State.Locale == Locale.City ? Destination.PineValley : Destination.City;
 
     private bool Here(Destination destination)
         => destination switch
@@ -148,7 +148,8 @@ internal sealed class WorldPage(IGameSession session, IAtlas atlas, ITravel trav
             marker.AddThemeColorOverride("font_hover_color", Colors.White);
             marker.Pressed += () => chosen = target;
             chart.AddChild(marker);
-            Label name = new() { Text = waypoint.Name, MouseFilter = Control.MouseFilterEnum.Ignore, ThemeTypeVariation = "Faint", Position = (waypoint.Spot * chartSize) + new Vector2(-30, 12) };
+            float labelLeft = Math.Clamp((waypoint.Spot.X * chartSize.X) - 45, 0, chartSize.X - 90);
+            Label name = new() { Text = waypoint.Name, MouseFilter = Control.MouseFilterEnum.Ignore, ThemeTypeVariation = "Faint", HorizontalAlignment = HorizontalAlignment.Center, CustomMinimumSize = new Vector2(90, 0), Position = new Vector2(labelLeft, (waypoint.Spot.Y * chartSize.Y) + 12) };
             chart.AddChild(name);
         }
 

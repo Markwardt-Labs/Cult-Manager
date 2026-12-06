@@ -125,5 +125,5 @@ The city is nine districts of one large map, the playable middle of a bigger cit
 4. **Spoils.** A destroyed rival's districts fall open to be claimed.
 5. **The hidden order (from 9).** The last thing found is a secret order whose knights hold the old cathedral, its districts and the city's leaders. The central square needs three officials on the cult's side; the cathedral is stormed to break the order. Filling the last level takes the city.
 
-Smaller places are claimed once for funds and supplies and then send in goods every day: a farm (supplies), a lake (essence) and a quarry (funds).
+Smaller places are claimed once for funds and supplies and then send in goods every day: a farm (supplies), a lake (essence), a quarry (funds), a ridge lookout (less police attention) and a crossroads market (pamphlets).
 

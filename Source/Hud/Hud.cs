@@ -385,7 +385,7 @@ internal sealed partial class Hud : CanvasLayer
         {
             Welcome();
         }
-        else if (Session.State.Finished)
+        else if (Session.State.Finished && Session.State.Elsewhere.Count == 0)
         {
             Ending();
         }
@@ -1803,6 +1803,7 @@ internal sealed partial class Hud : CanvasLayer
 
     private async void Arrived()
     {
+        GetNode<WorldView>(World).ProcessMode = ProcessModeEnum.Disabled;
         Clock.Speed = 0;
         Attention.Close();
         Attention.Team.Clear();

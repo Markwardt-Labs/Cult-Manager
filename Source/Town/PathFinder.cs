@@ -65,6 +65,8 @@ internal sealed class PathFinder : IPathFinder
         int height = map.Height;
         int start = (from.Y * width) + from.X;
         int goal = (to.Y * width) + to.X;
+        // On the city's large map a slightly hurried search finds a nearly as good way in a fraction of the time.
+        float eagerness = map.Quarters.Count > 0 ? 1.5f : 1f;
         // What the last search wrote is told apart by its number, so nothing need be cleared.
         search++;
         (reached[start], costs[start], previous[start]) = (search, 0f, start);
@@ -107,7 +109,7 @@ internal sealed class PathFinder : IPathFinder
                 (reached[there], costs[there], previous[there]) = (search, total, here);
                 int dx = Math.Abs(nextColumn - to.X);
                 int dy = Math.Abs(nextRow - to.Y);
-                open.Enqueue(there, total + Math.Max(dx, dy) + (0.414f * Math.Min(dx, dy)));
+                open.Enqueue(there, total + (eagerness * (Math.Max(dx, dy) + (0.414f * Math.Min(dx, dy)))));
             }
         }
 

@@ -28,4 +28,10 @@ internal enum Destination
 
     /// <summary>The home town of the Gilded Hand.</summary>
     Gildenhall,
+
+    /// <summary>A watchtower on a ridge above the roads.</summary>
+    RidgeLookout,
+
+    /// <summary>A market that sets up where two roads cross, far from any police.</summary>
+    CrossroadsMarket,
 }

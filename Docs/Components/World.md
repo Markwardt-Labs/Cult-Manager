@@ -12,6 +12,8 @@
 
 `PopulationBuilder` fills the whole map: jobs at every site, heads for every site that has one, and more retirees and drifters. When beds run short it doubles up rather than dropping people.
 
+Every person on a map this size needs their own walks, so the city is the costly part of the simulation. The path search is made slightly hurried there, and the nearest place of a kind to a spot is remembered, which together cut a city day's time by more than half.
+
 ## The war
 
 `Conquest` keeps the rules; `ConquestState` holds what must be saved. Actions are all refused outside the city. Fights are real skirmishes with a `SkirmishCause` and subject (a district, a rival), staged at the district's seat, a rival's town (a park) or the cathedral, and their outcome is read when the battle ends. A raid on the valley is a real fight if the prophet is home, and otherwise settles itself by the strength of those left there.
