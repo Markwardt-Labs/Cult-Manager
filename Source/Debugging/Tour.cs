@@ -522,6 +522,12 @@ internal sealed partial class Tour : Node
         Expect(Attention.Page == PageKind.Person && Attention.Person > 0, "somebody indoors can be clicked");
         await Wait(0.6);
         await Shot("I2-diner-person");
+        int clicked = Attention.Person;
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = GetViewport().GetMousePosition(), GlobalPosition = GetViewport().GetMousePosition() });
+        await Wait(0.05);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = GetViewport().GetMousePosition(), GlobalPosition = GetViewport().GetMousePosition() });
+        await Wait(0.3);
+        Expect(Viewpoint.Following == clicked, "double clicking somebody follows them");
         await Tap(Key.Escape);
         Expect(Viewpoint.Inside == diner.Id && Attention.Page == PageKind.None, "escape closes the page first");
         await Tap(Key.Escape);

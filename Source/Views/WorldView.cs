@@ -41,6 +41,7 @@ internal sealed partial class WorldView : TextureRect
     private int roomZoom = 1;
     private Vector2 roomPan;
     private (int Building, Vector2 At) clicked = (-1, default);
+    private (int Person, Vector2 At) clickedPerson = (-1, default);
 
     /// <summary>Gets what everybody is kept at.</summary>
     [Inject]
@@ -350,8 +351,14 @@ internal sealed partial class WorldView : TextureRect
             Signals.Play(Cue.Click);
             GetViewport().SetInputAsHandled();
         }
+        else if (press.DoubleClick && clickedPerson.Person >= 0 && press.Position.DistanceTo(clickedPerson.At) < 8 && Attention.Aiming is null)
+        {
+            Attention.Watch(clickedPerson.Person);
+            Signals.Play(Cue.Click);
+            GetViewport().SetInputAsHandled();
+        }
 
-        clicked = (-1, default);
+        (clicked, clickedPerson) = ((-1, default), (-1, default));
     }
 
     /// <inheritdoc />
@@ -372,11 +379,14 @@ internal sealed partial class WorldView : TextureRect
                 Slide(-motion.Relative * Stretch() / Closeness());
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } left when shown >= 0:
+                // The person behind this click, in case another follows it.
+                clickedPerson = (room.Pick(ToWorld(left.Position)), left.Position);
                 ClickIndoors(ToWorld(left.Position));
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } left:
                 // The building behind this click, in case another follows it.
                 clicked = (Attention.Aiming is null ? Behind(ToWorld(left.Position)) : -1, left.Position);
+                clickedPerson = (Under(ToWorld(left.Position)).Person, left.Position);
                 Click(ToWorld(left.Position));
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } when shown >= 0:
