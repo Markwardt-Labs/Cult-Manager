@@ -16,7 +16,7 @@ internal interface IMissionOdds
 }
 
 /// <inheritdoc />
-internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings, IWeather weather) : IMissionOdds
+internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHoldings holdings, IWeather weather, IPoliceWork police) : IMissionOdds
 {
     /// <inheritdoc />
     public Odds Estimate(MissionDefinition mission, int site, IReadOnlyList<int> members)
@@ -65,7 +65,7 @@ internal sealed class MissionOdds(IGameSession session, ICrowds crowds, IHolding
                 factors.Add(new Factor("Police nearby", -Math.Min(30, officers * 15)));
             }
 
-            if (state.Cult.Heat >= 50)
+            if (state.Cult.Heat >= police.Watchful)
             {
                 factors.Add(new Factor("The town is on edge", -10));
             }

@@ -140,7 +140,7 @@ internal interface IDutyRules
 }
 
 /// <inheritdoc />
-internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily, ITimetable timetable) : IDutyRules
+internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHoldings holdings, IUnlocks unlocks, IDailyRound daily, ITimetable timetable, IPoliceWork police) : IDutyRules
 {
     private readonly double arrests = 0.04;
 
@@ -300,7 +300,7 @@ internal sealed class DutyRules(IGameSession session, IDutyCatalog catalog, IHol
         DutyDefinition duty = catalog.Get(kind);
         CultState cult = session.State.Cult;
         int percent = 60 + ((worker.Level(duty.Skill) - duty.Difficulty) * 10);
-        percent -= cult.Heat >= 50 ? 10 : 0;
+        percent -= cult.Heat >= police.Watchful ? 10 : 0;
         percent += cult.Patron == Patron.ManyEyed ? 8 : 0;
         return (100 - Math.Clamp(percent, 5, 97)) / 100.0 * arrests;
     }

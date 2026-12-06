@@ -16,8 +16,10 @@ internal sealed class MissionOddsTests(Node testScene) : TestClass(testScene)
         crowds.Setup(c => c.Inside(The<int>.IsAnyValue)).Returns(() => []);
         crowds.Setup(c => c.Near(The<int>.IsAnyValue)).Returns(() => []);
         Mock<IHoldings> holdings = new Mock<IHoldings>();
+        Mock<IPoliceWork> police = new Mock<IPoliceWork>();
+        police.Setup(p => p.Watchful).Returns(50);
         weather = new FakeWeather();
-        odds = new MissionOdds(session, crowds.Object, holdings.Object, weather);
+        odds = new MissionOdds(session, crowds.Object, holdings.Object, weather, police.Object);
     }
 
     [Test]
