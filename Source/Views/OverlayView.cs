@@ -190,6 +190,11 @@ internal sealed partial class OverlayView : Node2D
             Vector2 above = actors.Feet(state.Prophet) - new Vector2(0, 25 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0));
             DrawColoredPolygon([above + new Vector2(-4, -5), above + new Vector2(4, -5), above], new Color(1f, 0.82f, 0.35f));
         }
+        else if (!state.Prophet.Gone && state.Prophet.At >= 0 && !state.Prophet.IsMoving && !crowds.Visible(state.Prophet))
+        {
+            Vector2 door = (projection.ToScreen(session.Town.Sites[state.Prophet.At].Entrance.Center) - new Vector2(0, 36 + (MathF.Sin((float)time * 3f) > 0 ? 1 : 0))).Round();
+            DrawColoredPolygon([door + new Vector2(-4, -5), door + new Vector2(4, -5), door], new Color(1f, 0.82f, 0.35f));
+        }
 
         foreach (Fighter fighter in battlefield.Current?.Fighters.Where(fighter => !fighter.Down) ?? [])
         {

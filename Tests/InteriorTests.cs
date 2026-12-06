@@ -300,6 +300,51 @@ internal sealed class InteriorTests(Node testScene) : TestClass(testScene)
         actor.Floor.ShouldBe(bedroom.Floor);
     }
 
+    /// <summary>
+    /// A meeting at the cult's house is held in it, so nobody, the prophet included, is drawn in the street and in the rooms at once.
+    /// </summary>
+    [Test]
+    public void AMeetingAtHomeIsHeldIndoorsWithNobodyInTwoPlaces()
+    {
+        rig.Cult.ReputationLevel = 4;
+        rig.Cult.SanctumLevel = 3;
+        rig.Cult.Funds = 100;
+        rig.Cult.Supplies = 20;
+        rig.State.Minutes = 18 * 60;
+        rig.State.NextHappening = 1e12;
+        foreach (Person student in rig.State.People.Where(person => person.Role == Role.Student).Take(2).ToList())
+        {
+            rig.Get<IFlock>().Join(student);
+        }
+
+        Person guest = rig.State.People.First(person => person.Role == Role.Retiree);
+        guest.Known = true;
+        guest.Confidence = 20;
+        guest.Activity = Activity.Relaxing;
+        Site home = rig.Get<IHeadquarters>().Base;
+        List<int> team = [0, .. rig.State.Followers.Select(person => person.Id)];
+        rig.Get<IMissionBoard>().Launch(MissionKind.Meeting, home.Id, team).ShouldBeNull();
+        ICrowds crowds = rig.Get<ICrowds>();
+        IInteriors interiors = rig.Get<IInteriors>();
+        List<Person> gathered = [.. team.Select(id => rig.State.People[id])];
+
+        bool held = false;
+        for (int minute = 0; minute < 300 && !held; minute++)
+        {
+            rig.Run(1);
+            held = gathered.All(person => person.At == home.Id && !person.IsMoving) && rig.State.Missions.Count > 0;
+        }
+
+        held.ShouldBeTrue();
+        foreach (Person person in gathered)
+        {
+            interiors.Containing(person).ShouldBe(home.Id);
+            crowds.Visible(person).ShouldBeFalse();
+        }
+
+        rig.State.People.Where(person => crowds.Visible(person) && interiors.Containing(person) >= 0).ShouldBeEmpty();
+    }
+
     [Test]
     public void GoingHomeOpensTheCultsOwnRoom()
     {

@@ -22,7 +22,7 @@ Start with `dotnet run --file Scripts/Run.cs`.
 | Enter | Close a message that asks nothing, or the settings |
 | Esc | Close the panel, map or screen on top, leave a building, or open the pause menu |
 
-Panel, map and time keys work once their buttons have appeared. Panel and map letters are those printed on the keys, whatever the layout; panning, space, the digits and Esc keep their place on the keyboard. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door. Whatever stands in front of a picked building or walker turns see-through.
+Panel, map and time keys work once their buttons have appeared. Panel and map letters are those printed on the keys, whatever the layout; panning, space, the digits and Esc keep their place on the keyboard. Whatever is under the pointer is outlined and named, and a gold diamond marks where the prophet is walking. Picking somebody who is indoors outlines the building they are in, with a white arrow at its door, and the prophet indoors is marked by a golden one. Whatever stands in front of a picked building or walker turns see-through.
 
 ## Panels
 

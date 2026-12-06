@@ -6,7 +6,7 @@ Any building can be looked into. Open ground cannot, nor can a tent, nor the cul
 
 Nothing indoors changes the game. The town already knows who is at which building; the interior places and walks them so that it can be seen. Positions inside are not saved.
 
-Somebody is inside a building once they have arrived, and out of it as soon as they set off, patrol its door, work or answer the door outside it, or fight outside it. Prisoners are in the police station. The prophet stays drawn at the door in the town, so they can always be found, and is also inside.
+Somebody is inside a building once they have arrived, and out of it as soon as they set off, patrol its door, work or answer the door outside it, or fight outside it. Prisoners are in the police station. The prophet is no exception: indoors they leave the town like anyone else, and a golden arrow over the building's door shows where they are.
 
 ## The viewpoint
 
